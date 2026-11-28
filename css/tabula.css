@@ -2991,3 +2991,9 @@ body.tabula-lot-mode :is(#crossLabelLayerField,.table-display-frame-control,#ope
 .lot-inspection-mode .instrument-lot-paper:not(.sealed),.lot-inspection-mode .instrument-lot-paper:not(.sealed) *{cursor:zoom-in!important}
 .lot-inspection-mode .instrument-lot-paper:not(.sealed):hover,.lot-inspection-mode .instrument-lot-paper:not(.sealed):focus-visible{outline:2px solid #e2c384;outline-offset:4px}
 .lot-inspection-mode .sealed,.lot-inspection-mode .sealed *{cursor:help!important}
+
+/* Table management ends at the last visible display setting. */
+#tableManagement #tableDisplaySettings{padding-bottom:0;margin-bottom:0}
+#tableManagement #tableDisplaySettings>.field:last-of-type{margin-bottom:0}
+#tableManagement #tableDisplaySettings>#quickLabels[hidden]{display:none!important}
+#tableManagement:not(.is-collapsed){padding-bottom:8px}
