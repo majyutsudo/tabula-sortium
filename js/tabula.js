@@ -4780,7 +4780,7 @@ function revealSingleCard(card,node,beforeUndo){
  if(card.reversed)face.classList.add('reversed');
  const tone=settings.effectPreset==='psychic'?'cool':'warm';
  prepareOpeningSound();
- return TabulaObjectView.revealObject({origin:node,face,back,tone,effects:true,onReveal:()=>{card.faceUp=true;play('flip');rememberTableUndo(beforeUndo);saveLocal()},onClose:()=>{render();maybeTriggerCompletionEffect();saveLocal()}});
+ return TabulaObjectView.revealObject({origin:node,area:$('surface'),face,back,tone,effects:true,preset:settings.effectPreset,onReveal:()=>{card.faceUp=true;state.completionShown=true;play('flip');rememberTableUndo(beforeUndo);saveLocal()},onClose:()=>{render();updateCompletionAppearance();saveLocal()}});
 }
 function openWithSelectedMode(){
  if(document.getElementById('physicalCutOverlay')){setStatus('カット中はカードを開けません。');return;}

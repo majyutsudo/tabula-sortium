@@ -90,28 +90,43 @@ function windowHost(){
 }
 let revealSession=null;
 function revealActive(){return !!revealSession}
-function revealObject({origin,face,back=null,tone='neutral',effects=true,onReveal=()=>{},onClose=()=>{}}){
+function revealObject({origin,area=origin?.closest('#surface'),face,back=null,tone='neutral',effects=true,preset=null,onReveal=()=>{},onClose=()=>{}}){
  if(revealSession||!face)return false;
  const rect=origin?.getBoundingClientRect?.();
  if(!rect||rect.width<=0||rect.height<=0)return false;
  const dialog=element('dialog','object-revelation-stage');
+ // The top layer is viewport-wide, but its visible content is positioned
+ // inside the visible portion of the actual tabletop.
+ function layout(){
+  const r=area?.getBoundingClientRect?.()||{left:0,top:0,right:innerWidth,bottom:innerHeight};
+  const left=Math.max(0,r.left),top=Math.max(0,r.top),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);
+  if(right<=left||bottom<=top)return false;
+  body.style.left=left+'px';body.style.top=top+'px';body.style.width=(right-left)+'px';body.style.height=(bottom-top)+'px';
+  const size=Math.min(340,(right-left)*.78,(bottom-top)*.78*150/230);
+  body.style.setProperty('--revelation-width',size+'px');
+  return true;
+ }
  dialog.setAttribute('aria-label','占具の開示。クリックまたはEscapeで卓に戻る');
  const body=element('div','object-revelation-body'),object=element('div','object-revelation-object');
  const reverse=element('div','object-revelation-back'),front=element('div','object-revelation-front');
  if(back)reverse.append(back);else reverse.append(origin.cloneNode(true));
  front.append(face);object.append(reverse,front);body.append(object);dialog.append(body);
+ if(!layout())return false;
  const previous=document.activeElement,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const session={dialog,closing:false,committed:false};revealSession=session;
- let hidden=false;
+ let hidden=false,flight=null,effectTimer=null;
+ const resize=()=>layout();
  function commit(){if(session.committed)return;session.committed=true;onReveal()}
  function cleanup(){
   if(revealSession!==session)return;
   revealSession=null;
+  clearTimeout(effectTimer);window.removeEventListener('resize',resize);
   if(hidden&&origin.isConnected)origin.classList.remove('object-revelation-origin');
   dialog.close();dialog.remove();
   try{onClose()}finally{if(previous?.isConnected)previous.focus({preventScroll:true})}
  }
- function finish(){if(session.closing)return;session.closing=true;commit();
+ function finish(){if(session.closing)return;session.closing=true;flight?.cancel();clearTimeout(effectTimer);commit();
+  object.classList.add('is-revealed');
   if(reduced||!object.animate){cleanup();return}
   const target=origin.isConnected?origin.getBoundingClientRect():rect,now=object.getBoundingClientRect();
   const dx=target.left+target.width/2-(now.left+now.width/2),dy=target.top+target.height/2-(now.top+now.height/2);
@@ -123,15 +138,24 @@ function revealObject({origin,face,back=null,tone='neutral',effects=true,onRevea
  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();finish()}});
  document.body.append(dialog);
  try{dialog.showModal()}catch(e){dialog.remove();revealSession=null;return false}
+ window.addEventListener('resize',resize);
  const target=object.getBoundingClientRect(),dx=rect.left+rect.width/2-(target.left+target.width/2),dy=rect.top+rect.height/2-(target.top+target.height/2);
  const scale=Math.max(.01,Math.min(rect.width/target.width,rect.height/target.height));
  origin.classList.add('object-revelation-origin');hidden=true;
  function show(){
   if(revealSession!==session||session.closing)return;
-  object.classList.add('is-revealed');faceEffect(face,{tone,enabled:effects});commit();
+  object.classList.add('is-revealed');commit();
+  // Run the selected existing finale on the enlarged face, after the turn
+  // exposes it. Generic instruments can still request a simple tone.
+  const illuminate=()=>{
+   if(revealSession!==session||session.closing||!effects)return;
+   if(['ritual','mystic','psychic'].includes(preset)){body.dataset.revelationEffect=preset;face.classList.add('object-revelation-finale')}
+   else if(preset!=='silent')faceEffect(face,{tone,enabled:true});
+  };
+  if(reduced)illuminate();else effectTimer=setTimeout(illuminate,620);
  }
  if(reduced||!object.animate){show();return true}
- const flight=object.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:1},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:650,easing:'cubic-bezier(.16,.75,.25,1)',fill:'none'});
+ flight=object.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:1},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:650,easing:'cubic-bezier(.16,.75,.25,1)',fill:'none'});
  flight.finished.then(()=>{if(revealSession===session&&!session.closing)show()},()=>{if(revealSession===session&&!session.closing)show()});
  return true;
 }
