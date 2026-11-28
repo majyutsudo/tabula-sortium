@@ -3145,10 +3145,10 @@ function storeSnapshots(){try{TabulaReadingHistory.write(localStorage,HISTORY_KE
 const EXPORT_FORMAT='tabula-sortium';
 const fileNamePart=TabulaStorage.fileNamePart;
 function downloadJSON(payload,name){const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)}
-function exportOne(v){if(!v)return;downloadJSON({format:EXPORT_FORMAT,version:1,kind:'reading',exportedAt:new Date().toISOString(),reading:v},'TABULA_READING_'+fileNamePart(v.name)+'.json');setStatus('占例をJSONに書き出しました。')}
+function exportOne(v){if(!v)return;downloadJSON(TabulaToolReadings.singleExport(v,EXPORT_FORMAT),'TABULA_READING_'+fileNamePart(v.name)+'.json');setStatus('占例をJSONに書き出しました。')}
 function exportReadings(list){
  if(!list.length){setStatus('書き出す占例を選択してください。');return}
- downloadJSON(TabulaReadingHistory.readingBundle(list.map(v=>JSON.parse(JSON.stringify(v)))),
+ downloadJSON(TabulaToolReadings.bundleExport(list,TabulaReadingHistory.readingBundle),
   'TABULA_READINGS_'+new Date().toISOString().slice(0,10)+'.json');
  setStatus(list.length+'件の占例を書き出しました。');
 }
@@ -3162,7 +3162,7 @@ function importReadings(list){
  const {added,duplicates,conflicts}=TabulaReadingHistory.planImport(snapshots,imported);
  const summary='新規 '+added.length+'件 / 重複 '+duplicates.length+'件 / 同じIDで異なる内容 '+conflicts.length+'件';
  if(!added.length){alert('追加する占例はありません。\\n'+summary+'\\n既存の占例は変更していません。');return}
- if(snapshots.length+added.length>1000){alert('保存上限の1000件を超えるため、取り込みを中止しました。');return}
+ if(snapshots.length+added.length>TabulaToolReadings.limit){alert('保存上限の1000件を超えるため、取り込みを中止しました。');return}
  if(!confirm(summary+'\\n新規の占例だけを追加しますか？ 現在の卓と既存の占例は変更しません。'))return;
  const original=snapshots;
  snapshots=[...added,...snapshots];
@@ -3734,8 +3734,10 @@ function restoreIndependentTableSnapshot(v){
 }
 function restoreSnapshot(v){
  if(!v||dualBusy())return;
- if(v.kind==='lot'){if(dualSession){alert('籤の占例は通常卓で復元してください。');return}if(!confirm('記録「'+v.name+'」を復元しますか？'))return;if(!window.TabulaLotWorkspace?.isActive()&&!window.TabulaTableTools.switchTool('lot:draw'))return;if(window.TabulaLotWorkspace.restoreReading(v.lot)){closeModal();setStatus('籤の占例を復元しました。')}return}
- if(v.kind==='dice'){
+ return TabulaToolReadings.restore(v,{lot:restoreLotSnapshot,dice:restoreDiceSnapshot,card:restoreCardSnapshot});
+}
+function restoreLotSnapshot(v){if(dualSession){alert('籤の占例は通常卓で復元してください。');return}if(!confirm('記録「'+v.name+'」を復元しますか？'))return;if(!window.TabulaLotWorkspace?.isActive()&&!window.TabulaTableTools.switchTool('lot:draw'))return;if(window.TabulaLotWorkspace.restoreReading(v.lot)){closeModal();setStatus('籤の占例を復元しました。')}return}
+function restoreDiceSnapshot(v){
   if(dualSession&&!isIndependentTables()){alert('ダイス占例はメイン卓か独立追加卓に復元してください。');return}
   const target='dice:'+v.dice.mode;
   if(activeToolId()===target&&window.TabulaDiceTable?.busy?.()){setStatus('ダイスの投擲が終わってから復元してください。');return}
@@ -3747,7 +3749,8 @@ function restoreSnapshot(v){
   window.TabulaTableTools?.saveDice(dualClone(v.dice));
   notifyTool();closeModal();setStatus('「'+v.name+'」のダイス占例を復元しました。');
   window.scrollTo({top:0,behavior:'instant'});return;
- }
+}
+function restoreCardSnapshot(v){
  if(isDiceTool(activeToolId())){alert('カード占例はカードを使用する卓に切り替えてから復元してください。');return}
  if((dualSession&&!isIndependentTables())||(v.multiTableReading&&!v.independentTable)){
   alert('共有卓・ダブルデッキモードの占例は記録一覧で閲覧できます。卓への直接復元には対応していません。');return;

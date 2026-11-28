@@ -8,5 +8,9 @@ function save({reading,records,validate,persist,status,success}){
  try{if(!persist()){records.shift();return false}}catch(error){records.shift();status('占例を保存できません。保存容量を確認してください。');return false}
  status(success);return true;
 }
-root.TabulaToolReadings=Object.freeze({save,limit});
+function kind(reading){return reading?.kind==='lot'?'lot':reading?.kind==='dice'?'dice':'card'}
+function restore(reading,adapters){if(!reading)return;return adapters[kind(reading)]?.(reading)}
+function singleExport(reading,format){return {format,version:1,kind:'reading',exportedAt:new Date().toISOString(),reading}}
+function bundleExport(records,createBundle){return createBundle(records.map(v=>JSON.parse(JSON.stringify(v))))}
+root.TabulaToolReadings=Object.freeze({save,limit,kind,restore,singleExport,bundleExport});
 })(globalThis);
