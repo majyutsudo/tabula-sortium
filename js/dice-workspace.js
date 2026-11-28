@@ -117,7 +117,6 @@
   const names={'dice:normal':'ダイス','dice:astro':'アストロダイス','dice:iching':'易占ダイス','dice:calendar':'暦占ダイス'};
   const label=names[id]||source.selectedOptions[0]?.textContent||'カード';
   toolbarToolName.textContent=label.replace(/（.*?枚）/g,'').trim();
-  window.TabulaTableTools?.refreshToolbar();
   const button=document.getElementById('toolbarDeckButton');if(button)button.title='使用する道具：'+label;
  }
  // Leave card-only functions in their usual positions, but prevent editing

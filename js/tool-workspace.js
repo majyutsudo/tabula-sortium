@@ -8,17 +8,12 @@ function cardPresentation(id){
  if(id&&source.value!==id&&[...source.options].some(o=>o.value===id)){
   source.value=id;source.dispatchEvent(new Event('change',{bubbles:true}));
  }
- const label=source.selectedOptions[0]?.textContent||'カード';
- const name=document.getElementById('toolbarDeckName');
- if(name)name.textContent=label.replace(/（.*?枚）/g,'').trim();
- const button=document.getElementById('toolbarDeckButton');
- if(button)button.title='使用する道具：'+label;
 
 }
 const adapters={
  card:{enter:ctx=>cardPresentation(ctx.id.slice(5))},
  dice:{enter:ctx=>dice.showDice(ctx.id.slice(5),ctx.dice),leave:()=>dice.leave()},
- lot:{enter:()=>{cardPresentation(null);lot.activate();const name=document.getElementById('toolbarDeckName');if(name)name.textContent='籤'},leave:()=>lot.deactivate()}
+ lot:{enter:()=>lot.activate(),leave:()=>lot.deactivate()}
 };
 let currentKind=null;
 function apply(detail){

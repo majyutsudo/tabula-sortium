@@ -5587,7 +5587,7 @@ for(const [id,name] of labelChoices){
   const allowed=availableLabelModes(),next=allowed.filter(id=>labelInputs.get(id).checked);
   if(!next.length){input.checked=true;return}
   labelCycleModes=labelChoices.map(x=>x[0]).filter(id=>allowed.includes(id)?next.includes(id):labelCycleModes.includes(id));
-  try{localStorage.setItem(labelCycleKey,JSON.stringify(next))}catch(e){}
+  try{localStorage.setItem(labelCycleKey,JSON.stringify(labelCycleModes))}catch(e){}
   if(!next.includes(labelMode))setTableLabelMode(next[0]);
   syncToolbarLabelCycle();
  });
@@ -5608,7 +5608,7 @@ function resetLabelCyclePreferences(){
 function syncToolbarLabelCycle(){
  if(!$('toolbarLabelToggle'))return;
  syncLabelOptions();
- const kind=labelCapabilities().kind,mode=effectiveLabelMode();
+ const kind=labelCapabilities().kind,mode=kind==='lot'?effectiveLabelMode():labelMode;
  TabulaToolLabels.paint(kind,mode,activeLabelCycle(),labelChoices);
  if(kind==='lot')window.TabulaLotWorkspace.applyLabelMode(mode);
 }
