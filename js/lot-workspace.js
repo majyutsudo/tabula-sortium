@@ -21,7 +21,7 @@ const picker=node('label',null,'field lot-set-picker');picker.hidden=true;picker
 const shortcut=$('spreadQuickSelect').parentElement,caption=shortcut.querySelector('span');
 const quickSet=node('select');quickSet.id='lotQuickSelect';quickSet.hidden=true;quickSet.setAttribute('aria-label','籤セットを選択');shortcut.append(quickSet);
 const quickInfo=node('button','ⓘ');quickInfo.id='lotInfoButton';quickInfo.type='button';quickInfo.hidden=true;quickInfo.title='籤セットの解説';quickInfo.setAttribute('aria-label',quickInfo.title);shortcut.append(quickInfo);
-const options=node('div',null,'lot-table-options');options.hidden=true;bar.after(options);
+const options=node('div',null,'table-action-settings lot-table-options');options.hidden=true;bar.after(options);
 const count=node('input');count.type='number';count.min='1';count.max='400';count.value=String(saved?.count||1);count.onchange=persist;count.setAttribute('aria-label','一度に引く本数');
 const label=node('label','抽出数 ');label.append(count);options.append(label);
 const check=node('input');check.type='checkbox';check.checked=effects;check.onchange=()=>{effects=check.checked;paint()};const cl=node('label','');cl.append(check,document.createTextNode(' 吉凶演出'));options.append(cl);
