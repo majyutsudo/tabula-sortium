@@ -4789,7 +4789,7 @@ function revealSingleCard(card,node,beforeUndo,onDone=null){
  if(card.reversed)face.classList.add('reversed');
  const tone=settings.effectPreset==='psychic'?'cool':'warm';
  prepareOpeningSound();
- return TabulaObjectView.revealObject({origin:node,area:$('surface'),face,back,tone,effects:settings.effectPreset!=='silent'&&coreTargetCount()===1&&state.placed.length===1&&!(state.tablePiles||[]).some(p=>p.cards.length),preset:settings.effectPreset,onReveal:()=>{card.faceUp=true;if(coreTargetCount()===1&&state.placed.length===1&&isCoreSpreadOpen())state.completionShown=true;play('flip');if(!onDone)rememberTableUndo(beforeUndo);saveLocal()},onClose:({cancelled=false}={})=>{render();if(onDone)onDone(cancelled);else{maybeTriggerCompletionEffect();saveLocal()}}});
+ return TabulaObjectView.revealObject({origin:node,area:$('surface'),face,back,...TabulaToolEffects.revelation({preset:settings.effectPreset,tone,eligible:coreTargetCount()===1&&state.placed.length===1&&!(state.tablePiles||[]).some(p=>p.cards.length)}),onReveal:()=>{card.faceUp=true;if(coreTargetCount()===1&&state.placed.length===1&&isCoreSpreadOpen())state.completionShown=true;play('flip');if(!onDone)rememberTableUndo(beforeUndo);saveLocal()},onClose:({cancelled=false}={})=>{render();if(onDone)onDone(cancelled);else{maybeTriggerCompletionEffect();saveLocal()}}});
 }
 function openByRevelation(){
  const initial=state,spread=settings.spread,undo=captureTableUndo();

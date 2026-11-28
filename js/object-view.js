@@ -147,8 +147,7 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  origin.classList.add('object-revelation-origin');hidden=true;
  const illuminate=()=>{
   if(revealSession!==session||session.closing||!effects)return;
-  if(['ritual','mystic','psychic'].includes(preset)){body.dataset.revelationEffect=preset;face.classList.add('object-revelation-finale')}
-  else if(preset!=='silent')faceEffect(face,{tone,enabled:true});
+  root.TabulaToolEffects.illuminate({body,face,preset,tone,faceEffect});
  };
  async function run(){
   try{
