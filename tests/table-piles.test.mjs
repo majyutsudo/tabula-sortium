@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const ctx={};
-for(const file of ['physical-identity.js','table-piles.js'])runInNewContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),ctx);
+for(const file of ['pool-engine.js','physical-identity.js','table-piles.js'])runInNewContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),ctx);
 const P=ctx.TabulaTablePiles,I=ctx.TabulaPhysicalIdentity;
 const fresh=()=>I.ensureSingle({deck:[{id:'c'}],placed:[{id:'a',slot:0,x:20,y:30,faceUp:true},{id:'b',slot:1,x:50,y:30,faceUp:false}],removed:[],tablePiles:[]});
 const ids=s=>[...s.deck,...s.placed,...s.removed,...s.tablePiles.flatMap(p=>p.cards)].map(c=>c.instanceId);
@@ -219,6 +219,9 @@ test('invalid flip indices do not modify ordered pile contents',()=>{
 
 test('Open candidate list contains top cards of piles only, independent of fan direction or role',()=>{
  const state=fresh();
+ // This test requires four objects on the table; fresh() supplies two.
+ state.placed.push({...state.deck.shift(),x:65,y:30,slot:null,faceUp:false},
+  {id:'d',instanceId:'A:d',x:80,y:30,slot:null,faceUp:false});
  const p=P.create(state,35,40,'tableau'),w=P.create(state,65,40,'waste');
  P.deposit(state,0,p.id);P.deposit(state,0,p.id);
  P.deposit(state,0,w.id);P.deposit(state,0,w.id);

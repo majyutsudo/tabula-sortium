@@ -73,8 +73,7 @@ function move(w,{from,to,count=1,fromEnd='top',toEnd='top'}){
   const src=n.containers[from],dst=n.containers[to];if(!src||!dst||src===dst)fail('invalid move endpoints');
   if(!Number.isInteger(count)||count<1||count>src.cards.length)fail('invalid move count');
   if(!['top','bottom'].includes(fromEnd)||!['top','bottom'].includes(toEnd))fail('invalid move end');
-  const moved=fromEnd==='top'?src.cards.splice(0,count):src.cards.splice(-count);
-  if(toEnd==='top')dst.cards.unshift(...moved);else dst.cards.push(...moved);
+  root.TabulaPool.transfer(src.cards,dst.cards,{count,fromEnd,toEnd});
  });
 }
 /* Collect an explicitly ordered sequence of whole piles. A pile retains its
@@ -136,8 +135,8 @@ function placeObject(w,{instanceId,from,id,tableId,x,y,angle=0}){
   if(!src||!n.tables[tableId]||n.containers[key]||![x,y,angle].every(Number.isFinite))fail('invalid placement');
   const index=src.cards.indexOf(instanceId);
   if(index<0||!Object.hasOwn(n.cards,instanceId))fail('object not in source');
-  src.cards.splice(index,1);
-  n.containers[key]={id:key,kind:'pile',tableId,x,y,angle,faceUp:null,role:'pile',cards:[instanceId]};
+  const cards=[];root.TabulaPool.transfer(src.cards,cards,{index});
+  n.containers[key]={id:key,kind:'pile',tableId,x,y,angle,faceUp:null,role:'pile',cards};
  });
 }
 function originPose(origin){
@@ -148,7 +147,18 @@ function restoreLocation(w,containerId,origin){
  const pose=originPose(origin);if(!pose)fail('invalid origin');
  return relocate(w,containerId,pose);
 }
-const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation});
+function stackLocations(w,{from,to,count}){
+ const source=w.containers[from],target=w.containers[to];
+ if(source?.kind!=='pile'||target?.kind!=='pile'||source.tableId!==target.tableId)fail('invalid stack locations');
+ return move(w,{from,to,count:count??source.cards.length});
+}
+function splitLocation(w,{from,id,count,x,y,angle=0}){
+ const source=w.containers[from];
+ if(source?.kind!=='pile')fail('invalid split location');
+ const next=addPile(w,{id,tableId:source.tableId,x,y,angle});
+ return move(next,{from,to:'pile:'+id,count});
+}
+const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation});
 root.TabulaObjectEngine=api;
 root.TabulaCardEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

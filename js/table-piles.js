@@ -4,6 +4,9 @@
 (function(root){'use strict';
 function fail(msg){throw Error('Table piles: '+msg)}
 const clamp=n=>Math.max(4,Math.min(96,n));
+const key=c=>c.instanceId||c.id;
+const moveBlock=(source,target,count=1)=>root.TabulaPool.transfer(source,target,{count,key});
+const moveNamed=(source,target,index)=>root.TabulaPool.transfer(source,target,{index,key})[0];
 const roles=Object.freeze(['pile','tableau','foundation','waste','discard']);
 function roleOf(pile){return roles.includes(pile?.role)?pile.role:'pile'}
 function setRole(state,id,role){
@@ -44,8 +47,7 @@ function deposit(state,index,id){
  validate(state);
  const p=find(state,id);
  if(!Number.isInteger(index)||index<0||index>=state.placed.length)fail('invalid placed card');
- const [card]=state.placed.splice(index,1);
- p.cards.unshift(card);
+ const card=moveNamed(state.placed,p.cards,index);
  state.selected=null;state.completionShown=false;
  return card;
 }
@@ -54,9 +56,9 @@ function drawFromDeck(state,id,faceUp=false){
  validate(state);
  const target=find(state,id);
  if(!Array.isArray(state.deck)||!state.deck.length)fail('empty deck');
- const next=state.deck.shift();
+ const next=moveBlock(state.deck,target.cards)[0];
  const card={...next,faceUp:faceUp===true,slot:null,manualMoved:true};
- target.cards.unshift(card);
+ target.cards[0]=card;
  state.selected=null;state.completionShown=false;
  return card;
 }
@@ -72,10 +74,9 @@ function stackPlaced(state,movingIndex,targetIndex){
  // Registered spread positions belong to the destination location, not the
  // moving card. Preserve the position when independent cards become a pile.
  if(Number.isInteger(target.slot)&&target.slot>=0)next.slot=target.slot;
- const movingCard=state.placed.splice(movingIndex,1)[0];
- const adjusted=targetIndex>movingIndex?targetIndex-1:targetIndex;
- const targetCard=state.placed.splice(adjusted,1)[0];
- next.cards.push(movingCard,targetCard);
+ moveNamed(state.placed,next.cards,targetIndex);
+ const adjusted=movingIndex>targetIndex?movingIndex-1:movingIndex;
+ moveNamed(state.placed,next.cards,adjusted);
  state.selected=null;state.completionShown=false;
  return next;
 }
@@ -89,9 +90,9 @@ function stackFromDeck(state,targetIndex,faceUp=false){
  if(!Number.isFinite(target.x)||!Number.isFinite(target.y))fail('invalid target position');
  const result=create(state,target.x,target.y);
  if(Number.isInteger(target.slot)&&target.slot>=0)result.slot=target.slot;
- const top=state.deck.shift();
- const [bottom]=state.placed.splice(targetIndex,1);
- result.cards.push({...top,faceUp:faceUp===true,slot:null,manualMoved:true},bottom);
+ moveNamed(state.placed,result.cards,targetIndex);
+ const top=moveBlock(state.deck,result.cards)[0];
+ result.cards[0]={...top,faceUp:faceUp===true,slot:null,manualMoved:true};
  state.selected=null;state.completionShown=false;
  return result;
 }
@@ -107,9 +108,8 @@ function stackFromPile(state,sourceId,targetIndex,count=1){
  if(!Number.isFinite(target.x)||!Number.isFinite(target.y))fail('invalid target position');
  const result=create(state,target.x,target.y);
  if(Number.isInteger(target.slot)&&target.slot>=0)result.slot=target.slot;
- const block=source.cards.splice(0,count);
- const [bottom]=state.placed.splice(targetIndex,1);
- result.cards.push(...block,bottom);
+ moveNamed(state.placed,result.cards,targetIndex);
+ moveBlock(source.cards,result.cards,count);
  state.selected=null;state.completionShown=false;
  return result;
 }
@@ -136,10 +136,10 @@ function withdraw(state,id,position){
  if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.y))fail('invalid position');
  const slot=position.slot??null;
  if(slot!==null&&(!Number.isInteger(slot)||slot<0||state.placed.some(c=>c.slot===slot)||piles(state).some(other=>other.slot===slot)))fail('occupied or invalid destination slot');
- const card=p.cards.shift();
+ const card=root.TabulaPool.transfer(p.cards,state.placed,{key,toEnd:'bottom'})[0];
  const x=clamp(position.x),y=clamp(position.y);
  const move={...card,slot,x,y,angle:position.angle??card.angle??0,origin:{x,y,angle:position.angle??card.angle??0},manualMoved:slot===null};
- state.placed.push(move);
+ state.placed[state.placed.length-1]=move;
  state.selected=null;return move;
 }
 /* Move a consecutive block from the TOP of one pile to the TOP of another.
@@ -149,8 +149,7 @@ function transfer(state,fromId,toId,count=1){
  if(fromId===toId)fail('source and destination are the same pile');
  const source=find(state,fromId),target=find(state,toId);
  if(!Number.isInteger(count)||count<1||count>source.cards.length)fail('invalid transfer count');
- const cards=source.cards.splice(0,count);
- target.cards.unshift(...cards);
+ const cards=moveBlock(source.cards,target.cards,count);
  state.selected=null;state.completionShown=false;
  return cards;
 }

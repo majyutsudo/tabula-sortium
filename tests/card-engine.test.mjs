@@ -115,3 +115,21 @@ test('named physical objects can be placed and relocated without altering identi
  assert.throws(()=>E.placeObject(moved,{instanceId:'A:1',from:'stock:A',id:'bad',tableId:'main',x:0,y:0}));
  assert.throws(()=>E.relocate(moved,'stock:A',{x:0,y:0}));
 });
+
+test('generic location stacking and splitting preserves physical order and face state',()=>{
+ let w=fresh();
+ w=E.addPile(w,{id:'a',tableId:'main',x:20,y:20});
+ w=E.addPile(w,{id:'b',tableId:'main',x:40,y:20});
+ w=E.move(w,{from:'stock:A',to:'pile:a',count:2});
+ w=E.move(w,{from:'stock:A',to:'pile:b',count:1});
+ w=E.flip(w,'A:0',true);
+ const stacked=E.stackLocations(w,{from:'pile:a',to:'pile:b'});
+ assert.deepEqual(Array.from(stacked.containers['pile:b'].cards),['A:0','A:1','A:2']);
+ assert.equal(stacked.cards['A:0'].faceUp,true);
+ assert.equal(w.containers['pile:a'].cards.length,2);
+ const split=E.splitLocation(stacked,{from:'pile:b',id:'c',count:2,x:70,y:40});
+ assert.deepEqual(Array.from(split.containers['pile:c'].cards),['A:0','A:1']);
+ assert.deepEqual(Array.from(split.containers['pile:b'].cards),['A:2']);
+ assert.equal(E.validate(split),true);
+ assert.throws(()=>E.splitLocation(stacked,{from:'pile:b',id:'bad',count:9,x:70,y:40}));
+});

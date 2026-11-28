@@ -72,3 +72,14 @@ test('shared collection preserves caller-defined group order and rejects duplica
  assert.equal(restored.containers['pile:one'].angle,90);
  assert.equal(w.containers['pile:one'].x,20);
 });
+
+test('block transfer is atomic and supports both contiguous and named objects',()=>{
+ const P=ctx.TabulaPool,source=['a','b','c'],target=['d','e'];
+ assert.deepEqual(Array.from(P.transfer(source,target,{count:2})),['a','b']);
+ assert.deepEqual(source,['c']);assert.deepEqual(target,['a','b','d','e']);
+ assert.throws(()=>P.transfer(source,target,{count:2}));
+ assert.deepEqual(source,['c']);assert.deepEqual(target,['a','b','d','e']);
+ assert.throws(()=>P.transfer(['a'],target));
+ assert.deepEqual(Array.from(P.transfer(target,source,{index:2,toEnd:'bottom'})),['d']);
+ assert.deepEqual(source,['c','d']);assert.deepEqual(target,['a','b','e']);
+});

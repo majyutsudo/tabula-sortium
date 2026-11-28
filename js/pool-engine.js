@@ -11,5 +11,17 @@ function collect(stock,groups,{toEnd='top',key=v=>v}={}){
  partition(expected,[stock.map(key),...groups.map(g=>g.map(key))]);
  return toEnd==='top'?[...block,...stock]:[...stock,...block];
 }
-root.TabulaPool=Object.freeze({index,shuffleInPlace,draw,partition,collect});
+// Transfer a contiguous block or one named object without reversing order.
+// Both arrays are validated before mutation; callers retain their array references.
+function transfer(source,target,{count=1,fromEnd='top',toEnd='top',index:at,key=v=>v}={}){
+ if(!Array.isArray(source)||!Array.isArray(target)||source===target||!Number.isInteger(count)||count<1||count>source.length||!['top','bottom'].includes(fromEnd)||!['top','bottom'].includes(toEnd))throw Error('Invalid block transfer');
+ const start=at===undefined?(fromEnd==='top'?0:source.length-count):at;
+ if(!Number.isInteger(start)||start<0||start+count>source.length)throw Error('Invalid block index');
+ const moved=source.slice(start,start+count),remaining=[...source.slice(0,start),...source.slice(start+count)];
+ const next=collect(target,[moved],{toEnd,key});
+ partition([...source,...target].map(key),[remaining.map(key),next.map(key)]);
+ source.splice(0,source.length,...remaining);target.splice(0,target.length,...next);
+ return moved;
+}
+root.TabulaPool=Object.freeze({index,shuffleInPlace,draw,partition,collect,transfer});
 })(globalThis);
