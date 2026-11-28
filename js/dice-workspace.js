@@ -190,16 +190,8 @@
  strengthHolder.append(workspace.querySelector('.force-control'));
  resultsHolder.append(workspace.querySelector('.iching-outcome'));
  document.getElementById('status').after(document.getElementById('dice-status'));
- const sourceButtons=[
-  document.getElementById('dice-collect'),
-  document.getElementById('dice-mix'),
-  document.getElementById('dice-roll')
- ];
- const proxyButtons=[
-  document.getElementById('diceQuickCollect'),
-  document.getElementById('diceQuickMix'),
-  document.getElementById('diceQuickRoll')
- ];
+ const engineState=()=>window.TabulaDiceTable?.actionState?.()||{};
+ const diceActionsBindings=['collect','mix','roll'].map((key,i)=>TabulaToolActions.bind(document.getElementById(['diceQuickCollect','diceQuickMix','diceQuickRoll'][i]),{enabled:()=>!!engineState()[key],...(key==='mix'?{pressed:()=>engineState().mixing}:{run:()=>window.TabulaDiceTable?.[key]?.()})}));
  const newReading=document.getElementById('newSessionStandalone');
  const startCardReading=newReading.onclick;
  newReading.onclick=event=>{
@@ -242,18 +234,13 @@
   window.TabulaTableTools?.refreshUndo();
   const inspecting=window.TabulaDiceTable?.inspectionActive()===true;
   if(document.body.classList.contains('tabula-dice-mode'))newReading.disabled=inspecting||!window.TabulaDiceTable?.isReady()||window.TabulaDiceTable.busy();
-  proxyButtons.forEach((btn,i)=>{btn.disabled=inspecting||sourceButtons[i].disabled});
+  diceActionsBindings.forEach(binding=>binding.sync());
   document.getElementById('diceQuickSettings').disabled=inspecting;
   changeSet.disabled=inspecting;
   document.getElementById('dice-force').disabled=inspecting;
-  const mixing=sourceButtons[1].getAttribute('aria-pressed')==='true';
   document.getElementById('diceQuickMixLabel').textContent='混ぜる';
-  proxyButtons[1].setAttribute('aria-pressed',String(mixing));
  }
- sourceButtons.forEach(button=>new MutationObserver(syncActionStates).observe(button,{attributes:true,attributeFilter:['disabled','aria-pressed']}));
- proxyButtons.forEach((button,i)=>{
-  if(i!==1)button.addEventListener('click',()=>{const engine=window.TabulaDiceTable;if(!engine?.isReady()||engine.busy())return;if(i===0)engine.collect();else engine.roll()});
- });
+ window.addEventListener('tabula:dice-actions',syncActionStates);
  syncActionStates();
  const settingsButton=document.getElementById('diceQuickSettings');
  settingsButton.addEventListener('click',async()=>{
@@ -284,7 +271,7 @@
   felt.addEventListener(type,event=>event.stopPropagation());
  }
  function loadEngine(){
-  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=0934').catch(err=>{
+  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=0935').catch(err=>{
    loadPromise=null;
    document.getElementById('dice-status').textContent='ダイスの読み込みに失敗しました：'+err.message;
    throw err;

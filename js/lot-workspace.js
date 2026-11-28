@@ -26,7 +26,7 @@ const count=node('input');count.type='number';count.min='1';count.max='400';coun
 const label=node('label','抽出数');label.append(count);
 
 const mode=node('select');mode.setAttribute('aria-label','籤のオープン方式');mode.append(new Option('REVELATION — 浮上開示','revelation'),new Option('STANDARD — 通常','normal'));mode.value=openMode;mode.onchange=()=>{openMode=mode.value;persist()};const openLabel=node('label','オープン方式');openLabel.append(mode);
-const action=(symbol,name,fn)=>{const b=node('button');b.type='button';b.append(node('span',symbol,'quick-symbol'),node('span',name));b.onclick=fn;bar.append(b);return b};
+const action=(symbol,name,fn)=>TabulaToolActions.createButton(bar,{symbol,label:name,run:fn,enabled:()=>!busy});
 const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V=root.TabulaObjectView,W=V.windowHost(),viewerOwner=Symbol('instrument-object-viewer'),focusDialog=W.dialog;
 const focusButton=node('button','籤筒を手に取る','lot-focus-trigger');focusButton.type='button';focusButton.hidden=true;

@@ -618,9 +618,10 @@ function changeDiceSize(delta,reset){
  status.textContent='ダイスサイズを'+next+'%に変更しました。';
  emitDice();
 }
-function emitDice(){const v=captureDice();if(v)window.TabulaTableTools?.saveDice(v);window.TabulaTableTools?.refreshUndo()}
+function emitDice(){const v=captureDice();if(v)window.TabulaTableTools?.saveDice(v);window.TabulaTableTools?.refreshUndo();window.dispatchEvent(new Event('tabula:dice-actions'))}
 
 window.TabulaDiceTable={
+ actionState:()=>({collect:ready&&!rolling&&!mixing&&!inspectingDice&&!collectButton.disabled,mix:ready&&!rolling&&!inspectingDice&&!mixButton.disabled,roll:ready&&!rolling&&!mixing&&!inspectingDice&&!button.disabled,mixing}),
  snapshot:captureDice,
  collect:collectDice,roll:releaseDice,
  canUndo:canUndoDice,undo:undoDice,
@@ -1835,6 +1836,9 @@ async function init(){
   failure.textContent=status.textContent+'。'+status.title;
  }
 }
+// Publish transitions from the engine, including initialization and changes in availability.
+const publishActions=()=>window.dispatchEvent(new Event('tabula:dice-actions'));
+for(const control of [collectButton,mixButton,button])new MutationObserver(publishActions).observe(control,{attributes:true,attributeFilter:['disabled','aria-pressed']});
 collectButton.addEventListener('click',()=>collectDice());
 bindMixHold(mixButton);
 bindMixHold(document.getElementById('diceQuickMix'));
