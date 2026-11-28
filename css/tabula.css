@@ -3016,3 +3016,8 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .live-result-row.lot-live-result-row{grid-template-columns:auto minmax(0,1fr);gap:5px 12px}
 .lot-live-poem{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:3px 1em;font-family:Georgia,'Yu Mincho','Hiragino Mincho ProN',serif;font-weight:normal;font-size:1.05em;line-height:1.65}
 .lot-live-poem>span{white-space:nowrap;max-width:100%;overflow-wrap:anywhere}
+
+.object-viewer-window .lot-utility-body{padding:16px;min-width:0;width:min(440px,85vw);max-height:70dvh;overflow:auto;box-sizing:border-box}
+.object-viewer-window .lot-utility-body .field{gap:6px;margin-bottom:10px}
+.object-viewer-window:has(.lot-utility-body) .object-viewer-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px}
+.object-viewer-window:has(.lot-utility-body) .object-viewer-header h2{margin:0}
