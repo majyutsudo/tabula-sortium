@@ -116,10 +116,8 @@ function syncToolbar(){
  if(!active)return;
  root.TabulaTableTools.refreshUndo();
  layer.style.setProperty('--lot-paper-unit',(150*paperScale)+'px');
- const value=$('cardSizeQuickValue');value.textContent=Math.round(paperScale*100)+'%';
- $('zoomOut').disabled=paperScale<=.8;$('zoomIn').disabled=paperScale>=2.3;$('zoomReset').disabled=false;
- document.querySelector('.toolbar-size-label').textContent='籤';
- for(const [id,title] of [['zoomOut','籤紙を小さくする'],['zoomIn','籤紙を大きくする'],['zoomReset','籤紙を標準サイズに戻す']]){$(id).title=title;$(id).setAttribute('aria-label',title)}
+ root.TabulaToolSize.paint({percent:Math.round(paperScale*100),minReached:paperScale<=.8,maxReached:paperScale>=2.3});
+ root.TabulaToolSize.caption('籤',['籤紙そのものの大きさを調整','籤紙サイズ倍率','籤紙を小さくする','籤紙を大きくする','籤紙を標準サイズに戻す']);
  $('inspectCards').disabled=busy||!opened.size;$('inspectCards').setAttribute('aria-pressed',String(inspecting));
  $('newSessionStandalone').disabled=busy||V.revealActive();
  quickSet.disabled=busy;quickInfo.disabled=!state;settingsButton.disabled=busy;

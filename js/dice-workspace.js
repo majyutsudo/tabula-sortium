@@ -203,30 +203,15 @@
   if(engine.snapshot()?.results?.some(Number.isInteger)&&!confirm('現在の出目を消して、新しい占いを始めますか？'))return;
   engine.reset(diceSelect.value);
  };
- const sizeControls=document.querySelector('.toolbar-card-size');
- const sizeLabel=sizeControls.querySelector('.toolbar-size-label');
- const sizeValue=document.getElementById('cardSizeQuickValue');
- const sizeButtons=['zoomOut','zoomIn','zoomReset'].map(id=>document.getElementById(id));
- const sizeElements=[sizeControls,sizeValue,...sizeButtons];
- const cardSizeTitles=sizeElements.map(element=>element.title);
- function configureSizeControls(dice){
-  sizeLabel.textContent=dice?'ダイス':'札';
-  const titles=dice?['ダイスそのものの大きさを調整','ダイスサイズ倍率','ダイスサイズを小さくする','ダイスサイズを大きくする','ダイスを標準サイズに戻す']:cardSizeTitles;
-  sizeElements.forEach((element,i)=>{
-   element.title=titles[i];
-   if(i)element.setAttribute('aria-label',titles[i]);
-  });
- }
+ const sizeUI=window.TabulaToolSize;
+ function configureSizeControls(dice){sizeUI.caption(dice?'ダイス':'札',dice?['ダイスそのものの大きさを調整','ダイスサイズ倍率','ダイスサイズを小さくする','ダイスサイズを大きくする','ダイスを標準サイズに戻す']:null);}
  function syncDiceSize(){
   if(!document.body.classList.contains('tabula-dice-mode'))return;
   const engine=window.TabulaDiceTable;
   const ready=engine?.isReady()&&engine.getMode()===diceSelect.value;
   const blocked=!ready||engine.busy()||engine.inspectionActive();
   const size=ready?engine.sizePercent():null;
-  sizeValue.textContent=size===null?'—':size+'%';
-  sizeButtons[0].disabled=blocked||size<=engine.sizeLimits.min;
-  sizeButtons[1].disabled=blocked||size>=engine.sizeLimits.max;
-  sizeButtons[2].disabled=blocked||size===engine.sizeLimits.standard;
+  sizeUI.paint({percent:size,blocked,minReached:ready&&size<=engine.sizeLimits.min,maxReached:ready&&size>=engine.sizeLimits.max,resetReached:ready&&size===engine.sizeLimits.standard});
  }
  window.addEventListener('tabula:dice-size',syncDiceSize);
  function syncActionStates(){

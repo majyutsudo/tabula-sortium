@@ -4822,12 +4822,9 @@ const {builtinSpreadCardSizes}=TabulaCatalog;function spreadCardSize(id){const s
 function syncCardSizeButtonState(){
  if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.syncToolbar();return}
  if(document.body.classList.contains("tabula-dice-mode"))return;
- const minus=$('zoomOut'),plus=$('zoomIn'),reset=$('zoomReset');
- if(minus)minus.disabled=zoom<=.800001;
- if(plus)plus.disabled=zoom>=2.299999;
- if(reset)reset.disabled=false;
+ window.TabulaToolSize.paint({percent:Math.round(zoom*100),minReached:zoom<=.800001,maxReached:zoom>=2.299999});
 }
-function updateCardSizeQuickValue(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.syncToolbar();return}if(document.body.classList.contains('tabula-dice-mode'))return;const label=$('cardSizeQuickValue');if(label)label.textContent=Math.round(zoom*100)+'%';}function setCardSize(value,persist=true){zoom=validCardSize(value)?value:defaultCardSize();updateCardSizeQuickValue();syncCardSizeButtonState();for(const id of ['cardSizeScale','spreadCardSize']){const input=$(id);if(input)input.value=zoom;}if(persist){settings.cardSize=zoom;try{localStorage.setItem('tabula_card_size_v2',String(zoom))}catch(e){}}}
+function updateCardSizeQuickValue(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.syncToolbar();return}if(document.body.classList.contains('tabula-dice-mode'))return;window.TabulaToolSize.value(Math.round(zoom*100));}function setCardSize(value,persist=true){zoom=validCardSize(value)?value:defaultCardSize();updateCardSizeQuickValue();syncCardSizeButtonState();for(const id of ['cardSizeScale','spreadCardSize']){const input=$(id);if(input)input.value=zoom;}if(persist){settings.cardSize=zoom;try{localStorage.setItem('tabula_card_size_v2',String(zoom))}catch(e){}}}
 function applySpreadCardSize(id,persist=true){setCardSize(spreadCardSize(id),persist)}
 
 /* Card magnification is distinct from the table-camera zoom. One shared entry
@@ -4859,7 +4856,7 @@ function bindCardSizeControls(){
  }
  syncCardSizeButtonState();
 }
-window.addEventListener('tabula:card-size',()=>{updateCardSizeQuickValue();syncCardSizeButtonState()});
+window.addEventListener('tabula:card-size',()=>{if(!window.TabulaLotWorkspace?.isActive()&&!document.body.classList.contains('tabula-dice-mode'))window.TabulaToolSize.caption('札',null);updateCardSizeQuickValue();syncCardSizeButtonState()});
 bindCardSizeControls();const deck=$('deck');
 const deckB=document.createElement('div');deckB.id='deckB';deckB.className='deck dual-second-deck';deckB.title='デッキB：クリックで配札、ドラッグで配札';deckB.hidden=true;
 const labelA=document.createElement('span');labelA.className='dual-deck-identity';labelA.textContent='A';deck.append(labelA);
@@ -5973,7 +5970,7 @@ function installTableToolLayout(){
  const gallery=$('cardGalleryOpen');gallery.innerHTML='<svg viewBox="0 0 24 24" width="19" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="3" width="13" height="18" rx="2" transform="rotate(-9 10 12)"/><rect x="7" y="2" width="13" height="18" rx="2"/><path d="m13.5 6 3 4-3 4-3-4z"/></svg><span>カード図鑑</span>';gallery.setAttribute('aria-label','カード図鑑を開く');$('instrumentReferenceButtons').append(gallery,atlasMenu);
  const slider=$('cardSizeScale');const field=slider.closest('label');field.hidden=true;field.style.display='none';const sizeControls=document.createElement('div');sizeControls.className='toolbar-card-size';sizeControls.title='カードそのものの大きさを調整';const buttons={};for(const [id,label,title] of [['zoomOut','−','カードサイズを小さくする'],['zoomReset','標準','この展開法の標準サイズに戻す'],['zoomIn','＋','カードサイズを大きくする']]){const b=$(id);b.textContent=label;b.title=title;b.setAttribute('aria-label',title);buttons[id]=b;}const sizeValue=document.createElement('output');sizeValue.id='cardSizeQuickValue';sizeValue.title='カードサイズ倍率';sizeValue.setAttribute('aria-label','カードサイズ倍率');const sizeLabel=document.createElement('span');sizeLabel.className='toolbar-size-label';sizeLabel.textContent='札';const labelToggle=document.createElement('button');labelToggle.type='button';labelToggle.id='toolbarLabelToggle';
  labelToggle.onclick=()=>{const cycle=activeLabelCycle(),index=cycle.indexOf(effectiveLabelMode());setTableLabelMode(cycle[(index+1)%cycle.length]);};
- sizeControls.append(sizeLabel,labelToggle,buttons.zoomOut,sizeValue,buttons.zoomIn,buttons.zoomReset);quickSpread.before(sizeControls);bindCardSizeControls();syncToolbarLabelCycle();const mobileActions=document.createElement('div');mobileActions.className='mobile-cockpit-actions';mobileActions.append(quickDeck,quickSpread,soundButton,inspect,notebook,$('newSessionStandalone'));toolbar.append(mobileActions);
+ sizeControls.append(sizeLabel,labelToggle,buttons.zoomOut,sizeValue,buttons.zoomIn,buttons.zoomReset);quickSpread.before(sizeControls);window.TabulaToolSize.caption('札',null);bindCardSizeControls();syncToolbarLabelCycle();const mobileActions=document.createElement('div');mobileActions.className='mobile-cockpit-actions';mobileActions.append(quickDeck,quickSpread,soundButton,inspect,notebook,$('newSessionStandalone'));toolbar.append(mobileActions);
  // Keep the desktop toolbar in two indivisible groups. When a second line is
  // required, it always begins at the spread selector, not at an arbitrary icon.
  // On mobile these wrappers become display:contents, preserving its grid.
