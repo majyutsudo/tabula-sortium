@@ -4781,7 +4781,8 @@ function revealSingleCard(card,node,beforeUndo,onDone=null){
  if(!singleRevelationEligible(card)||!node||TabulaObjectView.revealActive())return false;
  const data=workingCard(card.id);if(!data)return false;
  const face=TabulaObjectView.element('div','card-revelation-face');
- face.innerHTML=cardMark(data,appearanceForCard(card));
+ const appearance=appearanceForCard(card);
+ face.innerHTML=activeBlueprint()?blueprintCardMarkup(displayCard(data)):settings.cardDesign==='standard'&&TABULA_TAROT_IMAGES[data.id]?cardArtworkMarkup(finishedCardSource(data,false,appearance)):simpleCardMarkup(displayCard(data));
  const back=TabulaObjectView.element('div','card-revelation-back');
  const original=node.querySelector('.face.back');
  if(original){const copy=original.cloneNode(true);copy.classList.add('card-revelation-back-art');back.append(copy)}

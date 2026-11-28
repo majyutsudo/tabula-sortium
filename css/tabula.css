@@ -3021,3 +3021,15 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .object-viewer-window .lot-utility-body .field{gap:6px;margin-bottom:10px}
 .object-viewer-window:has(.lot-utility-body) .object-viewer-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px}
 .object-viewer-window:has(.lot-utility-body) .object-viewer-header h2{margin:0}
+
+/* The reading artwork is wrapped in a frame; size the actual SVG as well as raster art. */
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view #tableCardArtFrame>:is(img,svg.card-art):not([hidden]){display:block;flex:none;min-height:0;min-width:0;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;aspect-ratio:2/3}
+@media(max-width:780px){
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy{flex-direction:column;justify-content:flex-start;align-items:center;gap:16px;overflow-y:auto;overflow-x:hidden}
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy #tableCardArtFrame{flex:0 0 auto;width:100%;height:auto;min-height:0;max-height:none;max-width:100%;overflow:visible}
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy #tableCardArtFrame>:is(img,svg.card-art):not([hidden]){width:min(100%,calc(52dvh * 2 / 3));height:auto;max-height:52dvh;max-width:100%;flex:none}
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy #tableCardArtFrame>.blueprint-card-view{flex:none;width:min(100%,calc(52dvh * 2 / 3));height:auto;max-height:52dvh}
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy .detail-copy{flex:none;width:100%;max-height:none;overflow:visible;padding:0 3px 12px}
+}
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view:not(.has-copy) #tableCardArtFrame{height:100%;max-height:100%;min-height:0}
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view:not(.has-copy) #tableCardArtFrame>:is(img,svg.card-art):not([hidden]){max-height:100%;width:auto;height:auto;max-width:100%}
