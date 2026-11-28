@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+function load(name){const root={};runInNewContext(readFileSync(new URL('../js/'+name+'.js',import.meta.url),'utf8'),root);return root}
+
+test('capabilities preserve undo for every tool',()=>{
+ const C=load('tool-capabilities').TabulaToolCapabilities;
+ for(const id of ['card:builtin','dice:normal','lot:draw'])assert.equal(C.forTool(id).undo,true);
+ assert.equal(C.forTool('dice:normal').placement,false);
+ assert.equal(C.forTool('lot:draw').independent,false);
+});
+test('undo is bounded and ignores unchanged snapshots',()=>{
+ const H=load('undo-history').TabulaUndoHistory.create({limit:2});
+ assert.equal(H.push({x:0},{x:0}),false);
+ for(let x=0;x<3;x++)H.push({x},{x:x+1});
+ assert.equal(H.length,2);assert.equal(H.pop().x,2);assert.equal(H.pop().x,1);
+});
+test('cancelled settings cannot reopen asynchronously',async()=>{
+ const S=load('tool-settings').TabulaToolSettings;
+ let release,opened=0;
+ S.register('dice',{async open(_,current){await new Promise(r=>release=r);if(!current())return false;opened++;return true}});
+ const pending=S.open('dice');S.close();release();
+ assert.equal(await pending,false);assert.equal(opened,0);
+});
+test('reading validation and persistence rollback',()=>{
+ const R=load('tool-readings').TabulaToolReadings;
+ const reading={id:'s1',name:'test'},records=[],validate=()=>true,status=()=>{};
+ assert.equal(R.validCollection([{...reading,kind:'unknown'}],validate),false);
+ assert.equal(R.validCollection(Array(1001).fill(reading),validate),false);
+ assert.equal(R.save({reading,records,validate,status,persist:()=>false}),false);
+ assert.equal(records.length,0);
+ assert.equal(R.save({reading,records,validate,status,persist:()=>true}),true);
+ assert.equal(records.length,1);
+});
+test('reading restoration routes by instrument',()=>{
+ const R=load('tool-readings').TabulaToolReadings;
+ for(const kind of ['card','dice','lot'])assert.equal(R.restore({kind},{[kind]:()=>kind}),kind);
+});
+test('inspection routing follows active instrument',()=>{
+ const I=load('tool-inspection').TabulaToolInspection;let kind='card',seen=[];
+ I.setContext(()=>kind);I.register('card',{toggle:()=>seen.push('card')});I.register('dice',{toggle:()=>seen.push('dice')});
+ I.run('toggle');kind='dice';I.run('toggle');assert.equal(I.run('unknown'),false);assert.equal(seen.join(','),'card,dice');
+});
+test('silent revelation suppresses effects',()=>{
+ const E=load('tool-effects').TabulaToolEffects;
+ assert.equal(E.revelation({preset:'silent'}).effects,false);
+ assert.equal(E.revelation({preset:'ritual',eligible:false}).effects,false);
+ assert.equal(E.revelation({preset:'ritual'}).effects,true);
+});
+test('shared scripts load before workspace consumers',()=>{
+ const html=readFileSync(new URL('../table.html',import.meta.url),'utf8');
+ for(const name of ['tool-capabilities','tool-actions','tool-settings','tool-results','tool-size','tool-labels','tool-inspection','tool-effects','tool-readings','undo-history']){
+  const index=html.indexOf('js/'+name+'.js');assert.ok(index>=0&&index<html.indexOf('js/tabula.js'),name);
+ }
+ for(const name of ['lot-workspace','dice-workspace'])assert.ok(html.indexOf('js/'+name+'.js')<html.indexOf('js/tool-workspace.js'));
+});
