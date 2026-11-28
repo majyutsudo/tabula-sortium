@@ -8,12 +8,12 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "name": "TABULA",
         "website": "https://tabula-sortium.pages.dev/"
       },
-      "revision": 7,
-      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b971009"
+      "revision": 8,
+      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b97100a"
     },
     "type": "lot",
-    "name": "元三大師百籤（試読・第1–70番）",
-    "source": "東北大学附属図書館 狩野文庫『元三大師百籤』貞享元年版。ZenSpace掲載の漢詩翻刻・吉凶を採録（https://zenspace.victorlens.com/read/ja/ganzan-kano/）。第1–70番の試読資料。原本画像との全字照合は未実施。第58・59番は参照翻刻では別本『元三大師御鬮鈔』による補配。 第35・37・50番の判読保留字は□を維持。",
+    "name": "元三大師百籤（試読・第1–80番）",
+    "source": "東北大学附属図書館 狩野文庫『元三大師百籤』貞享元年版。ZenSpace掲載の漢詩翻刻・吉凶を採録（https://zenspace.victorlens.com/read/ja/ganzan-kano/）。第1–80番の試読資料。原本画像との全字照合は未実施。第58・59番は参照翻刻では別本『元三大師御鬮鈔』による補配。 第35・37・50番の判読保留字は□を維持。",
     "items": [
       {
         "id": "ganzan-1",
@@ -510,6 +510,76 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "fortune": "凶",
         "body": "雷發庭前艸\n炎火向天飛\n一心來趕祿\n爭奈掩朱扉",
         "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/70/"
+      },
+      {
+        "id": "ganzan-71",
+        "number": 71,
+        "fortune": "吉",
+        "body": "道業未成時\n何期兩不宜\n事煩心緒亂\n翻作意徘徊",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/71/"
+      },
+      {
+        "id": "ganzan-72",
+        "number": 72,
+        "fortune": "吉",
+        "body": "戶內防重厄\n華菓見分枝\n嚴霜纔過後\n方可始相宜",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/72/"
+      },
+      {
+        "id": "ganzan-73",
+        "number": 73,
+        "fortune": "吉",
+        "body": "久暗漸分明\n登江綠水澄\n芝書從遠降\n終得異人成",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/73/"
+      },
+      {
+        "id": "ganzan-74",
+        "number": 74,
+        "fortune": "凶",
+        "body": "蛇虎正交羅\n牛生二尾多\n交歲方成慶\n上下不能和",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/74/"
+      },
+      {
+        "id": "ganzan-75",
+        "number": 75,
+        "fortune": "凶",
+        "body": "孤舟欲過岸\n浪急渡人空\n女人立流水\n望月意情濃",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/75/"
+      },
+      {
+        "id": "ganzan-76",
+        "number": 76,
+        "fortune": "吉",
+        "body": "富貴天之祐\n何須苦用心\n前程應顯跡\n久用得高昇",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/76/"
+      },
+      {
+        "id": "ganzan-77",
+        "number": 77,
+        "fortune": "凶",
+        "body": "累滯未能蘇\n求名莫遠圖\n登舟波浪急\n咫尺隔天衢",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/77/"
+      },
+      {
+        "id": "ganzan-78",
+        "number": 78,
+        "fortune": "大吉",
+        "body": "但存公道正\n何愁理去忠\n松柏蒼蒼翠\n前山祿馬重",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/78/"
+      },
+      {
+        "id": "ganzan-79",
+        "number": 79,
+        "fortune": "吉",
+        "body": "殘月未還光\n樽前非語傷\n戶中有人厄\n祈福保青陽",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/79/"
+      },
+      {
+        "id": "ganzan-80",
+        "number": 80,
+        "fortune": "大吉",
+        "body": "深山多養道\n忠正帝王宣\n鳳遂鸞飛去\n升高過九天",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/80/"
       }
     ]
   }
