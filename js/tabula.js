@@ -4776,7 +4776,7 @@ function revealSingleCard(card,node,beforeUndo){
  face.innerHTML=cardMark(data,appearanceForCard(card));
  const back=TabulaObjectView.element('div','card-revelation-back');
  const original=node.querySelector('.face.back');
- if(original){const copy=original.cloneNode(true);copy.className='card-revelation-back-art';back.append(copy)}
+ if(original){const copy=original.cloneNode(true);copy.classList.add('card-revelation-back-art');back.append(copy)}
  if(card.reversed)face.classList.add('reversed');
  const tone=settings.effectPreset==='psychic'?'cool':'warm';
  prepareOpeningSound();
@@ -6569,7 +6569,7 @@ window.TabulaCasting={
  figure:()=>isDiceTool(activeToolId())?castingConfig():cardFigureConfig(),
  select:id=>{if(id==='__menu_settings'){openCastingMenuSettings();return false}return useCasting(id)},guide:()=>castingGuide(),archive:openCastingArchive
 };
-window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,refreshSelection:updateCardSelection,exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
+window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;dualSave()}else{mainToolState.dice=snapshot;storeMainTool()}},

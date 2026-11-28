@@ -2945,12 +2945,9 @@ body.tabula-lot-mode #enlargeSelected{display:none!important}
 @keyframes objectRevelationBackdrop{from{background:rgba(8,12,10,0)}to{background:rgba(8,12,10,.72)}}
 .object-revelation-body{position:absolute;display:grid;place-items:center;perspective:1400px;cursor:pointer;isolation:isolate}
 .object-revelation-object{position:relative;width:var(--revelation-width,300px);aspect-ratio:150/230;transform-style:preserve-3d;will-change:transform;z-index:1}
-.object-revelation-front,.object-revelation-back{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;transform-style:preserve-3d}
-.object-revelation-front{transform:rotateY(-180deg)}
-.object-revelation-object.is-revealed .object-revelation-front{animation:objectRevelationFront .65s cubic-bezier(.25,.65,.25,1) both}
-.object-revelation-object.is-revealed .object-revelation-back{animation:objectRevelationBack .65s cubic-bezier(.25,.65,.25,1) both}
-@keyframes objectRevelationFront{from{transform:rotateY(-180deg)}to{transform:rotateY(0)}}
-@keyframes objectRevelationBack{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+.object-revelation-turn{position:absolute;inset:0;will-change:transform}
+.object-revelation-front,.object-revelation-back{position:absolute;inset:0;display:grid;place-items:center}
+.object-revelation-front[hidden],.object-revelation-back[hidden]{display:none!important}
 .object-revelation-origin{visibility:hidden!important}
 .lot-revelation-paper.object-paper-face{--paper-unit:var(--revelation-width,300px);width:var(--paper-unit);height:calc(var(--paper-unit)*1.5333333333);min-height:0}
 .lot-revelation-stick{position:static!important;transform:none!important;width:100%;height:100%;display:grid;place-items:center;background:none!important;border:0!important;box-shadow:none!important}
@@ -2959,7 +2956,7 @@ body.tabula-lot-mode #enlargeSelected{display:none!important}
 .card-revelation-face img,.card-revelation-face svg{width:100%;height:100%;object-fit:contain;display:block}
 .card-revelation-face.reversed{transform:rotate(180deg)}
 .card-revelation-back-art{position:static!important;width:100%;height:100%;transform:none!important;backface-visibility:visible!important}
-@media(prefers-reduced-motion:reduce){.object-revelation-stage::backdrop{animation:none}.object-revelation-object.is-revealed .object-revelation-front{animation:none;transform:rotateY(0)}.object-revelation-object.is-revealed .object-revelation-back{animation:none;transform:rotateY(180deg)}}
+@media(prefers-reduced-motion:reduce){.object-revelation-stage::backdrop{animation:none}}
 
 /* Reuse the original finale keyframes on the enlarged object, not the
    tabletop behind the modal. The aura follows the tabletop-centered stage. */
@@ -2973,3 +2970,5 @@ body.tabula-lot-mode #enlargeSelected{display:none!important}
 @keyframes revelationMysticGlow{0%,100%{filter:none}28%{filter:drop-shadow(0 0 15px #d9f3ff) drop-shadow(0 0 32px #d4b6ff)}62%{filter:drop-shadow(0 0 10px #bdd6ff)}}
 @keyframes revelationPsychicGlow{0%,100%{filter:none}18%,56%{filter:drop-shadow(0 0 18px #f0d6ff) drop-shadow(0 0 36px #ad67ff)}40%,76%{filter:drop-shadow(0 0 8px #8a37eb)}}
 @media(prefers-reduced-motion:reduce){.object-revelation-body[data-revelation-effect]::before,.object-revelation-finale{animation:none!important}}
+
+.card-revelation-back-art.face.back{position:relative!important;inset:auto!important;box-sizing:border-box;transform:none!important;opacity:1!important;visibility:visible!important;border-radius:6px;background-position:center;background-size:100% 100%}

@@ -108,25 +108,26 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  }
  dialog.setAttribute('aria-label','占具の開示。クリックまたはEscapeで卓に戻る');
  const body=element('div','object-revelation-body'),object=element('div','object-revelation-object');
- const reverse=element('div','object-revelation-back'),front=element('div','object-revelation-front');
+ const turn=element('div','object-revelation-turn'),reverse=element('div','object-revelation-back'),front=element('div','object-revelation-front');
+ front.hidden=true;front.setAttribute('aria-hidden','true');
  if(back)reverse.append(back);else reverse.append(origin.cloneNode(true));
- front.append(face);object.append(reverse,front);body.append(object);dialog.append(body);
+ front.append(face);turn.append(reverse,front);object.append(turn);body.append(object);dialog.append(body);
  if(!layout())return false;
  const previous=document.activeElement,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const session={dialog,closing:false,committed:false};revealSession=session;
- let hidden=false,flight=null,effectTimer=null;
+ let hidden=false,flight=null,flip=null,effectTimer=null;
+ function showFront(){reverse.hidden=true;reverse.setAttribute('aria-hidden','true');front.hidden=false;front.removeAttribute('aria-hidden');object.classList.add('is-revealed')}
  const resize=()=>layout();
  function commit(){if(session.committed)return;session.committed=true;onReveal()}
  function cleanup(){
   if(revealSession!==session)return;
   revealSession=null;
-  clearTimeout(effectTimer);window.removeEventListener('resize',resize);
+  clearTimeout(effectTimer);flight?.cancel();flip?.cancel();window.removeEventListener('resize',resize);
   if(hidden&&origin.isConnected)origin.classList.remove('object-revelation-origin');
   dialog.close();dialog.remove();
   try{onClose()}finally{if(previous?.isConnected)previous.focus({preventScroll:true})}
  }
- function finish(){if(session.closing)return;session.closing=true;flight?.cancel();clearTimeout(effectTimer);commit();
-  object.classList.add('is-revealed');
+ function finish(){if(session.closing)return;session.closing=true;flight?.cancel();flip?.cancel();clearTimeout(effectTimer);showFront();commit();
   if(reduced||!object.animate){cleanup();return}
   const target=origin.isConnected?origin.getBoundingClientRect():rect,now=object.getBoundingClientRect();
   const dx=target.left+target.width/2-(now.left+now.width/2),dy=target.top+target.height/2-(now.top+now.height/2);
@@ -139,24 +140,46 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  document.body.append(dialog);
  try{dialog.showModal()}catch(e){dialog.remove();revealSession=null;return false}
  window.addEventListener('resize',resize);
+ // Measure the stable destination before starting the animation; the
+ // flight uses the original physical bounds, not the face's rotated bounds.
  const target=object.getBoundingClientRect(),dx=rect.left+rect.width/2-(target.left+target.width/2),dy=rect.top+rect.height/2-(target.top+target.height/2);
- const scale=Math.max(.01,Math.min(rect.width/target.width,rect.height/target.height));
+ const sx=Math.max(.01,rect.width/Math.max(1,target.width)),sy=Math.max(.01,rect.height/Math.max(1,target.height));
  origin.classList.add('object-revelation-origin');hidden=true;
- function show(){
-  if(revealSession!==session||session.closing)return;
-  object.classList.add('is-revealed');commit();
-  // Run the selected existing finale on the enlarged face, after the turn
-  // exposes it. Generic instruments can still request a simple tone.
-  const illuminate=()=>{
-   if(revealSession!==session||session.closing||!effects)return;
-   if(['ritual','mystic','psychic'].includes(preset)){body.dataset.revelationEffect=preset;face.classList.add('object-revelation-finale')}
-   else if(preset!=='silent')faceEffect(face,{tone,enabled:true});
-  };
-  if(reduced)illuminate();else effectTimer=setTimeout(illuminate,620);
+ const illuminate=()=>{
+  if(revealSession!==session||session.closing||!effects)return;
+  if(['ritual','mystic','psychic'].includes(preset)){body.dataset.revelationEffect=preset;face.classList.add('object-revelation-finale')}
+  else if(preset!=='silent')faceEffect(face,{tone,enabled:true});
+ };
+ async function run(){
+  try{
+   if(!reduced&&object.animate){
+    // Give the browser a painted starting frame. In particular, a card
+    // at the center must visibly approach even if its center never moves.
+    const initial='translate('+dx+'px,'+dy+'px) scale('+Math.min(sx,.78)+','+Math.min(sy,.78)+')';
+    object.style.transform=initial;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    if(revealSession!==session||session.closing)return;
+    flight=object.animate([{transform:initial},{transform:'translate(0,0) scale(1)'}],{duration:850,easing:'cubic-bezier(.16,.75,.25,1)',fill:'both'});
+    await flight.finished;
+    if(revealSession!==session||session.closing)return;
+    object.style.removeProperty('transform');flight.cancel();flight=null;
+    flip=turn.animate([{transform:'scaleX(1)'},{transform:'scaleX(.015)'}],{duration:310,easing:'ease-in',fill:'both'});
+    await flip.finished;
+    if(revealSession!==session||session.closing)return;
+    showFront();commit();
+    const second=turn.animate([{transform:'scaleX(.015)'},{transform:'scaleX(1)'}],{duration:340,easing:'ease-out',fill:'both'});
+    flip.cancel();flip=second;
+    await flip.finished;
+    if(revealSession!==session||session.closing)return;
+    flip.cancel();flip=null;
+   }else{showFront();commit()}
+   illuminate();
+  }catch(err){
+   if(revealSession!==session||session.closing)return;
+   object.style.removeProperty('transform');showFront();commit();illuminate();
+  }
  }
- if(reduced||!object.animate){show();return true}
- flight=object.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:1},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:650,easing:'cubic-bezier(.16,.75,.25,1)',fill:'none'});
- flight.finished.then(()=>{if(revealSession===session&&!session.closing)show()},()=>{if(revealSession===session&&!session.closing)show()});
+ run();
  return true;
 }
 function closeButton(label,action,{disabled=false,className=''}={}){

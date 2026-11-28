@@ -49,7 +49,7 @@ function showPaper(id,origin=null){
   if(source){
    const front=V.paperFace(item);front.classList.add('lot-revelation-paper');
    const back=source.cloneNode(true);back.classList.remove('object-free-position','object-selected','object-dragging','lot-bundle-sheet');back.removeAttribute('style');back.classList.add('lot-revelation-stick');
-   if(V.revealObject({origin:source,area:$('surface'),face:front,back,tone:lotTone(item),effects,onReveal:()=>{selectedId=null;rotating=false;opened=new Set(S.openItems(state,[...opened],[id]));persist()},onClose:paint}))return;
+   if(V.revealObject({origin:source,area:$('surface'),face:front,back,tone:lotTone(item),effects,preset:root.TabulaTableTools.effectPreset(),onReveal:()=>{selectedId=null;rotating=false;opened=new Set(S.openItems(state,[...opened],[id]));persist()},onClose:paint}))return;
   }
  }
  if(!openFocus(origin))return;selectedId=null;rotating=false;opened=new Set(S.openItems(state,[...opened],[id]));focusItem=id;paint();W.focusClose(viewerOwner)
