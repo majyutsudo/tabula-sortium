@@ -75,7 +75,7 @@ function project(set,w,order=[]){
 }
 function session(set){const def=normalize(set);return project(def,physical({set:def,remaining:def.items.map(x=>x.id),drawn:[]}))}
 function take(state,count=1,random=Math.random){return project(state.set,root.TabulaObjectEngine.extract(physical(state),{from:STOCK,to:RESULT,count,random}),state.drawn)}
-const DEAL_ORIGIN=Object.freeze({x:48,y:32,angle:0});
+const DEAL_ORIGIN=Object.freeze({x:50,y:50,angle:0});
 function atOrigin(p,origin){return Math.abs(p.x-origin.x)<.001&&Math.abs(p.y-origin.y)<.001}
 function placePending(state,origin=DEAL_ORIGIN){
  const pending=state.drawn.filter(id=>!state.positions?.some(p=>p.id===id)&&!state.bundles?.some(b=>b.items.includes(id)));

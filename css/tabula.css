@@ -2929,8 +2929,8 @@ body.tabula-lot-mode #enlargeSelected{display:none!important}
 
 /* Fixed tabletop: no extraction-count-dependent grid or scroll extent. */
 .lot-table-layer{overflow:hidden}
-.lot-table-content{display:block;position:relative;flex:1 1 0;min-height:0;overflow:visible}
-.lot-table-content>.lot-vessel{position:absolute;left:2%;top:6%;width:clamp(90px,22%,185px);max-width:30%}
+.lot-table-content{display:block;position:relative;flex:1 1 0;min-height:0;overflow:visible;container-type:size}
+.lot-table-content>.lot-vessel{position:absolute;left:2%;bottom:3%;width:min(clamp(110px,30%,250px),calc(100cqh * .42));max-width:38%}
 .lot-table-papers{position:absolute;inset:0;display:block;pointer-events:none}
 .lot-table-papers>.lot-object-cell,.lot-bundle-cell{display:contents}
 .lot-table-papers .object-free-position{pointer-events:auto}

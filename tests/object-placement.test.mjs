@@ -166,3 +166,8 @@ test('legacy pending placements are migrated and top blocks can be withdrawn',()
  assert.equal(moved.state.bundles.find(b=>b.id===split.id).x,60);
  assert.throws(()=>S.withdrawBundle(placed,bundle.id,{x:80,y:60},5));
 });
+
+test('default lot deal origin is the tabletop center',()=>{
+ const dealt=S.deal(S.session(set),1,()=>0);
+ assert.equal(dealt.positions[0].x,50);assert.equal(dealt.positions[0].y,50);
+});
