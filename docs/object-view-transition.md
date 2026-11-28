@@ -19,3 +19,12 @@ Comparison return remains available through card navigation; native lot
 navigation additionally supports arrow keys. Existing selection order is
 preserved. This step does not unify the two modal host lifecycles, tabletop
 placement, reading storage, or dice physics. Browser verification is required.
+
+## v0.899 — shared native window
+
+Single, comparison and vessel operating views now use one native dialog.
+Owner tokens isolate adapters; origin restoration, close guards, Escape and
+arrow navigation are centralized. Wide and compact are presentation layouts.
+General-purpose tabletop modals remain for editing, records and dice detail.
+Lot result summary closes before opening the shared viewer. No storage changes.
+Browser verification remains necessary, especially mobile viewport and focus.

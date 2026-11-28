@@ -5700,7 +5700,15 @@ textFile.onchange=async()=>{
 };
 
 const enlarge=document.createElement('button');enlarge.id='enlargeSelected';enlarge.type='button';enlarge.textContent='拡大';$('cardControls').append(enlarge);
-function openTableCard(index,{returnToComparison=false}={}){
+const cardViewerOwner=Symbol('table-object-viewer');
+function showCardViewer(content,origin){
+ const V=TabulaObjectView,W=V.windowHost();
+ if(!W.show(cardViewerOwner,{origin:origin||document.activeElement,layout:'wide',label:'カードのクローズアップ',fallback:()=>inspectionButton}))return false;
+ const close=V.closeButton('×',()=>W.close(cardViewerOwner),{className:'close object-viewer-close'});close.setAttribute('aria-label','卓へ戻る');
+ content.classList.add('object-viewer-content');
+ W.dialog.replaceChildren(close,content);W.focusClose(cardViewerOwner);return true;
+}
+function openTableCard(index,{returnToComparison=false,origin=null}={}){
  const p=state.placed[index];if(!p)return;if(!p.faceUp){setStatus('表向きのカードを選ぶと拡大できます。');return}
  const c=workingCard(p.id);if(!c)return;
  const position=p.slot!=null?getSlots()[p.slot]:null,V=TabulaObjectView;
@@ -5713,8 +5721,9 @@ function openTableCard(index,{returnToComparison=false}={}){
  const controls=V.navigationControls({entries:visible,selected:index,onSelect:i=>openTableCard(i,{returnToComparison}),ids:{previous:'tableCardPrev',next:'tableCardNext'}});
  footer.append(controls.row);
  if(returnToComparison)footer.append(V.button('比較に戻る',openInspectionComparison));
- modal('');V.mountViewer($('modalContent'),{title:c.name+(p.reversed?'〈逆位置〉':'〈正位置〉'),context,body,footer});
- $('modalBg').classList.add('card-viewer-active');$('modalClose').focus();
+ const content=V.element('div','object-viewer-content');
+ V.mountViewer(content,{title:c.name+(p.reversed?'〈逆位置〉':'〈正位置〉'),context,body,footer});
+ if(!showCardViewer(content,origin))return;
  const update=()=>{
   const appearance=appearanceForCard(p);
   if(activeBlueprint()){
@@ -5746,7 +5755,7 @@ function openTableCard(index,{returnToComparison=false}={}){
 
  const copyToggle=document.createElement('button');copyToggle.type='button';copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';copyToggle.hidden=false;copyToggle.onclick=()=>{detailTextVisible=!detailTextVisible;copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';renderDetailText($('tableCardText'),c)};$('tableCardNext').parentElement.after(copyToggle);
 }
-enlarge.onclick=()=>{tableDetailFocus=enlarge;openTableCard(state.selected)};
+enlarge.onclick=()=>openTableCard(state.selected,{origin:enlarge});
 const inspectionButton=document.createElement('button');
 inspectionButton.id='inspectCards';inspectionButton.type='button';
 inspectionButton.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><span>カードを見る</span>';
@@ -5808,20 +5817,18 @@ inspectClear.onclick=()=>{inspectSelection=[];refreshInspectionTray();render()};
 function openInspectionComparison(){
  const entries=inspectSelection.map(i=>({index:i,card:state.placed[i]})).filter(x=>x.card?.faceUp&&workingCard(x.card.id));
  if(entries.length<2){setStatus('比較する表向きのカードを2枚以上選んでください。');return}
- const originalFocus=tableDetailFocus||document.activeElement,V=TabulaObjectView;
+ const originalFocus=document.activeElement,V=TabulaObjectView;
  const panel=V.element('div','inspection-comparison'),lead=V.element('p','inspection-comparison-lead','選択順に表示しています。カードを押すと一枚の詳細を確認できます。');
  const grid=V.resultGrid(entries.map(({card:p,index},n)=>{
   const c=workingCard(p.id);const position=Number.isInteger(p.slot)?getSlots()[p.slot]:null;
   const visual=V.element('div','inspection-comparison-face');
   visual.innerHTML=cardMark(c,appearanceForCard(p));
   if(p.reversed)visual.style.transform='rotate(180deg)';
-  return {ordinal:n+1,label:position?(p.slot+1)+'. '+position.name:'自由配置 '+(index+1),name:displayCard(c).name+(p.reversed?'〈逆〉':''),face:visual,onSelect:()=>{tableDetailFocus=originalFocus&&originalFocus.isConnected?originalFocus:inspectionButton;detailTextVisible=true;openTableCard(index,{returnToComparison:true})}};
+  return {ordinal:n+1,label:position?(p.slot+1)+'. '+position.name:'自由配置 '+(index+1),name:displayCard(c).name+(p.reversed?'〈逆〉':''),face:visual,onSelect:()=>{detailTextVisible=true;openTableCard(index,{returnToComparison:true,origin:originalFocus})}};
  }));
  grid.id='inspectionComparisonGrid';
- modal('');V.mountViewer(panel,{title:'カード比較',context:lead,body:grid,mode:'comparison'});
- $('modalContent').append(panel);$('modalBg').classList.add('card-viewer-active');
- tableDetailFocus=originalFocus&&originalFocus.isConnected?originalFocus:inspectionButton;
- $('modalClose').focus();
+ V.mountViewer(panel,{title:'カード比較',context:lead,body:grid,mode:'comparison'});
+ showCardViewer(panel,originalFocus);
 }
 inspectCompare.onclick=openInspectionComparison;
 function inspectionEnabled(){return inspectMode&&!spreadWorkbench;}
@@ -5867,21 +5874,19 @@ function inspectTableCard(index,origin){
   setStatus(inspectSelection.length+'枚選択中。2枚以上で「比較表示」ができます。');
   return;
  }
- tableDetailFocus=origin||inspectionButton;
  // Every new inspection starts with the finished card and its available text.
  // Navigation within that reading keeps any subsequent display choices.
  detailTextVisible=true;
- openTableCard(index);
+ openTableCard(index,{origin:origin||inspectionButton});
 }
 document.addEventListener('keydown',e=>{
  if(GALLERY.visible||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
- const viewing=$('modalBg').classList.contains('open')&&!!$('tableCardLarge');
- const comparing=$('modalBg').classList.contains('open')&&!!$('inspectionComparisonGrid');
+ if(TabulaObjectView.windowHost().any())return;
  if(e.key==='Escape'){
-  if(viewing||comparing||$('modalContent').querySelector('.dice-detail')&&$('modalBg').classList.contains('open')){e.preventDefault();closeModal();}
+  if($('modalContent').querySelector('.dice-detail')&&$('modalBg').classList.contains('open')){e.preventDefault();closeModal();}
   else if(document.body.classList.contains('tabula-dice-mode')&&window.TabulaDiceTable?.inspectionActive()&&!$('modalBg').classList.contains('open')){e.preventDefault();window.TabulaDiceTable.setInspection(false);inspectionButton.focus();}
   else if(inspectMode&&!$('modalBg').classList.contains('open')){e.preventDefault();setInspectionMode(false);inspectionButton.focus();}
- }else if(viewing)TabulaObjectView.navigateKey(e,$('modalContent'));
+ }
 });
 
 function installTableToolLayout(){
@@ -6537,7 +6542,7 @@ window.TabulaCasting={
  figure:()=>isDiceTool(activeToolId())?castingConfig():cardFigureConfig(),
  select:id=>{if(id==='__menu_settings'){openCastingMenuSettings();return false}return useCasting(id)},guide:()=>castingGuide(),archive:openCastingArchive
 };
-window.TabulaTableTools={openDiceDetail,lotStatus:setStatus,exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
+window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;dualSave()}else{mainToolState.dice=snapshot;storeMainTool()}},

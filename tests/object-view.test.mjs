@@ -42,3 +42,24 @@ test('keyboard navigation respects disabled controls and editable inputs',()=>{
  assert.equal(V.navigateKey(event,host),true);assert.deepEqual(seen,[0]);assert.ok(event.defaultPrevented);
  assert.equal(V.navigateKey({...event,defaultPrevented:false,target:{tagName:'INPUT'}},host),false);
 });
+
+test('shared window preserves origin, protects ownership and blocks busy closure',()=>{
+ const events={},dialog=new Node('dialog');dialog.open=false;dialog.addEventListener=(name,fn)=>events[name]=fn;
+ dialog.setAttribute=(name,value)=>dialog[name]=value;dialog.removeAttribute=name=>delete dialog[name];
+ dialog.showModal=()=>{dialog.open=true};dialog.close=()=>{dialog.open=false};
+ const old={isConnected:true,focused:0,focus(){this.focused++}},other={isConnected:true,focused:0,focus(){this.focused++}};
+ let busy=true,closed=0;const W=V.createWindow(dialog),a=Symbol(),b=Symbol();
+ assert.equal(W.show(a,{origin:old,locked:()=>busy,onClose:()=>closed++}),true);
+ assert.equal(W.show(a,{origin:other,layout:'compact'}),true);
+ assert.equal(W.active(a),true);assert.equal(W.active(b),false);
+ assert.equal(W.close(b),false);assert.equal(W.close(a),false);assert.equal(W.show(b,{origin:other}),false);
+ events.cancel({preventDefault(){}});assert.equal(dialog.open,true);
+ busy=false;events.cancel({preventDefault(){}});
+ assert.equal(dialog.open,false);assert.equal(closed,1);assert.equal(old.focused,1);assert.equal(other.focused,0);
+ assert.equal(W.show(b,{origin:other}),true);assert.equal(W.close(b),true);assert.equal(other.focused,1);
+});
+test('shared window restores a connected fallback when the origin is replaced',()=>{
+ const dialog=new Node('dialog');dialog.addEventListener=()=>{};dialog.setAttribute=()=>{};dialog.removeAttribute=()=>{};dialog.showModal=()=>dialog.open=true;dialog.close=()=>dialog.open=false;
+ let restored=0;const fallback={isConnected:true,focus(){restored++}},W=V.createWindow(dialog),owner=Symbol();
+ W.show(owner,{origin:{isConnected:false},fallback:()=>fallback});W.close(owner);assert.equal(restored,1);
+});

@@ -38,7 +38,7 @@ function navigateKey(event,host){
  const target=host.querySelector('[data-object-nav="'+direction+'"]');if(!target||target.disabled)return false;
  event.preventDefault();target.click();return true;
 }
-// Common screen renderer. The host provides modal lifecycle, sizing and focus.
+// Common screen renderer. The shared window manages the modal lifecycle.
 function mountViewer(host,{title,header,context,body,footer,mode='single',animate=true}){
  if(!body)throw Error('Object viewer requires a body');
  body.classList.add('object-viewer-body');
@@ -54,5 +54,42 @@ function faceEffect(face,{tone='neutral',enabled=true}={}){
  face.classList.toggle('object-viewer-glow',value!=='neutral');
  return face;
 }
-root.TabulaObjectView=Object.freeze({element,button,comparisonItem,paperFace,resultGrid,navigate,navigationControls,navigateKey,mountViewer,faceEffect});
+// One native window; owner tokens isolate independent viewer adapters.
+function createWindow(dialog,{fallbackFocus=()=>null}={}){
+ let session=null;
+ const usable=node=>node?.isConnected&&!node.disabled;
+ const focus=node=>{if(usable(node))node.focus({preventScroll:true})};
+ function close(owner,{force=false,restore=true}={}){
+  if(!session||session.owner!==owner||(!force&&session.locked()))return false;
+  const old=session;session=null;
+  dialog.close();dialog.replaceChildren();dialog.removeAttribute('data-viewer-layout');dialog.removeAttribute('aria-label');
+  try{old.onClose()}finally{if(restore){const fallback=old.fallback();focus(usable(old.origin)?old.origin:usable(fallback)?fallback:fallbackFocus())}}
+  return true;
+ }
+ function show(owner,{origin=document.activeElement,layout='wide',label='クローズアップ',locked=()=>false,onClose=()=>{},fallback=()=>null}={}){
+  if(owner==null)throw Error('Viewer owner required');
+  if(session&&session.owner!==owner&&!close(session.owner,{restore:false}))return false;
+  if(!session)session={owner,origin,locked,onClose,fallback};
+  dialog.dataset.viewerLayout=layout;dialog.setAttribute('aria-label',label);
+  if(!dialog.open)dialog.showModal();
+  return true;
+ }
+ function active(owner){return !!session&&session.owner===owner&&dialog.open}
+ function focusClose(owner){if(active(owner))focus(dialog.querySelector('[data-viewer-close]'))}
+ dialog.addEventListener('cancel',e=>{e.preventDefault();if(session)close(session.owner)});
+ dialog.addEventListener('keydown',e=>{if(!session)return;if(e.key==='Escape'){e.stopPropagation();return}if(!session.locked()&&navigateKey(e,dialog))e.stopPropagation()});
+ return Object.freeze({show,close,active,focusClose,any:()=>!!session&&dialog.open,dialog});
+}
+let sharedWindow=null;
+function windowHost(){
+ if(!sharedWindow){
+  const dialog=element('dialog','object-viewer-window');dialog.id='objectViewerWindow';document.body.append(dialog);
+  sharedWindow=createWindow(dialog,{fallbackFocus:()=>document.getElementById('inspectCards')});
+ }
+ return sharedWindow;
+}
+function closeButton(label,action,{disabled=false,className=''}={}){
+ const b=button(label,action,{disabled});b.className=className;b.dataset.viewerClose='true';return b;
+}
+root.TabulaObjectView=Object.freeze({element,button,comparisonItem,paperFace,resultGrid,navigate,navigationControls,navigateKey,mountViewer,faceEffect,createWindow,windowHost,closeButton});
 })(globalThis);

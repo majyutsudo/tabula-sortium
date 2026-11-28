@@ -677,28 +677,29 @@ body.gallery-open{overflow:hidden}
 
 
 /* Keep the reading controls outside the scrolling artwork and explanation. */
-.modal-bg.card-viewer-active{padding:8px;box-sizing:border-box}
-.modal-bg.card-viewer-active .modal{height:calc(100dvh - 16px);max-height:96dvh;width:min(960px,96vw);box-sizing:border-box;position:relative;display:flex;flex-direction:column;overflow:hidden;padding:20px 22px}
-.card-viewer-active #modalContent{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
-.card-viewer-active #modalContent>h2{flex:none;margin:0 32px 10px 0;line-height:1.5;font-size:20px}
-.card-viewer-active .table-reading-context{flex:none;margin:0 0 10px;padding:8px 12px;max-height:18dvh;overflow:auto}
-.card-viewer-active .table-card-view{flex:1;min-height:0;max-height:none;height:100%;overflow:auto;padding:4px 0 12px;box-sizing:border-box;align-items:center}
-.card-viewer-active .table-card-view>:is(img,svg.card-art){max-height:100%;max-width:100%;height:auto;width:auto;object-fit:contain;flex-shrink:1}
-.card-viewer-active .table-card-view.has-copy>:is(img,svg.card-art){max-width:48%}
-.card-viewer-active .table-card-view .detail-copy{max-height:100%;box-sizing:border-box;flex:1;min-width:0;padding:10px 8px}
+.object-viewer-window{position:fixed;inset:0;margin:auto;box-sizing:border-box;color:#eadcc1;border:1px solid #a58a5b;border-radius:8px;background:radial-gradient(ellipse at 50% 45%,#3d4234,#19251e 80%);box-shadow:0 18px 60px #0009}
+.object-viewer-window::backdrop{background:#0e1511cc}
+.object-viewer-window[data-viewer-layout="wide"][open]{height:calc(100dvh - 16px);max-height:96dvh;width:min(960px,96vw);max-width:calc(100vw - 16px);display:flex;flex-direction:column;overflow:hidden;padding:20px 22px}
+.object-viewer-window[data-viewer-layout="wide"] .object-viewer-content{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.object-viewer-window[data-viewer-layout="wide"] .object-viewer-content>h2{flex:none;margin:0 32px 10px 0;line-height:1.5;font-size:20px}
+.object-viewer-window[data-viewer-layout="wide"] .table-reading-context{flex:none;margin:0 0 10px;padding:8px 12px;max-height:18dvh;overflow:auto}
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view{flex:1;min-height:0;max-height:none;height:100%;overflow:auto;padding:4px 0 12px;box-sizing:border-box;align-items:center}
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view>:is(img,svg.card-art){max-height:100%;max-width:100%;height:auto;width:auto;object-fit:contain;flex-shrink:1}
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy>:is(img,svg.card-art){max-width:48%}
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view .detail-copy{max-height:100%;box-sizing:border-box;flex:1;min-width:0;padding:10px 8px}
 .table-card-footer{flex:none;padding-top:8px;border-top:1px solid #b79a6540}
 .table-card-footer .row{display:flex;gap:6px;margin:0 0 5px}
 .table-card-footer .row button{flex:1;min-width:0;min-height:40px;padding:7px 5px}
 .table-card-footer>button{font-size:12px;padding:5px 8px}
 @media(max-width:700px){
- .modal-bg.card-viewer-active .modal{width:100%;max-width:100%!important;max-height:calc(100dvh - 16px);padding:14px 15px}
- .card-viewer-active .table-card-view.has-copy{flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;overflow:auto}
- .card-viewer-active .table-card-view.has-copy>:is(img,svg.card-art){max-width:100%;max-height:52dvh;flex:none}
- .card-viewer-active .table-card-view .detail-copy{width:100%;max-height:none;flex:none;padding:7px 3px}
- .card-viewer-active .table-card-view:not(.has-copy)>:is(img,svg.card-art){max-height:100%;max-width:100%}
+ .object-viewer-window[data-viewer-layout="wide"][open]{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:14px 15px}
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy{flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;overflow:auto}
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy>:is(img,svg.card-art){max-width:100%;max-height:52dvh;flex:none}
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view .detail-copy{width:100%;max-height:none;flex:none;padding:7px 3px}
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view:not(.has-copy)>:is(img,svg.card-art){max-height:100%;max-width:100%}
 }
 
-.card-viewer-active .modal>.close{position:absolute;top:12px;right:12px;width:34px;height:34px;min-width:0;min-height:0;padding:0;z-index:2}
+.object-viewer-window>.object-viewer-close{position:absolute;top:12px;right:12px;width:34px;height:34px;min-width:0;min-height:0;padding:0;z-index:2}
 
 
 /* Camera transforms the complete tabletop without changing card layout. */
@@ -2063,7 +2064,7 @@ aside .section :is(button,select,input,textarea),
 }
 
 /* v0.580: Blueprint cards share the enlarged reading view with their text. */
-.card-viewer-active .table-card-view #tableCardArtFrame{
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view #tableCardArtFrame{
  display:flex;
  align-items:center;
  justify-content:center;
@@ -2071,7 +2072,7 @@ aside .section :is(button,select,input,textarea),
  flex:0 1 auto;
  max-width:100%;
 }
-.card-viewer-active .table-card-view #tableCardArtFrame .blueprint-card-view{
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view #tableCardArtFrame .blueprint-card-view{
  flex:0 1 auto;
  /* Match the enlarged Tarot card, rather than the small 260px preview. */
  width:min(43vw,400px,calc(70dvh * 2 / 3));
@@ -2080,12 +2081,12 @@ aside .section :is(button,select,input,textarea),
  max-width:100%;
  max-height:min(70dvh,630px);
 }
-.card-viewer-active .table-card-view.has-copy #tableCardArtFrame{max-width:50%;flex:0 1 50%}
+.object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy #tableCardArtFrame{max-width:50%;flex:0 1 50%}
 @media(max-width:700px){
- .card-viewer-active .table-card-view.has-copy #tableCardArtFrame{
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view.has-copy #tableCardArtFrame{
   flex:none;width:100%;max-width:100%;max-height:52dvh;
  }
- .card-viewer-active .table-card-view #tableCardArtFrame .blueprint-card-view{
+ .object-viewer-window[data-viewer-layout="wide"] .table-card-view #tableCardArtFrame .blueprint-card-view{
   max-height:52dvh;width:min(86vw,calc(52dvh * 2 / 3));
  }
 }
@@ -2850,8 +2851,7 @@ body.tabula-lot-mode .lot-quick-actions{display:grid!important;grid-template-col
 /* Large tabletop vessel and optional shared-style instrument close-up. */
 .lot-table-content>.lot-vessel{flex:0 0 clamp(148px,25%,260px);max-width:44%}
 .lot-table-content>.lot-vessel .lot-vessel-art{width:100%}
-.instrument-focus-dialog{width:min(620px,92vw);max-height:90dvh;overflow:auto;padding:18px;background:radial-gradient(ellipse at 50% 45%,#3d4234,#19251e 80%);color:#eadcc1;border:1px solid #a58a5b;border-radius:8px;box-shadow:0 18px 60px #0009}
-.instrument-focus-dialog::backdrop{background:#0e1511cc}
+.object-viewer-window[data-viewer-layout="compact"]{width:min(620px,92vw);max-width:calc(100vw - 16px);max-height:90dvh;overflow:auto;padding:18px}
 .instrument-focus-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .instrument-focus-header h2{font-size:17px;margin:0;overflow-wrap:anywhere}
 .instrument-focus-header button{flex:none}
@@ -2861,10 +2861,15 @@ body.tabula-lot-mode .lot-quick-actions{display:grid!important;grid-template-col
 .instrument-focus-results button{font-size:12px;padding:5px 9px}
 .instrument-focus-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .instrument-focus-note{font-size:12px;text-align:center;color:#c4b89d;margin:10px 0 0}
-@media(max-height:450px){.instrument-focus-dialog{padding:10px}.instrument-focus-body{flex-direction:row;justify-content:center}.instrument-focus-body>.lot-focus-vessel{width:min(150px,36dvh)}.instrument-focus-results{max-width:45%;max-height:36dvh}}
+@media(max-height:450px){.object-viewer-window[data-viewer-layout="compact"]{padding:10px}.instrument-focus-body{flex-direction:row;justify-content:center}.instrument-focus-body>.lot-focus-vessel{width:min(150px,36dvh)}.instrument-focus-results{max-width:45%;max-height:36dvh}}
 
 /* A paper object keeps its dimensions independent of the number drawn. */
 .lot-table-papers{grid-template-columns:repeat(auto-fill,150px);justify-content:start;min-width:0;flex:1 1 150px}.lot-table-papers>.instrument-lot-paper{box-sizing:border-box;width:150px;min-height:230px;padding:14px 8px}.lot-table-papers>.instrument-lot-paper.sealed{width:150px;min-height:230px;padding:0}.lot-table-papers .instrument-field-body{font-size:16px;line-height:1.8}.lot-table-papers>.instrument-lot-paper h3{font-size:15px}
 
 /* Common comparison tiles accept rendered paper as well as conventional card artwork. */
 .instrument-focus-body>.inspection-comparison-grid{width:100%;grid-template-columns:repeat(auto-fill,minmax(135px,1fr))}.instrument-focus-body .inspection-comparison-art>.instrument-lot-paper{width:100%;min-height:190px;padding:9px 3px;aspect-ratio:auto}.instrument-focus-body .inspection-comparison-art{height:auto;min-height:190px}.lot-comparison-hidden{display:grid;place-items:center;width:100%;min-height:190px;background:#c8b68e;color:#49331e}.instrument-focus-body>.lot-focus-paper{width:min(300px,75vw);min-height:320px;padding:24px 16px}.lot-focus-paper .instrument-field-body{font-size:clamp(20px,4vw,30px);line-height:1.85}.lot-focus-paper .instrument-field-fortune{font-size:28px}.lot-table-papers>.instrument-lot-paper[role=button]{cursor:pointer}
+
+/* Shared native window; layouts are independent of instrument type. */
+.object-viewer-window:not([open]){display:none!important}
+.object-viewer-window .object-viewer-close{border:1px solid #a58a5b;border-radius:5px;background:#292b25;color:#eadcc1;font-size:22px;line-height:1}
+.object-viewer-window .inspection-comparison{min-height:0;overflow:auto}
