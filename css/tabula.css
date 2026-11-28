@@ -2894,3 +2894,17 @@ body.tabula-lot-mode .lot-quick-actions{display:grid!important;grid-template-col
 
 .lot-object-cell>.object-selected{outline:2px solid #d6b46e;outline-offset:3px;z-index:10}
 body.tabula-lot-mode #enlargeSelected{display:none!important}
+
+/* Generic loose-object and bundle selection share the tabletop affordances. */
+.lot-bundle-cell{display:contents}
+.lot-bundle{box-sizing:border-box;width:150px;min-height:230px;touch-action:none;cursor:grab}
+.lot-bundle.object-free-position{position:absolute;transform:translate(-50%,-50%) rotate(var(--object-angle,0deg));z-index:8}
+.lot-bundle>.instrument-lot-paper{position:relative;box-sizing:border-box;width:150px;min-height:230px;padding:14px 8px;touch-action:none;cursor:grab}
+.lot-bundle>.instrument-lot-paper.sealed{background:#c5b18c;border:1px solid #8d774d;box-shadow:none}
+.lot-bundle-depth{position:absolute;inset:5px -5px -5px 5px;background:#c8b78f;border:1px solid #8d774d;border-radius:3px;box-shadow:3px 3px 0 #ab966e,5px 5px 0 #695a3d;pointer-events:none}
+.lot-bundle-handle,.lot-bundle-withdraw{position:absolute;z-index:2;top:-12px;min-width:28px;min-height:28px;padding:3px;touch-action:none}
+.lot-bundle-handle{left:-10px;cursor:grab}.lot-bundle-withdraw{right:-10px}
+.lot-bundle-count{position:absolute;right:0;bottom:0;padding:3px 7px;background:#28372e;color:#eee0bd;border-radius:3px;z-index:2;pointer-events:none}
+.lot-bundle.object-selected,.lot-object-cell>.object-selected{outline:2px solid #d6b46e;outline-offset:3px;z-index:10}
+.lot-bundle.object-dragging,.lot-object-cell>.object-dragging{z-index:11;cursor:grabbing;user-select:none}
+.lot-table-content .stack-hover-target{outline:3px solid #e5c880!important;outline-offset:5px}

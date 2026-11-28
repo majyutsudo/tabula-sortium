@@ -53,5 +53,27 @@ function bindRotation(element,{enabled,angle,onStart,preview,commit,cancel}){
  element.addEventListener('click',e=>{if(suppress&&e.detail!==0){suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
  element.addEventListener('pointerdown',e=>{if(!enabled())suppress=false},true);
 }
-root.TabulaObjectDrag=Object.freeze({bind,bindRotation});
+function overlapTarget(element,entries,{threshold=.60}={}){
+ const a=element.getBoundingClientRect();let best=null,score=0;
+ for(const entry of entries){
+  if(entry.el===element||!entry.el.isConnected)continue;
+  const b=entry.el.getBoundingClientRect(),area=Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+  const fraction=area/Math.max(1,Math.min(a.width*a.height,b.width*b.height));
+  if(fraction>=threshold&&fraction>score){best=entry;score=fraction}
+ }
+ return best;
+}
+function stackIntent(element,entries,{dwell=450}={}){
+ let candidate=null,since=0,timer=null;
+ function clear(){if(timer!==null)clearTimeout(timer);timer=null;candidate?.el.classList.remove('stack-hover-target');candidate=null}
+ function update(){
+  const next=overlapTarget(element,entries());
+  if(next===candidate)return;
+  clear();candidate=next;
+  if(next){since=performance.now();timer=setTimeout(()=>{if(candidate===next&&overlapTarget(element,entries())===next)next.el.classList.add('stack-hover-target')},dwell)}
+ }
+ function finish(){const next=candidate&&performance.now()-since>=dwell&&overlapTarget(element,entries())===candidate?candidate:null;clear();return next}
+ return {update,finish,clear};
+}
+root.TabulaObjectDrag=Object.freeze({bind,bindRotation,overlapTarget,stackIntent});
 })(globalThis);

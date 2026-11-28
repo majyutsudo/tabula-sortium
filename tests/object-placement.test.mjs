@@ -83,3 +83,46 @@ test('block transfer is atomic and supports both contiguous and named objects',(
  assert.deepEqual(Array.from(P.transfer(target,source,{index:2,toEnd:'bottom'})),['d']);
  assert.deepEqual(source,['c','d']);assert.deepEqual(target,['a','b','e']);
 });
+
+test('bundles share physical transfers and preserve draw order, opening and positions',()=>{
+ const original=S.take(S.session(set),3,()=>0),[a,b,c]=original.drawn;
+ const first=S.stackObjects(original,{kind:'object',id:a},{kind:'object',id:b},{x:40,y:50,angle:15});
+ assert.deepEqual(Array.from(first.state.bundles[0].items),[a,b]);
+ const moved=S.moveBundle(first.state,first.id,{x:70,y:60,angle:90});
+ assert.equal(moved.bundles[0].angle,90);
+ const second=S.stackObjects(moved,{kind:'object',id:c},{kind:'bundle',id:first.id});
+ assert.deepEqual(Array.from(second.state.bundles[0].items),[c,a,b]);
+ assert.deepEqual(Array.from(second.state.drawn),Array.from(original.drawn));
+ const opened=S.openItems(second.state,[],[a,c]);
+ const saved=S.lotSnapshot(JSON.parse(JSON.stringify({version:1,active:true,effects:true,count:1,state:second.state,opened})));
+ assert.equal(saved.state.bundles[0].x,70);
+ const more=S.take(saved.state,1,()=>0);
+ assert.deepEqual(Array.from(more.bundles[0].items),[c,a,b]);
+ assert.equal(more.drawn.length,4);
+ const one=S.withdrawBundle(saved.state,first.id,{x:30,y:40});
+ assert.equal(one.id,c);assert.deepEqual(Array.from(one.state.bundles[0].items),[a,b]);
+ const two=S.withdrawBundle(one.state,first.id,{x:20,y:50});
+ assert.equal(two.id,a);assert.equal(two.state.bundles.length,0);assert.equal(two.state.positions.length,3);
+ assert.deepEqual(Array.from(S.openItems(two.state,opened,[b])),Array.from(original.drawn));
+ assert.equal(S.restorePositions(saved.state).bundles.length,0);
+ const returned=S.returnItems(saved.state);assert.equal(returned.remaining.length,4);assert.equal(returned.bundles.length,0);
+});
+test('bundle snapshot rejects duplicate membership and merging bundles preserves top-first order',()=>{
+ const original=S.take(S.session(set),4,()=>0),[a,b,c,d]=original.drawn;
+ const first=S.stackObjects(original,{kind:'object',id:a},{kind:'object',id:b},{x:20,y:30});
+ const second=S.stackObjects(first.state,{kind:'object',id:c},{kind:'object',id:d},{x:70,y:30});
+ const merged=S.stackObjects(second.state,{kind:'bundle',id:first.id},{kind:'bundle',id:second.id});
+ assert.deepEqual(Array.from(merged.state.bundles[0].items),[a,b,c,d]);
+ assert.equal(merged.state.bundles.length,1);
+ assert.throws(()=>S.lotSnapshot({version:1,active:true,effects:true,count:1,state:{...merged.state,positions:[{id:a,x:20,y:30}]},opened:[]}));
+ assert.throws(()=>S.moveObject(merged.state,a,{x:30,y:40}));
+});
+test('stacking onto an existing loose position uses the stored pose',()=>{
+ const original=S.take(S.session(set),2,()=>0),[a,b]=original.drawn;
+ const moved=S.moveObject(original,b,{x:73,y:64,angle:25});
+ const result=S.stackObjects(moved,{kind:'object',id:a},{kind:'object',id:b});
+ assert.equal(result.state.bundles[0].x,73);
+ assert.equal(result.state.bundles[0].angle,25);
+ assert.equal(result.state.positions.length,0);
+ assert.throws(()=>S.stackObjects(result.state,{kind:'bundle',id:result.id},{kind:'bundle',id:result.id}));
+});

@@ -30,6 +30,16 @@ function positionsFor(state,rows=state?.positions??[]){
   if(row.angle!==undefined&&!Number.isFinite(row.angle))throw Error('Invalid object angle');seen.add(row.id);return {id:row.id,x:row.x,y:row.y,angle:row.angle??0};
  });
 }
+function bundlesFor(state,rows=state?.bundles??[],positions=positionsFor(state)){
+ if(!Array.isArray(rows))throw Error('Invalid bundles');
+ const seen=new Set(positions.map(p=>p.id)),ids=new Set(),drawn=new Set(state?.drawn||[]);
+ return rows.map(row=>{
+  if(!row||typeof row.id!=='string'||!/^b[1-9][0-9]*$/.test(row.id)||ids.has(row.id)||!Array.isArray(row.items)||row.items.length<2||![row.x,row.y,row.angle??0].every(Number.isFinite)||row.x<0||row.x>100||row.y<0||row.y>100)throw Error('Invalid bundle');
+  ids.add(row.id);
+  for(const id of row.items){if(!drawn.has(id)||seen.has(id))throw Error('Duplicate bundle membership');seen.add(id)}
+  return {id:row.id,items:row.items.slice(),x:row.x,y:row.y,angle:row.angle??0};
+ });
+}
 function physical(state,opened=[]){
  const E=root.TabulaObjectEngine,items=state.set.items,ids=items.map(x=>x.id);
  root.TabulaPool.partition(ids,[state.remaining,state.drawn]);
@@ -43,6 +53,15 @@ function physical(state,opened=[]){
   const instanceId=byId.get(row.id);
   w=E.placeObject(w,{instanceId,from:RESULT,id:'object:'+instanceId,tableId:TABLE,x:row.x,y:row.y,angle:row.angle});
  }
+ for(const row of bundlesFor(state)){
+  w=E.addPile(w,{id:'bundle:'+row.id,tableId:TABLE,x:row.x,y:row.y,angle:row.angle});
+  for(const id of row.items){
+   const instanceId=byId.get(id),temp='object:'+instanceId;
+   w=E.placeObject(w,{instanceId,from:RESULT,id:temp,tableId:TABLE,x:row.x,y:row.y});
+   w=E.move(w,{from:'pile:'+temp,to:'pile:bundle:'+row.id,toEnd:'bottom'});
+   w=E.removeEmptyPile(w,temp);
+  }
+ }
  return w;
 }
 function project(set,w,order=[]){
@@ -50,7 +69,8 @@ function project(set,w,order=[]){
  const drawn=new Set(Object.values(w.containers).filter(c=>c.kind==='pile').flatMap(c=>c.cards).map(id=>w.cards[id].cardId));
  const sequence=[...order.filter(id=>drawn.has(id)),...w.containers[RESULT].cards.map(id=>w.cards[id].cardId).filter(id=>!order.includes(id))];
  const positions=sequence.flatMap(id=>{const instance=Object.values(w.cards).find(c=>c.cardId===id),location=w.containers['pile:object:'+instance.instanceId];return location?[{id,x:location.x,y:location.y,angle:location.angle??0}]:[]});
- return {set,remaining,drawn:sequence,positions};
+ const bundles=Object.values(w.containers).filter(c=>c.id.startsWith('pile:bundle:')&&c.cards.length>=2).map(c=>({id:c.id.slice('pile:bundle:'.length),items:c.cards.map(id=>w.cards[id].cardId),x:c.x,y:c.y,angle:c.angle??0}));
+ return {set,remaining,drawn:sequence,positions,bundles};
 }
 function session(set){const def=normalize(set);return project(def,physical({set:def,remaining:def.items.map(x=>x.id),drawn:[]}))}
 function take(state,count=1,random=Math.random){return project(state.set,root.TabulaObjectEngine.extract(physical(state),{from:STOCK,to:RESULT,count,random}),state.drawn)}
@@ -65,7 +85,7 @@ function returnItems(state){
  return project(state.set,next);
 }
 function moveObject(state,id,point){
- if(!state.drawn.includes(id))throw Error('Object not drawn');
+ if(!state.drawn.includes(id)||state.bundles?.some(b=>b.items.includes(id)))throw Error('Object not individually placed');
  const {x,y}=point,angle=point.angle??state.positions?.find(p=>p.id===id)?.angle??0;positionsFor(state,[{id,x,y,angle}]);
  const E=root.TabulaObjectEngine,w=physical(state),instance=Object.values(w.cards).find(c=>c.cardId===id),key='object:'+instance.instanceId;
  const next=w.containers['pile:'+key]?E.relocate(w,'pile:'+key,{x,y,angle}):E.placeObject(w,{instanceId:instance.instanceId,from:RESULT,id:key,tableId:TABLE,x,y,angle});
@@ -75,7 +95,7 @@ function moveObject(state,id,point){
 // explicit free containers via the same engine transfer/collection operations.
 function restorePositions(state){
  const E=root.TabulaObjectEngine,w=physical(state);
- const locations=Object.keys(w.containers).filter(id=>id.startsWith('pile:object:'));
+ const locations=Object.keys(w.containers).filter(id=>id.startsWith('pile:object:')||id.startsWith('pile:bundle:'));
  if(!locations.length)return project(state.set,w,state.drawn);
  let next=E.collect(w,{from:locations,to:RESULT,toEnd:'bottom'});
  const byId=new Map(Object.values(next.cards).map(c=>[c.cardId,c.instanceId]));
@@ -83,15 +103,66 @@ function restorePositions(state){
  for(const id of locations)next=E.removeEmptyPile(next,id.slice(5));
  return project(state.set,next,state.drawn);
 }
+function nextBundleId(state){const ids=new Set((state.bundles||[]).map(b=>b.id));let n=1;while(ids.has('b'+n))n++;return 'b'+n}
+function objectKey(w,id){const c=Object.values(w.cards).find(c=>c.cardId===id);if(!c)throw Error('Unknown object');return 'object:'+c.instanceId}
+function moveBundle(state,id,point){
+ const row=(state.bundles||[]).find(b=>b.id===id);if(!row)throw Error('Unknown bundle');
+ const pose={...row,x:point.x,y:point.y,angle:point.angle??row.angle};
+ bundlesFor(state,[pose],[]);
+ return project(state.set,root.TabulaObjectEngine.relocate(physical(state),'pile:bundle:'+id,pose),state.drawn);
+}
+function stackObjects(state,source,target,targetPose){
+ const E=root.TabulaObjectEngine;
+ let w=physical(state);
+ function resolve(ref,pose){
+  if(ref.kind==='bundle'){
+   const k='pile:bundle:'+ref.id;if(!w.containers[k])throw Error('Unknown bundle');return k;
+  }
+  if(ref.kind!=='object'||!state.drawn.includes(ref.id)||state.bundles?.some(b=>b.items.includes(ref.id)))throw Error('Unknown loose object');
+  const key=objectKey(w,ref.id),k='pile:'+key;
+  if(!w.containers[k]){
+   if(!pose)throw Error('Missing position');
+   positionsFor(state,[{id:ref.id,x:pose.x,y:pose.y,angle:pose.angle??0}]);
+   w=E.placeObject(w,{instanceId:key.slice(7),from:RESULT,id:key,tableId:TABLE,x:pose.x,y:pose.y,angle:pose.angle??0});
+  }
+  return k;
+ }
+ // The destination always supplies a concrete pose, including an existing bundle.
+ const dest=resolve(target,targetPose),pose=w.containers[dest];
+ const src=resolve(source,pose);
+ if(dest===src)throw Error('Same location');
+ const id=target.kind==='bundle'?target.id:nextBundleId(state);
+ let to=dest;
+ if(target.kind==='object'){
+  w=E.addPile(w,{id:'bundle:'+id,tableId:TABLE,x:pose.x,y:pose.y,angle:pose.angle??0});
+  to='pile:bundle:'+id;w=E.stackLocations(w,{from:dest,to});w=E.removeEmptyPile(w,dest.slice(5));
+ }
+ w=E.stackLocations(w,{from:src,to});
+ w=E.removeEmptyPile(w,src.slice(5));
+ return {state:project(state.set,w,state.drawn),id};
+}
+function withdrawBundle(state,id,point){
+ const E=root.TabulaObjectEngine,row=(state.bundles||[]).find(b=>b.id===id);if(!row)throw Error('Unknown bundle');
+ const top=row.items[0];positionsFor(state,[{id:top,x:point.x,y:point.y,angle:point.angle??row.angle}]);
+ let w=physical(state),from='pile:bundle:'+id;
+ w=E.splitLocation(w,{from,id:objectKey(w,top),count:1,x:point.x,y:point.y,angle:point.angle??row.angle});
+ const rest=w.containers[from];
+ if(rest.cards.length===1){
+  const last=w.cards[rest.cards[0]].cardId;
+  w=E.splitLocation(w,{from,id:objectKey(w,last),count:1,x:row.x,y:row.y,angle:row.angle});
+  w=E.removeEmptyPile(w,from.slice(5));
+ }
+ return {state:project(state.set,w,state.drawn),id:top};
+}
 const LOT_KEY='tabula_lot_workspace_v1';
 function lotSnapshot(v){
  if(!v||v.version!==1||typeof v.active!=='boolean'||typeof v.effects!=='boolean'||!Number.isInteger(v.count)||v.count<1||v.count>400)throw Error('籤の卓の設定が不正です。');
  const state=v.state==null?null:{set:normalize(v.state.set),remaining:v.state.remaining,drawn:v.state.drawn};
  if(state){const ids=new Set(state.set.items.map(x=>x.id));if(state.set.type!=='lot'||!Array.isArray(state.remaining)||!Array.isArray(state.drawn))throw Error('籤の抽出記録が不正です。');
- root.TabulaPool.partition([...ids],[state.remaining,state.drawn]);state.positions=positionsFor(state,v.state.positions??[]);}
+ root.TabulaPool.partition([...ids],[state.remaining,state.drawn]);state.positions=positionsFor(state,v.state.positions??[]);state.bundles=bundlesFor(state,v.state.bundles??[],state.positions);}
  const opened=v.opened;if(!Array.isArray(opened)||new Set(opened).size!==opened.length||opened.some(id=>!state?.drawn.includes(id)))throw Error('籤の開封記録が不正です。');
  return {version:1,active:v.active,effects:v.effects,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,moveObject,restorePositions,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,moveObject,restorePositions,moveBundle,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);
