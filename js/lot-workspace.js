@@ -1,17 +1,20 @@
 /* TABULA — normal-table lot drawing, persistent separately from the card/dice workspace. */
 (function(root){'use strict';
-let state=null,key=null,opened=new Set(),mixed=false,busy=false,previous='card:builtin',active=false,effects=true,openMode='revelation';
+let state=null,key=null,opened=new Set(),mixed=false,busy=false,previous='card:builtin',active=false,effects=true,openMode='revelation',paperScale=1,labels=true;
 const S=root.TabulaInstrumentStore,I=root.TabulaContentIdentity;
 const $=id=>document.getElementById(id);
 let saved=null;try{saved=S.readLot(localStorage)}catch(e){console.warn('籤の卓を復元できませんでした',e)}
-if(saved){state=saved.state;key=state?I.key(state.set.identity):null;opened=new Set(saved.opened);effects=saved.effects;openMode=saved.openMode||'revelation';}
-function snapshot(){return S.lotSnapshot({version:1,active,effects,openMode,count:Math.max(1,Math.min(400,Math.floor(Number(count.value)||1))),state,opened:[...opened]})}
+if(saved){state=saved.state;key=state?I.key(state.set.identity):null;opened=new Set(saved.opened);effects=saved.effects;openMode=saved.openMode||'revelation';paperScale=saved.paperScale||1;labels=saved.labels!==false;}
+function snapshot(){return S.lotSnapshot({version:1,active,effects,openMode,paperScale,labels,count:Math.max(1,Math.min(400,Math.floor(Number(count.value)||1))),state,opened:[...opened]})}
 function persist(){try{localStorage.setItem(S.LOT_KEY,JSON.stringify(snapshot()))}catch(e){console.warn('籤の卓を保存できませんでした',e);root.TabulaTableTools?.lotStatus?.('籤の卓を保存できませんでした。')}}
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 function sets(){return [...root.TabulaStandardInstrumentSets.map(S.normalize),...S.read(localStorage)].filter(v=>v.type==='lot')}
 const layer=node('section',null,'lot-table-layer');layer.id='lotTableLayer';layer.hidden=true;$('surface').append(layer);
 const bar=node('nav',null,'table-shortcuts lot-quick-actions');bar.hidden=true;$('diceQuickActions').after(bar);
 const picker=node('label',null,'field lot-set-picker');picker.hidden=true;picker.append(document.createTextNode('使用する籤'));const select=node('select');picker.append(select);$('instrumentPicker').append(picker);
+const shortcut=$('spreadQuickSelect').parentElement,caption=shortcut.querySelector('span');
+const quickSet=node('select');quickSet.id='lotQuickSelect';quickSet.hidden=true;quickSet.setAttribute('aria-label','籤セットを選択');shortcut.append(quickSet);
+const quickInfo=node('button','ⓘ');quickInfo.id='lotInfoButton';quickInfo.type='button';quickInfo.hidden=true;quickInfo.title='籤セットの解説';quickInfo.setAttribute('aria-label',quickInfo.title);shortcut.append(quickInfo);
 const options=node('div',null,'lot-table-options');options.hidden=true;bar.after(options);
 const count=node('input');count.type='number';count.min='1';count.max='400';count.value=String(saved?.count||1);count.onchange=persist;count.setAttribute('aria-label','一度に引く本数');
 const label=node('label','抽出数 ');label.append(count);options.append(label);
@@ -64,7 +67,7 @@ function paintFocus(){
  const back=V.closeButton('卓へ戻る',closeFocus,{disabled:busy});header.append(back);
  const body=node('div',null,'instrument-focus-body');
  if(focusItem==='all'){
-  const entries=state.drawn.map((id,i)=>{const item=state.set.items.find(x=>x.id===id);return {ordinal:i+1,label:'第'+(item.number??i+1)+'番',name:opened.has(id)?item.fortune||'':'未開封',face:opened.has(id)?V.paperFace(item):node('div','籤','lot-comparison-hidden'),onSelect:()=>showPaper(id)}});
+  const entries=state.drawn.filter(id=>opened.has(id)).map((id,i)=>{const item=state.set.items.find(x=>x.id===id);return {ordinal:i+1,label:'第'+(item.number??i+1)+'番',name:opened.has(id)?item.fortune||'':'未開封',face:opened.has(id)?V.paperFace(item):node('div','籤','lot-comparison-hidden'),onSelect:()=>showPaper(id)}});
   body.append(V.resultGrid(entries));V.mountViewer(focusDialog,{header,body,mode:'comparison'});return;
  }
  if(focusItem!==null&&state.drawn.includes(focusItem)){
@@ -73,7 +76,7 @@ function paintFocus(){
   const tone=lotTone(item);
   // Keep the physical paper color unchanged; fortune effects use external glow only.
   V.faceEffect(paper,{tone,enabled:effects});body.append(paper);
-  const controls=V.navigationControls({entries:state.drawn,selected:focusItem,onSelect:showPaper,onCompare:showComparison,className:'instrument-focus-actions'});
+  const controls=V.navigationControls({entries:state.drawn.filter(id=>opened.has(id)),selected:focusItem,onSelect:showPaper,onCompare:showComparison,className:'instrument-focus-actions'});
   V.mountViewer(focusDialog,{header,body,footer:controls.row,animate:effects});return;
  }
  const source=layer.querySelector('.lot-vessel');
@@ -97,9 +100,35 @@ const reveal=action('◉','開く',()=>{if(!state?.drawn.length||busy||V.revealA
 const collect=action('↶','回収',()=>{if(state?.drawn.length&&!confirm('すべての籤を戻しますか？'))return;reset()});
 const detail=action('▤','結果',()=>{if(!state)return;const host=node('div',null,'stack');for(const id of state.drawn){const x=state.set.items.find(v=>v.id===id),p=node('p',opened.has(id)?[x.number!=null?'第'+x.number+'番':'',x.fortune,x.body].filter(Boolean).join('\n'):'未開封の籤');p.style.whiteSpace='pre-wrap';host.append(p)}if(!state.drawn.length)host.append(node('p','まだ籤を引いていません。'));const exportButton=node('button','占例を書き出す');exportButton.type='button';exportButton.disabled=!state.drawn.length;exportButton.onclick=()=>root.TabulaTableTools.exportLot({format:'tabula-lot-reading',version:1,createdAt:new Date().toISOString(),set:{name:state.set.name,identity:state.set.identity,source:state.set.source},items:state.drawn.map(id=>({opened:opened.has(id),item:state.set.items.find(v=>v.id===id)}))});const compare=node('button','クローズアップ');compare.type='button';compare.disabled=!state.drawn.length;compare.onclick=()=>{root.TabulaTableTools.closeDetail();showComparison(detail)};host.append(compare,exportButton);root.TabulaTableTools.openDiceDetail(host,detail);});
 function reset(){selectedId=null;rotating=false;const v=sets().find(v=>I.key(v.identity)===key);state=v?(state&&I.key(state.set.identity)===I.key(v.identity)&&state.set.identity.revisionId===v.identity.revisionId?S.returnItems(state):S.session(v)):null;opened=new Set();mixed=false;paint()}
-function refresh(){const rows=sets();const current=rows.find(v=>I.key(v.identity)===key);if(state&&!state.drawn.length&&current&&current.identity.revisionId!==state.set.identity.revisionId){state=S.session(current);opened=new Set();}select.replaceChildren(...rows.map(v=>new Option(v.name,I.key(v.identity))));if(state&&!rows.some(v=>I.key(v.identity)===key)){select.add(new Option(state.set.name+'（保存時のセット）',key));}else if(!rows.some(v=>I.key(v.identity)===key)){key=rows[0]?I.key(rows[0].identity):null;reset()}select.value=key||''}
-select.onchange=()=>{if(busy){select.value=key;return}if(state?.drawn.length&&!confirm('現在の籤を回収してセットを変更しますか？')){select.value=key;return}key=select.value;reset()};
-function paint(){if(busy)return;if(state)state=S.placePending(state);persist();const scrollTop=layer.scrollTop;displayed.clear();layer.replaceChildren();if(!state){layer.append(node('p','籤セットがありません。占具管理室で登録してください。'));draw.disabled=mix.disabled=reveal.disabled=collect.disabled=detail.disabled=focusButton.disabled=true;syncSelection();return}
+function refresh(){const rows=sets();const current=rows.find(v=>I.key(v.identity)===key);if(state&&!state.drawn.length&&current&&current.identity.revisionId!==state.set.identity.revisionId){state=S.session(current);opened=new Set();}select.replaceChildren(...rows.map(v=>new Option(v.name,I.key(v.identity))));if(state&&!rows.some(v=>I.key(v.identity)===key)){select.add(new Option(state.set.name+'（保存時のセット）',key));}else if(!rows.some(v=>I.key(v.identity)===key)){key=rows[0]?I.key(rows[0].identity):null;reset()}select.value=key||'';syncSetPicker()}
+function syncSetPicker(){const rows=[...select.options];if(rows.length!==quickSet.options.length||rows.some((o,i)=>o.value!==quickSet.options[i]?.value||o.text!==quickSet.options[i]?.text))quickSet.replaceChildren(...rows.map(o=>o.cloneNode(true)));quickSet.value=select.value}
+select.onchange=()=>{if(busy||V.revealActive()){select.value=key;syncSetPicker();return}if(state?.drawn.length&&!confirm('現在の籤を回収してセットを変更しますか？')){select.value=key;syncSetPicker();return}key=select.value;syncSetPicker();reset()};
+quickSet.onchange=()=>{select.value=quickSet.value;select.onchange()};
+function syncToolbar(){
+ if(!active)return;
+ layer.style.setProperty('--lot-paper-unit',(150*paperScale)+'px');
+ layer.classList.toggle('lot-labels-off',!labels);
+ const value=$('cardSizeQuickValue');value.textContent=Math.round(paperScale*100)+'%';
+ $('zoomOut').disabled=paperScale<=.8;$('zoomIn').disabled=paperScale>=2.3;$('zoomReset').disabled=false;
+ const label=$('toolbarLabelToggle');label.textContent=labels?'番号':'非表示';label.dataset.labelMode=labels?'number':'off';label.title='籤の番号ラベルを切り替える';label.setAttribute('aria-label',label.title);
+ document.querySelector('.toolbar-size-label').textContent='籤';
+ for(const [id,title] of [['zoomOut','籤紙を小さくする'],['zoomIn','籤紙を大きくする'],['zoomReset','籤紙を標準サイズに戻す']]){$(id).title=title;$(id).setAttribute('aria-label',title)}
+ $('inspectCards').disabled=busy||!opened.size;
+ $('newSessionStandalone').disabled=busy||V.revealActive();
+ quickSet.disabled=busy;quickInfo.disabled=!state;
+}
+function changeSize(delta,reset=false){if(busy||V.revealActive())return;paperScale=reset?1:Math.max(.8,Math.min(2.3,Math.round((paperScale+delta)*100)/100));syncToolbar();paint()}
+function toggleLabels(){labels=!labels;syncToolbar();persist()}
+function inspect(){if(!opened.size||busy||V.revealActive())return;if(opened.size===1)showPaper([...opened][0],$('inspectCards'));else showComparison($('inspectCards'))}
+function newReading(){if(busy||V.revealActive())return;if(state?.drawn.length&&!confirm('現在の籤を回収して、新しい占いを始めますか？'))return;reset()}
+function guide(){if(!state)return;const host=node('div',null,'stack');host.append(node('h2',state.set.name),node('p','籤数：'+state.set.items.length+'本'),node('h3','使用方法'),node('p','籤筒を混ぜ、指定した本数を引き、籤紙を開いて結果を読む。'),node('h3','出典・資料'));const source=node('p',state.set.source||'出典・資料は登録されていません。');source.style.whiteSpace='pre-wrap';host.append(source);root.TabulaTableTools.openDiceDetail(host,$('spreadNotebook'))}
+quickInfo.onclick=guide;
+function configureToolbar(on){
+ quickSet.hidden=quickInfo.hidden=!on;
+ if(on){caption.textContent='籤セット';shortcut.title='籤セットを選択';$('inspectCards').title='開封済みの籤を見る';$('inspectCards').dataset.toolLabel='籤を見る';$('inspectCards').setAttribute('aria-label','開封済みの籤を見る');$('spreadNotebook').title='籤の手帖';$('spreadNotebook').dataset.toolLabel='籤の手帖';$('spreadNotebook').setAttribute('aria-label','籤の手帖');syncToolbar()}
+ else{caption.textContent='展開法';shortcut.title='展開法を選択';$('inspectCards').disabled=false;$('inspectCards').title='カードを見る';$('inspectCards').dataset.toolLabel='カードを見る';$('inspectCards').setAttribute('aria-label','カードを見る');$('spreadNotebook').title='手帖を開く';$('spreadNotebook').dataset.toolLabel='手帖';$('spreadNotebook').setAttribute('aria-label','手帖を開く');$('newSessionStandalone').disabled=false;document.querySelector('.toolbar-size-label').textContent='札';root.TabulaTableTools.refreshToolbar()}
+}
+function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(state);persist();const scrollTop=layer.scrollTop;displayed.clear();layer.replaceChildren();if(!state){layer.append(node('p','籤セットがありません。占具管理室で登録してください。'));draw.disabled=mix.disabled=reveal.disabled=collect.disabled=detail.disabled=focusButton.disabled=true;syncSelection();return}
  const title=node('div',state.set.name,'lot-table-title');layer.append(title);
  const wrap=node('div',null,'lot-table-content');const vessel=node('button',null,'lot-vessel');vessel.type='button';vessel.setAttribute('aria-label','籤を引く');const art=node('span',null,'lot-vessel-art');art.innerHTML="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 148 230\"><defs><linearGradient id=\"wood\" x2=\"1\" y2=\"0\"><stop stop-color=\"#5d4129\"/><stop offset=\".22\" stop-color=\"#9c7646\"/><stop offset=\".48\" stop-color=\"#b99560\"/><stop offset=\".8\" stop-color=\"#7b5635\"/><stop offset=\"1\" stop-color=\"#493421\"/></linearGradient><linearGradient id=\"cap\" x2=\"0\" y2=\"1\"><stop stop-color=\"#ac895a\"/><stop offset=\"1\" stop-color=\"#62472f\"/></linearGradient></defs><ellipse cx=\"74\" cy=\"215\" rx=\"53\" ry=\"8\" fill=\"#17130e\" opacity=\".4\"/><g stroke=\"#503b25\" stroke-width=\"1.1\" stroke-linejoin=\"round\"><path d=\"M26 53L48 38H100L122 53V196L100 211H48L26 196Z\" fill=\"url(#wood)\"/><path d=\"M26 53L48 68V211L26 196Z\" fill=\"#785438\"/><path d=\"M100 68L122 53V196L100 211Z\" fill=\"#67482d\"/><path d=\"M48 68H100V211H48Z\" fill=\"#ac8754\"/><g fill=\"none\" opacity=\".26\" stroke=\"#5d3c23\"><path d=\"M34 74Q30 125 36 186M42 82Q45 138 40 194M55 77Q60 114 54 151T58 199M65 73Q61 140 67 190M90 77Q85 123 91 165T89 202M111 79Q116 137 109 189\"/></g><path d=\"M23 52L47 35H101L125 52V62L101 79H47L23 62Z\" fill=\"url(#cap)\"/><path d=\"M23 52L47 35H101L125 52L101 69H47Z\" fill=\"#c09b67\"/><ellipse cx=\"74\" cy=\"52\" rx=\"10\" ry=\"5\" fill=\"#36281b\"/><path d=\"M23 190L47 207H101L125 190V201L101 218H47L23 201Z\" fill=\"#735336\"/></g><g fill=\"#49331e\" text-anchor=\"middle\" font-family=\"serif\"><text x=\"74\" y=\"123\" font-size=\"23\">御</text><text x=\"74\" y=\"153\" font-size=\"23\">籤</text></g><g stroke=\"#735532\" stroke-width=\".65\" fill=\"none\"><rect x=\"54\" y=\"93\" width=\"40\" height=\"75\" rx=\"1\"/><rect x=\"57\" y=\"96\" width=\"34\" height=\"69\" rx=\"1\"/></g></svg>";art.append(node('i',null,'lot-emerging-stick'));vessel.append(art,node('small','残り '+state.remaining.length+' 本'));vessel.onclick=()=>draw.click();vessel.classList.toggle('mixed',mixed);wrap.append(vessel);
  const papers=node('div',null,'lot-table-papers');
@@ -147,7 +176,7 @@ function paint(){if(busy)return;if(state)state=S.placePending(state);persist();c
   function showFan(next){
    fan=next;const expanded=Math.hypot(fan.dx,fan.dy)>.012;
    depth.hidden=expanded;
-   faces.forEach((sheet,i)=>{sheet.hidden=!expanded&&i!==0;sheet.style.left=(bundle.items.length-1-i)*fan.dx*150+'px';sheet.style.top=(bundle.items.length-1-i)*fan.dy*230+'px'});
+   faces.forEach((sheet,i)=>{sheet.hidden=!expanded&&i!==0;sheet.style.left=(bundle.items.length-1-i)*fan.dx*150*paperScale+'px';sheet.style.top=(bundle.items.length-1-i)*fan.dy*230*paperScale+'px'});
   }
   showFan(fan);
   const grip=root.TabulaObjectDrag.pileTool('fan');
@@ -199,5 +228,5 @@ function paint(){if(busy)return;if(state)state=S.placePending(state);persist();c
  count.max=String(Math.max(1,state.remaining.length));if(Number(count.value)>Number(count.max))count.value=count.max;draw.disabled=mix.disabled=!state.remaining.length;reveal.disabled=state.drawn.every(id=>opened.has(id));collect.disabled=!state.drawn.length;detail.disabled=!opened.size;focusButton.disabled=false;syncSelection();paintFocus();
 }
 const toolPicker=$('instrumentItem');toolPicker.addEventListener('change',()=>{if(toolPicker.value==='lot'&&!active)previous=root.TabulaTableTools.context().id},{capture:true});
-root.TabulaLotWorkspace={snapshot,isActive:()=>active,syncSelection,rotateSelected,toggleRotation,activate(){active=true;document.body.classList.add('tabula-lot-mode');layer.hidden=bar.hidden=picker.hidden=options.hidden=false;refresh();paint()},deactivate(){W.close(viewerOwner,{force:true,restore:false});active=false;selectedId=null;rotating=false;document.body.classList.remove('tabula-lot-mode');root.TabulaTableTools.refreshSelection();layer.hidden=bar.hidden=picker.hidden=options.hidden=true;persist()},leave(){return !busy},previous:()=>previous,restoreActive(){if(saved?.active){previous=root.TabulaTableTools.context().id;root.TabulaTableTools.switchTool('lot:draw')}}};
+root.TabulaLotWorkspace={snapshot,isActive:()=>active,syncSelection,rotateSelected,toggleRotation,syncToolbar,changeSize,toggleLabels,inspect,newReading,guide,activate(){active=true;document.body.classList.add('tabula-lot-mode');layer.hidden=bar.hidden=picker.hidden=options.hidden=false;configureToolbar(true);refresh();paint()},deactivate(){if(!active)return;W.close(viewerOwner,{force:true,restore:false});active=false;selectedId=null;rotating=false;document.body.classList.remove('tabula-lot-mode');root.TabulaTableTools.refreshSelection();layer.hidden=bar.hidden=picker.hidden=options.hidden=true;configureToolbar(false);persist()},leave(){return !busy&&!V.revealActive()},previous:()=>previous,restoreActive(){if(saved?.active){previous=root.TabulaTableTools.context().id;root.TabulaTableTools.switchTool('lot:draw')}}};
 })(globalThis);
