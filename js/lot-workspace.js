@@ -24,7 +24,7 @@ const action=(symbol,name,fn)=>{const b=node('button');b.type='button';b.append(
 const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V=root.TabulaObjectView,W=V.windowHost(),viewerOwner=Symbol('instrument-object-viewer'),focusDialog=W.dialog;
 const focusButton=node('button','籤筒を手に取る','lot-focus-trigger');focusButton.type='button';options.append(focusButton);
-let focusItem=null,selectedId=null,rotating=false;
+let focusItem=null,selectedId=null,rotating=false,inspecting=false;
 const displayed=new Map();
 function syncSelection(){
  if(selectedId&&!displayed.has(selectedId))selectedId=null;
@@ -88,7 +88,7 @@ function paintFocus(){
 focusButton.onclick=()=>{if(busy||!state||viewerActive()||!openFocus(focusButton))return;focusItem=null;paintFocus();W.focusClose(viewerOwner)};
 
 function animateVessel(kind,finish){
- if(busy||!state?.remaining.length)return;
+ if(busy||inspecting||!state?.remaining.length)return;
  busy=true;for(const vessel of [layer.querySelector('.lot-vessel'),viewerActive()?focusDialog.querySelector('.lot-vessel'):null])if(vessel)vessel.classList.add(kind);
  for(const b of bar.querySelectorAll('button'))b.disabled=true;select.disabled=count.disabled=focusButton.disabled=true;if(viewerActive())focusDialog.querySelectorAll('button').forEach(b=>b.disabled=true);
  const duration=reduceMotion()?0:kind==='shaking'?650:850;
@@ -96,10 +96,10 @@ function animateVessel(kind,finish){
 }
 const mix=action('⟳','混ぜる',()=>animateVessel('shaking',()=>{mixed=true}));
 const draw=action('◇','引く',()=>{const n=Number(count.value);if(!Number.isInteger(n)||n<1||n>state?.remaining.length){alert('残りの本数以内で抽出数を指定してください。');return}animateVessel('drawing',()=>{state=S.deal(state,n);selectedId=null;rotating=false;mixed=false})});
-const reveal=action('◉','開く',()=>{if(!state?.drawn.length||busy||V.revealActive())return;if(openMode==='revelation'&&!viewerActive()){const pending=state.drawn.filter(id=>!opened.has(id));if(pending.length){const next=(cancelled=false)=>{if(cancelled||!pending.length)return;showPaper(pending.shift(),null,next)};next();return}}if(state.drawn.length===1){showPaper(state.drawn[0]);return}opened=new Set(S.openItems(state,[...opened],state.drawn));paint();showComparison()});
+const reveal=action('◉','開く',()=>{if(!state?.drawn.length||busy||inspecting||V.revealActive())return;if(openMode==='revelation'&&!viewerActive()){const pending=state.drawn.filter(id=>!opened.has(id));if(pending.length){const next=(cancelled=false)=>{if(cancelled||!pending.length)return;showPaper(pending.shift(),null,next)};next();return}}if(state.drawn.length===1){showPaper(state.drawn[0]);return}opened=new Set(S.openItems(state,[...opened],state.drawn));paint();showComparison()});
 const collect=action('↶','回収',()=>{if(state?.drawn.length&&!confirm('すべての籤を戻しますか？'))return;reset()});
 const detail=action('▤','結果',()=>{if(!state)return;const host=node('div',null,'stack');for(const id of state.drawn){const x=state.set.items.find(v=>v.id===id),p=node('p',opened.has(id)?[x.number!=null?'第'+x.number+'番':'',x.fortune,x.body].filter(Boolean).join('\n'):'未開封の籤');p.style.whiteSpace='pre-wrap';host.append(p)}if(!state.drawn.length)host.append(node('p','まだ籤を引いていません。'));const exportButton=node('button','占例を書き出す');exportButton.type='button';exportButton.disabled=!state.drawn.length;exportButton.onclick=()=>root.TabulaTableTools.exportLot({format:'tabula-lot-reading',version:1,createdAt:new Date().toISOString(),set:{name:state.set.name,identity:state.set.identity,source:state.set.source},items:state.drawn.map(id=>({opened:opened.has(id),item:state.set.items.find(v=>v.id===id)}))});const compare=node('button','クローズアップ');compare.type='button';compare.disabled=!state.drawn.length;compare.onclick=()=>{root.TabulaTableTools.closeDetail();showComparison(detail)};host.append(compare,exportButton);root.TabulaTableTools.openDiceDetail(host,detail);});
-function reset(){selectedId=null;rotating=false;const v=sets().find(v=>I.key(v.identity)===key);state=v?(state&&I.key(state.set.identity)===I.key(v.identity)&&state.set.identity.revisionId===v.identity.revisionId?S.returnItems(state):S.session(v)):null;opened=new Set();mixed=false;paint()}
+function reset(){if(inspecting)setInspection(false);selectedId=null;rotating=false;const v=sets().find(v=>I.key(v.identity)===key);state=v?(state&&I.key(state.set.identity)===I.key(v.identity)&&state.set.identity.revisionId===v.identity.revisionId?S.returnItems(state):S.session(v)):null;opened=new Set();mixed=false;paint()}
 function refresh(){const rows=sets();const current=rows.find(v=>I.key(v.identity)===key);if(state&&!state.drawn.length&&current&&current.identity.revisionId!==state.set.identity.revisionId){state=S.session(current);opened=new Set();}select.replaceChildren(...rows.map(v=>new Option(v.name,I.key(v.identity))));if(state&&!rows.some(v=>I.key(v.identity)===key)){select.add(new Option(state.set.name+'（保存時のセット）',key));}else if(!rows.some(v=>I.key(v.identity)===key)){key=rows[0]?I.key(rows[0].identity):null;reset()}select.value=key||'';syncSetPicker()}
 function syncSetPicker(){const rows=[...select.options];if(rows.length!==quickSet.options.length||rows.some((o,i)=>o.value!==quickSet.options[i]?.value||o.text!==quickSet.options[i]?.text))quickSet.replaceChildren(...rows.map(o=>o.cloneNode(true)));quickSet.value=select.value}
 select.onchange=()=>{if(busy||V.revealActive()){select.value=key;syncSetPicker();return}if(state?.drawn.length&&!confirm('現在の籤を回収してセットを変更しますか？')){select.value=key;syncSetPicker();return}key=select.value;syncSetPicker();reset()};
@@ -111,13 +111,15 @@ function syncToolbar(){
  $('zoomOut').disabled=paperScale<=.8;$('zoomIn').disabled=paperScale>=2.3;$('zoomReset').disabled=false;
  document.querySelector('.toolbar-size-label').textContent='籤';
  for(const [id,title] of [['zoomOut','籤紙を小さくする'],['zoomIn','籤紙を大きくする'],['zoomReset','籤紙を標準サイズに戻す']]){$(id).title=title;$(id).setAttribute('aria-label',title)}
- $('inspectCards').disabled=busy||!opened.size;
+ $('inspectCards').disabled=busy||!opened.size;$('inspectCards').setAttribute('aria-pressed',String(inspecting));
  $('newSessionStandalone').disabled=busy||V.revealActive();
  quickSet.disabled=busy;quickInfo.disabled=!state;
 }
 function changeSize(delta,reset=false){if(busy||V.revealActive())return;paperScale=reset?1:Math.max(.8,Math.min(2.3,Math.round((paperScale+delta)*100)/100));syncToolbar();paint()}
 function applyLabelMode(mode){layer.classList.toggle('lot-labels-off',mode==='off')}
-function inspect(){if(!opened.size||busy||V.revealActive())return;if(opened.size===1)showPaper([...opened][0],$('inspectCards'));else showComparison($('inspectCards'))}
+function setInspection(on){inspecting=!!on&&!!opened.size;selectedId=null;rotating=false;layer.classList.toggle('lot-inspection-mode',inspecting);$('inspectCards').setAttribute('aria-pressed',String(inspecting));syncSelection();root.TabulaTableTools.lotStatus(inspecting?'閲覧モード：開封済みの籤をクリック（Escで終了）。':'通常操作に戻りました。')}
+function inspect(){if(busy||V.revealActive()||(!opened.size&&!inspecting))return;setInspection(!inspecting)}
+function inspectPaper(id,origin){if(inspecting&&!opened.has(id)){root.TabulaTableTools.lotStatus('未開封の籤です。閲覧モードを終了して開いてください。');return}if(inspecting||!opened.has(id))showPaper(id,origin)}
 function newReading(){if(busy||V.revealActive())return;if(state?.drawn.length&&!confirm('現在の籤を回収して、新しい占いを始めますか？'))return;reset()}
 function guide(){if(!state)return;const host=node('div',null,'stack');host.append(node('h2',state.set.name),node('p','籤数：'+state.set.items.length+'本'),node('h3','使用方法'),node('p','籤筒を混ぜ、指定した本数を引き、籤紙を開いて結果を読む。'),node('h3','出典・資料'));const source=node('p',state.set.source||'出典・資料は登録されていません。');source.style.whiteSpace='pre-wrap';host.append(source);root.TabulaTableTools.openDiceDetail(host,$('spreadNotebook'))}
 quickInfo.onclick=guide;
@@ -128,14 +130,14 @@ function configureToolbar(on){
 }
 function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(state);persist();const scrollTop=layer.scrollTop;displayed.clear();layer.replaceChildren();if(!state){layer.append(node('p','籤セットがありません。占具管理室で登録してください。'));draw.disabled=mix.disabled=reveal.disabled=collect.disabled=detail.disabled=focusButton.disabled=true;syncSelection();return}
  const title=node('div',state.set.name,'lot-table-title');layer.append(title);
- const wrap=node('div',null,'lot-table-content');const vessel=node('button',null,'lot-vessel');vessel.type='button';vessel.setAttribute('aria-label','籤を引く');const art=node('span',null,'lot-vessel-art');art.innerHTML="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 148 230\"><defs><linearGradient id=\"wood\" x2=\"1\" y2=\"0\"><stop stop-color=\"#5d4129\"/><stop offset=\".22\" stop-color=\"#9c7646\"/><stop offset=\".48\" stop-color=\"#b99560\"/><stop offset=\".8\" stop-color=\"#7b5635\"/><stop offset=\"1\" stop-color=\"#493421\"/></linearGradient><linearGradient id=\"cap\" x2=\"0\" y2=\"1\"><stop stop-color=\"#ac895a\"/><stop offset=\"1\" stop-color=\"#62472f\"/></linearGradient></defs><ellipse cx=\"74\" cy=\"215\" rx=\"53\" ry=\"8\" fill=\"#17130e\" opacity=\".4\"/><g stroke=\"#503b25\" stroke-width=\"1.1\" stroke-linejoin=\"round\"><path d=\"M26 53L48 38H100L122 53V196L100 211H48L26 196Z\" fill=\"url(#wood)\"/><path d=\"M26 53L48 68V211L26 196Z\" fill=\"#785438\"/><path d=\"M100 68L122 53V196L100 211Z\" fill=\"#67482d\"/><path d=\"M48 68H100V211H48Z\" fill=\"#ac8754\"/><g fill=\"none\" opacity=\".26\" stroke=\"#5d3c23\"><path d=\"M34 74Q30 125 36 186M42 82Q45 138 40 194M55 77Q60 114 54 151T58 199M65 73Q61 140 67 190M90 77Q85 123 91 165T89 202M111 79Q116 137 109 189\"/></g><path d=\"M23 52L47 35H101L125 52V62L101 79H47L23 62Z\" fill=\"url(#cap)\"/><path d=\"M23 52L47 35H101L125 52L101 69H47Z\" fill=\"#c09b67\"/><ellipse cx=\"74\" cy=\"52\" rx=\"10\" ry=\"5\" fill=\"#36281b\"/><path d=\"M23 190L47 207H101L125 190V201L101 218H47L23 201Z\" fill=\"#735336\"/></g><g fill=\"#49331e\" text-anchor=\"middle\" font-family=\"serif\"><text x=\"74\" y=\"123\" font-size=\"23\">御</text><text x=\"74\" y=\"153\" font-size=\"23\">籤</text></g><g stroke=\"#735532\" stroke-width=\".65\" fill=\"none\"><rect x=\"54\" y=\"93\" width=\"40\" height=\"75\" rx=\"1\"/><rect x=\"57\" y=\"96\" width=\"34\" height=\"69\" rx=\"1\"/></g></svg>";art.append(node('i',null,'lot-emerging-stick'));vessel.append(art,node('small','残り '+state.remaining.length+' 本'));vessel.onclick=()=>draw.click();vessel.classList.toggle('mixed',mixed);wrap.append(vessel);
+ const wrap=node('div',null,'lot-table-content');const vessel=node('button',null,'lot-vessel');vessel.type='button';vessel.setAttribute('aria-label','籤を引く');const art=node('span',null,'lot-vessel-art');art.innerHTML="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 148 230\"><defs><linearGradient id=\"wood\" x2=\"1\" y2=\"0\"><stop stop-color=\"#5d4129\"/><stop offset=\".22\" stop-color=\"#9c7646\"/><stop offset=\".48\" stop-color=\"#b99560\"/><stop offset=\".8\" stop-color=\"#7b5635\"/><stop offset=\"1\" stop-color=\"#493421\"/></linearGradient><linearGradient id=\"cap\" x2=\"0\" y2=\"1\"><stop stop-color=\"#ac895a\"/><stop offset=\"1\" stop-color=\"#62472f\"/></linearGradient></defs><ellipse cx=\"74\" cy=\"215\" rx=\"53\" ry=\"8\" fill=\"#17130e\" opacity=\".4\"/><g stroke=\"#503b25\" stroke-width=\"1.1\" stroke-linejoin=\"round\"><path d=\"M26 53L48 38H100L122 53V196L100 211H48L26 196Z\" fill=\"url(#wood)\"/><path d=\"M26 53L48 68V211L26 196Z\" fill=\"#785438\"/><path d=\"M100 68L122 53V196L100 211Z\" fill=\"#67482d\"/><path d=\"M48 68H100V211H48Z\" fill=\"#ac8754\"/><g fill=\"none\" opacity=\".26\" stroke=\"#5d3c23\"><path d=\"M34 74Q30 125 36 186M42 82Q45 138 40 194M55 77Q60 114 54 151T58 199M65 73Q61 140 67 190M90 77Q85 123 91 165T89 202M111 79Q116 137 109 189\"/></g><path d=\"M23 52L47 35H101L125 52V62L101 79H47L23 62Z\" fill=\"url(#cap)\"/><path d=\"M23 52L47 35H101L125 52L101 69H47Z\" fill=\"#c09b67\"/><ellipse cx=\"74\" cy=\"52\" rx=\"10\" ry=\"5\" fill=\"#36281b\"/><path d=\"M23 190L47 207H101L125 190V201L101 218H47L23 201Z\" fill=\"#735336\"/></g><g fill=\"#49331e\" text-anchor=\"middle\" font-family=\"serif\"><text x=\"74\" y=\"123\" font-size=\"23\">御</text><text x=\"74\" y=\"153\" font-size=\"23\">籤</text></g><g stroke=\"#735532\" stroke-width=\".65\" fill=\"none\"><rect x=\"54\" y=\"93\" width=\"40\" height=\"75\" rx=\"1\"/><rect x=\"57\" y=\"96\" width=\"34\" height=\"69\" rx=\"1\"/></g></svg>";art.append(node('i',null,'lot-emerging-stick'));vessel.append(art,node('small','残り '+state.remaining.length+' 本'));vessel.onclick=()=>{if(!inspecting)draw.click()};vessel.classList.toggle('mixed',mixed);wrap.append(vessel);
  const papers=node('div',null,'lot-table-papers');
  const positions=new Map((state.positions||[]).map(p=>[p.id,p])),bundles=state.bundles||[];
  const members=new Set(bundles.flatMap(b=>b.items));
  function face(id,i){
   const x=state.set.items.find(v=>v.id===id),a=node('article',null,'instrument-lot-paper instrument-lot-vertical');a.dataset.lotId=id;
-  if(!opened.has(id)){a.classList.add('sealed');const b=node('button',null,'lot-stick');b.type='button';b.append(node('span',x.number!=null?'第'+x.number+'番':'籤 '+(i+1),'lot-stick-number'),node('small','籤紙を開く'));b.onclick=()=>showPaper(id,a);a.append(b)}
-  else{const paper=V.paperFace(x);a.classList.add('object-paper-face');a.replaceChildren(...paper.childNodes);a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label','籤紙を拡大');a.onclick=()=>showPaper(id,a);a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPaper(id)}}}
+  if(!opened.has(id)){a.classList.add('sealed');const b=node('button',null,'lot-stick');b.type='button';b.append(node('span',x.number!=null?'第'+x.number+'番':'籤 '+(i+1),'lot-stick-number'),node('small','籤紙を開く'));b.onclick=()=>inspectPaper(id,a);a.append(b)}
+  else{const paper=V.paperFace(x);a.classList.add('object-paper-face');a.replaceChildren(...paper.childNodes);a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label','籤紙を拡大');a.onclick=()=>inspectPaper(id,a);a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspectPaper(id,a)}}}
   return a;
  }
  function attach(a,ref,initial,label){
@@ -148,9 +150,9 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
   if(position)showPosition(position);
   const entry={el:a,ref,position:current,commit,label};displayed.set(id,entry);
   const intent=root.TabulaObjectDrag.stackIntent(a,()=>[...displayed.values()].filter(e=>e!==entry));
-  a.addEventListener('click',e=>{if(!busy&&e.shiftKey){e.preventDefault();e.stopImmediatePropagation();choose(id)}},true);
-  a.addEventListener('keydown',e=>{if(!busy&&e.shiftKey&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();choose(id)}},true);
-  root.TabulaObjectDrag.bind(a,{area:()=>wrap,enabled:()=>active&&!busy&&!rotating,accept:e=>ref.kind!=='bundle'||!!e.target.closest('.table-pile-handle'),onStart:()=>choose(id),preview:p=>{showPosition(p);intent.update()},commit:p=>{
+  a.addEventListener('click',e=>{if(!busy&&!inspecting&&e.shiftKey){e.preventDefault();e.stopImmediatePropagation();choose(id)}},true);
+  a.addEventListener('keydown',e=>{if(!busy&&!inspecting&&e.shiftKey&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();choose(id)}},true);
+  root.TabulaObjectDrag.bind(a,{area:()=>wrap,enabled:()=>active&&!busy&&!rotating&&!inspecting,accept:e=>ref.kind!=='bundle'||!!e.target.closest('.table-pile-handle'),onStart:()=>choose(id),preview:p=>{showPosition(p);intent.update()},commit:p=>{
    const target=intent.finish();
    if(target){
     try{const result=S.stackObjects(state,ref,target.ref,target.position());state=result.state;selectedId='bundle:'+result.id;paint();root.TabulaTableTools.lotStatus('籤を重ねて束にしました。')}
@@ -158,8 +160,8 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
    }else commit(p);
   },cancel:()=>{intent.clear();restorePosition()},min:4,max:96});
   let rotationOrigin=null;
-  root.TabulaObjectDrag.bindRotation(a,{enabled:()=>active&&!busy&&rotating,angle:()=>position?.angle??0,onStart:()=>{choose(id);rotationOrigin=current()},preview:angle=>{showPosition({...rotationOrigin,angle});$('cardAngle').textContent=angle+'°'},commit:angle=>commit({...rotationOrigin,angle}),cancel:()=>{restorePosition();syncSelection()}});
-  a.addEventListener('contextmenu',e=>{if(busy||e.pointerType==='touch')return;e.preventDefault();choose(id);rotateSelected(90)});
+  root.TabulaObjectDrag.bindRotation(a,{enabled:()=>active&&!busy&&rotating&&!inspecting,angle:()=>position?.angle??0,onStart:()=>{choose(id);rotationOrigin=current()},preview:angle=>{showPosition({...rotationOrigin,angle});$('cardAngle').textContent=angle+'°'},commit:angle=>commit({...rotationOrigin,angle}),cancel:()=>{restorePosition();syncSelection()}});
+  a.addEventListener('contextmenu',e=>{if(busy||inspecting||e.pointerType==='touch')return;e.preventDefault();choose(id);rotateSelected(90)});
  }
  for(const [i,id] of state.drawn.entries()){
   if(members.has(id))continue;
@@ -178,7 +180,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
   }
   showFan(fan);
   const grip=root.TabulaObjectDrag.pileTool('fan');
-  root.TabulaObjectDrag.bindFan(grip,{enabled:()=>!busy&&!rotating,read:()=>({...fan}),dimensions:()=>({w:a.offsetWidth||150,h:a.offsetHeight||230,count:bundle.items.length,angle:displayed.get('bundle:'+bundle.id).position().angle}),onStart:()=>choose('bundle:'+bundle.id),preview:showFan,commit:next=>{showFan(next);state=S.setBundleFan(state,bundle.id,next.dx,next.dy);persist()},cancel:showFan});
+  root.TabulaObjectDrag.bindFan(grip,{enabled:()=>!busy&&!rotating&&!inspecting,read:()=>({...fan}),dimensions:()=>({w:a.offsetWidth||150,h:a.offsetHeight||230,count:bundle.items.length,angle:displayed.get('bundle:'+bundle.id).position().angle}),onStart:()=>choose('bundle:'+bundle.id),preview:showFan,commit:next=>{showFan(next);state=S.setBundleFan(state,bundle.id,next.dx,next.dy);persist()},cancel:showFan});
   const handle=root.TabulaObjectDrag.pileTool('handle');handle.title='束をドラッグで移動・クリックで選択';handle.onclick=()=>choose('bundle:'+bundle.id);
   const badge=root.TabulaObjectDrag.pileTool('count');badge.textContent=bundle.items.length+'枚';
   a.append(handle,badge,grip);const cell=node('div',null,'lot-bundle-cell');cell.append(a);papers.append(cell);
@@ -188,7 +190,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
    let start=null,suppress=false;
    const clear=()=>{if(start){start=null;for(const part of faces)part.style.removeProperty('transform')}a.classList.remove('object-dragging')};
    sheet.addEventListener('pointerdown',ev=>{
-    if(busy||rotating||ev.button!==0)return;ev.stopPropagation();suppress=false;
+    if(busy||rotating||inspecting||ev.button!==0)return;ev.stopPropagation();suppress=false;
     const rect=wrap.getBoundingClientRect(),r=sheet.getBoundingClientRect();
     start={id:ev.pointerId,x:ev.clientX,y:ev.clientY,origin:root.TabulaObjectSnap.screenPoint({x:r.left+r.width/2,y:r.top+r.height/2},rect,{min:4,max:96}),rect,moved:false,last:null};
    });
@@ -226,5 +228,5 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
  count.max=String(Math.max(1,state.remaining.length));if(Number(count.value)>Number(count.max))count.value=count.max;draw.disabled=mix.disabled=!state.remaining.length;reveal.disabled=state.drawn.every(id=>opened.has(id));collect.disabled=!state.drawn.length;detail.disabled=!opened.size;focusButton.disabled=false;syncSelection();paintFocus();
 }
 const toolPicker=$('instrumentItem');toolPicker.addEventListener('change',()=>{if(toolPicker.value==='lot'&&!active)previous=root.TabulaTableTools.context().id},{capture:true});
-root.TabulaLotWorkspace={snapshot,isActive:()=>active,syncSelection,rotateSelected,toggleRotation,syncToolbar,changeSize,applyLabelMode,rememberPrevious:id=>{if(id!=='lot:draw')previous=id},inspect,newReading,guide,activate(){active=true;document.body.classList.add('tabula-lot-mode');layer.hidden=bar.hidden=picker.hidden=options.hidden=false;configureToolbar(true);refresh();paint()},deactivate(){if(!active)return;W.close(viewerOwner,{force:true,restore:false});active=false;selectedId=null;rotating=false;document.body.classList.remove('tabula-lot-mode');root.TabulaTableTools.refreshSelection();layer.hidden=bar.hidden=picker.hidden=options.hidden=true;configureToolbar(false);persist()},leave(){return !busy&&!V.revealActive()},previous:()=>previous,restoreActive(){if(saved?.active){previous=root.TabulaTableTools.context().id;root.TabulaTableTools.switchTool('lot:draw')}}};
+root.TabulaLotWorkspace={snapshot,isActive:()=>active,syncSelection,rotateSelected,toggleRotation,syncToolbar,changeSize,applyLabelMode,rememberPrevious:id=>{if(id!=='lot:draw')previous=id},inspect,inspectionActive:()=>inspecting,setInspection,newReading,guide,activate(){active=true;document.body.classList.add('tabula-lot-mode');layer.hidden=bar.hidden=picker.hidden=options.hidden=false;configureToolbar(true);refresh();paint()},deactivate(){if(!active)return;if(inspecting)setInspection(false);W.close(viewerOwner,{force:true,restore:false});active=false;selectedId=null;rotating=false;document.body.classList.remove('tabula-lot-mode');root.TabulaTableTools.refreshSelection();layer.hidden=bar.hidden=picker.hidden=options.hidden=true;configureToolbar(false);persist()},leave(){return !busy&&!V.revealActive()},previous:()=>previous,restoreActive(){if(saved?.active){previous=root.TabulaTableTools.context().id;root.TabulaTableTools.switchTool('lot:draw')}}};
 })(globalThis);

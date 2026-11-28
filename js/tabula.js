@@ -5940,6 +5940,7 @@ document.addEventListener('keydown',e=>{
  if(TabulaObjectView.windowHost().any()||TabulaObjectView.revealActive())return;
  if(e.key==='Escape'){
   if($('modalContent').querySelector('.dice-detail')&&$('modalBg').classList.contains('open')){e.preventDefault();closeModal();}
+  else if(window.TabulaLotWorkspace?.isActive()&&window.TabulaLotWorkspace.inspectionActive()){e.preventDefault();window.TabulaLotWorkspace.setInspection(false);inspectionButton.focus();}
   else if(document.body.classList.contains('tabula-dice-mode')&&window.TabulaDiceTable?.inspectionActive()&&!$('modalBg').classList.contains('open')){e.preventDefault();window.TabulaDiceTable.setInspection(false);inspectionButton.focus();}
   else if(inspectMode&&!$('modalBg').classList.contains('open')){e.preventDefault();setInspectionMode(false);inspectionButton.focus();}
  }

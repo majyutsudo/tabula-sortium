@@ -2986,3 +2986,8 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 /* Hide inapplicable controls, not the common label settings. */
 .label-cycle-options label[hidden],.label-cycle-placement[hidden]{display:none!important}
 body.tabula-lot-mode :is(#crossLabelLayerField,.table-display-frame-control,#operations){display:none!important}
+
+/* Inspection does not move or reveal lot objects. */
+.lot-inspection-mode .instrument-lot-paper:not(.sealed),.lot-inspection-mode .instrument-lot-paper:not(.sealed) *{cursor:zoom-in!important}
+.lot-inspection-mode .instrument-lot-paper:not(.sealed):hover,.lot-inspection-mode .instrument-lot-paper:not(.sealed):focus-visible{outline:2px solid #e2c384;outline-offset:4px}
+.lot-inspection-mode .sealed,.lot-inspection-mode .sealed *{cursor:help!important}
