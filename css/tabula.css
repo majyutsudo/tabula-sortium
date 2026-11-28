@@ -2979,7 +2979,10 @@ body.tabula-lot-mode #enlargeSelected{display:none!important}
 .lot-table-layer :is(.lot-object-cell>.instrument-lot-paper,.lot-bundle,.lot-bundle>.instrument-lot-paper){width:var(--lot-paper-unit);height:calc(var(--lot-paper-unit)*1.5333333333);min-height:0}
 .lot-table-layer .object-paper-face{--paper-unit:var(--lot-paper-unit)}
 .lot-table-layer .lot-stick{width:calc(var(--lot-paper-unit)*.32);min-height:calc(var(--lot-paper-unit)*1.0333333333)}
-.lot-table-layer.lot-labels-off .lot-stick-number,.lot-table-layer.lot-labels-off .lot-vessel small{visibility:hidden}
+.lot-table-layer.lot-labels-off .lot-position-label{display:none!important}
+.lot-table-layer .lot-position-label{position:absolute;left:50%;top:100%;transform:translate(-50%,3px);white-space:nowrap;color:#e8d5aa;font:12px/1.3 sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
+.lot-table-layer .instrument-lot-paper.object-paper-face{overflow:visible}
+.object-revelation-stage .lot-position-label{display:none!important}
 body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 @media(max-width:780px){body.tabula-lot-mode .toolbar .mobile-cockpit-actions>#newSessionStandalone{grid-column:3 / 8}body.tabula-lot-mode #lotQuickSelect{width:100%;min-width:0;max-width:100%}}
 

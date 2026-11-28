@@ -92,7 +92,7 @@ function placePending(state,origin=DEAL_ORIGIN){
  return next;
 }
 function deal(state,count=1,random=Math.random,origin=DEAL_ORIGIN){return placePending(take(state,count,random),origin)}
-function openItems(state,opened,ids){const w=physical(state,opened),map=new Map(Object.values(w.cards).map(c=>[c.cardId,c.instanceId]));if(ids.some(id=>!state.drawn.includes(id)))throw Error('Object not drawn');const next=root.TabulaObjectEngine.flipMany(w,[...new Set(ids)].map(id=>map.get(id)),true);return state.drawn.filter(id=>next.cards[map.get(id)].faceUp)}
+function openItems(state,opened,ids,faceUp=true){const w=physical(state,opened),map=new Map(Object.values(w.cards).map(c=>[c.cardId,c.instanceId]));if(ids.some(id=>!state.drawn.includes(id)))throw Error('Object not drawn');const next=root.TabulaObjectEngine.flipMany(w,[...new Set(ids)].map(id=>map.get(id)),faceUp);return state.drawn.filter(id=>next.cards[map.get(id)].faceUp)}
 function returnItems(state){
  const E=root.TabulaObjectEngine,w=physical(state);
  // Collection follows original extraction order, regardless of spatial movement.

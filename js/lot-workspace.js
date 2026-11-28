@@ -117,9 +117,9 @@ function syncToolbar(){
 }
 function changeSize(delta,reset=false){if(busy||V.revealActive())return;paperScale=reset?1:Math.max(.8,Math.min(2.3,Math.round((paperScale+delta)*100)/100));syncToolbar();paint()}
 function applyLabelMode(mode){layer.classList.toggle('lot-labels-off',mode==='off')}
-function setInspection(on){inspecting=!!on&&!!opened.size;selectedId=null;rotating=false;layer.classList.toggle('lot-inspection-mode',inspecting);$('inspectCards').setAttribute('aria-pressed',String(inspecting));syncSelection();root.TabulaTableTools.lotStatus(inspecting?'閲覧モード：開封済みの籤をクリック（Escで終了）。':'通常操作に戻りました。')}
+function setInspection(on){inspecting=!!on&&!!opened.size;selectedId=null;rotating=false;layer.classList.toggle('lot-inspection-mode',inspecting);$('inspectCards').setAttribute('aria-pressed',String(inspecting));syncSelection();for(const a of layer.querySelectorAll('.instrument-lot-paper:not(.sealed)'))a.setAttribute('aria-label',inspecting?'籤紙を拡大':'籤紙を閉じる');root.TabulaTableTools.lotStatus(inspecting?'閲覧モード：開封済みの籤をクリック（Escで終了）。':'通常操作に戻りました。')}
 function inspect(){if(busy||V.revealActive()||(!opened.size&&!inspecting))return;setInspection(!inspecting)}
-function inspectPaper(id,origin){if(inspecting&&!opened.has(id)){root.TabulaTableTools.lotStatus('未開封の籤です。閲覧モードを終了して開いてください。');return}if(inspecting||!opened.has(id))showPaper(id,origin)}
+function inspectPaper(id,origin){if(inspecting&&!opened.has(id)){root.TabulaTableTools.lotStatus('未開封の籤です。閲覧モードを終了して開いてください。');return}if(inspecting||!opened.has(id)){showPaper(id,origin);return}if(busy||V.revealActive())return;opened=new Set(S.openItems(state,[...opened],[id],false));selectedId=null;rotating=false;paint();root.TabulaTableTools.lotStatus('籤紙を閉じました。')}
 function newReading(){if(busy||V.revealActive())return;if(state?.drawn.length&&!confirm('現在の籤を回収して、新しい占いを始めますか？'))return;reset()}
 function guide(){if(!state)return;const host=node('div',null,'stack');host.append(node('h2',state.set.name),node('p','籤数：'+state.set.items.length+'本'),node('h3','使用方法'),node('p','籤筒を混ぜ、指定した本数を引き、籤紙を開いて結果を読む。'),node('h3','出典・資料'));const source=node('p',state.set.source||'出典・資料は登録されていません。');source.style.whiteSpace='pre-wrap';host.append(source);root.TabulaTableTools.openDiceDetail(host,$('spreadNotebook'))}
 quickInfo.onclick=guide;
@@ -137,7 +137,8 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
  function face(id,i){
   const x=state.set.items.find(v=>v.id===id),a=node('article',null,'instrument-lot-paper instrument-lot-vertical');a.dataset.lotId=id;
   if(!opened.has(id)){a.classList.add('sealed');const b=node('button',null,'lot-stick');b.type='button';b.append(node('span',x.number!=null?'第'+x.number+'番':'籤 '+(i+1),'lot-stick-number'),node('small','籤紙を開く'));b.onclick=()=>inspectPaper(id,a);a.append(b)}
-  else{const paper=V.paperFace(x);a.classList.add('object-paper-face');a.replaceChildren(...paper.childNodes);a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label','籤紙を拡大');a.onclick=()=>inspectPaper(id,a);a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspectPaper(id,a)}}}
+  else{const paper=V.paperFace(x);a.classList.add('object-paper-face');a.replaceChildren(...paper.childNodes);a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label',inspecting?'籤紙を拡大':'籤紙を閉じる');a.onclick=()=>inspectPaper(id,a);a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspectPaper(id,a)}}}
+  const label=node('span','第'+(i+1)+'札','lot-position-label');a.append(label);
   return a;
  }
  function attach(a,ref,initial,label){
