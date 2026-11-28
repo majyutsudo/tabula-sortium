@@ -5736,9 +5736,9 @@ function openTableCard(index){
  };update();
 
  const copyToggle=document.createElement('button');copyToggle.type='button';copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';copyToggle.hidden=false;copyToggle.onclick=()=>{detailTextVisible=!detailTextVisible;copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';renderDetailText($('tableCardText'),c)};$('tableCardNext').parentElement.after(copyToggle);
- const visible=state.placed.map((p,i)=>p.faceUp?i:-1).filter(i=>i>=0),at=visible.indexOf(index);
- $('tableCardPrev').disabled=visible.length<2;$('tableCardNext').disabled=visible.length<2;
- $('tableCardPrev').onclick=()=>openTableCard(visible[(at-1+visible.length)%visible.length]);$('tableCardNext').onclick=()=>openTableCard(visible[(at+1)%visible.length]);
+ const visible=state.placed.map((p,i)=>p.faceUp?i:-1).filter(i=>i>=0),nav=TabulaObjectView.navigate(visible,index);
+ $('tableCardPrev').disabled=nav.previous===null;$('tableCardNext').disabled=nav.next===null;
+ $('tableCardPrev').onclick=()=>openTableCard(nav.previous);$('tableCardNext').onclick=()=>openTableCard(nav.next);
 }
 enlarge.onclick=()=>{tableDetailFocus=enlarge;openTableCard(state.selected)};
 const inspectionButton=document.createElement('button');
@@ -5808,20 +5808,10 @@ function openInspectionComparison(){
  const grid=$('inspectionComparisonGrid');
  entries.forEach(({card:p,index},n)=>{
   const c=workingCard(p.id);const position=Number.isInteger(p.slot)?getSlots()[p.slot]:null;
-  const box=document.createElement('button');box.type='button';box.className='inspection-comparison-item';
-  const title=document.createElement('div');title.className='inspection-comparison-label';
-  const number=document.createElement('strong');number.textContent=String(n+1);
-  const label=document.createElement('span');label.textContent=position?(p.slot+1)+'. '+position.name:'自由配置 '+(index+1);
-  title.append(number,label);
-  const art=document.createElement('div');art.className='inspection-comparison-art';
   const visual=document.createElement('div');visual.className='inspection-comparison-face';
   visual.innerHTML=cardMark(c,appearanceForCard(p));
   if(p.reversed)visual.style.transform='rotate(180deg)';
-  art.append(visual);
-  const name=document.createElement('div');name.className='inspection-comparison-name';
-  name.textContent=displayCard(c).name+(p.reversed?'〈逆〉':'');
-  box.append(title,art,name);
-  box.onclick=()=>{tableDetailFocus=originalFocus&&originalFocus.isConnected?originalFocus:inspectionButton;detailTextVisible=true;openTableCard(index);const footer=$('tableCardNext')?.parentElement;if(footer){const back=document.createElement('button');back.type='button';back.textContent='比較に戻る';back.onclick=openInspectionComparison;footer.after(back)}};
+  const box=TabulaObjectView.comparisonItem({ordinal:n+1,label:position?(p.slot+1)+'. '+position.name:'自由配置 '+(index+1),name:displayCard(c).name+(p.reversed?'〈逆〉':''),face:visual,onSelect:()=>{tableDetailFocus=originalFocus&&originalFocus.isConnected?originalFocus:inspectionButton;detailTextVisible=true;openTableCard(index);const footer=$('tableCardNext')?.parentElement;if(footer){const back=document.createElement('button');back.type='button';back.textContent='比較に戻る';back.onclick=openInspectionComparison;footer.after(back)}}});
   grid.append(box);
  });
  $('modalClose').focus();
