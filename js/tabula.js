@@ -5575,7 +5575,7 @@ const labelOptions=document.createElement('div');labelOptions.className='label-c
 const labelInputs=new Map();
 function labelCapabilities(){return TabulaToolCapabilities.forTool(window.TabulaLotWorkspace?.isActive()?'lot:draw':document.body.classList.contains('tabula-dice-mode')?'dice:normal':'card:default')}
 function availableLabelModes(){return labelCapabilities().labels}
-function activeLabelCycle(){const allowed=availableLabelModes(),cycle=labelCycleModes.filter(id=>allowed.includes(id));return cycle.length?cycle:allowed}
+function activeLabelCycle(){return TabulaToolLabels.cycle(availableLabelModes(),labelCycleModes)}
 function effectiveLabelMode(){const cycle=activeLabelCycle();return cycle.includes(labelMode)?labelMode:cycle[0]}
 function syncLabelOptions(){const allowed=availableLabelModes();for(const [id,input] of labelInputs){input.parentElement.hidden=!allowed.includes(id);input.checked=(!labelCapabilities().labelPlacement?activeLabelCycle():labelCycleModes).includes(id)}placementLabel.hidden=!labelCapabilities().labelPlacement}
 for(const [id,name] of labelChoices){
@@ -5604,14 +5604,11 @@ function resetLabelCyclePreferences(){
  syncToolbarLabelCycle();
 }
 function syncToolbarLabelCycle(){
- const button=$('toolbarLabelToggle');if(!button)return;
+ if(!$('toolbarLabelToggle'))return;
  syncLabelOptions();
- if(window.TabulaLotWorkspace?.isActive()){const mode=effectiveLabelMode();button.textContent=mode==='number'?'番号のみ':'非表示';button.dataset.labelMode=mode;button.title='ラベル表示を切り替える（'+activeLabelCycle().map(id=>labelChoices.find(x=>x[0]===id)?.[1]).join(' → ')+'）';button.setAttribute('aria-label',button.title);window.TabulaLotWorkspace.applyLabelMode(mode);return}
- button.textContent=(isDiceTool(activeToolId())&&labelMode==='card'?'ダイス名':
-  labelChoices.find(([id])=>id===labelMode)?.[1])||'カード名';
- button.title='ラベル表示を切り替える（'+labelCycleModes.map(id=>labelChoices.find(x=>x[0]===id)?.[1]).join(' → ')+'）';
- button.setAttribute('aria-label',button.title);
- button.setAttribute('data-label-mode',labelMode);
+ const kind=labelCapabilities().kind,mode=effectiveLabelMode();
+ TabulaToolLabels.paint(kind,mode,activeLabelCycle(),labelChoices);
+ if(kind==='lot')window.TabulaLotWorkspace.applyLabelMode(mode);
 }
 function setTableLabelMode(mode){
  if(!labelChoices.some(([id])=>id===mode))return;

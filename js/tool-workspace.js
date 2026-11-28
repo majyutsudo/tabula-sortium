@@ -13,8 +13,7 @@ function cardPresentation(id){
  if(name)name.textContent=label.replace(/（.*?枚）/g,'').trim();
  const button=document.getElementById('toolbarDeckButton');
  if(button)button.title='使用する道具：'+label;
- const caption=document.getElementById('toolbarLabelToggle');
- if(caption?.dataset.labelMode==='card')caption.textContent='カード名';
+
 }
 const adapters={
  card:{enter:ctx=>cardPresentation(ctx.id.slice(5))},
@@ -31,6 +30,7 @@ function apply(detail){
  picker.value=next;
  adapter.enter(ctx);
  root.TabulaToolCapabilities.apply(ctx.id);
+ bridge.refreshToolbar();
  currentKind=next;
 }
 picker.addEventListener('change',()=>{
