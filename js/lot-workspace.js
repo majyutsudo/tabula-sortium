@@ -40,8 +40,8 @@ function viewerActive(){return W.active(viewerOwner)}
 function openFocus(origin){
  return W.show(viewerOwner,{origin:origin||document.activeElement,layout:'compact',label:'占具のクローズアップ',locked:()=>busy,onClose:()=>{focusItem=null},fallback:()=>focusButton});
 }
-function showPaper(id){if(busy||!state?.drawn.includes(id)||!openFocus())return;selectedId=id;opened=new Set(S.openItems(state,[...opened],[id]));focusItem=id;paint();W.focusClose(viewerOwner)}
-function showComparison(origin){if(busy||!state?.drawn.length||!openFocus(origin))return;focusItem='all';paintFocus();W.focusClose(viewerOwner)}
+function showPaper(id){if(busy||!state?.drawn.includes(id)||!openFocus())return;selectedId=null;rotating=false;opened=new Set(S.openItems(state,[...opened],[id]));focusItem=id;paint();W.focusClose(viewerOwner)}
+function showComparison(origin){if(busy||!state?.drawn.length||!openFocus(origin))return;focusItem='all';selectedId=null;rotating=false;syncSelection();paintFocus();W.focusClose(viewerOwner)}
 function closeFocus(){W.close(viewerOwner)}
 function paintFocus(){
  if(!viewerActive())return;
@@ -78,7 +78,7 @@ function animateVessel(kind,finish){
  setTimeout(()=>{try{finish()}finally{busy=false;select.disabled=count.disabled=focusButton.disabled=false;paint()}},duration);
 }
 const mix=action('⟳','混ぜる',()=>animateVessel('shaking',()=>{mixed=true}));
-const draw=action('◇','引く',()=>{const n=Number(count.value);if(!Number.isInteger(n)||n<1||n>state?.remaining.length){alert('残りの本数以内で抽出数を指定してください。');return}animateVessel('drawing',()=>{state=S.take(state,n);mixed=false})});
+const draw=action('◇','引く',()=>{const n=Number(count.value);if(!Number.isInteger(n)||n<1||n>state?.remaining.length){alert('残りの本数以内で抽出数を指定してください。');return}animateVessel('drawing',()=>{state=S.take(state,n);selectedId=null;rotating=false;mixed=false})});
 const reveal=action('◉','開く',()=>{if(!state?.drawn.length||busy)return;opened=new Set(S.openItems(state,[...opened],state.drawn));paint();if(state.drawn.length===1)showPaper(state.drawn[0]);else showComparison()});
 const collect=action('↶','回収',()=>{if(state?.drawn.length&&!confirm('すべての籤を戻しますか？'))return;reset()});
 const detail=action('▤','結果',()=>{if(!state)return;const host=node('div',null,'stack');for(const id of state.drawn){const x=state.set.items.find(v=>v.id===id),p=node('p',opened.has(id)?[x.number!=null?'第'+x.number+'番':'',x.fortune,x.body].filter(Boolean).join('\n'):'未開封の籤');p.style.whiteSpace='pre-wrap';host.append(p)}if(!state.drawn.length)host.append(node('p','まだ籤を引いていません。'));const exportButton=node('button','占例を書き出す');exportButton.type='button';exportButton.disabled=!state.drawn.length;exportButton.onclick=()=>root.TabulaTableTools.exportLot({format:'tabula-lot-reading',version:1,createdAt:new Date().toISOString(),set:{name:state.set.name,identity:state.set.identity,source:state.set.source},items:state.drawn.map(id=>({opened:opened.has(id),item:state.set.items.find(v=>v.id===id)}))});const compare=node('button','クローズアップ');compare.type='button';compare.disabled=!state.drawn.length;compare.onclick=()=>{root.TabulaTableTools.closeDetail();showComparison(detail)};host.append(compare,exportButton);root.TabulaTableTools.openDiceDetail(host,detail);});
@@ -96,7 +96,11 @@ function paint(){if(busy)return;persist();const scrollTop=layer.scrollTop;displa
  function commit(p){const next={...p,angle:p.angle??position?.angle??0};state=S.moveObject(state,id,next);position=next;showPosition(next);persist();syncSelection()}
  if(position)showPosition(position);
  displayed.set(id,{el:a,position:current,commit});
- a.addEventListener('pointerdown',e=>{if(!busy&&e.button===0)choose(id)});
+ // Reading is not selection. Shift-click is an explicit stationary selection;
+ // ordinary click still opens the paper, and movement selects through onStart.
+ a.addEventListener('click',e=>{if(!busy&&e.shiftKey){e.preventDefault();e.stopImmediatePropagation();choose(id)}},true);
+ a.addEventListener('keydown',e=>{if(!busy&&e.shiftKey&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();choose(id)}},true);
+
  root.TabulaObjectDrag.bind(a,{area:()=>wrap,enabled:()=>active&&!busy&&!rotating,onStart:()=>choose(id),preview:showPosition,commit,cancel:restorePosition,min:4,max:96});
  let rotationOrigin=null;
  root.TabulaObjectDrag.bindRotation(a,{enabled:()=>active&&!busy&&rotating,angle:()=>position?.angle??0,onStart:()=>{choose(id);rotationOrigin=current()},preview:angle=>{showPosition({...rotationOrigin,angle});$('cardAngle').textContent=angle+'°'},commit:angle=>commit({...rotationOrigin,angle}),cancel:()=>{restorePosition();syncSelection()}});

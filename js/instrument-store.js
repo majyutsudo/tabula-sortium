@@ -71,6 +71,18 @@ function moveObject(state,id,point){
  const next=w.containers['pile:'+key]?E.relocate(w,'pile:'+key,{x,y,angle}):E.placeObject(w,{instanceId:instance.instanceId,from:RESULT,id:key,tableId:TABLE,x,y,angle});
  return project(state.set,next,state.drawn);
 }
+// The default grid is the implicit origin. Returning objects to it removes
+// explicit free containers via the same engine transfer/collection operations.
+function restorePositions(state){
+ const E=root.TabulaObjectEngine,w=physical(state);
+ const locations=Object.keys(w.containers).filter(id=>id.startsWith('pile:object:'));
+ if(!locations.length)return project(state.set,w,state.drawn);
+ let next=E.collect(w,{from:locations,to:RESULT,toEnd:'bottom'});
+ const byId=new Map(Object.values(next.cards).map(c=>[c.cardId,c.instanceId]));
+ next=E.reorder(next,RESULT,state.drawn.map(id=>byId.get(id)));
+ for(const id of locations)next=E.removeEmptyPile(next,id.slice(5));
+ return project(state.set,next,state.drawn);
+}
 const LOT_KEY='tabula_lot_workspace_v1';
 function lotSnapshot(v){
  if(!v||v.version!==1||typeof v.active!=='boolean'||typeof v.effects!=='boolean'||!Number.isInteger(v.count)||v.count<1||v.count>400)throw Error('籤の卓の設定が不正です。');
@@ -81,5 +93,5 @@ function lotSnapshot(v){
  return {version:1,active:v.active,effects:v.effects,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,moveObject,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,moveObject,restorePositions,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);

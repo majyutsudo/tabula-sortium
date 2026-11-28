@@ -4599,19 +4599,19 @@ function changeActiveSpread(nextSpread){
  return true;
 }
 function restoreDealWithoutPrompt(){if(dualSession){setStatus('先に「カードを回収」を実行してください。');return false}if(!state.placed.length&&!(state.removed||[]).length&&!(state.tablePiles||[]).some(p=>p.cards.length))return false;const pileCards=(state.tablePiles||[]).flatMap(p=>p.cards).map(TabulaPhysicalIdentity.preserveCard);if(Array.isArray(state.dealCheckpoint)){const listed=new Set(state.dealCheckpoint.map(c=>c.instanceId||c.id));state.deck=[...state.dealCheckpoint.map(c=>({...c})),...pileCards.filter(c=>!listed.has(c.instanceId||c.id))];}else{state.deck=[...pileCards,...(state.removed||[]),...state.placed.map(TabulaPhysicalIdentity.preserveCard),...state.deck];}state.tablePiles=[];state.placed=[];state.selected=null;state.completionShown=false;state.dealCheckpoint=null;state.removed=[];render();saveLocal();return true}
-function collectForNextReading(){if(dualSession){dualCollect();return}if(!state.placed.length&&!(state.removed||[]).length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus('回収するカードがありません。');return}const returned=state.placed.map(TabulaPhysicalIdentity.preserveCard);const stacked=TabulaTablePiles.collect(state).map(TabulaPhysicalIdentity.preserveCard);state.deck=[...returned,...stacked,...(state.removed||[]).map(TabulaPhysicalIdentity.preserveCard),...state.deck.map(TabulaPhysicalIdentity.preserveCard)];state.placed=[];state.selected=null;state.completionShown=false;state.dealCheckpoint=null;state.removed=[];render();saveLocal();setStatus('配札と除外カードを回収しました。')}
+function collectForNextReading(){if(dualSession){dualCollect();return}if(!state.placed.length&&!(state.removed||[]).length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus('回収するカードがありません。');return}const preserve=TabulaPhysicalIdentity.preserveCard;try{state.deck=TabulaPool.collect(state.deck.map(preserve),[state.placed.map(preserve),(state.tablePiles||[]).flatMap(p=>p.cards).map(preserve),(state.removed||[]).map(preserve)],{key:c=>c.instanceId||c.id});}catch(e){setStatus('個体の整合性を確認できず、回収を中止しました：'+e.message);return}state.tablePiles=[];state.placed=[];state.selected=null;state.completionShown=false;state.dealCheckpoint=null;state.removed=[];render();saveLocal();setStatus('配札と除外カードを回収しました。')}
 function returnPositions(){
  const slots=getSlots();
  const piles=(state.tablePiles||[]).filter(pile=>Number.isInteger(pile.slot)&&slots[pile.slot]);
  if(!state.placed.length&&!piles.length){setStatus('戻すカードがありません。');return}
  for(const card of state.placed){
-  const position=slots[card.slot]||card.origin;
+  const position=TabulaObjectEngine.originPose(slots[card.slot]||card.origin);
   if(!position)continue;
-  Object.assign(card,{x:position.x,y:position.y,angle:position.angle,manualMoved:false,dragOrder:0});
+  Object.assign(card,position,{manualMoved:false,dragOrder:0});
  }
  for(const pile of piles){
-  const {x,y,angle}=slots[pile.slot];
-  Object.assign(pile,{x,y,angle:angle||0,manualMoved:false});
+  const position=TabulaObjectEngine.originPose(slots[pile.slot]);
+  if(position)Object.assign(pile,position,{manualMoved:false});
  }
  render();saveLocal();setStatus('卓のカード位置を元に戻しました。');
 }

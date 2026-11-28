@@ -45,3 +45,30 @@ test('rotation persists independently of translation and extraction order',()=>{
  assert.equal(snapshot.state.positions[0].angle,90);
  assert.throws(()=>S.moveObject(next,id,{x:50,y:50,angle:NaN}));
 });
+
+test('returning to implicit origins retains extraction and opening order',()=>{
+ const original=S.take(S.session(set),3,()=>0),id=original.drawn[1];
+ const moved=S.moveObject(original,id,{x:40,y:60,angle:45});
+ const restored=S.restorePositions(moved);
+ assert.equal(restored.positions.length,0);
+ assert.deepEqual(Array.from(restored.drawn),Array.from(original.drawn));
+ assert.deepEqual(Array.from(restored.remaining),Array.from(original.remaining));
+ assert.deepEqual(Array.from(S.openItems(restored,[id],[original.drawn[0]])),[original.drawn[0],id]);
+ assert.equal(moved.positions.length,1);
+});
+test('shared collection preserves caller-defined group order and rejects duplicate identity',()=>{
+ const P=ctx.TabulaPool,E=ctx.TabulaObjectEngine;
+ assert.deepEqual(Array.from(P.collect(['stock'],[['a','b'],['c']],{toEnd:'top'})),['a','b','c','stock']);
+ assert.deepEqual(Array.from(P.collect(['stock'],[['a','b'],['c']],{toEnd:'bottom'})),['stock','a','b','c']);
+ assert.throws(()=>P.collect([{id:'a'}],[[{id:'a'}]],{key:x=>x.id}));
+ let w=E.create({decks:[{id:'d',cardIds:['a','b','c']}],tables:[{id:'t',slots:[]}]});
+ w=E.addPile(w,{id:'one',tableId:'t',x:20,y:20});
+ w=E.addPile(w,{id:'two',tableId:'t',x:40,y:20});
+ w=E.move(w,{from:'stock:d',to:'pile:one',count:1});
+ w=E.move(w,{from:'stock:d',to:'pile:two',count:1});
+ const collected=E.collect(w,{from:['pile:one','pile:two'],to:'stock:d'});
+ assert.deepEqual(Array.from(collected.containers['stock:d'].cards),['d:1','d:0','d:2']);
+ const restored=E.restoreLocation(w,'pile:one',{x:70,y:80,angle:90});
+ assert.equal(restored.containers['pile:one'].angle,90);
+ assert.equal(w.containers['pile:one'].x,20);
+});

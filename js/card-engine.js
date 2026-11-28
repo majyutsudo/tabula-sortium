@@ -85,11 +85,10 @@ function collect(w,{from,to,toEnd='top'}){
  if(!['top','bottom'].includes(toEnd)||from.includes(to))fail('invalid collect destination');
  return change(w,n=>{
   const dest=n.containers[to];if(!dest)fail('unknown collect destination');
-  for(const sourceId of from){
-   const src=n.containers[sourceId];if(!src||src===dest)fail('unknown collect source');
-   const cards=src.cards.splice(0);
-   if(toEnd==='top')dest.cards.unshift(...cards);else dest.cards.push(...cards);
-  }
+  const groups=from.map(sourceId=>{const src=n.containers[sourceId];if(!src||src===dest)fail('unknown collect source');return src.cards});
+  // Successive top deposits reverse source-group order, not the contents.
+  dest.cards=root.TabulaPool.collect(dest.cards,toEnd==='top'?groups.slice().reverse():groups,{toEnd});
+  for(const sourceId of from)n.containers[sourceId].cards=[];
  });
 }
 function dealVacancies(w,{from,tableId,order,count=Infinity}){
@@ -141,7 +140,15 @@ function placeObject(w,{instanceId,from,id,tableId,x,y,angle=0}){
   n.containers[key]={id:key,kind:'pile',tableId,x,y,angle,faceUp:null,role:'pile',cards:[instanceId]};
  });
 }
-const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject});
+function originPose(origin){
+ if(!origin||![origin.x,origin.y].every(Number.isFinite))return null;
+ return {x:origin.x,y:origin.y,angle:Number.isFinite(origin.angle)?origin.angle:0};
+}
+function restoreLocation(w,containerId,origin){
+ const pose=originPose(origin);if(!pose)fail('invalid origin');
+ return relocate(w,containerId,pose);
+}
+const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation});
 root.TabulaObjectEngine=api;
 root.TabulaCardEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
