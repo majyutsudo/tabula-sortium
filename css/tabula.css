@@ -2842,3 +2842,19 @@ body.tabula-lot-mode .lot-quick-actions{display:grid!important;grid-template-col
 .lot-stick-number,.lot-stick small{writing-mode:vertical-rl;text-orientation:upright}
 .lot-stick-number{font-size:16px;letter-spacing:2px}.lot-stick small{font-size:10px;color:#6f5837}
 @media(prefers-reduced-motion:reduce){.lot-vessel.shaking .lot-vessel-art,.lot-vessel.drawing .lot-emerging-stick{animation:none}}
+
+/* Large tabletop vessel and optional shared-style instrument close-up. */
+.lot-table-content>.lot-vessel{flex:0 0 clamp(148px,25%,260px);max-width:44%}
+.lot-table-content>.lot-vessel .lot-vessel-art{width:100%}
+.instrument-focus-dialog{width:min(620px,92vw);max-height:90dvh;overflow:auto;padding:18px;background:radial-gradient(ellipse at 50% 45%,#3d4234,#19251e 80%);color:#eadcc1;border:1px solid #a58a5b;border-radius:8px;box-shadow:0 18px 60px #0009}
+.instrument-focus-dialog::backdrop{background:#0e1511cc}
+.instrument-focus-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.instrument-focus-header h2{font-size:17px;margin:0;overflow-wrap:anywhere}
+.instrument-focus-header button{flex:none}
+.instrument-focus-body{display:flex;align-items:center;flex-direction:column;gap:10px;min-width:0}
+.instrument-focus-body>.lot-focus-vessel{width:min(280px,55vw,44dvh);max-width:100%;flex:none;margin:auto}
+.instrument-focus-results{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:100px;overflow:auto}
+.instrument-focus-results button{font-size:12px;padding:5px 9px}
+.instrument-focus-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.instrument-focus-note{font-size:12px;text-align:center;color:#c4b89d;margin:10px 0 0}
+@media(max-height:450px){.instrument-focus-dialog{padding:10px}.instrument-focus-body{flex-direction:row;justify-content:center}.instrument-focus-body>.lot-focus-vessel{width:min(150px,36dvh)}.instrument-focus-results{max-width:45%;max-height:36dvh}}
