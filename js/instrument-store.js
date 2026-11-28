@@ -19,8 +19,25 @@ function read(storage){return library(JSON.parse(storage.getItem(KEY)||'[]'))}
 function write(storage,rows){storage.setItem(KEY,JSON.stringify(library(rows)))}
 function portable(set){return {format:FORMAT,version:1,set:normalize(set)}}
 function parse(v){if(v?.format!==FORMAT||v.version!==1)throw Error('占具セットJSONを選択してください。');return normalize(v.set)}
-function session(set){const def=normalize(set);return {set:def,remaining:def.items.map(x=>x.id),drawn:[]}}
-function take(state,count=1,random=Math.random){root.TabulaPool.partition(state.set.items.map(x=>x.id),[state.remaining,state.drawn]);const q=root.TabulaPool.draw(state.remaining,count,random);return {...state,remaining:q.remaining,drawn:[...state.drawn,...q.selected]}}
+// Compact persisted projection; the physical engine owns transitions.
+// Stable instance IDs are independent of display order and arbitrary item IDs.
+const STOCK='stock:pool',TABLE='main',RESULT='pile:drawn';
+function physical(state,opened=[]){
+ const E=root.TabulaObjectEngine,items=state.set.items,ids=items.map(x=>x.id);
+ root.TabulaPool.partition(ids,[state.remaining,state.drawn]);
+ const byId=new Map(ids.map((id,i)=>[id,'pool:'+i]));
+ let w=E.create({decks:[{id:'pool',cardIds:ids}],tables:[{id:TABLE,slots:[]}]});
+ w=E.addPile(w,{id:'drawn',tableId:TABLE,x:50,y:50});
+ w=E.reorder(w,STOCK,[...state.remaining,...state.drawn].map(id=>byId.get(id)));
+ if(state.drawn.length)w=E.move(w,{from:STOCK,to:RESULT,count:state.drawn.length,fromEnd:'bottom',toEnd:'bottom'});
+ if(opened.length){if(opened.some(id=>!state.drawn.includes(id)))throw Error('Invalid opened object');w=E.flipMany(w,opened.map(id=>byId.get(id)),true)}
+ return w;
+}
+function project(set,w){const ids=container=>w.containers[container].cards.map(id=>w.cards[id].cardId);return {set,remaining:ids(STOCK),drawn:ids(RESULT)}}
+function session(set){const def=normalize(set);return project(def,physical({set:def,remaining:def.items.map(x=>x.id),drawn:[]}))}
+function take(state,count=1,random=Math.random){return project(state.set,root.TabulaObjectEngine.extract(physical(state),{from:STOCK,to:RESULT,count,random}))}
+function openItems(state,opened,ids){const w=physical(state,opened),map=new Map(Object.values(w.cards).map(c=>[c.cardId,c.instanceId]));if(ids.some(id=>!state.drawn.includes(id)))throw Error('Object not drawn');const next=root.TabulaObjectEngine.flipMany(w,[...new Set(ids)].map(id=>map.get(id)),true);return next.containers[RESULT].cards.filter(id=>next.cards[id].faceUp).map(id=>next.cards[id].cardId)}
+function returnItems(state){const E=root.TabulaObjectEngine,w=E.collect(physical(state),{from:[RESULT],to:STOCK,toEnd:'bottom'});return project(state.set,w)}
 const LOT_KEY='tabula_lot_workspace_v1';
 function lotSnapshot(v){
  if(!v||v.version!==1||typeof v.active!=='boolean'||typeof v.effects!=='boolean'||!Number.isInteger(v.count)||v.count<1||v.count>400)throw Error('籤の卓の設定が不正です。');
@@ -31,5 +48,5 @@ function lotSnapshot(v){
  return {version:1,active:v.active,effects:v.effects,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);

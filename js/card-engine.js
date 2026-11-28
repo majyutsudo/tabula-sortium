@@ -109,5 +109,19 @@ function flip(w,instanceId,faceUp){return change(w,n=>{const c=n.cards[instanceI
 function rotate(w,instanceId,angle){return change(w,n=>{const c=n.cards[instanceId];if(!c||!Number.isFinite(angle))fail('invalid rotation');c.angle=angle})}
 function reorder(w,containerId,orderedIds){return change(w,n=>{const c=n.containers[containerId];if(!c||!Array.isArray(orderedIds)||orderedIds.length!==c.cards.length||new Set(orderedIds).size!==orderedIds.length||orderedIds.some(id=>!c.cards.includes(id)))fail('invalid reorder');c.cards=orderedIds.slice()})}
 function removeEmptyPile(w,id){return change(w,n=>{const key='pile:'+id,c=n.containers[key];if(!c||c.kind!=='pile'||c.cards.length)fail('pile not empty');delete n.containers[key]})}
-root.TabulaCardEngine=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,rotate,reorder,removeEmptyPile});
+/* Random extraction and bulk face changes work on any physical object. */
+function extract(w,{from,to,count=1,random=Math.random}){
+ return change(w,n=>{
+  const src=n.containers[from],dst=n.containers[to];
+  if(!src||!dst||src===dst)fail('invalid extraction endpoints');
+  const q=root.TabulaPool.draw(src.cards,count,random);
+  src.cards=q.remaining;dst.cards.push(...q.selected);
+ });
+}
+function flipMany(w,ids,faceUp=true){
+ return change(w,n=>{if(!Array.isArray(ids)||typeof faceUp!=='boolean')fail('invalid face state');distinct(ids,'physical object');for(const id of ids){if(!Object.hasOwn(n.cards,id))fail('unknown physical object');n.cards[id].faceUp=faceUp}});
+}
+const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile});
+root.TabulaObjectEngine=api;
+root.TabulaCardEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
