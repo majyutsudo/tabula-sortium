@@ -15,18 +15,25 @@ const adapters={
  dice:{enter:ctx=>dice.showDice(ctx.id.slice(5),ctx.dice),leave:()=>dice.leave()},
  lot:{enter:()=>lot.activate(),leave:()=>lot.deactivate()}
 };
-let currentKind=null;
+let currentKind=null,applying=false,pending=null;
 function apply(detail){
  const ctx=detail||bridge.context();if(!ctx)return;
+ if(applying){pending=ctx;return}
+ applying=true;
+ try{applyContext(ctx)}finally{applying=false}
+ if(pending){const next=pending;pending=null;apply(next)}
+}
+function applyContext(detail){
+ const ctx=detail;
  const next=kind(ctx.id),adapter=adapters[next];if(!adapter)return;
  root.TabulaToolSettings.close();
  if(currentKind&&currentKind!==next)adapters[currentKind]?.leave?.();
  if(currentKind===null){if(next!=='lot')lot.deactivate();if(next!=='dice')dice.leave();}
+ currentKind=next;
  picker.value=next;
  adapter.enter(ctx);
  root.TabulaToolCapabilities.apply(ctx.id);
  bridge.refreshToolbar();
- currentKind=next;
 }
 picker.addEventListener('change',()=>{
  const selected=picker.value,previous=bridge.context().id,priorKind=kind(previous);
