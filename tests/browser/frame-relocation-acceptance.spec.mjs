@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+test('moving a card between spread slots immediately restores the vacated frame',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/table.html');
+ await page.locator('#spreadQuickSelect').selectOption('three');
+ await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+ const frames=page.locator('#quickFrames'),snap=page.locator('#presetSnapToggle');
+ if(await frames.getAttribute('aria-pressed')==='false')await frames.click();
+ if(await snap.getAttribute('aria-pressed')==='false')await snap.click();
+ await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+ const zone=page.locator('#zone'),slot=i=>zone.locator('.slot[data-slot-index="'+i+'"]');
+ await slot(0).click();await slot(1).click();
+ const card=zone.locator('.card[data-index="1"]');
+ await expect(card).toBeVisible();
+ const a=await card.boundingBox(),b=await slot(2).boundingBox();
+ await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
+ await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:15});await page.mouse.up();
+ await expect(slot(1)).toBeVisible();await expect(slot(2)).toHaveCount(0);
+ await expect(zone.locator('.card')).toHaveCount(2);
+ await slot(1).click();await expect(zone.locator('.card')).toHaveCount(3);
+});
