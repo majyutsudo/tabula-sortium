@@ -418,7 +418,7 @@ async function readSpreadFiles(files){
  }catch(e){alert('ファイルを読み込めませんでした：'+e.message)}
 }
 function setNotebookButtonState(open){const b=$('spreadNotebook');b.setAttribute('aria-pressed',String(open));b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-label',open?'手帖を閉じる':'手帖を開く');b.title=open?'手帖を閉じる':'手帖を開く';b.dataset.toolLabel=open?'手帖を閉じる':'手帖';}
-$('spreadNotebook').setAttribute('aria-controls','spreadArchive');setNotebookButtonState(false);$('spreadNotebook').onclick=()=>{if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.guide();return}if(isDiceTool(activeToolId())){openCastingArchive();return}$('spreadArchive').hidden?openSpreadArchive():closeSpreadArchive()};$('archiveClose').onclick=closeSpreadArchive;$('archiveCapture').onclick=()=>{spreadCapture()};$('archiveImport').onclick=()=>$('archiveImportFile').click();$('archiveImportFile').onchange=e=>{const files=[...(e.target.files||[])];e.target.value='';readSpreadFiles(files)};$('archiveTabMine').onclick=()=>{archiveTab='mine';renderSpreadArchive()};$('archiveTabLibrary').onclick=()=>{archiveTab='library';renderSpreadArchive()};$('archiveSearch').oninput=renderSpreadArchive;$('archiveExportPack').onclick=openNewArchivePack;$('archiveCreatorProfile').onclick=editCreatorProfile;
+$('spreadNotebook').setAttribute('aria-controls','spreadArchive');setNotebookButtonState(false);$('spreadNotebook').onclick=()=>TabulaToolInspection.run('notebook');$('archiveClose').onclick=closeSpreadArchive;$('archiveCapture').onclick=()=>{spreadCapture()};$('archiveImport').onclick=()=>$('archiveImportFile').click();$('archiveImportFile').onchange=e=>{const files=[...(e.target.files||[])];e.target.value='';readSpreadFiles(files)};$('archiveTabMine').onclick=()=>{archiveTab='mine';renderSpreadArchive()};$('archiveTabLibrary').onclick=()=>{archiveTab='library';renderSpreadArchive()};$('archiveSearch').oninput=renderSpreadArchive;$('archiveExportPack').onclick=openNewArchivePack;$('archiveCreatorProfile').onclick=editCreatorProfile;
 
 
 /* One encyclopedia entry per spread definition: no duplicate diagrams or libraries. */
@@ -5846,7 +5846,7 @@ function refreshInspectionTray(){
  inspectClear.disabled=!count;
 }
 function chooseInspectionSelectionMode(mode){
- if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.chooseInspectionMode(mode);return}
+ if(TabulaToolInspection.run('choose',mode))return;
  inspectSelectionMode=mode==='multi'?'multi':'single';
  inspectSelection=[];
  refreshInspectionTray();render();
@@ -5854,9 +5854,9 @@ function chooseInspectionSelectionMode(mode){
 }
 inspectSingle.onclick=()=>chooseInspectionSelectionMode('single');
 inspectMulti.onclick=()=>chooseInspectionSelectionMode('multi');
-inspectClear.onclick=()=>{if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.clearInspection();return}inspectSelection=[];refreshInspectionTray();render()};
+inspectClear.onclick=()=>{if(TabulaToolInspection.run('clear'))return;inspectSelection=[];refreshInspectionTray();render()};
  inspectAll.onclick=()=>{
-  if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.selectAllInspection();return}
+  if(TabulaToolInspection.run('all'))return;
   // Select only visible, inspectable cards without revealing or moving them.
   inspectSelection=state.placed.map((card,index)=>({card,index}))
    .filter(({card})=>card.faceUp&&workingCard(card.id))
@@ -5887,7 +5887,7 @@ function openInspectionComparison(){
  V.mountViewer(panel,{title:'カード比較',context:lead,body:grid,mode:'comparison'});
  showCardViewer(panel,originalFocus);
 }
-inspectCompare.onclick=()=>{if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.compareInspection(inspectCompare);return}openInspectionComparison()};
+inspectCompare.onclick=()=>{if(TabulaToolInspection.run('compare'))return;openInspectionComparison()};
 function inspectionEnabled(){return inspectMode&&!spreadWorkbench;}
 function setInspectionMode(enabled){
  if(enabled&&spreadWorkbench){setStatus('スプレッド編集を終了してください。');return;}
@@ -5902,15 +5902,11 @@ function setInspectionMode(enabled){
  render();
  setStatus(inspectMode?'閲覧モード：表向きのカードをクリック（Escで終了）。':'通常操作に戻りました。');
 }
-inspectionButton.onclick=()=>{
- if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.inspect();return}
- if(document.body.classList.contains('tabula-dice-mode')){
-  const dice=window.TabulaDiceTable;
-  dice?.setInspection(!dice.inspectionActive());
-  return;
- }
- setInspectionMode(!inspectMode);
-};
+TabulaToolInspection.register('card',{toggle:()=>setInspectionMode(!inspectMode),notebook:()=>$('spreadArchive').hidden?openSpreadArchive():closeSpreadArchive()});
+TabulaToolInspection.register('dice',{toggle:()=>{const dice=window.TabulaDiceTable;dice?.setInspection(!dice.inspectionActive())},notebook:()=>openCastingArchive()});
+TabulaToolInspection.register('lot',{toggle:()=>window.TabulaLotWorkspace?.inspect(),notebook:()=>window.TabulaLotWorkspace?.guide(),choose:mode=>window.TabulaLotWorkspace?.chooseInspectionMode(mode),clear:()=>window.TabulaLotWorkspace?.clearInspection(),all:()=>window.TabulaLotWorkspace?.selectAllInspection(),compare:()=>window.TabulaLotWorkspace?.compareInspection(inspectCompare)});
+TabulaToolInspection.setContext(()=>window.TabulaLotWorkspace?.isActive()?'lot':document.body.classList.contains('tabula-dice-mode')?'dice':'card');
+inspectionButton.onclick=()=>TabulaToolInspection.run('toggle');
 window.addEventListener('tabula:tool-context',event=>{
  if(typeof event.detail?.id==='string'&&!event.detail.id.startsWith('card:')&&inspectMode)setInspectionMode(false);
 });
