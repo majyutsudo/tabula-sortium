@@ -3000,3 +3000,8 @@ body.tabula-lot-mode :is(#crossLabelLayerField,.table-display-frame-control,#ope
 #tableManagement #tableDisplaySettings>.field:last-of-type{margin-bottom:0}
 #tableManagement #tableDisplaySettings>#quickLabels[hidden]{display:none!important}
 #tableManagement:not(.is-collapsed){padding-bottom:8px}
+
+/* Keep the sealed stick centered on the same physical pose as the opened paper. */
+.lot-table-layer .instrument-lot-paper.sealed{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lot-table-layer .lot-object-cell>.instrument-lot-paper.sealed{align-items:center;justify-content:center}
+.lot-table-layer .instrument-lot-paper.sealed>.lot-stick{flex:none;margin:0}
