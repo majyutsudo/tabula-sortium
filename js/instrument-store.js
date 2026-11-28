@@ -186,12 +186,12 @@ function withdrawBundle(state,id,point,count=1){
 }
 const LOT_KEY='tabula_lot_workspace_v1';
 function lotSnapshot(v){
- if(!v||v.version!==1||typeof v.active!=='boolean'||typeof v.effects!=='boolean'||!Number.isInteger(v.count)||v.count<1||v.count>400)throw Error('籤の卓の設定が不正です。');
+ if(!v||v.version!==1||typeof v.active!=='boolean'||!Number.isInteger(v.count)||v.count<1||v.count>400)throw Error('籤の卓の設定が不正です。');
  const state=v.state==null?null:{set:normalize(v.state.set),remaining:v.state.remaining,drawn:v.state.drawn};
  if(state){const ids=new Set(state.set.items.map(x=>x.id));if(state.set.type!=='lot'||!Array.isArray(state.remaining)||!Array.isArray(state.drawn))throw Error('籤の抽出記録が不正です。');
  root.TabulaPool.partition([...ids],[state.remaining,state.drawn]);state.positions=positionsFor(state,v.state.positions??[]);state.bundles=bundlesFor(state,v.state.bundles??[],state.positions);}
  const opened=v.opened;if(!Array.isArray(opened)||new Set(opened).size!==opened.length||opened.some(id=>!state?.drawn.includes(id)))throw Error('籤の開封記録が不正です。');
- return {version:1,active:v.active,effects:v.effects,openMode:v.openMode==='normal'?'normal':'revelation',paperScale:Number.isFinite(v.paperScale)?Math.max(.8,Math.min(2.3,v.paperScale)):1,count:v.count,state,opened:opened.slice()};
+ return {version:1,active:v.active,openMode:v.openMode==='normal'?'normal':'revelation',paperScale:Number.isFinite(v.paperScale)?Math.max(.8,Math.min(2.3,v.paperScale)):1,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
 root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,deal,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
