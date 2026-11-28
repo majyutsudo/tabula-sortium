@@ -667,9 +667,13 @@ body.gallery-open{overflow:hidden}
 .table-reading-context{margin:0 0 12px;padding:10px 13px;border-left:2px solid #b79a65;background:#b79a650c}
 .table-reading-context strong{display:block;color:#e9d5a9;font-size:16px;line-height:1.6}
 .table-reading-context p{margin:3px 0 0;color:#c6bca7;font-size:13px;line-height:1.7}
-.card-viewer-active .table-card-view{animation:cardUnveil .24s ease-out both}
-@keyframes cardUnveil{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(prefers-reduced-motion:reduce){.card-viewer-active .table-card-view{animation:none}}
+.object-viewer-enter{animation:objectViewerEnter .24s ease-out both}
+@keyframes objectViewerEnter{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.object-viewer-glow[data-object-tone="warm"]{--object-viewer-light:#e3bd73}
+.object-viewer-glow[data-object-tone="cool"]{--object-viewer-light:#a389b9}
+.object-viewer-glow{animation:objectViewerGlow .8s ease-out both}
+@keyframes objectViewerGlow{0%{filter:drop-shadow(0 0 0 transparent)}40%{filter:drop-shadow(0 0 14px var(--object-viewer-light))}100%{filter:none}}
+@media(prefers-reduced-motion:reduce){.object-viewer-enter,.object-viewer-glow{animation:none}}
 
 
 /* Keep the reading controls outside the scrolling artwork and explanation. */

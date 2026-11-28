@@ -5700,11 +5700,20 @@ textFile.onchange=async()=>{
 };
 
 const enlarge=document.createElement('button');enlarge.id='enlargeSelected';enlarge.type='button';enlarge.textContent='拡大';$('cardControls').append(enlarge);
-function openTableCard(index){
+function openTableCard(index,{returnToComparison=false}={}){
  const p=state.placed[index];if(!p)return;if(!p.faceUp){setStatus('表向きのカードを選ぶと拡大できます。');return}
  const c=workingCard(p.id);if(!c)return;
- const position=p.slot!=null?getSlots()[p.slot]:null;
- modal('<h2>'+escapeHTML(c.name)+(p.reversed?'〈逆位置〉':'〈正位置〉')+'</h2>'+(position?'<section class="table-reading-context" aria-label="位置の意味"><strong>'+escapeHTML(String(p.slot+1)+'. '+position.name)+'</strong>'+(position.detail?'<p>'+escapeHTML(position.detail)+'</p>':'')+'</section>':'')+'<div class="table-card-view detail-body"><div id="tableCardArtFrame"><img id="tableCardLarge" alt="'+escapeHTML(c.name)+'"></div><aside class="detail-copy" id="tableCardText" hidden></aside></div><div class="table-card-footer"><div class="row"><button type="button" id="tableCardPrev">前の札</button><button type="button" id="tableCardNext">次の札</button></div></div>');
+ const position=p.slot!=null?getSlots()[p.slot]:null,V=TabulaObjectView;
+ let context=null;
+ if(position){context=V.element('section','table-reading-context');context.setAttribute('aria-label','位置の意味');context.append(V.element('strong','',String(p.slot+1)+'. '+position.name));if(position.detail)context.append(V.element('p','',position.detail));}
+ const body=V.element('div','table-card-view detail-body'),frame=V.element('div');frame.id='tableCardArtFrame';
+ const art=V.element('img');art.id='tableCardLarge';art.alt=c.name;frame.append(art);
+ const copy=V.element('aside','detail-copy');copy.id='tableCardText';copy.hidden=true;body.append(frame,copy);
+ const footer=V.element('div','table-card-footer'),visible=state.placed.map((p,i)=>p.faceUp?i:-1).filter(i=>i>=0);
+ const controls=V.navigationControls({entries:visible,selected:index,onSelect:i=>openTableCard(i,{returnToComparison}),ids:{previous:'tableCardPrev',next:'tableCardNext'}});
+ footer.append(controls.row);
+ if(returnToComparison)footer.append(V.button('比較に戻る',openInspectionComparison));
+ modal('');V.mountViewer($('modalContent'),{title:c.name+(p.reversed?'〈逆位置〉':'〈正位置〉'),context,body,footer});
  $('modalBg').classList.add('card-viewer-active');$('modalClose').focus();
  const update=()=>{
   const appearance=appearanceForCard(p);
@@ -5736,9 +5745,6 @@ function openTableCard(index){
  };update();
 
  const copyToggle=document.createElement('button');copyToggle.type='button';copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';copyToggle.hidden=false;copyToggle.onclick=()=>{detailTextVisible=!detailTextVisible;copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';renderDetailText($('tableCardText'),c)};$('tableCardNext').parentElement.after(copyToggle);
- const visible=state.placed.map((p,i)=>p.faceUp?i:-1).filter(i=>i>=0),nav=TabulaObjectView.navigate(visible,index);
- $('tableCardPrev').disabled=nav.previous===null;$('tableCardNext').disabled=nav.next===null;
- $('tableCardPrev').onclick=()=>openTableCard(nav.previous);$('tableCardNext').onclick=()=>openTableCard(nav.next);
 }
 enlarge.onclick=()=>{tableDetailFocus=enlarge;openTableCard(state.selected)};
 const inspectionButton=document.createElement('button');
@@ -5802,18 +5808,19 @@ inspectClear.onclick=()=>{inspectSelection=[];refreshInspectionTray();render()};
 function openInspectionComparison(){
  const entries=inspectSelection.map(i=>({index:i,card:state.placed[i]})).filter(x=>x.card?.faceUp&&workingCard(x.card.id));
  if(entries.length<2){setStatus('比較する表向きのカードを2枚以上選んでください。');return}
- const originalFocus=document.activeElement;
- modal('<div class="inspection-comparison"><h2>カード比較</h2><p class="inspection-comparison-lead">選択順に表示しています。カードを押すと一枚の詳細を確認できます。</p><div id="inspectionComparisonGrid" class="inspection-comparison-grid"></div></div>');
- $('modalBg').classList.add('card-viewer-active');
- const grid=$('inspectionComparisonGrid');
- entries.forEach(({card:p,index},n)=>{
+ const originalFocus=tableDetailFocus||document.activeElement,V=TabulaObjectView;
+ const panel=V.element('div','inspection-comparison'),lead=V.element('p','inspection-comparison-lead','選択順に表示しています。カードを押すと一枚の詳細を確認できます。');
+ const grid=V.resultGrid(entries.map(({card:p,index},n)=>{
   const c=workingCard(p.id);const position=Number.isInteger(p.slot)?getSlots()[p.slot]:null;
-  const visual=document.createElement('div');visual.className='inspection-comparison-face';
+  const visual=V.element('div','inspection-comparison-face');
   visual.innerHTML=cardMark(c,appearanceForCard(p));
   if(p.reversed)visual.style.transform='rotate(180deg)';
-  const box=TabulaObjectView.comparisonItem({ordinal:n+1,label:position?(p.slot+1)+'. '+position.name:'自由配置 '+(index+1),name:displayCard(c).name+(p.reversed?'〈逆〉':''),face:visual,onSelect:()=>{tableDetailFocus=originalFocus&&originalFocus.isConnected?originalFocus:inspectionButton;detailTextVisible=true;openTableCard(index);const footer=$('tableCardNext')?.parentElement;if(footer){const back=document.createElement('button');back.type='button';back.textContent='比較に戻る';back.onclick=openInspectionComparison;footer.after(back)}}});
-  grid.append(box);
- });
+  return {ordinal:n+1,label:position?(p.slot+1)+'. '+position.name:'自由配置 '+(index+1),name:displayCard(c).name+(p.reversed?'〈逆〉':''),face:visual,onSelect:()=>{tableDetailFocus=originalFocus&&originalFocus.isConnected?originalFocus:inspectionButton;detailTextVisible=true;openTableCard(index,{returnToComparison:true})}};
+ }));
+ grid.id='inspectionComparisonGrid';
+ modal('');V.mountViewer(panel,{title:'カード比較',context:lead,body:grid,mode:'comparison'});
+ $('modalContent').append(panel);$('modalBg').classList.add('card-viewer-active');
+ tableDetailFocus=originalFocus&&originalFocus.isConnected?originalFocus:inspectionButton;
  $('modalClose').focus();
 }
 inspectCompare.onclick=openInspectionComparison;
@@ -5869,13 +5876,12 @@ function inspectTableCard(index,origin){
 document.addEventListener('keydown',e=>{
  if(GALLERY.visible||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
  const viewing=$('modalBg').classList.contains('open')&&!!$('tableCardLarge');
+ const comparing=$('modalBg').classList.contains('open')&&!!$('inspectionComparisonGrid');
  if(e.key==='Escape'){
-  if(viewing||$('modalContent').querySelector('.dice-detail')&&$('modalBg').classList.contains('open')){e.preventDefault();closeModal();}
+  if(viewing||comparing||$('modalContent').querySelector('.dice-detail')&&$('modalBg').classList.contains('open')){e.preventDefault();closeModal();}
   else if(document.body.classList.contains('tabula-dice-mode')&&window.TabulaDiceTable?.inspectionActive()&&!$('modalBg').classList.contains('open')){e.preventDefault();window.TabulaDiceTable.setInspection(false);inspectionButton.focus();}
   else if(inspectMode&&!$('modalBg').classList.contains('open')){e.preventDefault();setInspectionMode(false);inspectionButton.focus();}
- }else if(viewing&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
-  e.preventDefault();$('tableCard'+(e.key==='ArrowLeft'?'Prev':'Next')).click();
- }
+ }else if(viewing)TabulaObjectView.navigateKey(e,$('modalContent'));
 });
 
 function installTableToolLayout(){

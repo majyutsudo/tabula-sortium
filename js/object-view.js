@@ -15,6 +15,44 @@ function paperFace(item){
  return a
 }
 function resultGrid(entries){const grid=element('div','inspection-comparison-grid');for(const entry of entries)grid.append(comparisonItem(entry));return grid}
-function navigate(entries,selected){const at=entries.indexOf(selected);return {previous:entries.length>1?entries[(at-1+entries.length)%entries.length]:null,next:entries.length>1?entries[(at+1)%entries.length]:null}}
-root.TabulaObjectView=Object.freeze({element,comparisonItem,paperFace,resultGrid,navigate});
+function navigate(entries,selected){
+ const at=entries.indexOf(selected);if(at<0||entries.length<2)return {previous:null,next:null};
+ return {previous:entries[(at-1+entries.length)%entries.length],next:entries[(at+1)%entries.length]};
+}
+function button(label,action,{id,disabled=false,direction}={}){
+ const b=element('button','',label);b.type='button';if(id)b.id=id;if(direction)b.dataset.objectNav=direction;
+ b.disabled=disabled;b.onclick=action;return b;
+}
+// Selection, reveal policy, and the physical object stay with the caller.
+function navigationControls({entries,selected,onSelect,onCompare,compareLabel='比較表示',ids={},className='row'}){
+ const row=element('div',className),nav=navigate(entries,selected);
+ const previous=button('前の札',()=>{if(nav.previous!==null)onSelect(nav.previous)},{id:ids.previous,disabled:nav.previous===null,direction:'previous'});
+ const next=button('次の札',()=>{if(nav.next!==null)onSelect(nav.next)},{id:ids.next,disabled:nav.next===null,direction:'next'});
+ row.append(previous);if(onCompare)row.append(button(compareLabel,onCompare,{disabled:entries.length<2}));row.append(next);
+ return {row,previous,next};
+}
+function navigateKey(event,host){
+ if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName)||event.target?.isContentEditable)return false;
+ const direction=event.key==='ArrowLeft'?'previous':event.key==='ArrowRight'?'next':null;
+ if(!direction)return false;
+ const target=host.querySelector('[data-object-nav="'+direction+'"]');if(!target||target.disabled)return false;
+ event.preventDefault();target.click();return true;
+}
+// Common screen renderer. The host provides modal lifecycle, sizing and focus.
+function mountViewer(host,{title,header,context,body,footer,mode='single',animate=true}){
+ if(!body)throw Error('Object viewer requires a body');
+ body.classList.add('object-viewer-body');
+ if(animate&&mode==='single')body.classList.add('object-viewer-enter');
+ body.dataset.objectView=mode;
+ host.replaceChildren(header||element('h2','',title||''),...(context?[context]:[]),body,...(footer?[footer]:[]));
+ return body;
+}
+// A face can request a presentation effect without identifying its instrument.
+function faceEffect(face,{tone='neutral',enabled=true}={}){
+ const value=enabled&&['warm','cool'].includes(tone)?tone:'neutral';
+ face.dataset.objectTone=value;
+ face.classList.toggle('object-viewer-glow',value!=='neutral');
+ return face;
+}
+root.TabulaObjectView=Object.freeze({element,button,comparisonItem,paperFace,resultGrid,navigate,navigationControls,navigateKey,mountViewer,faceEffect});
 })(globalThis);

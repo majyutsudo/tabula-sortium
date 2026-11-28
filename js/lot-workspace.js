@@ -26,26 +26,30 @@ function showPaper(id){if(busy||!state?.drawn.includes(id))return;opened=new Set
 function showComparison(){if(busy||!state?.drawn.length)return;focusItem='all';if(!focusDialog.open){focusReturn=document.activeElement;focusDialog.showModal()}paintFocus();focusDialog.querySelector('header button')?.focus()}
 function closeFocus(){if(!busy&&focusDialog.open)focusDialog.close()}
 focusDialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+focusDialog.addEventListener('keydown',e=>{if(!busy)V.navigateKey(e,focusDialog)});
 focusDialog.addEventListener('close',()=>{focusItem=null;if(active&&focusReturn?.isConnected)focusReturn.focus({preventScroll:true});focusReturn=null});
 function paintFocus(){
  if(!focusDialog.open)return;
  focusDialog.replaceChildren();
  const header=node('header',null,'instrument-focus-header');header.append(node('h2',state?.set.name||'籤'));
- const back=node('button','卓へ戻る');back.type='button';back.disabled=busy;back.onclick=closeFocus;header.append(back);focusDialog.append(header);
+ const back=node('button','卓へ戻る');back.type='button';back.disabled=busy;back.onclick=closeFocus;header.append(back);
  const body=node('div',null,'instrument-focus-body');
  if(focusItem==='all'){
   const entries=state.drawn.map((id,i)=>{const item=state.set.items.find(x=>x.id===id);return {ordinal:i+1,label:'第'+(item.number??i+1)+'番',name:opened.has(id)?item.fortune||'':'未開封',face:opened.has(id)?V.paperFace(item):node('div','籤','lot-comparison-hidden'),onSelect:()=>showPaper(id)}});
-  body.append(V.resultGrid(entries));focusDialog.append(body);return;
+  body.append(V.resultGrid(entries));V.mountViewer(focusDialog,{header,body,mode:'comparison'});return;
  }
  if(focusItem!==null&&state.drawn.includes(focusItem)){
-  const item=state.set.items.find(x=>x.id===focusItem),paper=V.paperFace(item);paper.classList.add('lot-focus-paper');if(effects){if(['大吉','吉','小吉','半吉','末吉','末小吉'].includes(item.fortune))paper.classList.add('lot-favorable');else if(['凶','大凶','小凶','半凶','末凶'].includes(item.fortune))paper.classList.add('lot-unfavorable')}body.append(paper);focusDialog.append(body);
-  const controls=node('div',null,'instrument-focus-actions'),nav=V.navigate(state.drawn,focusItem);
-  for(const [label,id] of [['前の札',nav.previous],['比較表示','all'],['次の札',nav.next]]){const b=node('button',label);b.type='button';b.disabled=id===null||(id==='all'&&state.drawn.length<2);b.onclick=()=>id==='all'?showComparison():showPaper(id);controls.append(b)}
-  focusDialog.append(controls);return;
+  const item=state.set.items.find(x=>x.id===focusItem),paper=V.paperFace(item);paper.classList.add('lot-focus-paper');
+  // Fortune interpretation is a lot-specific adapter; presentation is generic.
+  const tone=['大吉','吉','小吉','半吉','末吉','末小吉'].includes(item.fortune)?'warm':['凶','大凶','小凶','半凶','末凶'].includes(item.fortune)?'cool':'neutral';
+  if(effects&&tone!=='neutral')paper.classList.add(tone==='warm'?'lot-favorable':'lot-unfavorable');
+  V.faceEffect(paper,{tone,enabled:effects});body.append(paper);
+  const controls=V.navigationControls({entries:state.drawn,selected:focusItem,onSelect:showPaper,onCompare:showComparison,className:'instrument-focus-actions'});
+  V.mountViewer(focusDialog,{header,body,footer:controls.row,animate:effects});return;
  }
  const source=layer.querySelector('.lot-vessel');
  if(source){const large=source.cloneNode(true);large.classList.add('lot-focus-vessel');large.querySelector('svg')?.querySelectorAll('[id]').forEach(e=>{const old=e.id;e.id='focus-'+old;large.querySelector('svg').querySelectorAll('[fill]').forEach(p=>{if(p.getAttribute('fill')==='url(#'+old+')')p.setAttribute('fill','url(#focus-'+old+')')})});large.disabled=busy||!state?.remaining.length;large.onclick=()=>draw.click();body.append(large)}
- const results=node('div',null,'instrument-focus-results');for(const id of state?.drawn||[]){const item=state.set.items.find(x=>x.id===id),b=node('button',item?.number!=null?'第'+item.number+'番':'籤');b.type='button';b.disabled=busy;b.onclick=()=>showPaper(id);results.append(b)}body.append(results);focusDialog.append(body);
+ const results=node('div',null,'instrument-focus-results');for(const id of state?.drawn||[]){const item=state.set.items.find(x=>x.id===id),b=node('button',item?.number!=null?'第'+item.number+'番':'籤');b.type='button';b.disabled=busy;b.onclick=()=>showPaper(id);results.append(b)}body.append(results);focusDialog.append(header,body);
  const controls=node('div',null,'instrument-focus-actions');for(const [label,original] of [['混ぜる',mix],['引く',draw],['すべて開く',reveal]]){const b=node('button',label);b.type='button';b.disabled=busy||original.disabled;b.onclick=()=>original.click();controls.append(b)}focusDialog.append(controls);
  const note=node('p','籤紙は卓上に置かれます。','instrument-focus-note');focusDialog.append(note);
 }
