@@ -75,6 +75,23 @@ function project(set,w,order=[]){
 }
 function session(set){const def=normalize(set);return project(def,physical({set:def,remaining:def.items.map(x=>x.id),drawn:[]}))}
 function take(state,count=1,random=Math.random){return project(state.set,root.TabulaObjectEngine.extract(physical(state),{from:STOCK,to:RESULT,count,random}),state.drawn)}
+const DEAL_ORIGIN=Object.freeze({x:48,y:32,angle:0});
+function atOrigin(p,origin){return Math.abs(p.x-origin.x)<.001&&Math.abs(p.y-origin.y)<.001}
+function placePending(state,origin=DEAL_ORIGIN){
+ const pending=state.drawn.filter(id=>!state.positions?.some(p=>p.id===id)&&!state.bundles?.some(b=>b.items.includes(id)));
+ if(!pending.length)return state;
+ let next=state;
+ // Older grid-only readings are migrated without losing extraction order or opened IDs.
+ let target=(next.bundles||[]).find(p=>atOrigin(p,origin));
+ let ref=target?{kind:'bundle',id:target.id}:null;
+ if(!ref){target=(next.positions||[]).find(p=>atOrigin(p,origin));if(target)ref={kind:'object',id:target.id}}
+ for(const id of pending){
+  if(!ref){next=moveObject(next,id,origin);ref={kind:'object',id};continue}
+  const result=stackObjects(next,{kind:'object',id},ref,origin);next=result.state;ref={kind:'bundle',id:result.id};
+ }
+ return next;
+}
+function deal(state,count=1,random=Math.random,origin=DEAL_ORIGIN){return placePending(take(state,count,random),origin)}
 function openItems(state,opened,ids){const w=physical(state,opened),map=new Map(Object.values(w.cards).map(c=>[c.cardId,c.instanceId]));if(ids.some(id=>!state.drawn.includes(id)))throw Error('Object not drawn');const next=root.TabulaObjectEngine.flipMany(w,[...new Set(ids)].map(id=>map.get(id)),true);return state.drawn.filter(id=>next.cards[map.get(id)].faceUp)}
 function returnItems(state){
  const E=root.TabulaObjectEngine,w=physical(state);
@@ -146,18 +163,26 @@ function stackObjects(state,source,target,targetPose){
  w=E.removeEmptyPile(w,src.slice(5));
  return {state:project(state.set,w,state.drawn),id};
 }
-function withdrawBundle(state,id,point){
+function withdrawBundle(state,id,point,count=1){
  const E=root.TabulaObjectEngine,row=(state.bundles||[]).find(b=>b.id===id);if(!row)throw Error('Unknown bundle');
- const top=row.items[0];positionsFor(state,[{id:top,x:point.x,y:point.y,angle:point.angle??row.angle}]);
+ if(!Number.isInteger(count)||count<1||count>row.items.length)throw Error('Invalid withdrawal count');
+ const top=row.items[0],angle=point.angle??row.angle;
+ positionsFor(state,[{id:top,x:point.x,y:point.y,angle}]);
  let w=physical(state),from='pile:bundle:'+id;
- w=E.splitLocation(w,{from,id:objectKey(w,top),count:1,x:point.x,y:point.y,angle:point.angle??row.angle});
+ if(count===row.items.length){
+  return {state:moveBundle(state,id,{x:point.x,y:point.y,angle}),id,kind:'bundle'};
+ }
+ const childId=count===1?top:nextBundleId(state),kind=count===1?'object':'bundle';
+ const key=kind==='object'?objectKey(w,top):'bundle:'+childId;
+ w=E.splitLocation(w,{from,id:key,count,x:point.x,y:point.y,angle});
+ if(kind==='bundle')w=E.setFan(w,'pile:'+key,row.fan);
  const rest=w.containers[from];
  if(rest.cards.length===1){
   const last=w.cards[rest.cards[0]].cardId;
   w=E.splitLocation(w,{from,id:objectKey(w,last),count:1,x:row.x,y:row.y,angle:row.angle});
   w=E.removeEmptyPile(w,from.slice(5));
  }
- return {state:project(state.set,w,state.drawn),id:top};
+ return {state:project(state.set,w,state.drawn),id:childId,kind};
 }
 const LOT_KEY='tabula_lot_workspace_v1';
 function lotSnapshot(v){
@@ -169,5 +194,5 @@ function lotSnapshot(v){
  return {version:1,active:v.active,effects:v.effects,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,deal,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);

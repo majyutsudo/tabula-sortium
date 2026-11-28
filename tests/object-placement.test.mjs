@@ -141,3 +141,28 @@ test('bundle fan geometry is shared, persisted and independent of physical order
  assert.deepEqual(Array.from(saved.state.bundles[0].items),[c,a,b]);
  assert.throws(()=>S.setBundleFan(saved.state,made.id,NaN,0));
 });
+
+test('fixed extraction location stacks without changing draw order; moving clears it',()=>{
+ let a=S.deal(S.session(set),2,()=>0);
+ assert.equal(a.bundles.length,1);assert.equal(a.positions.length,0);
+ assert.deepEqual(Array.from(a.bundles[0].items),Array.from(a.drawn).reverse());
+ const id=a.bundles[0].id;
+ a=S.moveBundle(a,id,{x:80,y:70});
+ a=S.deal(a,1,()=>0);
+ assert.equal(a.positions[0].x,S.DEAL_ORIGIN.x);assert.equal(a.bundles[0].x,80);
+ a=S.deal(a,1,()=>0);
+ assert.equal(a.bundles.length,2);assert.equal(a.drawn.length,4);
+ assert.deepEqual(Array.from(S.returnItems(a).remaining),Array.from(a.drawn));
+});
+test('legacy pending placements are migrated and top blocks can be withdrawn',()=>{
+ const old=S.take(S.session(set),4,()=>0);
+ const placed=S.placePending(old),bundle=placed.bundles[0],order=Array.from(bundle.items);
+ const split=S.withdrawBundle(placed,bundle.id,{x:80,y:60},2);
+ assert.equal(split.kind,'bundle');assert.equal(split.state.bundles.length,2);
+ assert.deepEqual(Array.from(split.state.bundles.find(b=>b.id===split.id).items),order.slice(0,2));
+ assert.deepEqual(Array.from(split.state.bundles.find(b=>b.id===bundle.id).items),order.slice(2));
+ assert.deepEqual(Array.from(split.state.drawn),Array.from(old.drawn));
+ const moved=S.withdrawBundle(split.state,split.id,{x:60,y:60},2);
+ assert.equal(moved.state.bundles.find(b=>b.id===split.id).x,60);
+ assert.throws(()=>S.withdrawBundle(placed,bundle.id,{x:80,y:60},5));
+});

@@ -2902,9 +2902,9 @@ body.tabula-lot-mode #enlargeSelected{display:none!important}
 .lot-bundle>.instrument-lot-paper{position:relative;box-sizing:border-box;width:150px;min-height:230px;padding:14px 8px;touch-action:none;cursor:grab}
 .lot-bundle>.instrument-lot-paper.sealed{background:#c5b18c;border:1px solid #8d774d;box-shadow:none}
 .lot-bundle-depth{position:absolute;inset:5px -5px -5px 5px;background:#c8b78f;border:1px solid #8d774d;border-radius:3px;box-shadow:3px 3px 0 #ab966e,5px 5px 0 #695a3d;pointer-events:none}
-.lot-bundle-handle,.lot-bundle-withdraw{position:absolute;z-index:2;top:-12px;min-width:28px;min-height:28px;padding:3px;touch-action:none}
-.lot-bundle-handle{left:-10px;cursor:grab}.lot-bundle-withdraw{right:-10px}
-.lot-bundle-count{position:absolute;right:0;bottom:0;padding:3px 7px;background:#28372e;color:#eee0bd;border-radius:3px;z-index:2;pointer-events:none}
+
+
+
 .lot-bundle.object-selected,.lot-object-cell>.object-selected{outline:2px solid #d6b46e;outline-offset:3px;z-index:10}
 .lot-bundle.object-dragging,.lot-object-cell>.object-dragging{z-index:11;cursor:grabbing;user-select:none}
 .lot-table-content .stack-hover-target{outline:3px solid #e5c880!important;outline-offset:5px}
@@ -2922,7 +2922,18 @@ body.tabula-lot-mode #enlargeSelected{display:none!important}
 .lot-bundle>.lot-bundle-sheet{position:absolute;left:0;top:0;min-height:230px}
 .lot-bundle>.lot-bundle-sheet.object-paper-face{min-height:0}
 .lot-bundle>.lot-bundle-sheet[hidden],.lot-bundle-depth[hidden]{display:none!important}
-.lot-bundle-handle,.lot-bundle-withdraw,.lot-bundle-fan,.lot-bundle-count{z-index:500}
-.lot-bundle-fan{position:absolute;right:-10px;bottom:-12px;min-width:28px;min-height:28px;padding:3px;touch-action:none;cursor:grab}
+
+
 
 .object-paper-face .instrument-field-body{overflow:auto;max-width:100%;scrollbar-width:thin}.object-paper-face{overflow:auto;scrollbar-width:thin}
+
+/* Fixed tabletop: no extraction-count-dependent grid or scroll extent. */
+.lot-table-layer{overflow:hidden}
+.lot-table-content{display:block;position:relative;flex:1 1 0;min-height:0;overflow:visible}
+.lot-table-content>.lot-vessel{position:absolute;left:2%;top:6%;width:clamp(90px,22%,185px);max-width:30%}
+.lot-table-papers{position:absolute;inset:0;display:block;pointer-events:none}
+.lot-table-papers>.lot-object-cell,.lot-bundle-cell{display:contents}
+.lot-table-papers .object-free-position{pointer-events:auto}
+.lot-bundle>.table-pile-handle{left:calc(var(--pile-tool-size,26px)*-.46);right:auto;top:calc(var(--pile-tool-size,26px)*-.56 - 3px);width:var(--pile-tool-size,26px);height:var(--pile-tool-size,26px);min-width:0;min-height:0;font-size:calc(var(--pile-tool-size,26px)*.54)}
+.lot-bundle>.table-pile-fan-grip{right:calc(var(--pile-tool-size,26px)*-.46);top:calc(var(--pile-tool-size,26px)*-.56);width:var(--pile-tool-size,26px);height:var(--pile-tool-size,26px);min-width:0;min-height:0;font-size:calc(var(--pile-tool-size,26px)*.65)}
+.lot-bundle>.table-pile-count-badge{right:-5px;bottom:-7px;min-width:calc(var(--pile-tool-size,26px)*.70);height:calc(var(--pile-tool-size,26px)*.65);padding:0 3px;font-size:calc(var(--pile-tool-size,26px)*.38)}

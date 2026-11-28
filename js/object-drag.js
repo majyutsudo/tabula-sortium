@@ -1,10 +1,10 @@
 /* Shared tabletop pointer interaction: the adapter supplies bounds and commits positions. */
 (function(root){'use strict';
-function bind(element,{area,enabled=()=>true,preview,commit,cancel,onStart,min=0,max=100,threshold=6}){
+function bind(element,{area,enabled=()=>true,accept=()=>true,preview,commit,cancel,onStart,min=0,max=100,threshold=6}){
  let drag=null,suppress=false;
  const point=e=>({x:e.clientX,y:e.clientY});
  function down(e){
-  if(drag||e.button!==0||!enabled())return;
+  if(drag||e.button!==0||!enabled()||!accept(e))return;
   const rect=area().getBoundingClientRect(),r=element.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
   suppress=false;drag={id:e.pointerId,start:point(e),rect,origin:root.TabulaObjectSnap.screenPoint({x:r.left+r.width/2,y:r.top+r.height/2},rect,{min,max}),moved:false,last:null};
@@ -75,5 +75,31 @@ function stackIntent(element,entries,{dwell=450}={}){
  function finish(){const next=candidate&&performance.now()-since>=dwell&&overlapTarget(element,entries())===candidate?candidate:null;clear();return next}
  return {update,finish,clear};
 }
-root.TabulaObjectDrag=Object.freeze({bind,bindRotation,overlapTarget,stackIntent});
+function pileTool(kind){
+ const b=document.createElement(kind==='count'?'span':'button');
+ if(kind==='count'){b.className='table-pile-count-badge';b.setAttribute('aria-hidden','true');return b}
+ b.type='button';b.className=kind==='fan'?'table-pile-fan-grip':'table-pile-handle';
+ b.textContent=kind==='fan'?'⤢':'✥';
+ if(kind==='fan'){b.title='好きな方向へドラッグして束を広げる。クリックで閉じる';b.setAttribute('aria-label','束をドラッグで展開／クリックで閉じる')}
+ return b;
+}
+function bindFan(grip,{enabled=()=>true,read,dimensions,onStart,preview,commit,cancel}){
+ grip.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!enabled())return;e.preventDefault();e.stopPropagation();onStart?.();
+  const initial=read(),sx=e.clientX,sy=e.clientY,dim=dimensions(),steps=Math.max(1,dim.count-1);
+  const angle=(dim.angle||0)*Math.PI/180;let moved=false,last=initial;
+  grip.setPointerCapture(e.pointerId);
+  const update=ev=>{
+   if(ev.pointerId!==e.pointerId)return;
+   const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!moved&&Math.hypot(dx,dy)<6)return;moved=true;
+   const lx=dx*Math.cos(angle)+dy*Math.sin(angle),ly=-dx*Math.sin(angle)+dy*Math.cos(angle);
+   last=root.TabulaObjectEngine.fanVector(initial.dx+lx/steps/dim.w,initial.dy+ly/steps/dim.h);preview(last);
+  };
+  const clear=()=>{grip.removeEventListener('pointermove',update);grip.removeEventListener('pointerup',finish);grip.removeEventListener('pointercancel',abort);grip.removeEventListener('lostpointercapture',abort)};
+  const finish=ev=>{if(ev.pointerId!==e.pointerId)return;clear();commit(moved?last:{dx:0,dy:0})};
+  const abort=ev=>{if(ev.pointerId!==e.pointerId)return;clear();cancel?.(initial)};
+  grip.addEventListener('pointermove',update);grip.addEventListener('pointerup',finish);grip.addEventListener('pointercancel',abort);grip.addEventListener('lostpointercapture',abort);
+ });
+}
+root.TabulaObjectDrag=Object.freeze({bind,bindRotation,overlapTarget,stackIntent,pileTool,bindFan});
 })(globalThis);

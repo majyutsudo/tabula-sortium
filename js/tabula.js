@@ -2184,7 +2184,7 @@ function renderTablePiles(zone,m){
   el.style.left=pile.x+'%';el.style.top=pile.y+'%';
   const pileSize=applyPhysicalCardDimensions(el,m,appearanceForCard(pile.cards[0]));el.style.transform='translate(-50%,-50%) rotate('+(Number(pile.angle)||0)+'deg)';
   
-  const title=document.createElement('button');title.type='button';title.className='table-pile-handle';
+  const title=TabulaObjectDrag.pileTool('handle');
   const roleLabels={pile:'束',tableau:'場札',foundation:'組札',waste:'タロン',discard:'捨て札'};
   const role=TabulaTablePiles.roleOf(pile);
   const anchoredSlot=Number.isInteger(pile.slot)?getSlots()[pile.slot]:null;
@@ -2259,40 +2259,21 @@ function renderTablePiles(zone,m){
     }
    }
    if(expanded)materializePileFaces();else makePileFace(0);
-   const fanGrip=document.createElement('button');
-   fanGrip.type='button';fanGrip.className='table-pile-fan-grip';
-   fanGrip.textContent='⤢';fanGrip.title='好きな方向へドラッグして束を広げる。クリックで閉じる';
-   fanGrip.setAttribute('aria-label','束をドラッグで展開／クリックで閉じる');
-   fanGrip.addEventListener('pointerdown',e=>{
-    if(e.button!==0)return;e.preventDefault();e.stopPropagation();
-    const sx=e.clientX,sy=e.clientY,initial=TabulaTablePiles.fanOf(pile);
-    const scale=tableCamera.scale||1;
-    let moved=false;
-    fanGrip.setPointerCapture(e.pointerId);
-    const update=ev=>{
-     const dx=ev.clientX-sx,dy=ev.clientY-sy;
-     if(!moved&&Math.hypot(dx,dy)<6)return;
-     if(!moved){moved=true;materializePileFaces();}
-     const steps=Math.max(1,pile.cards.length-1);
-     const nx=initial.dx+dx/steps/(pileSize.w*scale);
-     const ny=initial.dy+dy/steps/(pileSize.h*scale);
-     const next=TabulaTablePiles.setFan(state,pile.id,nx,ny);
-     faces.forEach(face=>{
-      const index=Number(face.dataset.pileIndex),offset=pile.cards.length-1-index;
-      face.style.left=(offset*next.dx*pileSize.w)+'px';
-      face.style.top=(offset*next.dy*pileSize.h)+'px';
-     });
-    };
-    const clear=()=>{fanGrip.removeEventListener('pointermove',update);fanGrip.removeEventListener('pointerup',finish);fanGrip.removeEventListener('pointercancel',cancel)};
-    const finish=()=>{clear();if(!moved)TabulaTablePiles.setFan(state,pile.id,0,0);render();saveLocal()};
-    const cancel=()=>{clear();TabulaTablePiles.setFan(state,pile.id,initial.dx,initial.dy);render()};
-    fanGrip.addEventListener('pointermove',update);fanGrip.addEventListener('pointerup',finish);fanGrip.addEventListener('pointercancel',cancel);
-   });
+   const fanGrip=TabulaObjectDrag.pileTool('fan');
+   const applyFan=next=>{
+    materializePileFaces();
+    TabulaTablePiles.setFan(state,pile.id,next.dx,next.dy);
+    faces.forEach(face=>{
+     const index=Number(face.dataset.pileIndex),offset=pile.cards.length-1-index;
+     face.style.left=(offset*next.dx*pileSize.w)+'px';
+     face.style.top=(offset*next.dy*pileSize.h)+'px';
+    });
+   };
+   TabulaObjectDrag.bindFan(fanGrip,{read:()=>TabulaTablePiles.fanOf(pile),dimensions:()=>({w:pileSize.w*(tableCamera.scale||1),h:pileSize.h*(tableCamera.scale||1),count:pile.cards.length}),preview:applyFan,commit:next=>{TabulaTablePiles.setFan(state,pile.id,next.dx,next.dy);render();saveLocal()},cancel:initial=>{TabulaTablePiles.setFan(state,pile.id,initial.dx,initial.dy);render()}});
    el.append(fanGrip);
    // Count is informational only; selecting several cards happens by
    // spreading the pile and dragging the desired depth.
-   const countBadge=document.createElement('span');
-   countBadge.className='table-pile-count-badge';
+   const countBadge=TabulaObjectDrag.pileTool('count');
    countBadge.textContent=pile.cards.length+'枚';
    countBadge.setAttribute('aria-hidden','true');
    el.append(countBadge);
