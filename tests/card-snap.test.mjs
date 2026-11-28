@@ -40,3 +40,12 @@ test('two-axis edge contact takes priority over a closer partial alignment',()=>
  equal(snap({x:267,y:203},base,dim),{x:270,y:200});
  equal(snap({x:236,y:303},base,dim),{x:235,y:305});
 });
+
+test('object alignment shares grid and edge geometry without card data',()=>{
+ const A=ctx.TabulaObjectSnap,area={width:1000,height:500},size={w:100,h:100};
+ assert.equal(A,ctx.TabulaCardSnap);
+ equal(A.align({x:29.8,y:40.1},[{x:20,y:40}],size,area,{mode:'edge'}),{x:30,y:40});
+ equal(A.align({x:22,y:43},[],size,area,{mode:'grid'}),{x:20,y:40});
+ equal(A.align({x:22,y:43},[],size,area,{mode:'off'}),{x:22,y:43});
+ equal(A.align({x:22,y:43},[],size,{width:0,height:500},{mode:'grid'}),{x:22,y:43});
+});

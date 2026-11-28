@@ -1,4 +1,4 @@
-/* TABULA card alignment — independent of deck and display technology. */
+/* TABULA object alignment — independent of instrument and display technology. */
 (function(root){'use strict';
 function snap(position,items,size,threshold=22,gap=0){
  const {x,y}=position,{w,h}=size;
@@ -31,7 +31,21 @@ function snap(position,items,size,threshold=22,gap=0){
  }
  return best;
 }
-const api=Object.freeze({snap});
+// Tabletop positions are percentages; object dimensions are measured in pixels.
+function align(position,items,size,area,{mode='off',threshold=22,gap=0}={}){
+ const {x,y}=position,{width,height}=area,{w,h}=size;
+ if(mode==='off'||![x,y,width,height,w,h].every(Number.isFinite)||width<=0||height<=0||w<=0||h<=0)return {x,y};
+ const point={x:x*width/100,y:y*height/100};
+ if(mode==='grid'){
+  const sx=Math.max(8,w*.5),sy=Math.max(8,h*.5);
+  return {x:Math.round(point.x/sx)*sx/width*100,y:Math.round(point.y/sy)*sy/height*100};
+ }
+ if(mode!=='edge')return {x,y};
+ const next=snap(point,items.map(c=>({x:c.x*width/100,y:c.y*height/100})),size,threshold,gap);
+ return {x:next.x/width*100,y:next.y/height*100};
+}
+const api=Object.freeze({snap,align});
+root.TabulaObjectSnap=api;
 root.TabulaCardSnap=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
