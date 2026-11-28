@@ -3140,7 +3140,7 @@ function runWashQuick(){if(document.getElementById('physicalCutOverlay')){setSta
 function shuffleDeck(manual=false){if(document.getElementById('physicalCutOverlay')){setStatus('カット中はウォッシュ・シャッフルできません。');return;}if(shuffleBusy)return;if(!state.deck.length){setStatus('山札は空です。新しい占いを始めてください。');return}const method=settings.shuffleMethod||'hindu';if(state.deck.length<2){setStatus('シャッフルには2枚以上必要です。');return}shuffleBusy=true;$('shuffle').disabled=true;$('manualShuffle').disabled=true;setStatus(`${({wash:'ウォッシュ',overhand:'オーバーハンド',riffle:'リフル',pile:'パイル'})[method]}シャッフル中…`);animateShuffle(method,()=>{let a=state.deck.slice();if(method==='wash')randomize(a);else if(method==='overhand'||method==='hindu')a=overhandSequence(a,manual);else if(method==='riffle')a=riffleSequence(a,manual);else a=pileSequence(a,4);state.deck=a;if(settings.reversals&&method==='wash'){state.deck.forEach(c=>{if(Math.random()<.45)c.reversed=Math.random()<.5})}else if(settings.reversals&&manual&&Math.random()<.25){const portion=Math.max(1,Math.floor(state.deck.length/4)),start=rnd(Math.max(1,state.deck.length-portion+1));for(let i=start;i<start+portion;i++)state.deck[i].reversed=!state.deck[i].reversed}shuffleBusy=false;$('shuffle').disabled=false;$('manualShuffle').disabled=false;play('shuffle');render();saveLocal();setStatus(`${({wash:'ウォッシュ',overhand:'オーバーハンド',riffle:'リフル',pile:'パイル'})[method]}シャッフル完了。${manual?'（手動）':''}`)},manual)}
 const HISTORY_KEY='tabula_sortium_history_v034';
 let snapshots=[];
-function loadSnapshots(){snapshots=TabulaReadingHistory.read(localStorage,HISTORY_KEY)}
+function loadSnapshots(){snapshots=TabulaReadingHistory.read(localStorage,HISTORY_KEY,v=>TabulaToolReadings.validRecord(v,validateReading))}
 function storeSnapshots(){try{TabulaReadingHistory.write(localStorage,HISTORY_KEY,snapshots);return true}catch(e){setStatus('保存できません。ブラウザの空き容量を確認してください。');return false}}
 const EXPORT_FORMAT='tabula-sortium';
 const fileNamePart=TabulaStorage.fileNamePart;
@@ -3153,9 +3153,7 @@ function exportReadings(list){
  setStatus(list.length+'件の占例を書き出しました。');
 }
 function importReadings(list){
- if(!Array.isArray(list)||!list.length||list.length>1000||!list.every(v=>validateReading(v)
-  &&typeof v.id==='string'&&v.id.length>0&&v.id.length<=160
-  &&typeof v.name==='string'&&v.name.length<=100)){
+ if(!TabulaToolReadings.validCollection(list,validateReading)||!list.length){
   alert('占例の内容または件数が不正です。取り込みは行っていません。');return;
  }
  const imported=list.map(v=>JSON.parse(JSON.stringify(v)));
@@ -3537,7 +3535,7 @@ function readExternalFile(file){
   let validCreator=true;try{if(data.creatorProfile!==undefined)TabulaContentIdentity.profile(data.creatorProfile);if(data.spreadPacks!==undefined)TabulaSpreadStore.normalizePackLibrary(data.spreadPacks);if(data.castingLibrary!==undefined)normalizeCastings(data.castingLibrary);if(data.methodPacks!==undefined)normalizeMethodPacks(data.methodPacks);if(data.instrumentSets!==undefined)TabulaInstrumentStore.library(data.instrumentSets);if(data.lotWorkspace!=null)TabulaInstrumentStore.lotSnapshot(data.lotWorkspace)}catch(e){validCreator=false}
    const valid=validCreator&&(data.environmentLibrary===undefined||validEnvironmentLibrary(data.environmentLibrary))&&validTool&&validIntros&&(data.cardTextOverrides===undefined||validTextMap(data.cardTextOverrides))
    &&validBlueprintLibrary(blueprints)&&validBackupWorkspace(w,blueprints)
-   &&Array.isArray(data.snapshots)&&data.snapshots.length<=1000&&data.snapshots.every(validateReading)
+   &&TabulaToolReadings.validCollection(data.snapshots,validateReading)
    &&TabulaSpreadStore.validLibrary(data.spreadLibrary)
    &&Array.isArray(data.deckLibrary)&&data.deckLibrary.length<=50
    &&data.deckLibrary.every(d=>TabulaDeckStore.validate(d,cards))
@@ -3593,7 +3591,6 @@ function diceReadingSnapshot(id,name){
  const v={kind:'dice',id,name,time:new Date().toISOString(),settings:{...dualClone(settings),...castingConfig()},
   dice:dualClone(dice),tableName:dualSession?.tables?.[dualSession.activeTable]?.name||'メイン卓',
   placed:[],deck:[],removed:[],tablePiles:[],slots:[],spread:'free'};
- if(!TabulaStorage.validateReading(v)){setStatus('ダイスの占例を検証できませんでした。');return null}
  return v;
 }
 function diceSnapshotPanel(v){

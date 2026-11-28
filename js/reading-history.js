@@ -1,10 +1,10 @@
 /* TABULA SORTIUM — reading-history serialization and snapshots.
    No UI operations; accepts caller-owned storage and data. */
 (function(root){'use strict';
-function read(storage,key){
+function read(storage,key,validate=v=>v&&Array.isArray(v.placed)){
   try{
     const parsed=JSON.parse(storage.getItem(key)||'[]');
-    return Array.isArray(parsed)?parsed.filter(v=>v&&Array.isArray(v.placed)):[];
+    return Array.isArray(parsed)?parsed.filter(v=>{try{return validate(v)}catch{return false}}):[];
   }catch(e){return []}
 }
 function write(storage,key,items){
