@@ -32,11 +32,6 @@ function visibleFields(type,record={},enabled=[]){
  const ids=new Set([...(profiles[type]?.fields||[]),...enabled]);
  return fields.filter(f=>ids.has(f.id)||Object.hasOwn(record,f.id)&&record[f.id]!==''&&record[f.id]!=null);
 }
-function draw(pool,count=1,random=Math.random){
- if(!Array.isArray(pool)||!Number.isInteger(count)||count<0||count>pool.length)throw Error('Invalid draw count');
- const rest=pool.slice(),selected=[];
- for(let i=0;i<count;i++){const u=random();if(!Number.isFinite(u)||u<0||u>=1)throw Error('Invalid random value');selected.push(rest.splice(Math.floor(u*rest.length),1)[0]);}
- return {selected,remaining:rest};
-}
+const draw=(...args)=>root.TabulaPool.draw(...args);
 root.TabulaInstrumentData=Object.freeze({fields,profiles,textRecord,information,cardInfo,dieFaceInfo,visibleFields,draw});
 })(globalThis);

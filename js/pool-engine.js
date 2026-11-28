@@ -1,0 +1,8 @@
+/* Common finite-pool operations. No DOM, animation, storage or instrument types. */
+(function(root){'use strict';
+function index(length,random=Math.random){if(!Number.isInteger(length)||length<1)throw Error('Invalid pool length');const u=random();if(!Number.isFinite(u)||u<0||u>=1)throw Error('Invalid random value');return Math.floor(u*length)}
+function shuffleInPlace(items,random=Math.random){if(!Array.isArray(items))throw Error('Invalid pool');for(let i=items.length-1;i>0;i--){const j=index(i+1,random);[items[i],items[j]]=[items[j],items[i]]}return items}
+function draw(pool,count=1,random=Math.random){if(!Array.isArray(pool)||!Number.isInteger(count)||count<0||count>pool.length)throw Error('Invalid draw count');const remaining=pool.slice(),selected=[];for(let i=0;i<count;i++)selected.push(remaining.splice(index(remaining.length,random),1)[0]);return {selected,remaining}}
+function partition(expected,groups){if(!Array.isArray(expected)||!Array.isArray(groups)||groups.some(g=>!Array.isArray(g)))throw Error('Invalid pool partition');const ids=new Set(expected),seen=new Set();if(ids.size!==expected.length)throw Error('Duplicate pool identity');for(const group of groups)for(const id of group){if(!ids.has(id)||seen.has(id))throw Error('Invalid pool membership');seen.add(id)}if(seen.size!==ids.size)throw Error('Missing pool member');return true}
+root.TabulaPool=Object.freeze({index,shuffleInPlace,draw,partition});
+})(globalThis);

@@ -2858,3 +2858,6 @@ body.tabula-lot-mode .lot-quick-actions{display:grid!important;grid-template-col
 .instrument-focus-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .instrument-focus-note{font-size:12px;text-align:center;color:#c4b89d;margin:10px 0 0}
 @media(max-height:450px){.instrument-focus-dialog{padding:10px}.instrument-focus-body{flex-direction:row;justify-content:center}.instrument-focus-body>.lot-focus-vessel{width:min(150px,36dvh)}.instrument-focus-results{max-width:45%;max-height:36dvh}}
+
+/* A paper object keeps its dimensions independent of the number drawn. */
+.lot-table-papers{grid-template-columns:repeat(auto-fill,150px);justify-content:start;min-width:0;flex:1 1 150px}.lot-table-papers>.instrument-lot-paper{box-sizing:border-box;width:150px;min-height:230px;padding:14px 8px}.lot-table-papers>.instrument-lot-paper.sealed{width:150px;min-height:230px;padding:0}.lot-table-papers .instrument-field-body{font-size:16px;line-height:1.8}.lot-table-papers>.instrument-lot-paper h3{font-size:15px}

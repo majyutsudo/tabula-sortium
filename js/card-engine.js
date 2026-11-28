@@ -33,7 +33,7 @@ function validate(w){
   if(c.kind==='slot'&&!(w.tables[c.tableId]?.slots.some(s=>s.id===c.slotId)))fail('orphan slot');
   for(const key of c.cards){if(!w.cards[key]||seen.has(key))fail('unknown or duplicate physical card');seen.add(key)}
  }
- if(seen.size!==ids.length)fail('card conservation failed');
+ root.TabulaPool.partition(ids,Object.values(w.containers).map(c=>c.cards));
  const registered=Object.values(w.decks).flatMap(d=>d.instanceIds);
  if(registered.length!==ids.length||new Set(registered).size!==ids.length)fail('registry mismatch');
  return true;
