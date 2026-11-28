@@ -22,6 +22,14 @@ function parse(v){if(v?.format!==FORMAT||v.version!==1)throw Error('占具セッ
 // Compact persisted projection; the physical engine owns transitions.
 // Stable instance IDs are independent of display order and arbitrary item IDs.
 const STOCK='stock:pool',TABLE='main',RESULT='pile:drawn';
+function positionsFor(state,rows=state?.positions??[]){
+ if(!Array.isArray(rows))throw Error('Invalid object positions');
+ const seen=new Set(),drawn=new Set(state?.drawn||[]);
+ return rows.map(row=>{
+  if(!row||!drawn.has(row.id)||seen.has(row.id)||![row.x,row.y].every(Number.isFinite)||row.x<0||row.x>100||row.y<0||row.y>100)throw Error('Invalid object position');
+  seen.add(row.id);return {id:row.id,x:row.x,y:row.y};
+ });
+}
 function physical(state,opened=[]){
  const E=root.TabulaObjectEngine,items=state.set.items,ids=items.map(x=>x.id);
  root.TabulaPool.partition(ids,[state.remaining,state.drawn]);
@@ -31,22 +39,47 @@ function physical(state,opened=[]){
  w=E.reorder(w,STOCK,[...state.remaining,...state.drawn].map(id=>byId.get(id)));
  if(state.drawn.length)w=E.move(w,{from:STOCK,to:RESULT,count:state.drawn.length,fromEnd:'bottom',toEnd:'bottom'});
  if(opened.length){if(opened.some(id=>!state.drawn.includes(id)))throw Error('Invalid opened object');w=E.flipMany(w,opened.map(id=>byId.get(id)),true)}
+ for(const row of positionsFor(state)){
+  const instanceId=byId.get(row.id);
+  w=E.placeObject(w,{instanceId,from:RESULT,id:'object:'+instanceId,tableId:TABLE,x:row.x,y:row.y});
+ }
  return w;
 }
-function project(set,w){const ids=container=>w.containers[container].cards.map(id=>w.cards[id].cardId);return {set,remaining:ids(STOCK),drawn:ids(RESULT)}}
+function project(set,w,order=[]){
+ const remaining=w.containers[STOCK].cards.map(id=>w.cards[id].cardId);
+ const drawn=new Set(Object.values(w.containers).filter(c=>c.kind==='pile').flatMap(c=>c.cards).map(id=>w.cards[id].cardId));
+ const sequence=[...order.filter(id=>drawn.has(id)),...w.containers[RESULT].cards.map(id=>w.cards[id].cardId).filter(id=>!order.includes(id))];
+ const positions=sequence.flatMap(id=>{const instance=Object.values(w.cards).find(c=>c.cardId===id),location=w.containers['pile:object:'+instance.instanceId];return location?[{id,x:location.x,y:location.y}]:[]});
+ return {set,remaining,drawn:sequence,positions};
+}
 function session(set){const def=normalize(set);return project(def,physical({set:def,remaining:def.items.map(x=>x.id),drawn:[]}))}
-function take(state,count=1,random=Math.random){return project(state.set,root.TabulaObjectEngine.extract(physical(state),{from:STOCK,to:RESULT,count,random}))}
-function openItems(state,opened,ids){const w=physical(state,opened),map=new Map(Object.values(w.cards).map(c=>[c.cardId,c.instanceId]));if(ids.some(id=>!state.drawn.includes(id)))throw Error('Object not drawn');const next=root.TabulaObjectEngine.flipMany(w,[...new Set(ids)].map(id=>map.get(id)),true);return next.containers[RESULT].cards.filter(id=>next.cards[id].faceUp).map(id=>next.cards[id].cardId)}
-function returnItems(state){const E=root.TabulaObjectEngine,w=E.collect(physical(state),{from:[RESULT],to:STOCK,toEnd:'bottom'});return project(state.set,w)}
+function take(state,count=1,random=Math.random){return project(state.set,root.TabulaObjectEngine.extract(physical(state),{from:STOCK,to:RESULT,count,random}),state.drawn)}
+function openItems(state,opened,ids){const w=physical(state,opened),map=new Map(Object.values(w.cards).map(c=>[c.cardId,c.instanceId]));if(ids.some(id=>!state.drawn.includes(id)))throw Error('Object not drawn');const next=root.TabulaObjectEngine.flipMany(w,[...new Set(ids)].map(id=>map.get(id)),true);return state.drawn.filter(id=>next.cards[map.get(id)].faceUp)}
+function returnItems(state){
+ const E=root.TabulaObjectEngine,w=physical(state);
+ // Collection follows original extraction order, regardless of spatial movement.
+ const locations=Object.values(w.containers).filter(c=>c.kind==='pile').map(c=>c.id);
+ let next=E.collect(w,{from:locations,to:STOCK,toEnd:'bottom'});
+ const byId=new Map(Object.values(next.cards).map(c=>[c.cardId,c.instanceId]));
+ next=E.reorder(next,STOCK,[...state.remaining,...state.drawn].map(id=>byId.get(id)));
+ return project(state.set,next);
+}
+function moveObject(state,id,point){
+ if(!state.drawn.includes(id))throw Error('Object not drawn');
+ const {x,y}=point;positionsFor(state,[{id,x,y}]);
+ const E=root.TabulaObjectEngine,w=physical(state),instance=Object.values(w.cards).find(c=>c.cardId===id),key='object:'+instance.instanceId;
+ const next=w.containers['pile:'+key]?E.relocate(w,'pile:'+key,{x,y}):E.placeObject(w,{instanceId:instance.instanceId,from:RESULT,id:key,tableId:TABLE,x,y});
+ return project(state.set,next,state.drawn);
+}
 const LOT_KEY='tabula_lot_workspace_v1';
 function lotSnapshot(v){
  if(!v||v.version!==1||typeof v.active!=='boolean'||typeof v.effects!=='boolean'||!Number.isInteger(v.count)||v.count<1||v.count>400)throw Error('籤の卓の設定が不正です。');
  const state=v.state==null?null:{set:normalize(v.state.set),remaining:v.state.remaining,drawn:v.state.drawn};
  if(state){const ids=new Set(state.set.items.map(x=>x.id));if(state.set.type!=='lot'||!Array.isArray(state.remaining)||!Array.isArray(state.drawn))throw Error('籤の抽出記録が不正です。');
- root.TabulaPool.partition([...ids],[state.remaining,state.drawn]);}
+ root.TabulaPool.partition([...ids],[state.remaining,state.drawn]);state.positions=positionsFor(state,v.state.positions??[]);}
  const opened=v.opened;if(!Array.isArray(opened)||new Set(opened).size!==opened.length||opened.some(id=>!state?.drawn.includes(id)))throw Error('籤の開封記録が不正です。');
  return {version:1,active:v.active,effects:v.effects,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,moveObject,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);

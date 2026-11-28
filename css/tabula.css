@@ -2881,3 +2881,13 @@ body.tabula-lot-mode .lot-quick-actions{display:grid!important;grid-template-col
 .object-viewer-window:not([open]){display:none!important}
 .object-viewer-window .object-viewer-close{border:1px solid #a58a5b;border-radius:5px;background:#292b25;color:#eadcc1;font-size:22px;line-height:1}
 .object-viewer-window .inspection-comparison{min-height:0;overflow:auto}
+
+/* The grid supplies initial positions; moved objects retain independent tabletop coordinates. */
+.lot-table-content{position:relative;min-height:230px;flex:1 0 auto}
+.lot-table-papers>.lot-object-cell{width:150px;min-height:230px;display:grid;align-items:start}
+.lot-object-cell>.instrument-lot-paper{box-sizing:border-box;width:150px;min-height:230px;padding:14px 8px;touch-action:none;cursor:grab}
+.lot-object-cell>.instrument-lot-paper.sealed{background:none;box-shadow:none;border:0;padding:0;align-items:flex-start}
+.lot-object-cell .lot-stick{touch-action:none;cursor:grab}
+.lot-object-cell>.object-free-position{position:absolute;transform:translate(-50%,-50%);z-index:8}
+.lot-object-cell>.object-dragging{z-index:9;cursor:grabbing;user-select:none}
+.lot-object-cell>.object-dragging *{cursor:grabbing;user-select:none}

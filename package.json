@@ -1,7 +1,7 @@
 {
   "name": "tabula-sortium",
   "private": true,
-  "version": "0.9.102",
+  "version": "0.9.103",
   "description": "Development checks for TABULA SORTIUM",
   "scripts": {
     "test:static": "node --test tests/*.test.mjs",
