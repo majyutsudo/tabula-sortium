@@ -1,0 +1,19 @@
+/* Shared tabletop feature descriptions. Physical presentation is owned by each adapter. */
+(function(root){'use strict';
+const labels=Object.freeze(['card','position','positionPlain','number','off']);
+const profiles=Object.freeze({
+ card:Object.freeze({kind:'card',labels,labelPlacement:true,placement:true,cardOperations:true,cardPreparation:true,independent:true,undo:true,inspection:'multiple',method:'spread'}),
+ dice:Object.freeze({kind:'dice',labels,labelPlacement:true,placement:false,cardOperations:false,cardPreparation:false,independent:true,undo:false,inspection:'single',method:'casting'}),
+ lot:Object.freeze({kind:'lot',labels:Object.freeze(['number','off']),labelPlacement:false,placement:false,cardOperations:false,cardPreparation:false,independent:false,undo:true,inspection:'multiple',method:'set'})
+});
+function forTool(id){return profiles[String(id||'').split(':')[0]]||profiles.card}
+function apply(id,doc=document){
+ const profile=forTool(id);doc.body.dataset.toolKind=profile.kind;
+ for(const el of doc.querySelectorAll('[data-tool-requires]')){
+  const keys=el.dataset.toolRequires.split(/\s+/).filter(Boolean);
+  el.classList.toggle('tool-capability-unavailable',!keys.every(k=>!!profile[k]));
+ }
+ return profile;
+}
+root.TabulaToolCapabilities=Object.freeze({forTool,apply});
+})(globalThis);

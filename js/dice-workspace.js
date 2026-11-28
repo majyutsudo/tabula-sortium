@@ -360,11 +360,12 @@
   const current=detail||window.TabulaTableTools?.context?.();
   if(!current)return;
   if(settingsDialog.open)settingsDialog.close();
-  if(current.id==='lot:draw'){switchToCard(null);picker.value='lot';window.TabulaLotWorkspace.activate();if(toolbarToolName)toolbarToolName.textContent='籤';return;}
+  if(current.id==='lot:draw'){switchToCard(null);picker.value='lot';window.TabulaLotWorkspace.activate();if(toolbarToolName)toolbarToolName.textContent='籤';TabulaToolCapabilities.apply(current.id);return;}
   window.TabulaLotWorkspace.deactivate();
   picker.value=current.id.startsWith('dice:')?'dice':'card';
   if(current.id.startsWith('dice:'))switchToDice(current.id.slice(5),current.dice);
   else switchToCard(current.id.slice(5));
+  TabulaToolCapabilities.apply(current.id);
  }
  picker.addEventListener('change',()=>{
   const selected=picker.value;

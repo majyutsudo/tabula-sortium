@@ -1001,7 +1001,7 @@ function refreshToolbarDeckPicker(){
    window.dispatchEvent(new CustomEvent('tabula:choose-dice-set'));
   });
   menu.append(dice);
-  if(!dualSession){const lot=document.createElement('button');lot.type='button';lot.className='toolbar-deck-option'+(lotActive?' selected':'');lot.setAttribute('role','menuitemradio');lot.setAttribute('aria-checked',String(lotActive));lot.tabIndex=-1;lot.textContent='籤';lot.onclick=()=>{closeToolbarDeckMenu(true);if(!lotActive)window.TabulaTableTools?.switchTool('lot:draw')};menu.append(lot)}
+  if(!dualSession||TabulaToolCapabilities.forTool('lot:draw').independent){const lot=document.createElement('button');lot.type='button';lot.className='toolbar-deck-option'+(lotActive?' selected':'');lot.setAttribute('role','menuitemradio');lot.setAttribute('aria-checked',String(lotActive));lot.tabIndex=-1;lot.textContent='籤';lot.onclick=()=>{closeToolbarDeckMenu(true);if(!lotActive)window.TabulaTableTools?.switchTool('lot:draw')};menu.append(lot)}
  }
 }
 function closeToolbarDeckMenu(restoreFocus=false){
@@ -5572,11 +5572,11 @@ const labelSummary=document.createElement('summary');labelSummary.textContent='�
 const labelHint=document.createElement('p');labelHint.className='mini';labelHint.textContent='卓上ボタンで切り替える項目（1つ以上選択）';
 const labelOptions=document.createElement('div');labelOptions.className='label-cycle-options';
 const labelInputs=new Map();
-const lotLabelModes=['number','off'];
-function availableLabelModes(){return window.TabulaLotWorkspace?.isActive()?lotLabelModes:labelChoices.map(x=>x[0])}
+function labelCapabilities(){return TabulaToolCapabilities.forTool(window.TabulaLotWorkspace?.isActive()?'lot:draw':document.body.classList.contains('tabula-dice-mode')?'dice:normal':'card:default')}
+function availableLabelModes(){return labelCapabilities().labels}
 function activeLabelCycle(){const allowed=availableLabelModes(),cycle=labelCycleModes.filter(id=>allowed.includes(id));return cycle.length?cycle:allowed}
 function effectiveLabelMode(){const cycle=activeLabelCycle();return cycle.includes(labelMode)?labelMode:cycle[0]}
-function syncLabelOptions(){const allowed=availableLabelModes();for(const [id,input] of labelInputs){input.parentElement.hidden=!allowed.includes(id);input.checked=(allowed.length===lotLabelModes.length?activeLabelCycle():labelCycleModes).includes(id)}placementLabel.hidden=allowed.length===lotLabelModes.length}
+function syncLabelOptions(){const allowed=availableLabelModes();for(const [id,input] of labelInputs){input.parentElement.hidden=!allowed.includes(id);input.checked=(!labelCapabilities().labelPlacement?activeLabelCycle():labelCycleModes).includes(id)}placementLabel.hidden=!labelCapabilities().labelPlacement}
 for(const [id,name] of labelChoices){
  const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=labelCycleModes.includes(id);input.setAttribute('aria-label',name);
  label.append(input,document.createTextNode(name));labelOptions.append(label);labelInputs.set(id,input);
