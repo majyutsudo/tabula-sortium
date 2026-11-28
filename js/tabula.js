@@ -5832,20 +5832,23 @@ const inspectClear=document.createElement('button');inspectClear.type='button';i
 inspectionTray.append(inspectSingle,inspectMulti,inspectCount,inspectAll,inspectCompare,inspectClear);
 document.body.append(inspectionTray);
 function refreshInspectionTray(){
- inspectionTray.hidden=!inspectMode;
- inspectSingle.setAttribute('aria-pressed',String(inspectSelectionMode==='single'));
- inspectMulti.setAttribute('aria-pressed',String(inspectSelectionMode==='multi'));
- const multi=inspectSelectionMode==='multi';
+ const lot=window.TabulaLotWorkspace?.isActive()?window.TabulaLotWorkspace.inspectionState():null;
+ const enabled=lot?lot.active:inspectMode,mode=lot?lot.mode:inspectSelectionMode,count=lot?lot.count:inspectSelection.length;
+ inspectionTray.hidden=!enabled;
+ inspectSingle.setAttribute('aria-pressed',String(mode==='single'));
+ inspectMulti.setAttribute('aria-pressed',String(mode==='multi'));
+ const multi=mode==='multi';
  inspectCount.hidden=!multi;
  inspectAll.hidden=!multi;
  inspectCompare.hidden=!multi;
  inspectClear.hidden=!multi;
- inspectCount.textContent=inspectSelection.length+'枚選択';
- inspectAll.disabled=!state.placed.some(p=>p.faceUp&&workingCard(p.id));
- inspectCompare.disabled=inspectSelection.length<2;
- inspectClear.disabled=!inspectSelection.length;
+ inspectCount.textContent=count+'枚選択';
+ inspectAll.disabled=lot?!lot.available:!state.placed.some(p=>p.faceUp&&workingCard(p.id));
+ inspectCompare.disabled=count<2;
+ inspectClear.disabled=!count;
 }
 function chooseInspectionSelectionMode(mode){
+ if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.chooseInspectionMode(mode);return}
  inspectSelectionMode=mode==='multi'?'multi':'single';
  inspectSelection=[];
  refreshInspectionTray();render();
@@ -5853,8 +5856,9 @@ function chooseInspectionSelectionMode(mode){
 }
 inspectSingle.onclick=()=>chooseInspectionSelectionMode('single');
 inspectMulti.onclick=()=>chooseInspectionSelectionMode('multi');
-inspectClear.onclick=()=>{inspectSelection=[];refreshInspectionTray();render()};
+inspectClear.onclick=()=>{if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.clearInspection();return}inspectSelection=[];refreshInspectionTray();render()};
  inspectAll.onclick=()=>{
+  if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.selectAllInspection();return}
   // Select only visible, inspectable cards without revealing or moving them.
   inspectSelection=state.placed.map((card,index)=>({card,index}))
    .filter(({card})=>card.faceUp&&workingCard(card.id))
@@ -5885,7 +5889,7 @@ function openInspectionComparison(){
  V.mountViewer(panel,{title:'カード比較',context:lead,body:grid,mode:'comparison'});
  showCardViewer(panel,originalFocus);
 }
-inspectCompare.onclick=openInspectionComparison;
+inspectCompare.onclick=()=>{if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.compareInspection(inspectCompare);return}openInspectionComparison()};
 function inspectionEnabled(){return inspectMode&&!spreadWorkbench;}
 function setInspectionMode(enabled){
  if(enabled&&spreadWorkbench){setStatus('スプレッド編集を終了してください。');return;}
@@ -6599,7 +6603,7 @@ window.TabulaCasting={
  figure:()=>isDiceTool(activeToolId())?castingConfig():cardFigureConfig(),
  select:id=>{if(id==='__menu_settings'){openCastingMenuSettings();return false}return useCasting(id)},guide:()=>castingGuide(),archive:openCastingArchive
 };
-window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
+window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;dualSave()}else{mainToolState.dice=snapshot;storeMainTool()}},

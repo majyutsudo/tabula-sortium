@@ -3005,3 +3005,7 @@ body.tabula-lot-mode :is(#crossLabelLayerField,.table-display-frame-control,#ope
 .lot-table-layer .instrument-lot-paper.sealed{display:flex;flex-direction:column;align-items:center;justify-content:center}
 .lot-table-layer .lot-object-cell>.instrument-lot-paper.sealed{align-items:center;justify-content:center}
 .lot-table-layer .instrument-lot-paper.sealed>.lot-stick{flex:none;margin:0}
+
+/* Shared selection affordances on the physical lot paper. */
+.lot-inspection-mode .instrument-lot-paper.inspection-picked{outline:3px solid #e1c27a;outline-offset:2px}
+.lot-inspection-mode .instrument-lot-paper.inspection-picked::after{content:attr(data-inspection-order);position:absolute;z-index:90;top:-9px;right:-8px;min-width:24px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:13px;background:#2b231a;border:1px solid #ebc879;color:#ffe6a9;text-align:center;font:bold 13px/23px sans-serif;pointer-events:none}
