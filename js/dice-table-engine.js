@@ -540,6 +540,15 @@ function captureDice(){
   force:Number(forceSlider.value)};
 }
 let pendingRestore=null;
+// History belongs to a physical table and preset, not to the shared renderer.
+const diceHistories=new Map();
+let historyContext=null,pendingThrow=null;
+function historyKey(){const ctx=window.TabulaTableTools?.context?.();return ctx?.id==='dice:'+current.id?ctx.tableId+'|'+ctx.id:null}
+function historyEntry(){const key=historyKey();if(!key||!ready)return null;if(!diceHistories.has(key))diceHistories.set(key,TabulaUndoHistory.create());return diceHistories.get(key)}
+function physicalChange(before){if(!before)return;historyEntry()?.push(before,captureDice())}
+function canUndoDice(){return !!(ready&&!rolling&&!mixing&&!inspectingDice&&historyEntry()?.length)}
+function undoDice(){if(!canUndoDice())return false;const before=historyEntry().pop();clearDiceFinale();restoreDice(before,current.id);emitDice();return true}
+function enterDice(saved,id){const ctx=window.TabulaTableTools?.context?.(),key=ctx?.tableId+'|dice:'+id;pendingThrow=null;if(!saved)diceHistories.delete(key);else if(historyContext===key&&JSON.stringify(saved)!==JSON.stringify(captureDice()))diceHistories.delete(key);historyContext=key;restoreDice(saved,id)}
 function restoreDice(saved,id,sizePercent){
  if(!ready){pendingRestore={saved,id};return}
  if(rolling||mixing)return;
@@ -613,6 +622,7 @@ function emitDice(){const v=captureDice();if(v)window.TabulaTableTools?.saveDice
 
 window.TabulaDiceTable={
  snapshot:captureDice,
+ canUndo:canUndoDice,undo:undoDice,
  previewFinale:()=>startDiceFinale(objects.filter(die=>die.mesh.visible)),
  sizePercent:diceSizePercent,
  sizeLimits:{min:MIN_DICE_SIZE,max:MAX_DICE_SIZE,standard:DEFAULT_DICE_SIZE},
@@ -621,13 +631,13 @@ window.TabulaDiceTable={
  inspectionActive:()=>inspectingDice,
  editNormalDraft(host,settings){renderNormalEditor(host,settings,apply=>apply())},
  defaultNormalDie,
- restore:restoreDice,
+ restore:enterDice,
  reset(id){
   if(!ready||rolling||mixing||current.id!==id)return false;
   const saved=captureDice();
   setDiceInspection(false);
   restoreDice({...saved,poses:null,results:null,held:false},id);
-  emitDice();
+  physicalChange(saved);emitDice();
   return true;
  },
  busy(){return rolling||mixing},
@@ -1474,8 +1484,8 @@ function collectDice(){
  if(inspectingDice||!ready||rolling||mixing||held)return;
  const indices=activeDiceIndices();
  if(!indices.length)return;
- setHand(indices);
- emitDice();
+ const before=captureDice();setHand(indices);
+ physicalChange(before);emitDice();
 }
 // Mix the very same 3D meshes used for the physical throw, at full size.
 // Rapier is not stepped while the dice are held; these are visual poses only.
@@ -1565,7 +1575,7 @@ function animateMix(dt){
 let rollSelection=null;
 function releaseDice(options={}){
  if(inspectingDice||!ready||rolling||mixing||!held)return false;
- clearDiceFinale();
+ pendingThrow=captureDice();clearDiceFinale();
  rollSelection=heldSelection;
  heldSelection=null;
  window.TabulaTableTools?.prepareDiceSound?.();
@@ -1663,7 +1673,7 @@ function render(time){
     rollSelection=null;
     showResults(results);
     startDiceFinale(justRolled);
-    status.textContent='THE DICE HAVE FALLEN';emitDice();
+    status.textContent='THE DICE HAVE FALLEN';physicalChange(pendingThrow);pendingThrow=null;emitDice();
    }
   }
  }
