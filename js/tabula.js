@@ -956,10 +956,11 @@ function refreshToolbarDeckPicker(){
  const root=$('toolbarDeckPicker'),menu=$('toolbarDeckMenu'),button=$('toolbarDeckButton'),name=$('toolbarDeckName'),source=$('deckLibrarySelect');
  if(!root||!menu||!button||!name||!source)return;
  const diceActive=document.body.classList.contains('tabula-dice-mode');
- const selected=diceActive?null:source.value;
+ const lotActive=document.body.classList.contains('tabula-lot-mode');
+ const selected=diceActive||lotActive?null:source.value;
  const entries=[...source.options];
  const chosen=entries.find(o=>o.value===selected);
- if(!diceActive){
+ if(lotActive){name.textContent='籤';button.title='使用する道具：籤'}else if(!diceActive){
   name.textContent=chosen?chosen.text.replace(/（.*?枚）/g,'').trim():'デッキを選択';
   button.title='使用デッキ：'+(chosen?.text||'')+'（クリックして変更）';
  }
@@ -979,7 +980,7 @@ function refreshToolbarDeckPicker(){
    if(option.value===selected)choice.classList.add('selected');
    choice.addEventListener('click',()=>{
     closeToolbarDeckMenu(true);
-    if(diceActive||isIndependentTables()){
+    if(diceActive||lotActive||isIndependentTables()){
      window.TabulaTableTools?.switchTool('card:'+option.value);
      return;
     }
@@ -1000,6 +1001,7 @@ function refreshToolbarDeckPicker(){
    window.dispatchEvent(new CustomEvent('tabula:choose-dice-set'));
   });
   menu.append(dice);
+  if(!dualSession){const lot=document.createElement('button');lot.type='button';lot.className='toolbar-deck-option'+(lotActive?' selected':'');lot.setAttribute('role','menuitemradio');lot.setAttribute('aria-checked',String(lotActive));lot.tabIndex=-1;lot.textContent='籤';lot.onclick=()=>{closeToolbarDeckMenu(true);if(!lotActive)window.TabulaTableTools?.switchTool('lot:draw')};menu.append(lot)}
  }
 }
 function closeToolbarDeckMenu(restoreFocus=false){
@@ -5570,13 +5572,18 @@ const labelSummary=document.createElement('summary');labelSummary.textContent='�
 const labelHint=document.createElement('p');labelHint.className='mini';labelHint.textContent='卓上ボタンで切り替える項目（1つ以上選択）';
 const labelOptions=document.createElement('div');labelOptions.className='label-cycle-options';
 const labelInputs=new Map();
+const lotLabelModes=['number','off'];
+function availableLabelModes(){return window.TabulaLotWorkspace?.isActive()?lotLabelModes:labelChoices.map(x=>x[0])}
+function activeLabelCycle(){const allowed=availableLabelModes(),cycle=labelCycleModes.filter(id=>allowed.includes(id));return cycle.length?cycle:allowed}
+function effectiveLabelMode(){const cycle=activeLabelCycle();return cycle.includes(labelMode)?labelMode:cycle[0]}
+function syncLabelOptions(){const allowed=availableLabelModes();for(const [id,input] of labelInputs){input.parentElement.hidden=!allowed.includes(id);input.checked=(allowed.length===lotLabelModes.length?activeLabelCycle():labelCycleModes).includes(id)}placementLabel.hidden=allowed.length===lotLabelModes.length}
 for(const [id,name] of labelChoices){
  const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=labelCycleModes.includes(id);input.setAttribute('aria-label',name);
  label.append(input,document.createTextNode(name));labelOptions.append(label);labelInputs.set(id,input);
  input.addEventListener('change',()=>{
-  const next=labelChoices.map(x=>x[0]).filter(v=>labelInputs.get(v).checked);
+  const allowed=availableLabelModes(),next=allowed.filter(id=>labelInputs.get(id).checked);
   if(!next.length){input.checked=true;return}
-  labelCycleModes=next;
+  labelCycleModes=labelChoices.map(x=>x[0]).filter(id=>allowed.includes(id)?next.includes(id):labelCycleModes.includes(id));
   try{localStorage.setItem(labelCycleKey,JSON.stringify(next))}catch(e){}
   if(!next.includes(labelMode))setTableLabelMode(next[0]);
   syncToolbarLabelCycle();
@@ -5596,8 +5603,9 @@ function resetLabelCyclePreferences(){
  syncToolbarLabelCycle();
 }
 function syncToolbarLabelCycle(){
- if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.syncToolbar();return}
  const button=$('toolbarLabelToggle');if(!button)return;
+ syncLabelOptions();
+ if(window.TabulaLotWorkspace?.isActive()){const mode=effectiveLabelMode();button.textContent=mode==='number'?'番号のみ':'非表示';button.dataset.labelMode=mode;button.title='ラベル表示を切り替える（'+activeLabelCycle().map(id=>labelChoices.find(x=>x[0]===id)?.[1]).join(' → ')+'）';button.setAttribute('aria-label',button.title);window.TabulaLotWorkspace.applyLabelMode(mode);return}
  button.textContent=(isDiceTool(activeToolId())&&labelMode==='card'?'ダイス名':
   labelChoices.find(([id])=>id===labelMode)?.[1])||'カード名';
  button.title='ラベル表示を切り替える（'+labelCycleModes.map(id=>labelChoices.find(x=>x[0]===id)?.[1]).join(' → ')+'）';
@@ -5955,7 +5963,7 @@ function installTableToolLayout(){
  atlasMenu.innerHTML='<svg viewBox="0 0 24 24" width="19" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="9" y="2" width="6" height="9" rx="1"/><rect x="2" y="13" width="6" height="9" rx="1"/><rect x="9" y="13" width="6" height="9" rx="1"/><rect x="16" y="13" width="6" height="9" rx="1"/></svg><span>スプレッド図鑑</span>';atlasMenu.onclick=()=>openSpreadAtlas();
  const gallery=$('cardGalleryOpen');gallery.innerHTML='<svg viewBox="0 0 24 24" width="19" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="3" width="13" height="18" rx="2" transform="rotate(-9 10 12)"/><rect x="7" y="2" width="13" height="18" rx="2"/><path d="m13.5 6 3 4-3 4-3-4z"/></svg><span>カード図鑑</span>';gallery.setAttribute('aria-label','カード図鑑を開く');$('instrumentReferenceButtons').append(gallery,atlasMenu);
  const slider=$('cardSizeScale');const field=slider.closest('label');field.hidden=true;field.style.display='none';const sizeControls=document.createElement('div');sizeControls.className='toolbar-card-size';sizeControls.title='カードそのものの大きさを調整';const buttons={};for(const [id,label,title] of [['zoomOut','−','カードサイズを小さくする'],['zoomReset','標準','この展開法の標準サイズに戻す'],['zoomIn','＋','カードサイズを大きくする']]){const b=$(id);b.textContent=label;b.title=title;b.setAttribute('aria-label',title);buttons[id]=b;}const sizeValue=document.createElement('output');sizeValue.id='cardSizeQuickValue';sizeValue.title='カードサイズ倍率';sizeValue.setAttribute('aria-label','カードサイズ倍率');const sizeLabel=document.createElement('span');sizeLabel.className='toolbar-size-label';sizeLabel.textContent='札';const labelToggle=document.createElement('button');labelToggle.type='button';labelToggle.id='toolbarLabelToggle';
- labelToggle.onclick=()=>{if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.toggleLabels();return}const index=labelCycleModes.indexOf(labelMode);setTableLabelMode(labelCycleModes[(index+1)%labelCycleModes.length]);};
+ labelToggle.onclick=()=>{const cycle=activeLabelCycle(),index=cycle.indexOf(effectiveLabelMode());setTableLabelMode(cycle[(index+1)%cycle.length]);};
  sizeControls.append(sizeLabel,labelToggle,buttons.zoomOut,sizeValue,buttons.zoomIn,buttons.zoomReset);quickSpread.before(sizeControls);bindCardSizeControls();syncToolbarLabelCycle();const mobileActions=document.createElement('div');mobileActions.className='mobile-cockpit-actions';mobileActions.append(quickDeck,quickSpread,soundButton,inspect,notebook,$('newSessionStandalone'));toolbar.append(mobileActions);
  // Keep the desktop toolbar in two indivisible groups. When a second line is
  // required, it always begins at the spread selector, not at an arbitrary icon.
@@ -6590,17 +6598,18 @@ window.TabulaCasting={
  figure:()=>isDiceTool(activeToolId())?castingConfig():cardFigureConfig(),
  select:id=>{if(id==='__menu_settings'){openCastingMenuSettings();return false}return useCasting(id)},guide:()=>castingGuide(),archive:openCastingArchive
 };
-window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
+window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;dualSave()}else{mainToolState.dice=snapshot;storeMainTool()}},
  updateCard(id){if(transientLotTool||isDiceTool(activeToolId()))return;const t=activeToolTable();if(t)t.toolId='card:'+id;else{mainToolState.id='card:'+id;storeMainTool()}},
  switchTool(target,{replaceDice=false,snapshot=null}={}){
   if(target==='lot:draw'){
+   if(transientLotTool)return true;
    if(dualSession||dualBusy()||window.TabulaDiceTable?.busy?.()){setStatus('籤は現在、通常卓で使用できます。');return false}
-   transientLotTool=true;notifyTool();return true;
+   window.TabulaLotWorkspace?.rememberPrevious(activeToolId());transientLotTool=true;notifyTool();return true;
   }
-  if(transientLotTool){transientLotTool=false;if(target===activeToolId()){notifyTool();return true;}}
+  if(transientLotTool){if(!window.TabulaLotWorkspace?.leave())return false;if(!(isDiceTool(target)||target.startsWith('card:')))return false;const underlying=window.TabulaLotWorkspace.previous();if(target===underlying&&!replaceDice){transientLotTool=false;notifyTool();return true;}transientLotTool=false;const ok=this.switchTool(target,{replaceDice,snapshot});if(!ok){transientLotTool=true;notifyTool()}return ok;}
   if(!(isDiceTool(target)||target.startsWith('card:')))return false;
   const previous=activeToolId();if(previous===target&&!replaceDice)return true;
   if(dualBusy())return false;

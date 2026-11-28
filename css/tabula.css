@@ -2982,3 +2982,7 @@ body.tabula-lot-mode #enlargeSelected{display:none!important}
 .lot-table-layer.lot-labels-off .lot-stick-number,.lot-table-layer.lot-labels-off .lot-vessel small{visibility:hidden}
 body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 @media(max-width:780px){body.tabula-lot-mode .toolbar .mobile-cockpit-actions>#newSessionStandalone{grid-column:3 / 8}body.tabula-lot-mode #lotQuickSelect{width:100%;min-width:0;max-width:100%}}
+
+/* Hide inapplicable controls, not the common label settings. */
+.label-cycle-options label[hidden],.label-cycle-placement[hidden]{display:none!important}
+body.tabula-lot-mode :is(#crossLabelLayerField,.table-display-frame-control,#operations){display:none!important}
