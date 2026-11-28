@@ -128,7 +128,7 @@
  // Leave card-only functions in their usual positions, but prevent editing
  // the preserved card session while the user is working with dice.
  const cardOnlyControls=[
-  ...['spreadQuickSelect','spreadInfoButton','tableUndo','cardGalleryOpen','quickPositions','quickReturn','quickCollect','quickFaceDown','quickRevealAll','presetSnapToggle'].map(id=>document.getElementById(id)).filter(Boolean)
+  ...['spreadQuickSelect','spreadInfoButton','cardGalleryOpen','quickPositions','quickReturn','quickCollect','quickFaceDown','quickRevealAll','presetSnapToggle'].map(id=>document.getElementById(id)).filter(Boolean)
  ];
  const spreadSelect=document.getElementById('spreadQuickSelect'),spreadInfo=document.getElementById('spreadInfoButton');
  const spreadCaption=spreadSelect.parentElement.querySelector('span');
@@ -239,6 +239,7 @@
  window.addEventListener('tabula:dice-size',syncDiceSize);
  function syncActionStates(){
   syncDiceSize();
+  window.TabulaTableTools?.refreshUndo();
   const inspecting=window.TabulaDiceTable?.inspectionActive()===true;
   if(document.body.classList.contains('tabula-dice-mode'))newReading.disabled=inspecting||!window.TabulaDiceTable?.isReady()||window.TabulaDiceTable.busy();
   proxyButtons.forEach((btn,i)=>{btn.disabled=inspecting||sourceButtons[i].disabled});
@@ -251,7 +252,7 @@
  }
  sourceButtons.forEach(button=>new MutationObserver(syncActionStates).observe(button,{attributes:true,attributeFilter:['disabled','aria-pressed']}));
  proxyButtons.forEach((button,i)=>{
-  if(i!==1)button.addEventListener('click',()=>sourceButtons[i].click());
+  if(i!==1)button.addEventListener('click',()=>{const engine=window.TabulaDiceTable;if(!engine?.isReady()||engine.busy())return;if(i===0)engine.collect();else engine.roll()});
  });
  syncActionStates();
  const settingsButton=document.getElementById('diceQuickSettings');
@@ -283,7 +284,7 @@
   felt.addEventListener(type,event=>event.stopPropagation());
  }
  function loadEngine(){
-  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=0933').catch(err=>{
+  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=0934').catch(err=>{
    loadPromise=null;
    document.getElementById('dice-status').textContent='ダイスの読み込みに失敗しました：'+err.message;
    throw err;

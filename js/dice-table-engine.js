@@ -546,7 +546,7 @@ let historyContext=null,pendingThrow=null;
 function historyKey(){const ctx=window.TabulaTableTools?.context?.();return ctx?.id==='dice:'+current.id?ctx.tableId+'|'+ctx.id:null}
 function historyEntry(){const key=historyKey();if(!key||!ready)return null;if(!diceHistories.has(key))diceHistories.set(key,TabulaUndoHistory.create());return diceHistories.get(key)}
 function physicalChange(before){if(!before)return;historyEntry()?.push(before,captureDice())}
-function canUndoDice(){return !!(ready&&!rolling&&!mixing&&!inspectingDice&&historyEntry()?.length)}
+function canUndoDice(){return !!(ready&&!rolling&&!mixing&&!inspectingDice&&historyKey()===historyContext&&historyEntry()?.length)}
 function undoDice(){if(!canUndoDice())return false;const before=historyEntry().pop();clearDiceFinale();restoreDice(before,current.id);emitDice();return true}
 function enterDice(saved,id){const ctx=window.TabulaTableTools?.context?.(),key=ctx?.tableId+'|dice:'+id;pendingThrow=null;if(!saved)diceHistories.delete(key);else if(historyContext===key&&JSON.stringify(saved)!==JSON.stringify(captureDice()))diceHistories.delete(key);historyContext=key;restoreDice(saved,id)}
 function restoreDice(saved,id,sizePercent){
@@ -618,10 +618,11 @@ function changeDiceSize(delta,reset){
  status.textContent='ダイスサイズを'+next+'%に変更しました。';
  emitDice();
 }
-function emitDice(){const v=captureDice();if(v)window.TabulaTableTools?.saveDice(v)}
+function emitDice(){const v=captureDice();if(v)window.TabulaTableTools?.saveDice(v);window.TabulaTableTools?.refreshUndo()}
 
 window.TabulaDiceTable={
  snapshot:captureDice,
+ collect:collectDice,roll:releaseDice,
  canUndo:canUndoDice,undo:undoDice,
  previewFinale:()=>startDiceFinale(objects.filter(die=>die.mesh.visible)),
  sizePercent:diceSizePercent,
