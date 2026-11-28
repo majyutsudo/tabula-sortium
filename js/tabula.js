@@ -3649,24 +3649,23 @@ function currentReadingSnapshot(id,name){
  return obj;
 }
 function captureSnapshot(name){
- if(window.TabulaLotWorkspace?.isActive()){const lot=window.TabulaLotWorkspace.snapshot();if(!lot.state?.drawn.length||TabulaObjectView.revealActive()){setStatus('保存する籤がありません。');return false}const reading={kind:'lot',id:'s_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name:name||freshName(),time:new Date().toISOString(),settings:{...settings},lot,placed:[],spread:'free'};if(snapshots.length>=1000||!validateReading(reading))return false;snapshots.unshift(reading);if(!storeSnapshots()){snapshots.shift();return false}setStatus('籤の占例を保存しました。');return true}
- if(isDiceTool(activeToolId())){
-  const id='s_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
-  const reading=diceReadingSnapshot(id,name||freshName());
-  if(!reading)return false;
-  if(snapshots.length>=1000){setStatus('保存上限の1000件に達しました。');return false}
-  snapshots.unshift(reading);
-  if(!storeSnapshots()){snapshots.shift();return false}
-  setStatus('ダイスの占例を保存しました。');return true;
- }
- if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus('結果がありません。まずカードを配ってください。');return false}
- if(dualBusy())return false;
+ const kind=window.TabulaLotWorkspace?.isActive()?'lot':isDiceTool(activeToolId())?'dice':'card';
  const id='s_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
- const reading=currentReadingSnapshot(id,name||freshName());
- if(!validateReading(reading)){setStatus('占例を保存できません。カードの座標などを確認してください。');return false}
- snapshots.unshift(reading);
- if(!storeSnapshots()){snapshots.shift();return false}
- setStatus('占例を保存しました。');return true;
+ const title=name||freshName();
+ let reading;
+ if(kind==='lot'){
+  const lot=window.TabulaLotWorkspace.snapshot();
+  if(!lot.state?.drawn.length||TabulaObjectView.revealActive()){setStatus('保存する籤がありません。');return false}
+  reading={kind:'lot',id,name:title,time:new Date().toISOString(),settings:{...settings},lot,placed:[],spread:'free'};
+ }else if(kind==='dice'){
+  reading=diceReadingSnapshot(id,title);
+ }else{
+  if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus('結果がありません。まずカードを配ってください。');return false}
+  if(dualBusy())return false;
+  reading=currentReadingSnapshot(id,title);
+ }
+ if(!reading)return false;
+ return TabulaToolReadings.save({reading,records:snapshots,validate:validateReading,persist:storeSnapshots,status:setStatus,success:kind==='lot'?'籤の占例を保存しました。':kind==='dice'?'ダイスの占例を保存しました。':'占例を保存しました。'});
 }
 function saveSnapshotModal(){if(window.TabulaLotWorkspace?.isActive()){if(!window.TabulaLotWorkspace.snapshot().state?.drawn.length){setStatus('保存する籤がありません。');return}}else if(isDiceTool(activeToolId())){
  if(window.TabulaDiceTable?.busy?.()){setStatus('投擲が完了してから保存してください。');return}
