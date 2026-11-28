@@ -2826,7 +2826,7 @@ body:is([data-visual-theme="minimal"],[data-visual-theme="lovely"]) #tableManage
 .instrument-home-section{border:1px solid #867554;border-radius:5px;padding:12px;display:grid;gap:8px;min-width:0}.instrument-home-section h3,.instrument-home-section p{margin:0;overflow-wrap:anywhere}.instrument-home-section button{width:100%;margin-top:4px}.instrument-management[hidden]{display:none!important}
 
 /* Experimental lot surface. Card and dice runtime remain intact underneath. */
-body.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile,#dice-felt),body.tabula-lot-mode .main>.table-shortcuts:not(.lot-quick-actions),body.tabula-lot-mode .main>:is(.table-active-recipe,.table-utility-actions,.table-record-actions,.results-toggle-bar,.live-results,.table-action-settings:not(.lot-table-options),.info),body.tabula-lot-mode #instrumentChoiceSection>:not(h2):not(.instrument-picker),body.tabula-lot-mode #operations>:not(h2),body.tabula-lot-mode :is(#dualToggle,#dualModeBar,#spreadQuickSelect,#spreadInfoButton,#cardGalleryOpen,#placementTools){display:none!important}
+body.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile,#dice-felt),body.tabula-lot-mode .main>.table-shortcuts:not(.lot-quick-actions),body.tabula-lot-mode .main>:is(.table-active-recipe,.table-utility-actions,.table-action-settings,.info),body.tabula-lot-mode #instrumentChoiceSection>:not(h2):not(.instrument-picker),body.tabula-lot-mode #operations>:not(h2),body.tabula-lot-mode :is(#dualToggle,#dualModeBar,#spreadQuickSelect,#spreadInfoButton,#cardGalleryOpen,#placementTools){display:none!important}
 .lot-table-layer{position:absolute;inset:5%;z-index:6;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:10px}
 .lot-table-layer[hidden],.lot-quick-actions[hidden],.lot-table-options[hidden],.lot-set-picker[hidden]{display:none!important}
 .lot-table-title{text-align:center;color:#e9d8ae;font-size:1.1em;text-shadow:0 1px 4px #000}
@@ -3012,6 +3012,7 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .lot-inspection-mode .instrument-lot-paper.inspection-picked::after{content:attr(data-inspection-order);position:absolute;z-index:90;top:-9px;right:-8px;min-width:24px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:13px;background:#2b231a;border:1px solid #ebc879;color:#ffe6a9;text-align:center;font:bold 13px/23px sans-serif;pointer-events:none}
 
 /* Lot controls use the shared action-settings slot below the tabletop. */
-body.tabula-lot-mode .main>.lot-table-options:not([hidden]){display:flex!important;flex-wrap:wrap;align-items:center;gap:8px 12px}
+body.tabula-lot-mode .main>.lot-table-options:not([hidden]){display:grid!important;grid-template-columns:1fr 2fr;align-items:end;gap:8px 12px;padding:8px 12px 12px;background:var(--ui-tool,#1b2421)}
+.lot-table-options>label{display:grid;gap:5px;min-width:0;font-size:12px}.lot-table-options select{min-width:0;width:100%}.lot-table-options input[type=number]{width:100%}
 @media(max-width:780px){.shell>.main>.lot-table-options{order:3;width:100%;box-sizing:border-box}}
 @media(orientation:landscape) and (max-height:600px) and (pointer:coarse){.shell>.main>.lot-table-options{order:7}}

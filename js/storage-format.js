@@ -36,6 +36,7 @@ function validDiceSnapshot(v){
 }
 function validateReading(v,cards){
  if(v?.kind==='dice')return validDiceSnapshot(v);
+ if(v?.kind==='lot'){try{return !!root.TabulaInstrumentStore.lotSnapshot(v.lot).state?.drawn.length&&Array.isArray(v.placed)&&v.placed.length===0}catch{return false}}
  const allowed=cards&&new Set(cards.map(c=>c.id));
  const validCard=p=>p&&typeof p.id==='string'&&p.id.trim()&&(!allowed||allowed.has(p.id));
  const validList=list=>Array.isArray(list)&&list.length<=800&&list.every(validCard);

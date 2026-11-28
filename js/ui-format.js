@@ -2,6 +2,7 @@
    Pure functions; no live DOM or application-state dependency. */
 (function(root){'use strict';
 function snapshotSummary(v){
+ if(v?.kind==='lot')return (v.lot?.state?.set?.name||'籤')+' ／ '+(v.lot?.state?.drawn?.length||0)+'本';
  if(v?.kind==='dice'){
   const label={normal:'ダイス',astro:'アストロダイス',iching:'易占ダイス'}[v.dice?.mode]||'ダイス';
   return label+' ／ '+(Array.isArray(v.dice?.results)?v.dice.results.join('・'):'出目なし');
