@@ -2826,7 +2826,7 @@ body:is([data-visual-theme="minimal"],[data-visual-theme="lovely"]) #tableManage
 .instrument-home-section{border:1px solid #867554;border-radius:5px;padding:12px;display:grid;gap:8px;min-width:0}.instrument-home-section h3,.instrument-home-section p{margin:0;overflow-wrap:anywhere}.instrument-home-section button{width:100%;margin-top:4px}.instrument-management[hidden]{display:none!important}
 
 /* Experimental lot surface. Card and dice runtime remain intact underneath. */
-body.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile,#dice-felt),body.tabula-lot-mode .main>.table-shortcuts:not(.lot-quick-actions),body.tabula-lot-mode .main>:is(.table-card-controls,.table-active-recipe,.table-utility-actions,.table-record-actions,.results-toggle-bar,.live-results,.table-action-settings,.info),body.tabula-lot-mode #instrumentChoiceSection>:not(h2):not(.instrument-picker),body.tabula-lot-mode #operations>:not(h2),body.tabula-lot-mode :is(#dualToggle,#dualModeBar,#newSessionStandalone,#inspectCards,#tableUndo,#spreadQuickSelect,#spreadInfoButton,#spreadNotebook,#cardGalleryOpen,#placementTools,.toolbar-card-size){display:none!important}
+body.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile,#dice-felt),body.tabula-lot-mode .main>.table-shortcuts:not(.lot-quick-actions),body.tabula-lot-mode .main>:is(.table-active-recipe,.table-utility-actions,.table-record-actions,.results-toggle-bar,.live-results,.table-action-settings,.info),body.tabula-lot-mode #instrumentChoiceSection>:not(h2):not(.instrument-picker),body.tabula-lot-mode #operations>:not(h2),body.tabula-lot-mode :is(#dualToggle,#dualModeBar,#newSessionStandalone,#inspectCards,#tableUndo,#spreadQuickSelect,#spreadInfoButton,#spreadNotebook,#cardGalleryOpen,#placementTools,.toolbar-card-size){display:none!important}
 .lot-table-layer{position:absolute;inset:5%;z-index:6;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:10px}
 .lot-table-layer[hidden],.lot-quick-actions[hidden],.lot-table-options[hidden],.lot-set-picker[hidden]{display:none!important}
 .lot-table-title{text-align:center;color:#e9d8ae;font-size:1.1em;text-shadow:0 1px 4px #000}
@@ -2888,6 +2888,9 @@ body.tabula-lot-mode .lot-quick-actions{display:grid!important;grid-template-col
 .lot-object-cell>.instrument-lot-paper{box-sizing:border-box;width:150px;min-height:230px;padding:14px 8px;touch-action:none;cursor:grab}
 .lot-object-cell>.instrument-lot-paper.sealed{background:none;box-shadow:none;border:0;padding:0;align-items:flex-start}
 .lot-object-cell .lot-stick{touch-action:none;cursor:grab}
-.lot-object-cell>.object-free-position{position:absolute;transform:translate(-50%,-50%);z-index:8}
+.lot-object-cell>.object-free-position{position:absolute;transform:translate(-50%,-50%) rotate(var(--object-angle,0deg));z-index:8}
 .lot-object-cell>.object-dragging{z-index:9;cursor:grabbing;user-select:none}
 .lot-object-cell>.object-dragging *{cursor:grabbing;user-select:none}
+
+.lot-object-cell>.object-selected{outline:2px solid #d6b46e;outline-offset:3px;z-index:10}
+body.tabula-lot-mode #enlargeSelected{display:none!important}

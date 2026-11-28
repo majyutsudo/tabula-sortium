@@ -1496,6 +1496,8 @@ function selectedRotationTarget(){
  return Number.isInteger(i)?state.placed[i]||null:null;
 }
 function updateCardSelection(){
+ if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.syncSelection();return;}
+ $('enlargeSelected')?.removeAttribute('hidden');
  const i=state.selected,cardValid=!selectedPileId&&Number.isInteger(i)&&i>=0&&i<state.placed.length;
  const pile=selectedPileId?(state.tablePiles||[]).find(p=>p.id===selectedPileId):null;
  if(selectedPileId&&!pile)selectedPileId=null;
@@ -1517,8 +1519,9 @@ function updateCardSelection(){
 }
 function selectCard(index){selectedPileId=null;state.selected=index;updateCardSelection()}
 function selectPile(id){selectedPileId=id;state.selected=null;updateCardSelection()}
-function rotateSelected(delta,reset=false){const item=selectedRotationTarget();if(!item)return;item.angle=TabulaCardRules.rotateAngle(Number(item.angle)||0,delta,reset);render();saveLocal()}
+function rotateSelected(delta,reset=false){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.rotateSelected(delta,reset);return;}const item=selectedRotationTarget();if(!item)return;item.angle=TabulaCardRules.rotateAngle(Number(item.angle)||0,delta,reset);render();saveLocal()}
 $('rotateDragMode').addEventListener('click',()=>{
+ if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.toggleRotation();return;}
  rotationDragMode=!rotationDragMode;
  updateCardSelection();
  if(rotationDragMode)setStatus('回転モード：カードや束をドラッグ。再度押すと終了します。');
@@ -6545,7 +6548,7 @@ window.TabulaCasting={
  figure:()=>isDiceTool(activeToolId())?castingConfig():cardFigureConfig(),
  select:id=>{if(id==='__menu_settings'){openCastingMenuSettings();return false}return useCasting(id)},guide:()=>castingGuide(),archive:openCastingArchive
 };
-window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
+window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,refreshSelection:updateCardSelection,exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;dualSave()}else{mainToolState.dice=snapshot;storeMainTool()}},

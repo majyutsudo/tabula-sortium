@@ -32,3 +32,16 @@ test('invalid or duplicate placement is rejected and legacy state has no explici
  assert.equal(saved.state.positions.length,0);
  assert.throws(()=>S.lotSnapshot({version:1,active:true,effects:true,count:1,state:{...state,positions:[{id:state.drawn[0],x:1,y:2},{id:state.drawn[0],x:3,y:4}]},opened:[]}));
 });
+
+test('rotation persists independently of translation and extraction order',()=>{
+ const initial=S.take(S.session(set),2,()=>0),id=initial.drawn[0];
+ const rotated=S.moveObject(initial,id,{x:40,y:50,angle:90});
+ const moved=S.moveObject(rotated,id,{x:60,y:70});
+ assert.equal(moved.positions[0].angle,90);
+ const next=S.take(moved,1,()=>0);
+ assert.equal(next.positions[0].angle,90);
+ assert.equal(next.drawn[0],id);
+ const snapshot=S.lotSnapshot({version:1,active:true,effects:true,count:1,state:next,opened:[id]});
+ assert.equal(snapshot.state.positions[0].angle,90);
+ assert.throws(()=>S.moveObject(next,id,{x:50,y:50,angle:NaN}));
+});

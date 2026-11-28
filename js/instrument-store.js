@@ -27,7 +27,7 @@ function positionsFor(state,rows=state?.positions??[]){
  const seen=new Set(),drawn=new Set(state?.drawn||[]);
  return rows.map(row=>{
   if(!row||!drawn.has(row.id)||seen.has(row.id)||![row.x,row.y].every(Number.isFinite)||row.x<0||row.x>100||row.y<0||row.y>100)throw Error('Invalid object position');
-  seen.add(row.id);return {id:row.id,x:row.x,y:row.y};
+  if(row.angle!==undefined&&!Number.isFinite(row.angle))throw Error('Invalid object angle');seen.add(row.id);return {id:row.id,x:row.x,y:row.y,angle:row.angle??0};
  });
 }
 function physical(state,opened=[]){
@@ -41,7 +41,7 @@ function physical(state,opened=[]){
  if(opened.length){if(opened.some(id=>!state.drawn.includes(id)))throw Error('Invalid opened object');w=E.flipMany(w,opened.map(id=>byId.get(id)),true)}
  for(const row of positionsFor(state)){
   const instanceId=byId.get(row.id);
-  w=E.placeObject(w,{instanceId,from:RESULT,id:'object:'+instanceId,tableId:TABLE,x:row.x,y:row.y});
+  w=E.placeObject(w,{instanceId,from:RESULT,id:'object:'+instanceId,tableId:TABLE,x:row.x,y:row.y,angle:row.angle});
  }
  return w;
 }
@@ -49,7 +49,7 @@ function project(set,w,order=[]){
  const remaining=w.containers[STOCK].cards.map(id=>w.cards[id].cardId);
  const drawn=new Set(Object.values(w.containers).filter(c=>c.kind==='pile').flatMap(c=>c.cards).map(id=>w.cards[id].cardId));
  const sequence=[...order.filter(id=>drawn.has(id)),...w.containers[RESULT].cards.map(id=>w.cards[id].cardId).filter(id=>!order.includes(id))];
- const positions=sequence.flatMap(id=>{const instance=Object.values(w.cards).find(c=>c.cardId===id),location=w.containers['pile:object:'+instance.instanceId];return location?[{id,x:location.x,y:location.y}]:[]});
+ const positions=sequence.flatMap(id=>{const instance=Object.values(w.cards).find(c=>c.cardId===id),location=w.containers['pile:object:'+instance.instanceId];return location?[{id,x:location.x,y:location.y,angle:location.angle??0}]:[]});
  return {set,remaining,drawn:sequence,positions};
 }
 function session(set){const def=normalize(set);return project(def,physical({set:def,remaining:def.items.map(x=>x.id),drawn:[]}))}
@@ -66,9 +66,9 @@ function returnItems(state){
 }
 function moveObject(state,id,point){
  if(!state.drawn.includes(id))throw Error('Object not drawn');
- const {x,y}=point;positionsFor(state,[{id,x,y}]);
+ const {x,y}=point,angle=point.angle??state.positions?.find(p=>p.id===id)?.angle??0;positionsFor(state,[{id,x,y,angle}]);
  const E=root.TabulaObjectEngine,w=physical(state),instance=Object.values(w.cards).find(c=>c.cardId===id),key='object:'+instance.instanceId;
- const next=w.containers['pile:'+key]?E.relocate(w,'pile:'+key,{x,y}):E.placeObject(w,{instanceId:instance.instanceId,from:RESULT,id:key,tableId:TABLE,x,y});
+ const next=w.containers['pile:'+key]?E.relocate(w,'pile:'+key,{x,y,angle}):E.placeObject(w,{instanceId:instance.instanceId,from:RESULT,id:key,tableId:TABLE,x,y,angle});
  return project(state.set,next,state.drawn);
 }
 const LOT_KEY='tabula_lot_workspace_v1';
