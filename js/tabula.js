@@ -2474,11 +2474,11 @@ function renderTablePiles(zone,m){
 }
 // Frame visibility is separate from the stored spread geometry.
 // Spread display policy: built-in overrides and optional user-defined spread fields.
-const BUILTIN_FRAME_POLICIES=Object.freeze({fourSeasons:{initialVisible:true,hideOnDeal:false}});
+const BUILTIN_FRAME_POLICIES=Object.freeze({fourSeasons:{initialVisible:true}});
 function spreadFramePolicy(id=settings.spread){
  const custom=spreadLibrary.find(item=>item.id===id);
  const policy=BUILTIN_FRAME_POLICIES[id]||custom?.framePolicy||{};
- return {initialVisible:policy.initialVisible===true,hideOnDeal:policy.hideOnDeal!==false};
+ return {initialVisible:policy.initialVisible===true};
 }
 function resetFramesForSpread(id=settings.spread){
  settings.framesVisible=spreadFramePolicy(id).initialVisible;
@@ -2505,9 +2505,6 @@ function setFrameVisibility(visible,persist=true){
  settings.framesVisible=!!visible;
  syncFrameVisibility();
  if(persist)saveLocal();
-}
-function hideFramesForDeal(){
- if(spreadFramePolicy().hideOnDeal&&settings.framesVisible!==false&&!spreadWorkbench)setFrameVisibility(false,false);
 }
 function render(){
  renderActiveClothFigure();
@@ -2797,7 +2794,6 @@ function drawAt(slot=null,x=null,y=null,animateArrival=true){if(document.getElem
  const seen=new Set(),duplicate=physical.find(c=>{const key=c.instanceId||c.id;if(seen.has(key))return true;seen.add(key);return false});
  if(duplicate){setStatus('カードが重複しています（'+duplicate.id+'）。バックアップを確認してください。');return}
  if(!applyDealRemoval())return;
- hideFramesForDeal();
  if(refillPile){
   // Refill the original registered location without creating a second card
   // location. Keep its ID, role and fan properties intact.
@@ -3024,8 +3020,7 @@ async function dealAuto(){
   if(!state.deck.length){setStatus('山札がありません。');return}
   const vacancies=getDealOrder().filter(i=>!hasOccupiedSpreadSlot(i));
   if(!vacancies.length){await revealFourSeasonsStock();return}
-  hideFramesForDeal();saveLocal();
-  autoDealBusy=true;dealCancelRequested=false;syncDealButton();
+   autoDealBusy=true;dealCancelRequested=false;syncDealButton();
   try{
    for(const slot of vacancies){
     if(dealCancelRequested||settings.spread!=='fourSeasons'||!state.deck.length)break;
@@ -3035,7 +3030,6 @@ async function dealAuto(){
   }finally{autoDealBusy=false;syncDealButton();if(dealCancelRequested)setStatus('配札を中断しました。')}
   return;
  }
- if(state.deck.length&&getDealOrder().some(i=>!hasOccupiedSpreadSlot(i))){hideFramesForDeal();saveLocal()}
  if(!dualSession&&!spreadDealPlan()&&dealWorkbenchController?.executeSelected())return;
  if(!state.deck.length){
   // A truly empty, undealt workspace may be initialized by the deal action.
@@ -3047,7 +3041,6 @@ async function dealAuto(){
  if(settings.spread==='free'){drawAt(null,25+rnd(50),20+rnd(55));return}
  const unfilled=getDealOrder().filter(i=>!hasOccupiedSpreadSlot(i));
  if(!unfilled.length){setStatus('基本の配札が完了しました。山札から補助カードを追加できます。');return}
- hideFramesForDeal();saveLocal();
  const startingSpread=settings.spread,startingSession=dualSession;
  const alreadyDealt=state.placed.length;
  const monteDeal=beginMonteCarloDeal();
