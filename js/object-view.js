@@ -115,7 +115,7 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  if(!layout())return false;
  const previous=document.activeElement,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const session={dialog,closing:false,committed:false};revealSession=session;
- let hidden=false,flight=null,flip=null,effectTimer=null;
+ let hidden=false,flight=null,flip=null,effectTimer=null,cancelled=false;
  function showFront(){reverse.hidden=true;reverse.setAttribute('aria-hidden','true');front.hidden=false;front.removeAttribute('aria-hidden');object.classList.add('is-revealed')}
  const resize=()=>layout();
  function commit(){if(session.committed)return;session.committed=true;onReveal()}
@@ -125,18 +125,18 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
   clearTimeout(effectTimer);flight?.cancel();flip?.cancel();window.removeEventListener('resize',resize);
   if(hidden&&origin.isConnected)origin.classList.remove('object-revelation-origin');
   dialog.close();dialog.remove();
-  try{onClose()}finally{if(previous?.isConnected)previous.focus({preventScroll:true})}
+  try{onClose({cancelled})}finally{if(previous?.isConnected)previous.focus({preventScroll:true})}
  }
- function finish(){if(session.closing)return;session.closing=true;flight?.cancel();flip?.cancel();clearTimeout(effectTimer);showFront();commit();
+ function finish(cancel=false){if(session.closing)return;session.closing=true;cancelled=cancel;flight?.cancel();flip?.cancel();clearTimeout(effectTimer);if(cancel&&!session.committed){cleanup();return}showFront();commit();
   if(reduced||!object.animate){cleanup();return}
   const target=origin.isConnected?origin.getBoundingClientRect():rect,now=object.getBoundingClientRect();
   const dx=target.left+target.width/2-(now.left+now.width/2),dy=target.top+target.height/2-(now.top+now.height/2);
   const animation=object.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.max(.01,Math.min(target.width/now.width,target.height/now.height))+')',opacity:.3}],{duration:360,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
   animation.finished.then(cleanup,cleanup);
  }
- dialog.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();finish()});
+ dialog.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();finish(true)});
  dialog.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(session.committed)finish()});
- dialog.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();finish()}});
+ dialog.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(e.key==='Escape')finish(true);else if(session.committed)finish()}});
  document.body.append(dialog);
  try{dialog.showModal()}catch(e){dialog.remove();revealSession=null;return false}
  window.addEventListener('resize',resize);

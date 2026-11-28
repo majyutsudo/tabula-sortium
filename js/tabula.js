@@ -119,6 +119,7 @@ function syncSpreadShortcut(){
  });
  if(stale)shortcut.replaceChildren(...options.map(option=>option.cloneNode(true)));
  if(shortcut.value!==settings.spread)shortcut.value=settings.spread;
+ if(typeof syncOpenMode==='function')syncOpenMode();
 }
 function spreadMenuEntries(includeActive=false){
  if(!builtinSpreadMenu)builtinSpreadMenu=[...$('spread').options].filter(o=>o.value!=='__menu_settings'&&!o.dataset.custom).map(o=>({id:o.value,name:o.text}));
@@ -685,7 +686,7 @@ const DEFAULT_SETTINGS=Object.freeze({
  deckId:'builtin',cutCount:3,shuffleMethod:'overhand',pool:'all',cardDesign:'standard',
  spread:'celtic',color:0,clothFigure:'none',clothFigureSize:76,altar:false,labels:true,crossLabelLayer:'front',
  sound:false,reversals:true,visualTheme:'classic',effectPreset:'ritual',
- dealAnimation:'standard',openMode:'normal',framesVisible:false,presetSnap:true,
+ dealAnimation:'standard',openMode:'auto',framesVisible:false,presetSnap:true,
  initialOrder:'random',quickWashDirection:'random',quickWashRounds:1,
  dealSkipFirst:0,dealSkipSchedule:'',dealFaceUp:false,
  cardLanguage:'original',tableCardLanguage:'linked',pipBackground:'landscape',
@@ -2334,6 +2335,7 @@ function renderTablePiles(zone,m){
      }
      if(!dragged){
       if(heldSelected)return;
+      if(revealSingleCard(pile.cards[index],face,captureTableUndo()))return;
       TabulaTablePiles.flipCard(state,pile.id,index);
       play('flip');commitTableChange();
       setStatus('束の'+(index+1)+'枚目のカードを'+(pile.cards[index].faceUp?'表':'裏')+'向きにしました。');
@@ -2537,6 +2539,7 @@ function setFrameVisibility(visible,persist=true){
  if(persist)saveLocal();
 }
 function render(){
+ syncOpenMode();
  renderActiveClothFigure();
  stopFreeSlide();
  syncFrameVisibility();syncPresetSnap();
@@ -4588,7 +4591,7 @@ function changeActiveSpread(nextSpread){
  }else if(occupied&&!restoreDealWithoutPrompt())return false;
  // Do not discard cards if a future pile type cannot be recovered.
  if((state.tablePiles||[]).some(p=>p.cards.length)){setStatus('束にカードが残っています。展開法を変更できません。');return false}
- settings.spread=nextSpread;delete settings.spreadFigureOverride;
+ settings.spread=nextSpread;settings.openMode='auto';delete settings.spreadFigureOverride;
  delete state.waiteFacing;delete state.spreadDealProgress;
  resetFramesForSpread(nextSpread);
  state.tablePiles=[];
@@ -4766,10 +4769,10 @@ async function openCeremonially(mode){
   finishOpening();
  }
 }
-function singleRevelationEligible(card){
- return !spreadWorkbench&&!dualSession&&!inspectionEnabled()&&settings.spread!=='free'&&getSlots().length===1&&state.placed.length===1&&state.placed[0]===card&&!card.faceUp&&!(state.tablePiles||[]).some(p=>p.cards.length)&&settings.effectPreset!=='silent';
-}
-function revealSingleCard(card,node,beforeUndo){
+function effectiveOpenMode(){return ['normal','quick','all','float','bloom','revelation'].includes(settings.openMode)?settings.openMode:(settings.spread==='one'?'revelation':'normal')}
+function syncOpenMode(){const el=$('tableOpenMode');if(el)el.value=effectiveOpenMode()}
+function singleRevelationEligible(card){return !spreadWorkbench&&!inspectionEnabled()&&!card.faceUp&&effectiveOpenMode()==='revelation'}
+function revealSingleCard(card,node,beforeUndo,onDone=null){
  if(!singleRevelationEligible(card)||!node||TabulaObjectView.revealActive())return false;
  const data=workingCard(card.id);if(!data)return false;
  const face=TabulaObjectView.element('div','card-revelation-face');
@@ -4780,14 +4783,28 @@ function revealSingleCard(card,node,beforeUndo){
  if(card.reversed)face.classList.add('reversed');
  const tone=settings.effectPreset==='psychic'?'cool':'warm';
  prepareOpeningSound();
- return TabulaObjectView.revealObject({origin:node,area:$('surface'),face,back,tone,effects:true,preset:settings.effectPreset,onReveal:()=>{card.faceUp=true;state.completionShown=true;play('flip');rememberTableUndo(beforeUndo);saveLocal()},onClose:()=>{render();updateCompletionAppearance();saveLocal()}});
+ return TabulaObjectView.revealObject({origin:node,area:$('surface'),face,back,tone,effects:settings.effectPreset!=='silent'&&coreTargetCount()===1&&state.placed.length===1&&!(state.tablePiles||[]).some(p=>p.cards.length),preset:settings.effectPreset,onReveal:()=>{card.faceUp=true;if(coreTargetCount()===1&&state.placed.length===1&&isCoreSpreadOpen())state.completionShown=true;play('flip');if(!onDone)rememberTableUndo(beforeUndo);saveLocal()},onClose:({cancelled=false}={})=>{render();if(onDone)onDone(cancelled);else{maybeTriggerCompletionEffect();saveLocal()}}});
+}
+function openByRevelation(){
+ const initial=state,spread=settings.spread,undo=captureTableUndo();
+ const entries=[...state.placed.map((card,index)=>({card,index,slot:card.slot})).filter(e=>!e.card.faceUp&&!e.card.auxiliaryPile),...(state.tablePiles||[]).filter(p=>p.cards[0]&&!p.cards[0].faceUp).map(p=>({card:p.cards[0],pile:p.id,slot:p.slot}))].sort((a,b)=>(a.slot??999)-(b.slot??999));
+ if(!entries.length){setStatus('開ける伏せ札がありません。');return}
+ startOpening();sequentialOpening=true;let i=0,changed=false;
+ function finish(cancelled){finishOpening();if(state!==initial||settings.spread!==spread)return;render();if(changed)rememberTableUndo(undo);maybeTriggerCompletionEffect();saveLocal();setStatus(cancelled?'オープンを中断しました。':'伏せ札を開きました。')}
+ function next(cancelled=false){
+  if(cancelled||openingStopRequested||state!==initial||settings.spread!==spread)return finish(true);
+  if(i>=entries.length)return finish(false);
+  const e=entries[i++];if(e.card.faceUp)return next();
+  const node=e.pile?[...$('zone').querySelectorAll('.table-pile-top')].find(n=>n.dataset.instanceId===e.card.instanceId):$('zone').querySelector('.card[data-index="'+e.index+'"]');
+  if(!revealSingleCard(e.card,node,null,stop=>{changed=changed||e.card.faceUp;next(stop)})){setStatus('札の浮上位置を取得できませんでした。');finish(true)}
+ }
+ next();
 }
 function openWithSelectedMode(){
  if(document.getElementById('physicalCutOverlay')){setStatus('カット中はカードを開けません。');return;}
  if(openingBusy){stopOpening();return;}
  if(TabulaObjectView.revealActive())return;
- const only=state.placed[0];
- if(only&&revealSingleCard(only,$('zone').querySelector('.card[data-index="0"]'),captureTableUndo()))return;
+ if(effectiveOpenMode()==='revelation')return openByRevelation();
  if(settings.openMode==='all')return revealAllFloating();
  if(settings.openMode==='float'||settings.openMode==='bloom')return openCeremonially(settings.openMode);
  return openSequentially();
@@ -6298,9 +6315,9 @@ function installTableActionSettings(){
   setStatus('以降のカードを'+(settings.dealFaceUp?'表':'裏')+'向きで配札します。');
  };
  const openMode=$('tableOpenMode');
- openMode.onchange=()=>{settings.openMode=['normal','quick','all','float','bloom'].includes(openMode.value)?openMode.value:'normal';saveLocal();setStatus('オープン方式を変更しました。')};
+ openMode.onchange=()=>{settings.openMode=['auto','normal','quick','all','float','bloom','revelation'].includes(openMode.value)?openMode.value:'auto';syncOpenMode();saveLocal();setStatus('オープン方式を変更しました。')};
  const washDirection=$('tableWashDirection'),washRounds=$('tableWashRounds'),cutCount=$('tableCutCount');
- const update=()=>{washDirection.value=settings.quickWashDirection||'random';washRounds.value=String(settings.quickWashRounds||1);cutCount.value=String(settings.cutCount??3);openMode.value=['normal','quick','all','float','bloom'].includes(settings.openMode)?settings.openMode:'normal';syncDealMenu()};
+ const update=()=>{washDirection.value=settings.quickWashDirection||'random';washRounds.value=String(settings.quickWashRounds||1);cutCount.value=String(settings.cutCount??3);syncOpenMode();syncDealMenu()};
  washDirection.onchange=()=>{settings.quickWashDirection=washDirection.value;$('quickWashDirection').value=washDirection.value;updateStandaloneAvailability();saveLocal()};
  washRounds.onchange=()=>{settings.quickWashRounds=Number(washRounds.value);$('quickWashRounds').value=washRounds.value;updateStandaloneAvailability();saveLocal()};
  cutCount.onchange=()=>{settings.cutCount=Number(cutCount.value);$('cutCountSetting').value=cutCount.value;updateStandaloneAvailability();saveLocal()};
