@@ -8,12 +8,12 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "name": "TABULA",
         "website": "https://tabula-sortium.pages.dev/"
       },
-      "revision": 5,
-      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b971007"
+      "revision": 6,
+      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b971008"
     },
     "type": "lot",
-    "name": "元三大師百籤（試読・第1–50番）",
-    "source": "東北大学附属図書館 狩野文庫『元三大師百籤』貞享元年版。ZenSpace掲載の漢詩翻刻・吉凶を採録（https://zenspace.victorlens.com/read/ja/ganzan-kano/）。第1–50番の試読資料。原本画像との全字照合は未実施。第58・59番は参照翻刻では別本『元三大師御鬮鈔』による補配。 第35・37・50番の判読保留字は□を維持。",
+    "name": "元三大師百籤（試読・第1–60番）",
+    "source": "東北大学附属図書館 狩野文庫『元三大師百籤』貞享元年版。ZenSpace掲載の漢詩翻刻・吉凶を採録（https://zenspace.victorlens.com/read/ja/ganzan-kano/）。第1–60番の試読資料。原本画像との全字照合は未実施。第58・59番は参照翻刻では別本『元三大師御鬮鈔』による補配。 第35・37・50番の判読保留字は□を維持。",
     "items": [
       {
         "id": "ganzan-1",
@@ -368,6 +368,78 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "body": "有達宜更變\n重山利□逢\n前途相偶合\n財祿保亨通",
         "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/50/",
         "note": "参照翻刻では第二句第四字の判読を保留。"
+      },
+      {
+        "id": "ganzan-51",
+        "number": 51,
+        "fortune": "吉",
+        "body": "修進甚功苦\n勞生未得時\n騰身遊碧漢\n方得遇高枝",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/51/"
+      },
+      {
+        "id": "ganzan-52",
+        "number": 52,
+        "fortune": "凶",
+        "body": "有僭須惹論\n兼有事交加\n門裏防人厄\n災臨莫嘆嗟",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/52/"
+      },
+      {
+        "id": "ganzan-53",
+        "number": 53,
+        "fortune": "吉",
+        "body": "久困漸能安\n雲書降印權\n殘花終結實\n時亨祿自遷",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/53/"
+      },
+      {
+        "id": "ganzan-54",
+        "number": 54,
+        "fortune": "吉",
+        "body": "身同意不同\n月蝕暗長空\n輪雖常在手\n魚水未相逢",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/54/"
+      },
+      {
+        "id": "ganzan-55",
+        "number": 55,
+        "fortune": "吉",
+        "body": "雲散月重明\n天書得詔誠\n雖然多阻滯\n華發再重榮",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/55/"
+      },
+      {
+        "id": "ganzan-56",
+        "number": 56,
+        "fortune": "末小吉",
+        "body": "生涯喜復憂\n未老先白頭\n勞心千百度\n方遇貴人留",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/56/"
+      },
+      {
+        "id": "ganzan-57",
+        "number": 57,
+        "fortune": "吉",
+        "body": "欲渡長江闊\n波深未自儔\n前津逢浪靜\n重整釣鼇鈎",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/57/"
+      },
+      {
+        "id": "ganzan-58",
+        "number": 58,
+        "fortune": "凶",
+        "body": "有徑江海隔\n車行峻嶺危\n亦防多進退\n猶恐小人虧",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/58/",
+        "note": "狩野文庫本の公開画像に欠けるため、参照翻刻が東北大学附属図書館所蔵『元三大師御鬮鈔』画像36から補配した本文・吉凶を採録。補配元画像との直接照合は未実施。"
+      },
+      {
+        "id": "ganzan-59",
+        "number": 59,
+        "fortune": "凶",
+        "body": "去住心無定\n行藏亦未寧\n一輪清皎潔\n却被黑雲瞑",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/59/",
+        "note": "狩野文庫本の公開画像に欠けるため、参照翻刻が東北大学附属図書館所蔵『元三大師御鬮鈔』画像36から補配した本文・吉凶を採録。補配元画像との直接照合は未実施。"
+      },
+      {
+        "id": "ganzan-60",
+        "number": 60,
+        "fortune": "小吉",
+        "body": "危危安可涉\n平坦是延年\n守道當逢泰\n風雲不偶然",
+        "source": "https://zenspace.victorlens.com/read/ja/ganzan-kano/60/"
       }
     ]
   }
