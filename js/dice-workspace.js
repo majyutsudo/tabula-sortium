@@ -294,7 +294,7 @@
   inspector.setAttribute('aria-label',dice?'ダイスの出目を見る':'カードを見る');
   inspector.dataset.toolLabel=dice?'ダイスの出目を見る':'カードを見る';
  }
- function switchToCard(id){
+ function leaveDice(){
   activationToken++;
   if(document.body.classList.contains('tabula-dice-mode'))configureInspector(false);
   if(document.body.classList.contains('tabula-dice-mode'))newReading.disabled=false;
@@ -309,10 +309,6 @@
   cardResults.hidden=!cardResultsOpen;
   resultToggle.setAttribute('aria-expanded',String(cardResultsOpen));
   resultToggle.textContent=cardResultsOpen?'結果を閉じる ▴':'結果を表示 ▾';
-  if(id&&source.value!==id&&[...source.options].some(o=>o.value===id)){
-   source.value=id;source.dispatchEvent(new Event('change',{bubbles:true}));
-  }
-  updateToolbarTool('card:'+source.value);
   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
  }
  function switchToDice(id,snapshot=null){
@@ -346,7 +342,7 @@
    syncActionStates();
   }).catch(()=>{});
  }
- window.TabulaDiceWorkspace=Object.freeze({showCard:switchToCard,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
+ window.TabulaDiceWorkspace=Object.freeze({leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
  window.addEventListener('resize',()=>{
   if(document.body.classList.contains('tabula-dice-mode'))window.TabulaDiceTable?.resize();
  });
