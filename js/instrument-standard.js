@@ -8,12 +8,15 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "name": "TABULA",
         "website": "https://tabula-sortium.pages.dev/"
       },
-      "revision": 9,
-      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b97100b"
+      "revision": 10,
+      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b97100c"
     },
     "type": "lot",
     "name": "元三大師百籤",
-    "source": "東北大学附属図書館 狩野文庫『元三大師百籤』貞享元年（1684）版。ZenSpace掲載の漢詩翻刻・吉凶を採録（https://zenspace.victorlens.com/read/ja/ganzan-kano/）。全100首収録・暫定校訂。原本画像との全字照合は未実施。第58・59番は参照翻刻では別本『元三大師御鬮鈔』による補配。第35・37・50・94番の判読保留字は□を維持。第91番結句の「洗」は参照翻刻に従う。",
+    "description": "元三大師（良源）に仮託され、日本で広く伝承された百籤。百首の漢詩と吉凶によって占う。",
+    "instructions": "籤筒を混ぜ、籤を引き、籤紙を開いて漢詩と吉凶を読む。",
+    "source": "東北大学附属図書館 狩野文庫『元三大師百籤』貞享元年（1684）版。ZenSpace掲載の漢詩翻刻・吉凶を採録（https://zenspace.victorlens.com/read/ja/ganzan-kano/）。",
+    "note": "全100首収録・暫定校訂。原本画像との全字照合は未実施。第58・59番は参照翻刻では別本『元三大師御鬮鈔』による補配。第35・37・50・94番の判読保留字は□を維持。第91番結句の「洗」は参照翻刻に従う。",
     "items": [
       {
         "id": "ganzan-1",

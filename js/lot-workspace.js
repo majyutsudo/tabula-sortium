@@ -136,8 +136,24 @@ function inspectPaper(id,origin){if(inspecting&&!opened.has(id)){root.TabulaTabl
 function newReading(){if(busy||V.revealActive())return;if(state?.drawn.length&&!confirm('現在の籤を回収して、新しい占いを始めますか？'))return;reset()}
 function resultRows(){return (state?.drawn||[]).map((id,i)=>{const item=state.set.items.find(v=>v.id===id);return {label:'第'+(i+1)+'札',text:opened.has(id)?[item.number!=null?'第'+item.number+'番':'',item.fortune].filter(Boolean).join('　'):'未開封',body:opened.has(id)?String(item.body||'').trim().split(/\s+/u).filter(Boolean):[],revealed:opened.has(id)}})}
 function restoreReading(value){const v=S.lotSnapshot(value);if(!v.state||busy||V.revealActive())return false;setInspection(false);historyReady=false;state=v.state;key=I.key(state.set.identity);opened=new Set(v.opened);openMode=v.openMode;mode.value=openMode;paperScale=v.paperScale;count.value=v.count;selectedId=null;rotating=false;mixed=false;refresh();paint();resetHistory();historyReady=true;return true}
-function guide(origin=$('spreadNotebook')){if(!state)return;const host=node('div',null,'stack');host.append(node('h2',state.set.name),node('p','籤数：'+state.set.items.length+'本'),node('h3','使用方法'),node('p','籤筒を混ぜ、指定した本数を引き、籤紙を開いて結果を読む。'),node('h3','出典・資料'));const source=node('p',state.set.source||'出典・資料は登録されていません。');source.style.whiteSpace='pre-wrap';host.append(source);showUtility('籤の手帖',host,origin?.isConnected?origin:$('spreadNotebook'))}
-quickInfo.onclick=()=>guide(quickInfo);
+function guide(origin=$('spreadNotebook')){
+ if(!state)return;
+ const set=state.set,host=node('div',null,'stack');
+ host.append(node('h2',set.name),node('p','籤数：'+set.items.length+'本'),node('h3','使用方法'),node('p',set.instructions||'籤筒を混ぜ、指定した本数を引き、籤紙を開いて結果を読む。'));
+ const select=node('select');select.setAttribute('aria-label','籤文を選択');select.append(...set.items.map((item,i)=>new Option((item.number!=null?'第'+item.number+'番':String(i+1))+(item.fortune?'　'+item.fortune:''),item.id)));
+ const preview=node('div',null,'stack');function paint(){const item=set.items.find(v=>v.id===select.value);preview.replaceChildren();if(item)preview.append(V.paperFace(item))}
+ select.onchange=paint;host.append(node('h3','籤文一覧'),select,preview);paint();
+ showUtility('籤の手帖',host,origin?.isConnected?origin:$('spreadNotebook'));
+}
+function info(origin=quickInfo){
+ if(!state)return;const set=sets().find(v=>I.key(v.identity)===key)||state.set,host=node('div',null,'stack');
+ host.append(node('h2',set.name),node('p','籤数：'+set.items.length+'本'));
+ if(set.description)host.append(node('p',set.description));
+ if(set.source){const p=node('p',set.source);p.style.whiteSpace='pre-wrap';host.append(node('h3','出典'),p)}
+ if(set.note){const details=node('details');details.append(node('summary','資料注記'),node('p',set.note));host.append(details)}
+ showUtility('籤セットの解説',host,origin);
+}
+quickInfo.onclick=()=>info(quickInfo);
 function configureToolbar(on){
  quickSet.hidden=quickInfo.hidden=!on;
  if(on){caption.textContent='籤セット';shortcut.title='籤セットを選択';$('inspectCards').title='開封済みの籤を見る';$('inspectCards').dataset.toolLabel='籤を見る';$('inspectCards').setAttribute('aria-label','開封済みの籤を見る');$('spreadNotebook').title='籤の手帖';$('spreadNotebook').dataset.toolLabel='籤の手帖';$('spreadNotebook').setAttribute('aria-label','籤の手帖');syncToolbar();root.TabulaTableTools.refreshToolbar()}

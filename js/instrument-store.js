@@ -12,7 +12,7 @@ function normalize(v){
   return {id:item.id,...info};
  });
  const identity=I.identity(v.identity);
- return {identity,type:v.type,name:v.name.trim(),source:typeof v.source==='string'?v.source.slice(0,10000):'',items};
+ return {identity,type:v.type,name:v.name.trim(),source:typeof v.source==='string'?v.source.slice(0,10000):'',...Object.fromEntries(['description','instructions','note'].filter(k=>typeof v[k]==='string'&&v[k].trim()).map(k=>[k,v[k].slice(0,10000)])),items};
 }
 function library(rows){if(!Array.isArray(rows)||rows.length>100)throw Error('占具ライブラリが不正です。');const out=rows.map(normalize);if(new Set(out.map(v=>I.key(v.identity))).size!==out.length)throw Error('占具IDが重複しています。');return out}
 function read(storage){return library(JSON.parse(storage.getItem(KEY)||'[]'))}
