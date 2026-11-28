@@ -1534,14 +1534,14 @@ $('rotateDragMode').addEventListener('click',()=>{
 });
 // Rotation mode takes priority over ordinary card/pile dragging. Capture the
 // pointer before per-card listeners can flip, move, stack or withdraw cards.
-const TABLE_UNDO_LIMIT=30,tableUndo=[];
+const tableUndo=TabulaUndoHistory.create({equal:(a,b)=>a.state===b.state});
 function captureTableUndo(){return dualSession||spreadWorkbench?null:{spread:settings.spread,deckId:settings.deckId,cardSize:zoom,state:JSON.stringify(state)}}
-function syncTableUndo(){const b=$('tableUndo');if(b){const last=tableUndo.at(-1);b.disabled=!last||!!dualSession||!!spreadWorkbench||last.spread!==settings.spread||last.deckId!==settings.deckId}}
-function rememberTableUndo(before){if(!before||dualSession||spreadWorkbench||before.state===JSON.stringify(state))return;tableUndo.push(before);if(tableUndo.length>TABLE_UNDO_LIMIT)tableUndo.shift();syncTableUndo()}
-function clearTableUndo(){tableUndo.length=0;syncTableUndo()}
-function undoTableEdit(){if(!tableUndo.length||dualSession||spreadWorkbench)return;const before=tableUndo.at(-1);if(before.spread!==settings.spread||before.deckId!==settings.deckId){clearTableUndo();return}tableUndo.pop();state=JSON.parse(before.state);setCardSize(before.cardSize,false);render();saveLocal();syncTableUndo();setStatus('直前の卓上操作を取り消しました。')}
+function syncTableUndo(){const b=$('tableUndo');if(b){if(window.TabulaLotWorkspace?.isActive()){b.disabled=!window.TabulaLotWorkspace.canUndo();return}if(document.body.classList.contains('tabula-dice-mode')){b.disabled=true;return}const last=tableUndo.at(-1);b.disabled=!last||!!dualSession||!!spreadWorkbench||last.spread!==settings.spread||last.deckId!==settings.deckId}}
+function rememberTableUndo(before){if(!before||dualSession||spreadWorkbench||before.state===JSON.stringify(state))return;tableUndo.push(before,{state:JSON.stringify(state)});syncTableUndo()}
+function clearTableUndo(){tableUndo.clear();syncTableUndo()}
+function undoTableEdit(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.undo();return}if(document.body.classList.contains('tabula-dice-mode')||TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()||openingBusy)return;if(!tableUndo.length||dualSession||spreadWorkbench)return;const before=tableUndo.at(-1);if(before.spread!==settings.spread||before.deckId!==settings.deckId){clearTableUndo();return}tableUndo.pop();state=JSON.parse(before.state);setCardSize(before.cardSize,false);render();saveLocal();syncTableUndo();setStatus('直前の卓上操作を取り消しました。')}
 $('tableUndo').onclick=undoTableEdit;
-document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z'||e.target.closest('input,textarea,select,[contenteditable="true"]')||!tableUndo.length)return;e.preventDefault();undoTableEdit()});
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z'||e.target.closest('input,textarea,select,[contenteditable="true"]')||$('tableUndo')?.disabled||TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()||$('modalBg').classList.contains('open'))return;e.preventDefault();undoTableEdit()});
 let activeBodyRotation=null,ignoreRotationClickUntil=0;
 function startBodyRotation(e,element,target){
  if(activeBodyRotation||!rotationDragMode||e.button!==0||!target)return;
@@ -6603,7 +6603,7 @@ window.TabulaCasting={
  figure:()=>isDiceTool(activeToolId())?castingConfig():cardFigureConfig(),
  select:id=>{if(id==='__menu_settings'){openCastingMenuSettings();return false}return useCasting(id)},guide:()=>castingGuide(),archive:openCastingArchive
 };
-window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
+window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;dualSave()}else{mainToolState.dice=snapshot;storeMainTool()}},
