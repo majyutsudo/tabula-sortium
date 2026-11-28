@@ -5861,7 +5861,7 @@ inspectionButton.onclick=()=>{
  setInspectionMode(!inspectMode);
 };
 window.addEventListener('tabula:tool-context',event=>{
- if(event.detail?.id?.startsWith('dice:')&&inspectMode)setInspectionMode(false);
+ if(typeof event.detail?.id==='string'&&!event.detail.id.startsWith('card:')&&inspectMode)setInspectionMode(false);
 });
 function openDiceDetail(content, origin){
  tableDetailFocus=origin;
