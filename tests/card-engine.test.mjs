@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const ctx={};
-runInNewContext(readFileSync(new URL('../js/card-engine.js',import.meta.url),'utf8'),ctx);
+for(const file of ['pool-engine.js','card-engine.js'])runInNewContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),ctx);
 const E=ctx.TabulaCardEngine;
 const fresh=()=>E.create({decks:[{id:'A',cardIds:['h1','h1','s2','s3','s4','s5']},{id:'B',cardIds:['h1']}],tables:[{id:'main',slots:Array.from({length:5},(_,i)=>({id:String(i),x:10+i*15,y:30}))}]});
 test('physical identity survives duplicate faces and two decks',()=>{
@@ -98,4 +98,20 @@ test('semantic container roles survive engine moves and cannot be inherited by c
  assert.equal(E.roleOf(w.containers['pile:talon']),'tableau');
  assert.equal(E.validate(JSON.parse(JSON.stringify(w))),true);
  assert.throws(()=>E.setPileRole(w,'talon','unknown'));
+});
+
+test('named physical objects can be placed and relocated without altering identity or face',()=>{
+ let w=fresh();w=E.flip(w,'A:1',true);w=E.rotate(w,'A:1',90);
+ const next=E.placeObject(w,{instanceId:'A:1',from:'stock:A',id:'loose-1',tableId:'main',x:30,y:45});
+ assert.equal(w.containers['stock:A'].cards.length,6);
+ assert.deepEqual(Array.from(next.containers['pile:loose-1'].cards),['A:1']);
+ assert.equal(next.cards['A:1'].faceUp,true);
+ assert.equal(next.cards['A:1'].angle,90);
+ const moved=E.relocate(next,'pile:loose-1',{x:80,y:20,angle:15});
+ assert.equal(moved.containers['pile:loose-1'].x,80);
+ assert.equal(moved.containers['pile:loose-1'].angle,15);
+ assert.equal(next.containers['pile:loose-1'].x,30);
+ assert.equal(E.validate(moved),true);
+ assert.throws(()=>E.placeObject(moved,{instanceId:'A:1',from:'stock:A',id:'bad',tableId:'main',x:0,y:0}));
+ assert.throws(()=>E.relocate(moved,'stock:A',{x:0,y:0}));
 });

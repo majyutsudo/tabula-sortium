@@ -1984,13 +1984,10 @@ function vacantDropSlot(item,index){
  if(!dragMoved||spreadWorkbench||dualSession||settings.presetSnap===false||settings.spread==='free'||settings.spread==='monteCarlo')return null;
  const slots=getSlots(),m=metrics(),z=$('zone').getBoundingClientRect();
  const cw=Math.max(1,m.w),ch=Math.max(1,m.h);
- const free=slots.map((p,i)=>{
-  const dx=(item.x-p.x)*z.width/100,dy=(item.y-p.y)*z.height/100;
-  return {i,score:(dx/cw)**2+(dy/ch)**2};
- }).filter(v=>!state.placed.some((c,j)=>j!==index&&c.slot===v.i)
+ if(!z.width||!z.height)return null;
+ const free=slots.map((p,i)=>({...p,i})).filter(v=>!state.placed.some((c,j)=>j!==index&&c.slot===v.i)
    &&!(state.tablePiles||[]).some(p=>p.slot===v.i));
- free.sort((a,b)=>a.score-b.score);
- return free[0]&&free[0].score<=0.85?free[0].i:null;
+ return TabulaObjectSnap.nearestFrame(item,free,{scaleX:z.width/100/cw,scaleY:z.height/100/ch,maxScore:0.85})?.i??null;
 }
 function cardHTML(item,index,m){const c=workingCard(item.id)||workingCards()[0];const node=document.createElement('div');node.className='card'+(item.faceUp?' faceup':'')+(item.reversed?' no-reversal-spin':'');node.dataset.index=index;node.dataset.appearance=appearanceForCard(item);applyPhysicalCardDimensions(node,m,node.dataset.appearance);if(node.dataset.appearance==='worn'){node.dataset.wearVariant=wearVariant(item);if(wornMaterialAvailable(item.id))node.dataset.wornAsset='true'}if(item.sourceDeck){node.dataset.sourceDeck=item.sourceDeck;node.dataset.backTone=dualBackTone(item.sourceDeck)}if(item.significator){node.dataset.significator='true';node.title='シグニフィケイター';}const crossOpen=settings.spread==='celtic'&&item.slot===1&&item.faceUp&&!item.manualMoved;
  const move=crossOpen?celticCrossShift():0;
@@ -2005,7 +2002,7 @@ node.innerHTML=`<div class="card-inner"><div class="face back"></div><div class=
 const nextOrder=Math.max(0,...state.placed.map(p=>Number(p.dragOrder)||0))+1;
 item.dragOrder=nextOrder;
 node.style.setProperty('--z',String(1000+nextOrder));
-node.classList.add('dragging')});node.addEventListener('pointermove',e=>{if(!drag||drag.type!=='placed'||drag.idx!==index)return;recordTiltSample(drag,e);moveCardLongPress(drag.longPress,e);const dx=(e.clientX-drag.startX)/drag.rect.width*100,dy=(e.clientY-drag.startY)/drag.rect.height*100;if(Math.abs(dx)+Math.abs(dy)>1.5)dragMoved=true;if(dragMoved){cancelCardLongPress();selectCard(index);if(!item.manualMoved&&settings.spread==='celtic'&&item.slot===1&&item.faceUp){item.manualMoved=true;}const desktop=window.innerWidth>780;item.x=Math.max(desktop?-50:0,Math.min(desktop?150:100,drag.origX+dx));item.y=Math.max(desktop?-50:0,Math.min(desktop?150:100,drag.origY+dy));node.style.left=item.x+'%';node.style.top=item.y+'%';refreshDraggedSlotLabel(item);updateStackIntent(drag,node);if(canDropOnTablePile())highlightPileDropTarget(e.clientX,e.clientY)}});node.addEventListener('pointerup',e=>{if(pilePlacementArmed||!drag||drag.idx!==index)return;node.classList.remove('dragging');node.style.cursor='';recordTiltSample(drag,e);const releasedDrag=drag;cancelCardLongPress();clearPileDropTarget();const stackIndex=releasedDrag.stackArmed?Number(releasedDrag.stackCandidate):null;const stackTarget=stackIndex!==null?$('zone').querySelector('.card[data-index="'+stackIndex+'"]'):null;const stackReady=!!stackTarget&&stackCandidate(node)===stackTarget;const vacantTarget=vacantDropSlot(item,index);clearStackIntent(releasedDrag);drag=null;if(stackReady&&vacantTarget===null&&!dualSession&&!spreadWorkbench){TabulaTablePiles.stackPlaced(state,index,stackIndex);rememberTableUndo(releasedDrag.beforeUndo);commitTableChange();setStatus('重ねた2枚を束にしました。');return}if(dragMoved&&canDropOnTablePile()){const pileId=pileAtPoint(e.clientX,e.clientY);if(pileId){TabulaTablePiles.deposit(state,index,pileId);rememberTableUndo(releasedDrag.beforeUndo);commitTableChange();setStatus('カードを束に重ねました。');return}}if(spreadWorkbench&&dragMoved&&spreadSnap){const z=$('zone').getBoundingClientRect();const spacing=(Number($('spreadGridSize').value)||24)*tableCamera.scale;const px=z.width*item.x/100,py=z.height*item.y/100;item.x=Math.max(0,Math.min(100,Math.round(px/spacing)*spacing/z.width*100));item.y=Math.max(0,Math.min(100,Math.round(py/spacing)*spacing/z.height*100));node.style.left=item.x+'%';node.style.top=item.y+'%';}if(!spreadWorkbench&&dragMoved&&settings.spread==='free'&&freeSnapMode!=='off'){const p=snapFreePosition(item.x,item.y,item.id);item.x=p.x;item.y=p.y;node.style.left=item.x+'%';node.style.top=item.y+'%';}if(spreadWorkbench&&!dragMoved){spreadChoose(index);return}
+node.classList.add('dragging')});node.addEventListener('pointermove',e=>{if(!drag||drag.type!=='placed'||drag.idx!==index)return;recordTiltSample(drag,e);moveCardLongPress(drag.longPress,e);const dx=(e.clientX-drag.startX)/drag.rect.width*100,dy=(e.clientY-drag.startY)/drag.rect.height*100;if(Math.abs(dx)+Math.abs(dy)>1.5)dragMoved=true;if(dragMoved){cancelCardLongPress();selectCard(index);if(!item.manualMoved&&settings.spread==='celtic'&&item.slot===1&&item.faceUp){item.manualMoved=true;}const desktop=window.innerWidth>780;const point=TabulaObjectSnap.clampPoint({x:drag.origX+dx,y:drag.origY+dy},desktop?-50:0,desktop?150:100);item.x=point.x;item.y=point.y;node.style.left=item.x+'%';node.style.top=item.y+'%';refreshDraggedSlotLabel(item);updateStackIntent(drag,node);if(canDropOnTablePile())highlightPileDropTarget(e.clientX,e.clientY)}});node.addEventListener('pointerup',e=>{if(pilePlacementArmed||!drag||drag.idx!==index)return;node.classList.remove('dragging');node.style.cursor='';recordTiltSample(drag,e);const releasedDrag=drag;cancelCardLongPress();clearPileDropTarget();const stackIndex=releasedDrag.stackArmed?Number(releasedDrag.stackCandidate):null;const stackTarget=stackIndex!==null?$('zone').querySelector('.card[data-index="'+stackIndex+'"]'):null;const stackReady=!!stackTarget&&stackCandidate(node)===stackTarget;const vacantTarget=vacantDropSlot(item,index);clearStackIntent(releasedDrag);drag=null;if(stackReady&&vacantTarget===null&&!dualSession&&!spreadWorkbench){TabulaTablePiles.stackPlaced(state,index,stackIndex);rememberTableUndo(releasedDrag.beforeUndo);commitTableChange();setStatus('重ねた2枚を束にしました。');return}if(dragMoved&&canDropOnTablePile()){const pileId=pileAtPoint(e.clientX,e.clientY);if(pileId){TabulaTablePiles.deposit(state,index,pileId);rememberTableUndo(releasedDrag.beforeUndo);commitTableChange();setStatus('カードを束に重ねました。');return}}if(spreadWorkbench&&dragMoved&&spreadSnap){const z=$('zone').getBoundingClientRect();const spacing=(Number($('spreadGridSize').value)||24)*tableCamera.scale;const px=z.width*item.x/100,py=z.height*item.y/100;item.x=Math.max(0,Math.min(100,Math.round(px/spacing)*spacing/z.width*100));item.y=Math.max(0,Math.min(100,Math.round(py/spacing)*spacing/z.height*100));node.style.left=item.x+'%';node.style.top=item.y+'%';}if(!spreadWorkbench&&dragMoved&&settings.spread==='free'&&freeSnapMode!=='off'){const p=snapFreePosition(item.x,item.y,item.id);item.x=p.x;item.y=p.y;node.style.left=item.x+'%';node.style.top=item.y+'%';}if(spreadWorkbench&&!dragMoved){spreadChoose(index);return}
 // Allow existing cards (including freely placed significators) to be
 // registered to empty preset frames after dragging. Monte Carlo retains its
 // dedicated 5x5 removal/compaction behavior below.
@@ -2117,8 +2114,7 @@ const pileTakeCounts=new Map();
 const pileTakeOpen=new Set();
 function tablePoint(clientX,clientY){
  const rect=$('zone').getBoundingClientRect();
- return {x:Math.max(4,Math.min(96,(clientX-rect.left)/rect.width*100)),
-         y:Math.max(4,Math.min(96,(clientY-rect.top)/rect.height*100))};
+ return TabulaObjectSnap.screenPoint({x:clientX,y:clientY},rect,{min:4,max:96});
 }
 function canDropOnTablePile(){
  return !spreadWorkbench&&(!dualSession||settings.spread==='fourSeasons');
@@ -2167,8 +2163,8 @@ function pileDropPosition(clientX,clientY){
  const point=tablePoint(clientX,clientY);
  if(settings.spread==='free')return point;
  const available=getSlots().map((s,i)=>({...s,slot:i})).filter(s=>!hasOccupiedSpreadSlot(s.slot)&&!anchoredPileAtSlot(s.slot));
- const best=available.sort((a,b)=>(a.x-point.x)**2+(a.y-point.y)**2-((b.x-point.x)**2+(b.y-point.y)**2))[0];
- if(best&&Math.hypot(point.x-best.x,point.y-best.y)<8)return {x:best.x,y:best.y,angle:best.angle,slot:best.slot};
+ const best=TabulaObjectSnap.nearestFrame(point,available,{maxScore:64,inclusive:false});
+ if(best)return {x:best.x,y:best.y,angle:best.angle,slot:best.slot};
  return point;
 }
 function renderTablePiles(zone,m){

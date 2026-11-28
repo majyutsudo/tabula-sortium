@@ -121,7 +121,27 @@ function extract(w,{from,to,count=1,random=Math.random}){
 function flipMany(w,ids,faceUp=true){
  return change(w,n=>{if(!Array.isArray(ids)||typeof faceUp!=='boolean')fail('invalid face state');distinct(ids,'physical object');for(const id of ids){if(!Object.hasOwn(n.cards,id))fail('unknown physical object');n.cards[id].faceUp=faceUp}});
 }
-const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile});
+// A free container is a physical location, independent of its occupants.
+function relocate(w,containerId,{x,y,angle}){
+ return change(w,n=>{
+  const c=n.containers[containerId];
+  if(!c||c.kind!=='pile'||![x,y].every(Number.isFinite)||angle!==undefined&&!Number.isFinite(angle))fail('invalid free location');
+  c.x=x;c.y=y;if(angle!==undefined)c.angle=angle;
+ });
+}
+// Atomically move a named object into its own free location. No pile or
+// spread rule is inferred from overlap; the adapter supplies the destination.
+function placeObject(w,{instanceId,from,id,tableId,x,y,angle=0}){
+ return change(w,n=>{
+  const src=n.containers[from],key='pile:'+requireId(id,'location id');
+  if(!src||!n.tables[tableId]||n.containers[key]||![x,y,angle].every(Number.isFinite))fail('invalid placement');
+  const index=src.cards.indexOf(instanceId);
+  if(index<0||!Object.hasOwn(n.cards,instanceId))fail('object not in source');
+  src.cards.splice(index,1);
+  n.containers[key]={id:key,kind:'pile',tableId,x,y,angle,faceUp:null,role:'pile',cards:[instanceId]};
+ });
+}
+const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject});
 root.TabulaObjectEngine=api;
 root.TabulaCardEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

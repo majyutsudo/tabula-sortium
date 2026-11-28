@@ -49,3 +49,15 @@ test('object alignment shares grid and edge geometry without card data',()=>{
  equal(A.align({x:22,y:43},[],size,area,{mode:'off'}),{x:22,y:43});
  equal(A.align({x:22,y:43},[],size,{width:0,height:500},{mode:'grid'}),{x:22,y:43});
 });
+
+test('screen, drag and frame geometry is independent of object identity',()=>{
+ const G=ctx.TabulaObjectSnap,rect={left:100,top:50,width:800,height:400};
+ equal(G.screenPoint({x:500,y:250},rect),{x:50,y:50});
+ equal(G.screenPoint({x:0,y:900},rect,{min:4,max:96}),{x:4,y:96});
+ equal(G.dragPoint({x:30,y:40},{x:80,y:-40},rect),{x:40,y:30});
+ equal(G.clampPoint({x:-70,y:170},-50,150),{x:-50,y:150});
+ const frames=[{id:'a',x:20,y:20},{id:'b',x:40,y:20}];
+ assert.equal(G.nearestFrame({x:39,y:20},frames,{maxScore:4}).id,'b');
+ assert.equal(G.nearestFrame({x:38,y:20},frames,{maxScore:4,inclusive:false}),null);
+ assert.equal(G.nearestFrame({x:30,y:20},frames).id,'a');
+});
