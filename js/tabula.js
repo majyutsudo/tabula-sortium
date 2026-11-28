@@ -2058,6 +2058,7 @@ if(dragMoved&&settings.spread==='monteCarlo'&&Number.isInteger(item.slot)){
 }
 
 const flipped=!dragMoved&&!releasedDrag.longPress?.triggered;
+if(flipped&&revealSingleCard(item,node,releasedDrag.beforeUndo))return;
 if(flipped){item.faceUp=!item.faceUp;play('flip')}if(dragMoved)selectCard(index);if(dragMoved&&settings.spread==='monteCarlo')maybeTriggerCompletionEffect();
 // Keep the tapped DOM node mounted. Rebuilding it while the pointer is released
 // makes mobile Safari jump to alternating scroll anchors.
@@ -4765,9 +4766,28 @@ async function openCeremonially(mode){
   finishOpening();
  }
 }
+function singleRevelationEligible(card){
+ return !spreadWorkbench&&!dualSession&&!inspectionEnabled()&&settings.spread!=='free'&&getSlots().length===1&&state.placed.length===1&&state.placed[0]===card&&!card.faceUp&&!(state.tablePiles||[]).some(p=>p.cards.length)&&settings.effectPreset!=='silent';
+}
+function revealSingleCard(card,node,beforeUndo){
+ if(!singleRevelationEligible(card)||!node||TabulaObjectView.revealActive())return false;
+ const data=workingCard(card.id);if(!data)return false;
+ const face=TabulaObjectView.element('div','card-revelation-face');
+ face.innerHTML=cardMark(data,appearanceForCard(card));
+ const back=TabulaObjectView.element('div','card-revelation-back');
+ const original=node.querySelector('.face.back');
+ if(original){const copy=original.cloneNode(true);copy.className='card-revelation-back-art';back.append(copy)}
+ if(card.reversed)face.classList.add('reversed');
+ const tone=settings.effectPreset==='psychic'?'cool':'warm';
+ prepareOpeningSound();
+ return TabulaObjectView.revealObject({origin:node,face,back,tone,effects:true,onReveal:()=>{card.faceUp=true;play('flip');rememberTableUndo(beforeUndo);saveLocal()},onClose:()=>{render();maybeTriggerCompletionEffect();saveLocal()}});
+}
 function openWithSelectedMode(){
  if(document.getElementById('physicalCutOverlay')){setStatus('カット中はカードを開けません。');return;}
  if(openingBusy){stopOpening();return;}
+ if(TabulaObjectView.revealActive())return;
+ const only=state.placed[0];
+ if(only&&revealSingleCard(only,$('zone').querySelector('.card[data-index="0"]'),captureTableUndo()))return;
  if(settings.openMode==='all')return revealAllFloating();
  if(settings.openMode==='float'||settings.openMode==='bloom')return openCeremonially(settings.openMode);
  return openSequentially();
@@ -5888,7 +5908,7 @@ function inspectTableCard(index,origin){
 }
 document.addEventListener('keydown',e=>{
  if(GALLERY.visible||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;
- if(TabulaObjectView.windowHost().any())return;
+ if(TabulaObjectView.windowHost().any()||TabulaObjectView.revealActive())return;
  if(e.key==='Escape'){
   if($('modalContent').querySelector('.dice-detail')&&$('modalBg').classList.contains('open')){e.preventDefault();closeModal();}
   else if(document.body.classList.contains('tabula-dice-mode')&&window.TabulaDiceTable?.inspectionActive()&&!$('modalBg').classList.contains('open')){e.preventDefault();window.TabulaDiceTable.setInspection(false);inspectionButton.focus();}

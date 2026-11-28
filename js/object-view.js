@@ -88,8 +88,55 @@ function windowHost(){
  }
  return sharedWindow;
 }
+let revealSession=null;
+function revealActive(){return !!revealSession}
+function revealObject({origin,face,back=null,tone='neutral',effects=true,onReveal=()=>{},onClose=()=>{}}){
+ if(revealSession||!face)return false;
+ const rect=origin?.getBoundingClientRect?.();
+ if(!rect||rect.width<=0||rect.height<=0)return false;
+ const dialog=element('dialog','object-revelation-stage');
+ dialog.setAttribute('aria-label','占具の開示。クリックまたはEscapeで卓に戻る');
+ const body=element('div','object-revelation-body'),object=element('div','object-revelation-object');
+ const reverse=element('div','object-revelation-back'),front=element('div','object-revelation-front');
+ if(back)reverse.append(back);else reverse.append(origin.cloneNode(true));
+ front.append(face);object.append(reverse,front);body.append(object);dialog.append(body);
+ const previous=document.activeElement,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const session={dialog,closing:false,committed:false};revealSession=session;
+ let hidden=false;
+ function commit(){if(session.committed)return;session.committed=true;onReveal()}
+ function cleanup(){
+  if(revealSession!==session)return;
+  revealSession=null;
+  if(hidden&&origin.isConnected)origin.classList.remove('object-revelation-origin');
+  dialog.close();dialog.remove();
+  try{onClose()}finally{if(previous?.isConnected)previous.focus({preventScroll:true})}
+ }
+ function finish(){if(session.closing)return;session.closing=true;commit();
+  if(reduced||!object.animate){cleanup();return}
+  const target=origin.isConnected?origin.getBoundingClientRect():rect,now=object.getBoundingClientRect();
+  const dx=target.left+target.width/2-(now.left+now.width/2),dy=target.top+target.height/2-(now.top+now.height/2);
+  const animation=object.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.max(.01,Math.min(target.width/now.width,target.height/now.height))+')',opacity:.3}],{duration:360,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
+  animation.finished.then(cleanup,cleanup);
+ }
+ dialog.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();finish()});
+ dialog.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(session.committed)finish()});
+ dialog.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();finish()}});
+ document.body.append(dialog);
+ try{dialog.showModal()}catch(e){dialog.remove();revealSession=null;return false}
+ const target=object.getBoundingClientRect(),dx=rect.left+rect.width/2-(target.left+target.width/2),dy=rect.top+rect.height/2-(target.top+target.height/2);
+ const scale=Math.max(.01,Math.min(rect.width/target.width,rect.height/target.height));
+ origin.classList.add('object-revelation-origin');hidden=true;
+ function show(){
+  if(revealSession!==session||session.closing)return;
+  object.classList.add('is-revealed');faceEffect(face,{tone,enabled:effects});commit();
+ }
+ if(reduced||!object.animate){show();return true}
+ const flight=object.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:1},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:650,easing:'cubic-bezier(.16,.75,.25,1)',fill:'none'});
+ flight.finished.then(()=>{if(revealSession===session&&!session.closing)show()},()=>{if(revealSession===session&&!session.closing)show()});
+ return true;
+}
 function closeButton(label,action,{disabled=false,className=''}={}){
  const b=button(label,action,{disabled});b.className=className;b.dataset.viewerClose='true';return b;
 }
-root.TabulaObjectView=Object.freeze({element,button,comparisonItem,paperFace,resultGrid,navigate,navigationControls,navigateKey,mountViewer,faceEffect,createWindow,windowHost,closeButton});
+root.TabulaObjectView=Object.freeze({element,button,comparisonItem,paperFace,resultGrid,navigate,navigationControls,navigateKey,mountViewer,faceEffect,revealObject,revealActive,createWindow,windowHost,closeButton});
 })(globalThis);
