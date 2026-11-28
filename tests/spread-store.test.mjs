@@ -138,3 +138,12 @@ test('table geometry uses the same bounds for readings and portable spreads',()=
  }
  assert.throws(()=>store.importPortable({format:'tabula-sortium',kind:'reading',version:1}),/占例ファイル/);
 });
+
+test('frame policies persist in portable spread and reject malformed values',()=>{
+ const spread={id:'custom_policy',name:'Policy',slots:[{x:20,y:30,angle:0,name:'A'}],framePolicy:{pileSnap:false,keepEmptyFrames:true,initialVisible:true}};
+ assert.equal(store.validSpread(spread),true);
+ const copy=store.importPortable(store.exportPortable(spread));
+ for(const k of Object.keys(spread.framePolicy))assert.equal(copy.framePolicy[k],spread.framePolicy[k]);
+ assert.equal(store.validSpread({...spread,framePolicy:{pileSnap:'false'}}),false);
+ assert.throws(()=>store.exportPortable({...spread,framePolicy:{pileSnap:'false'}}));
+});

@@ -351,3 +351,16 @@ test('stock on loose single preserves its face state and leaves no extra placed 
  assert.throws(()=>P.stackFromDeck(state,99));
  assert.equal(JSON.stringify(state),before);
 });
+
+test('pile frame registration and detachment preserve identity and ordered contents',()=>{
+ const s=fresh(),p=P.stackPlaced(s,0,1),before=p.cards.map(c=>c.instanceId);
+ P.registerFrame(s,p.id,{slot:0,x:20,y:30,angle:15});
+ assert.equal(p.slot,0);assert.equal(p.angle,15);assert.equal(p.manualMoved,false);
+ assert.deepEqual(Array.from(p.cards,c=>c.instanceId),before);
+ const other=P.create(s,70,60);
+ assert.throws(()=>P.registerFrame(s,other.id,{slot:0,x:20,y:30}));
+ P.detachFrame(s,p.id);assert.equal(p.slot,null);
+ P.registerFrame(s,other.id,{slot:0,x:20,y:30});
+ assert.equal(other.slot,0);assert.deepEqual(Array.from(p.cards,c=>c.instanceId),before);
+ assert.equal(I.ensureSingle(s),s);
+});

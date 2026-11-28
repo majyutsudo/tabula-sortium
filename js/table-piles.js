@@ -168,10 +168,19 @@ function relocate(state,id,x,y){
  const p=find(state,id);if(!Number.isFinite(x)||!Number.isFinite(y))fail('invalid position');
  p.x=clamp(x);p.y=clamp(y);return p;
 }
+// A pile can occupy an ordinary spread frame without changing its contents.
+function registerFrame(state,id,position){
+ validate(state);const p=find(state,id),slot=position?.slot;
+ if(!Number.isInteger(slot)||slot<0||![position.x,position.y,position.angle??0].every(Number.isFinite)||state.placed.some(c=>c.slot===slot)||piles(state).some(q=>q!==p&&q.slot===slot))fail('occupied or invalid destination slot');
+ Object.assign(p,{slot,x:position.x,y:position.y,angle:position.angle??0,manualMoved:false});
+ for(const card of p.cards)card.slot=null;
+ return p;
+}
+function detachFrame(state,id){const p=find(state,id);p.slot=null;p.manualMoved=true;for(const card of p.cards){card.slot=null;card.manualMoved=true}return p}
 function removeEmpty(state,id){const p=find(state,id);if(p.cards.length)fail('pile is not empty');state.tablePiles.splice(state.tablePiles.indexOf(p),1)}
 function collect(state){
  const returned=piles(state).flatMap(p=>p.cards);
  state.tablePiles=[];return returned;
 }
-root.TabulaTablePiles=Object.freeze({piles,validate,create,find,roleOf,setRole,fanOf,setFan,deposit,drawFromDeck,stackPlaced,stackFromDeck,stackFromPile,closedTopCards,flipCard,withdraw,transfer,split,relocate,removeEmpty,collect});
+root.TabulaTablePiles=Object.freeze({piles,validate,create,find,roleOf,setRole,fanOf,setFan,deposit,drawFromDeck,stackPlaced,stackFromDeck,stackFromPile,closedTopCards,flipCard,withdraw,transfer,split,relocate,registerFrame,detachFrame,removeEmpty,collect});
 })(typeof globalThis!=='undefined'?globalThis:this);

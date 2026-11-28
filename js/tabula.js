@@ -511,6 +511,8 @@ function openSpreadGuideEditor(id){
   const value=spreadGuideText(original[key]||'');
   html+='<label class="field">'+label+(type==='textarea'?'<textarea data-spread-guide-field="'+key+'" rows="4" maxlength="4000">'+value+'</textarea>':'<input data-spread-guide-field="'+key+'" maxlength="'+(key==='source'?500:120)+'" value="'+value+'">')+'</label>';
  }
+ const policy=original.framePolicy||{};
+ html+='<h3>配置枠の操作設定</h3><label><input type="checkbox" id="spreadPileSnap" '+(policy.pileSnap!==false?'checked':'')+'> 束を通常の配置枠へ吸着・登録する</label><label><input type="checkbox" id="spreadKeepEmptyFrames" '+(policy.keepEmptyFrames!==false?'checked':'')+'> 定義済みの空の束を保持する</label><label><input type="checkbox" id="spreadInitialFrames" '+(policy.initialVisible===true?'checked':'')+'> 初期状態で配置枠を表示する</label>';
  html+='<div class="row"><button type="button" id="spreadGuideEditCancel">キャンセル</button><button type="button" class="primary" id="spreadGuideEditSave">解説を保存</button></div></div>';
  modal(html);
  $('spreadGuideEditCancel').onclick=()=>openSpreadGuide(id);
@@ -518,7 +520,7 @@ function openSpreadGuideEditor(id){
   const values={};document.querySelectorAll('[data-spread-guide-field]').forEach(field=>{values[field.dataset.spreadGuideField]=field.value.trim()});
   const idx=spreadLibrary.findIndex(v=>v.id===id);if(idx<0)return;
   const backup=spreadLibrary[idx];
-  spreadLibrary[idx]={...backup,...SpreadGuide.details(values)};
+  spreadLibrary[idx]={...backup,...SpreadGuide.details(values),framePolicy:{pileSnap:$('spreadPileSnap').checked,keepEmptyFrames:$('spreadKeepEmptyFrames').checked,initialVisible:$('spreadInitialFrames').checked}};
   try{storeSpreadLibrary()}catch(e){spreadLibrary[idx]=backup;alert('解説を保存できませんでした。');return}
   openSpreadGuide(id);setStatus('「'+backup.name+'」の解説を保存しました。');
  };
@@ -2164,7 +2166,7 @@ function clearPileDropTarget(){
 }
 function pileDropPosition(clientX,clientY){
  const point=tablePoint(clientX,clientY);
- if(settings.spread==='free')return point;
+ if(settings.spread==='free'||settings.presetSnap===false)return point;
  const available=getSlots().map((s,i)=>({...s,slot:i})).filter(s=>!hasOccupiedSpreadSlot(s.slot)&&!anchoredPileAtSlot(s.slot));
  const best=TabulaObjectSnap.nearestFrame(point,available,{maxScore:64,inclusive:false});
  if(best)return {x:best.x,y:best.y,angle:best.angle,slot:best.slot};
@@ -2366,8 +2368,9 @@ function renderTablePiles(zone,m){
        pileTakeCounts.delete(pile.id);
        setStatus('上から'+count+'枚を別の束に重ねました。');
       }else if(count>1){
-       const point=tablePoint(ev.clientX,ev.clientY);
-       TabulaTablePiles.split(state,pile.id,count,point.x,point.y);
+       const point=tablePoint(ev.clientX,ev.clientY),target=pileFrameTarget(point);
+       const child=TabulaTablePiles.split(state,pile.id,count,point.x,point.y);
+       if(target)TabulaTablePiles.registerFrame(state,child.id,target);
        pileTakeCounts.delete(pile.id);
        setStatus('上から'+count+'枚を新しい束に分けました。');
       }else{
@@ -2413,7 +2416,7 @@ function renderTablePiles(zone,m){
    }
    el.append(empty);
    const close=document.createElement('button');close.type='button';close.className='table-pile-remove';close.textContent='×';close.title='空の束を削除';
-   close.onclick=()=>{if(settings.spread==='fourSeasons'&&Number.isInteger(pile.slot)){setStatus('フォー・シーズンズの枠は再利用できます。');return}TabulaTablePiles.removeEmpty(state,pile.id);render();saveLocal()};if(settings.spread==='fourSeasons'&&Number.isInteger(pile.slot))close.hidden=true;el.append(close);
+   close.onclick=()=>{if(persistentPileFrame(pile)){setStatus('この配置枠は再利用できます。');return}TabulaTablePiles.removeEmpty(state,pile.id);render();saveLocal()};if(persistentPileFrame(pile))close.hidden=true;el.append(close);
   }
   title.addEventListener('pointerdown',e=>{
    if(e.button!==0)return;e.preventDefault();e.stopPropagation();
@@ -2448,17 +2451,23 @@ function renderTablePiles(zone,m){
      const count=pile.cards.length;
      TabulaTablePiles.transfer(state,pile.id,destination,count);
      // Registered Four Seasons locations survive moving their entire contents.
-     if(!(settings.spread==='fourSeasons'&&Number.isInteger(pile.slot)))
+     if(!persistentPileFrame(pile))
       TabulaTablePiles.removeEmpty(state,pile.id);
      pileTakeCounts.delete(pile.id);
      setStatus('束ごと'+count+'枚を別の束の上に重ねました。');
     }else{
-     TabulaTablePiles.relocate(state,pile.id,pt.x,pt.y);
-     if(Number.isInteger(pile.slot))pile.manualMoved=true;
-     if(settings.spread==='monteCarlo'&&Number.isInteger(pile.slot)&&
-        (pile.x<12||pile.x>88||pile.y<3||pile.y>97)){
-      pile.slot=null;
-      pile.cards.forEach(card=>{card.slot=null;card.manualMoved=true});
+     const target=persistentPileFrame(pile)?null:pileFrameTarget(pt,pile);
+     if(target){
+      TabulaTablePiles.registerFrame(state,pile.id,target);
+      setStatus((target.slot+1)+'番の枠に束を配置しました。');
+     }else{
+      TabulaTablePiles.relocate(state,pile.id,pt.x,pt.y);
+      if(Number.isInteger(pile.slot))pile.manualMoved=true;
+      if(Number.isInteger(pile.slot)&&!persistentPileFrame(pile)&&
+         ((spreadFramePolicy().pileSnap&&settings.presetSnap!==false&&!dualSession)||
+          (settings.spread==='monteCarlo'&&(pile.x<12||pile.x>88||pile.y<3||pile.y>97)))){
+       TabulaTablePiles.detachFrame(state,pile.id);
+      }
      }
     }
     commitTableChange();
@@ -2477,11 +2486,22 @@ function renderTablePiles(zone,m){
 }
 // Frame visibility is separate from the stored spread geometry.
 // Spread display policy: built-in overrides and optional user-defined spread fields.
-const BUILTIN_FRAME_POLICIES=Object.freeze({fourSeasons:{initialVisible:true}});
+const BUILTIN_FRAME_POLICIES=Object.freeze({fourSeasons:{initialVisible:true,pileSnap:false},monteCarlo:{pileSnap:false}});
 function spreadFramePolicy(id=settings.spread){
  const custom=spreadLibrary.find(item=>item.id===id);
  const policy=BUILTIN_FRAME_POLICIES[id]||custom?.framePolicy||{};
- return {initialVisible:policy.initialVisible===true};
+ return {initialVisible:policy.initialVisible===true,pileSnap:policy.pileSnap!==false,keepEmptyFrames:policy.keepEmptyFrames!==false};
+}
+function persistentPileFrame(pile){
+ const slot=Number.isInteger(pile.slot)?getSlots()[pile.slot]:null;
+ return !!(slot?.frameRole&&slot.frameRole!=='card'&&spreadFramePolicy().keepEmptyFrames);
+}
+function pileFrameTarget(point,pile=null){
+ if(settings.presetSnap===false||!spreadFramePolicy().pileSnap||settings.spread==='free'||spreadWorkbench||dualSession)return null;
+ const z=$('zone').getBoundingClientRect(),m=metrics();
+ if(!z.width||!z.height)return null;
+ const available=getSlots().map((p,i)=>({...p,slot:i})).filter(p=>!state.placed.some(c=>c.slot===p.slot)&&!(state.tablePiles||[]).some(q=>q!==pile&&q.slot===p.slot));
+ return TabulaObjectSnap.nearestFrame(point,available,{scaleX:z.width/100/Math.max(1,m.w),scaleY:z.height/100/Math.max(1,m.h),maxScore:0.85});
 }
 function resetFramesForSpread(id=settings.spread){
  settings.framesVisible=spreadFramePolicy(id).initialVisible;
@@ -2492,7 +2512,7 @@ function syncPresetSnap(){
  const enabled=settings.presetSnap!==false;
  button.textContent='配置枠への吸着：'+(enabled?'ON':'OFF');
  button.setAttribute('aria-pressed',String(enabled));
- button.title=enabled?'手動移動したカードを空き配置枠へ吸着させる':'手動移動では配置枠に吸着させない（通常の配札は維持）';
+ button.title=enabled?'手動移動した個体・束を許可された空き配置枠へ吸着させる':'手動移動では配置枠に吸着させない（通常の配札は維持）';
 }
 // Reconcile only placement frames; keep card nodes, pointer state and scroll intact.
 function refreshSpreadFrames(zone=$('zone')){
