@@ -139,6 +139,14 @@ function placeObject(w,{instanceId,from,id,tableId,x,y,angle=0}){
   n.containers[key]={id:key,kind:'pile',tableId,x,y,angle,faceUp:null,role:'pile',cards};
  });
 }
+function fanVector(dx=0,dy=0){
+ if(![dx,dy].every(Number.isFinite))fail('invalid fan');
+ return {dx:Math.max(-.85,Math.min(.85,dx)),dy:Math.max(-.85,Math.min(.85,dy))};
+}
+function setFan(w,containerId,fan){
+ const value=fanVector(fan.dx,fan.dy);
+ return change(w,n=>{const c=n.containers[containerId];if(!c||c.kind!=='pile')fail('invalid fan location');c.fan=value});
+}
 function originPose(origin){
  if(!origin||![origin.x,origin.y].every(Number.isFinite))return null;
  return {x:origin.x,y:origin.y,angle:Number.isFinite(origin.angle)?origin.angle:0};
@@ -158,7 +166,7 @@ function splitLocation(w,{from,id,count,x,y,angle=0}){
  const next=addPile(w,{id,tableId:source.tableId,x,y,angle});
  return move(next,{from,to:'pile:'+id,count});
 }
-const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation});
+const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation,fanVector,setFan});
 root.TabulaObjectEngine=api;
 root.TabulaCardEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

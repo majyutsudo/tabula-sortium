@@ -32,7 +32,7 @@ function fanOf(pile){
 function setFan(state,id,dx,dy){
  const pile=find(state,id);
  if(!Number.isFinite(dx)||!Number.isFinite(dy))fail('invalid fan');
- pile.fan={dx:Math.max(-0.85,Math.min(0.85,dx)),dy:Math.max(-0.85,Math.min(0.85,dy))};
+ pile.fan=root.TabulaObjectEngine.fanVector(dx,dy);
  return pile.fan;
 }
 function create(state,x,y,role='pile'){

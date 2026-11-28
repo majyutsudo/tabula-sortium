@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const ctx={};
-for(const file of ['pool-engine.js','physical-identity.js','table-piles.js'])runInNewContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),ctx);
+for(const file of ['pool-engine.js','card-engine.js','physical-identity.js','table-piles.js'])runInNewContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),ctx);
 const P=ctx.TabulaTablePiles,I=ctx.TabulaPhysicalIdentity;
 const fresh=()=>I.ensureSingle({deck:[{id:'c'}],placed:[{id:'a',slot:0,x:20,y:30,faceUp:true},{id:'b',slot:1,x:50,y:30,faceUp:false}],removed:[],tablePiles:[]});
 const ids=s=>[...s.deck,...s.placed,...s.removed,...s.tablePiles.flatMap(p=>p.cards)].map(c=>c.instanceId);

@@ -8,7 +8,7 @@ function comparisonItem({ordinal,label,name,face,onSelect}){
  box.append(title,art,element('div','inspection-comparison-name',name||''));box.onclick=onSelect;return box
 }
 function paperFace(item){
- const a=element('article','instrument-lot-paper instrument-lot-vertical');
+ const a=element('article','instrument-lot-paper instrument-lot-vertical object-paper-face');
  if(item.number!=null&&item.number!=='')a.append(element('h3','','第'+item.number+'番'));
  if(item.fortune)a.append(element('p','instrument-field-fortune',item.fortune));
  if(item.body)a.append(element('p','instrument-field-body',item.body));

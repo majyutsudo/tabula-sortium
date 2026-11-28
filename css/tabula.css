@@ -2908,3 +2908,21 @@ body.tabula-lot-mode #enlargeSelected{display:none!important}
 .lot-bundle.object-selected,.lot-object-cell>.object-selected{outline:2px solid #d6b46e;outline-offset:3px;z-index:10}
 .lot-bundle.object-dragging,.lot-object-cell>.object-dragging{z-index:11;cursor:grabbing;user-select:none}
 .lot-table-content .stack-hover-target{outline:3px solid #e5c880!important;outline-offset:5px}
+
+/* One paper design; only the containing display scale changes. */
+.object-paper-face{--paper-unit:150px;box-sizing:border-box;width:var(--paper-unit);height:calc(var(--paper-unit)*1.5333333333);min-height:0;max-width:none;aspect-ratio:150/230;font-size:calc(var(--paper-unit)/10);padding:.93em .53em;overflow:hidden;background:#e7dcc0;color:#443725;border:1px solid #aa9060;box-shadow:inset 0 0 0 .27em #e7dcc0,inset 0 0 0 .33em #b6a17b;text-align:center}
+.lot-object-cell>.object-paper-face,.lot-bundle>.object-paper-face{width:var(--paper-unit);height:calc(var(--paper-unit)*1.5333333333);min-height:0;padding:.93em .53em}
+.object-paper-face h3{font-size:1em;margin:0 0 .4em;font-weight:normal}
+.object-paper-face .instrument-field-fortune{font-size:1.5em;line-height:1.2;margin:.35em 0;padding-bottom:.35em}
+.object-paper-face .instrument-field-body{font-size:1.0666667em;line-height:1.8;margin:.8em auto;max-width:100%;max-height:8em;overflow-wrap:normal}
+.instrument-focus-body>.lot-focus-paper.object-paper-face{--paper-unit:min(300px,75vw,calc(62dvh / 1.5333333333));width:var(--paper-unit);height:calc(var(--paper-unit)*1.5333333333);min-height:0;padding:.93em .53em;flex:none}
+.instrument-focus-body .inspection-comparison-art>.object-paper-face{--paper-unit:100%;width:100%;height:auto;min-height:0;aspect-ratio:150/230;padding:.93em .53em;font-size:clamp(10px,1.5vw,15px)}
+.object-paper-face[data-object-tone=warm]{filter:drop-shadow(0 0 12px #d8b96a66)}
+.object-paper-face[data-object-tone=cool]{filter:drop-shadow(0 0 12px #78506b66)}
+.lot-bundle>.lot-bundle-sheet{position:absolute;left:0;top:0;min-height:230px}
+.lot-bundle>.lot-bundle-sheet.object-paper-face{min-height:0}
+.lot-bundle>.lot-bundle-sheet[hidden],.lot-bundle-depth[hidden]{display:none!important}
+.lot-bundle-handle,.lot-bundle-withdraw,.lot-bundle-fan,.lot-bundle-count{z-index:500}
+.lot-bundle-fan{position:absolute;right:-10px;bottom:-12px;min-width:28px;min-height:28px;padding:3px;touch-action:none;cursor:grab}
+
+.object-paper-face .instrument-field-body{overflow:auto;max-width:100%;scrollbar-width:thin}.object-paper-face{overflow:auto;scrollbar-width:thin}

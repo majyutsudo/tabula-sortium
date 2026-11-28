@@ -126,3 +126,18 @@ test('stacking onto an existing loose position uses the stored pose',()=>{
  assert.equal(result.state.positions.length,0);
  assert.throws(()=>S.stackObjects(result.state,{kind:'bundle',id:result.id},{kind:'bundle',id:result.id}));
 });
+
+test('bundle fan geometry is shared, persisted and independent of physical order',()=>{
+ const initial=S.take(S.session(set),3,()=>0),[a,b,c]=initial.drawn;
+ const made=S.stackObjects(initial,{kind:'object',id:a},{kind:'object',id:b},{x:40,y:50});
+ const spread=S.setBundleFan(made.state,made.id,1.2,-.3);
+ assert.equal(spread.bundles[0].fan.dx,.85);
+ assert.equal(spread.bundles[0].fan.dy,-.3);
+ assert.deepEqual(Array.from(spread.bundles[0].items),[a,b]);
+ const moved=S.moveBundle(spread,made.id,{x:50,y:60,angle:25});
+ const next=S.stackObjects(moved,{kind:'object',id:c},{kind:'bundle',id:made.id});
+ const saved=S.lotSnapshot({version:1,active:true,effects:true,count:1,state:next.state,opened:[a]});
+ assert.deepEqual(JSON.parse(JSON.stringify(saved.state.bundles[0].fan)),{dx:.85,dy:-.3});
+ assert.deepEqual(Array.from(saved.state.bundles[0].items),[c,a,b]);
+ assert.throws(()=>S.setBundleFan(saved.state,made.id,NaN,0));
+});

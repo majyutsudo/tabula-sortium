@@ -37,7 +37,7 @@ function bundlesFor(state,rows=state?.bundles??[],positions=positionsFor(state))
   if(!row||typeof row.id!=='string'||!/^b[1-9][0-9]*$/.test(row.id)||ids.has(row.id)||!Array.isArray(row.items)||row.items.length<2||![row.x,row.y,row.angle??0].every(Number.isFinite)||row.x<0||row.x>100||row.y<0||row.y>100)throw Error('Invalid bundle');
   ids.add(row.id);
   for(const id of row.items){if(!drawn.has(id)||seen.has(id))throw Error('Duplicate bundle membership');seen.add(id)}
-  return {id:row.id,items:row.items.slice(),x:row.x,y:row.y,angle:row.angle??0};
+  return {id:row.id,items:row.items.slice(),x:row.x,y:row.y,angle:row.angle??0,fan:root.TabulaObjectEngine.fanVector(row.fan?.dx??0,row.fan?.dy??0)};
  });
 }
 function physical(state,opened=[]){
@@ -55,6 +55,7 @@ function physical(state,opened=[]){
  }
  for(const row of bundlesFor(state)){
   w=E.addPile(w,{id:'bundle:'+row.id,tableId:TABLE,x:row.x,y:row.y,angle:row.angle});
+  w=E.setFan(w,'pile:bundle:'+row.id,row.fan);
   for(const id of row.items){
    const instanceId=byId.get(id),temp='object:'+instanceId;
    w=E.placeObject(w,{instanceId,from:RESULT,id:temp,tableId:TABLE,x:row.x,y:row.y});
@@ -69,7 +70,7 @@ function project(set,w,order=[]){
  const drawn=new Set(Object.values(w.containers).filter(c=>c.kind==='pile').flatMap(c=>c.cards).map(id=>w.cards[id].cardId));
  const sequence=[...order.filter(id=>drawn.has(id)),...w.containers[RESULT].cards.map(id=>w.cards[id].cardId).filter(id=>!order.includes(id))];
  const positions=sequence.flatMap(id=>{const instance=Object.values(w.cards).find(c=>c.cardId===id),location=w.containers['pile:object:'+instance.instanceId];return location?[{id,x:location.x,y:location.y,angle:location.angle??0}]:[]});
- const bundles=Object.values(w.containers).filter(c=>c.id.startsWith('pile:bundle:')&&c.cards.length>=2).map(c=>({id:c.id.slice('pile:bundle:'.length),items:c.cards.map(id=>w.cards[id].cardId),x:c.x,y:c.y,angle:c.angle??0}));
+ const bundles=Object.values(w.containers).filter(c=>c.id.startsWith('pile:bundle:')&&c.cards.length>=2).map(c=>({id:c.id.slice('pile:bundle:'.length),items:c.cards.map(id=>w.cards[id].cardId),x:c.x,y:c.y,angle:c.angle??0,fan:root.TabulaObjectEngine.fanVector(c.fan?.dx??0,c.fan?.dy??0)}));
  return {set,remaining,drawn:sequence,positions,bundles};
 }
 function session(set){const def=normalize(set);return project(def,physical({set:def,remaining:def.items.map(x=>x.id),drawn:[]}))}
@@ -110,6 +111,10 @@ function moveBundle(state,id,point){
  const pose={...row,x:point.x,y:point.y,angle:point.angle??row.angle};
  bundlesFor(state,[pose],[]);
  return project(state.set,root.TabulaObjectEngine.relocate(physical(state),'pile:bundle:'+id,pose),state.drawn);
+}
+function setBundleFan(state,id,dx,dy){
+ const E=root.TabulaObjectEngine;
+ return project(state.set,E.setFan(physical(state),'pile:bundle:'+id,E.fanVector(dx,dy)),state.drawn);
 }
 function stackObjects(state,source,target,targetPose){
  const E=root.TabulaObjectEngine;
@@ -164,5 +169,5 @@ function lotSnapshot(v){
  return {version:1,active:v.active,effects:v.effects,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,moveObject,restorePositions,moveBundle,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);

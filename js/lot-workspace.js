@@ -57,7 +57,7 @@ function paintFocus(){
   const item=state.set.items.find(x=>x.id===focusItem),paper=V.paperFace(item);paper.classList.add('lot-focus-paper');
   // Fortune interpretation is a lot-specific adapter; presentation is generic.
   const tone=['大吉','吉','小吉','半吉','末吉','末小吉'].includes(item.fortune)?'warm':['凶','大凶','小凶','半凶','末凶'].includes(item.fortune)?'cool':'neutral';
-  if(effects&&tone!=='neutral')paper.classList.add(tone==='warm'?'lot-favorable':'lot-unfavorable');
+  // Keep the physical paper color unchanged; fortune effects use external glow only.
   V.faceEffect(paper,{tone,enabled:effects});body.append(paper);
   const controls=V.navigationControls({entries:state.drawn,selected:focusItem,onSelect:showPaper,onCompare:showComparison,className:'instrument-focus-actions'});
   V.mountViewer(focusDialog,{header,body,footer:controls.row,animate:effects});return;
@@ -94,7 +94,7 @@ function paint(){if(busy)return;persist();const scrollTop=layer.scrollTop;displa
  function face(id,i){
   const x=state.set.items.find(v=>v.id===id),a=node('article',null,'instrument-lot-paper instrument-lot-vertical');
   if(!opened.has(id)){a.classList.add('sealed');const b=node('button',null,'lot-stick');b.type='button';b.append(node('span',x.number!=null?'第'+x.number+'番':'籤 '+(i+1),'lot-stick-number'),node('small','籤紙を開く'));b.onclick=()=>showPaper(id);a.append(b)}
-  else{const paper=V.paperFace(x);a.replaceChildren(...paper.childNodes);a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label','籤紙を拡大');a.onclick=()=>showPaper(id);a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPaper(id)}}}
+  else{const paper=V.paperFace(x);a.classList.add('object-paper-face');a.replaceChildren(...paper.childNodes);a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label','籤紙を拡大');a.onclick=()=>showPaper(id);a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPaper(id)}}}
   return a;
  }
  function attach(a,ref,initial,label){
@@ -127,8 +127,31 @@ function paint(){if(busy)return;persist();const scrollTop=layer.scrollTop;displa
   attach(a,{kind:'object',id},positions.get(id),'選択中：籤 '+(x?.number??i+1));
  }
  for(const bundle of bundles){
-  const a=node('div',null,'lot-bundle'),top=face(bundle.items[0],state.drawn.indexOf(bundle.items[0]));
-  const depth=node('div',null,'lot-bundle-depth');a.append(depth,top);
+  const a=node('div',null,'lot-bundle'),depth=node('div',null,'lot-bundle-depth');a.append(depth);
+  const faces=bundle.items.map((id,i)=>{const sheet=face(id,state.drawn.indexOf(id));sheet.classList.add('lot-bundle-sheet');sheet.style.zIndex=String(bundle.items.length-i);a.append(sheet);return sheet});
+  let fan=bundle.fan||{dx:0,dy:0};
+  function showFan(next){
+   fan=next;const expanded=Math.hypot(fan.dx,fan.dy)>.012;
+   depth.hidden=expanded;
+   faces.forEach((sheet,i)=>{sheet.hidden=!expanded&&i!==0;sheet.style.left=(bundle.items.length-1-i)*fan.dx*150+'px';sheet.style.top=(bundle.items.length-1-i)*fan.dy*230+'px'});
+  }
+  showFan(fan);
+  const grip=node('button','⤢','lot-bundle-fan');grip.type='button';grip.title='好きな方向へドラッグして束を広げる。クリックで閉じる';grip.setAttribute('aria-label','束をドラッグで展開／クリックで閉じる');
+  grip.addEventListener('pointerdown',ev=>{
+   if(busy||rotating||ev.button!==0)return;ev.preventDefault();ev.stopPropagation();choose('bundle:'+bundle.id);
+   const initial={...fan},sx=ev.clientX,sy=ev.clientY,steps=Math.max(1,bundle.items.length-1);
+   const angle=(displayed.get('bundle:'+bundle.id).position().angle||0)*Math.PI/180;
+   let moved=false;grip.setPointerCapture(ev.pointerId);
+   const update=e=>{
+    const dx=e.clientX-sx,dy=e.clientY-sy;if(!moved&&Math.hypot(dx,dy)<6)return;moved=true;
+    const lx=dx*Math.cos(angle)+dy*Math.sin(angle),ly=-dx*Math.sin(angle)+dy*Math.cos(angle);
+    showFan(root.TabulaObjectEngine.fanVector(initial.dx+lx/steps/150,initial.dy+ly/steps/230));
+   };
+   const clear=()=>{grip.removeEventListener('pointermove',update);grip.removeEventListener('pointerup',finish);grip.removeEventListener('pointercancel',cancel);grip.removeEventListener('lostpointercapture',cancel)};
+   const finish=()=>{clear();if(!moved)showFan({dx:0,dy:0});state=S.setBundleFan(state,bundle.id,fan.dx,fan.dy);persist()};
+   const cancel=()=>{clear();showFan(initial)};
+   grip.addEventListener('pointermove',update);grip.addEventListener('pointerup',finish);grip.addEventListener('pointercancel',cancel);grip.addEventListener('lostpointercapture',cancel);
+  });
   const handle=node('button','✥','lot-bundle-handle');handle.type='button';handle.title='束をドラッグで移動・クリックで選択';handle.onclick=()=>choose('bundle:'+bundle.id);
   const badge=node('span',bundle.items.length+'枚','lot-bundle-count');
   const withdraw=node('button','↗','lot-bundle-withdraw');withdraw.type='button';withdraw.title='一番上の籤を取り出す';withdraw.setAttribute('aria-label','一番上の籤を取り出す');
@@ -139,7 +162,7 @@ function paint(){if(busy)return;persist();const scrollTop=layer.scrollTop;displa
    const x=pose.x+dx<=96?pose.x+dx:Math.max(4,pose.x-dx);
    const result=S.withdrawBundle(state,bundle.id,{x,y:pose.y,angle:pose.angle});state=result.state;selectedId='object:'+result.id;rotating=false;paint();
   };
-  a.append(handle,badge,withdraw);const cell=node('div',null,'lot-bundle-cell');cell.append(a);papers.append(cell);
+  a.append(handle,badge,withdraw,grip);const cell=node('div',null,'lot-bundle-cell');cell.append(a);papers.append(cell);
   attach(a,{kind:'bundle',id:bundle.id},bundle,'選択中：束 '+bundle.items.length+'枚');
  }
  wrap.append(papers);layer.append(wrap);layer.scrollTop=scrollTop;
