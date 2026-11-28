@@ -243,15 +243,17 @@
  window.addEventListener('tabula:dice-actions',syncActionStates);
  syncActionStates();
  const settingsButton=document.getElementById('diceQuickSettings');
- settingsButton.addEventListener('click',async()=>{
+ const nativeSettings=TabulaToolSettings.nativeDialog(settingsDialog);
+ TabulaToolSettings.register('dice',{...nativeSettings,async open(){
   const token=activationToken;
   try{
    await loadEngine();
    if(token!==activationToken||!document.body.classList.contains('tabula-dice-mode')||!window.TabulaDiceTable?.isReady()||window.TabulaDiceTable.busy()||settingsDialog.open)return;
    document.getElementById('diceFixedSetNote').hidden=diceSelect.value==='normal';
-   settingsDialog.showModal();
-  }catch{}
- });
+   return nativeSettings.open();
+  }catch{return false}
+ }});
+ settingsButton.addEventListener('click',()=>TabulaToolSettings.open('dice',settingsButton));
  let cardResultsOpen=false;
  const resultsButton=document.getElementById('diceQuickResults');
  function setDiceResultsOpen(open){

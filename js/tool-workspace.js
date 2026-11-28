@@ -13,7 +13,7 @@ let currentKind=null;
 function apply(detail){
  const ctx=detail||bridge.context();if(!ctx)return;
  const next=kind(ctx.id),adapter=adapters[next];if(!adapter)return;
- dice.closeSettings();
+ root.TabulaToolSettings.close();
  if(currentKind&&currentKind!==next)adapters[currentKind]?.leave?.();
  if(next!=='lot'&&currentKind===null)lot.deactivate();
  picker.value=next;
