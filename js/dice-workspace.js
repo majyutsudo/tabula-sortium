@@ -110,7 +110,7 @@
  const cardActions=document.querySelector('.table-shortcuts:not(.dice-quick-actions)');
  const diceActions=document.getElementById('diceQuickActions');
  const cardResults=document.getElementById('liveResults');
- const resultToggle=document.getElementById('toggleResults');
+
  const toolbarToolName=document.getElementById('toolbarDeckName');
  function updateSharedLabelCaption(id){
   const button=document.getElementById('toolbarLabelToggle');
@@ -254,20 +254,9 @@
   }catch{return false}
  }});
  settingsButton.addEventListener('click',()=>TabulaToolSettings.open('dice',settingsButton));
- let cardResultsOpen=false;
+ const results=window.TabulaToolResults;
  const resultsButton=document.getElementById('diceQuickResults');
- function setDiceResultsOpen(open){
-  cardResults.hidden=!open;
-  resultToggle.setAttribute('aria-expanded',String(open));
-  resultToggle.textContent=open?'結果を閉じる ▴':'結果を表示 ▾';
-  resultsButton.setAttribute('aria-pressed',String(open));
- }
- function toggleDiceResults(){setDiceResultsOpen(cardResults.hidden)}
- resultsButton.addEventListener('click',toggleDiceResults);
- resultToggle.addEventListener('click',event=>{
-  if(!document.body.classList.contains('tabula-dice-mode'))return;
-  event.preventDefault();event.stopImmediatePropagation();toggleDiceResults();
- },true);
+ results.register('dice',{button:resultsButton,autoOpen:true});
  const felt=document.getElementById('dice-felt');
  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','wheel']){
   felt.addEventListener(type,event=>event.stopPropagation());
@@ -284,7 +273,7 @@
  const cardInspectorTitle=inspector?.title;
  if(inspector)new MutationObserver(syncActionStates).observe(inspector,{attributes:true,attributeFilter:['aria-pressed']});
  inspector?.addEventListener('click',()=>{
-  if(window.TabulaDiceTable?.inspectionActive())setDiceResultsOpen(true);
+  if(window.TabulaDiceTable?.inspectionActive())results.setOpen(true);
  });
  function configureInspector(dice){
   if(!inspector)return;
@@ -305,15 +294,12 @@
   setCardControlsInactive(false);
   configureCasting(false);
   changeSet.hidden=true;
-  resultsButton.setAttribute('aria-pressed','false');
-  cardResults.hidden=!cardResultsOpen;
-  resultToggle.setAttribute('aria-expanded',String(cardResultsOpen));
-  resultToggle.textContent=cardResultsOpen?'結果を閉じる ▴':'結果を表示 ▾';
+  results.leave('dice');
   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
  }
  function switchToDice(id,snapshot=null){
   const token=++activationToken;
-  if(!document.body.classList.contains('tabula-dice-mode'))cardResultsOpen=!cardResults.hidden;
+
   document.body.classList.add('tabula-dice-mode');workspace.hidden=true;
   configureSizeControls(true);
   configureInspector(true);
@@ -326,7 +312,7 @@
   if(placementTools){placementTools.hidden=true;placementTools.style.display='none';}
   // Dice outcomes are primary information: open immediately on entering
   // a dice table; the five-button RESULTS action still toggles the panel.
-  setDiceResultsOpen(true);
+  results.enter('dice');
   section.classList.remove('is-collapsed');
   const toggle=section.querySelector('.section-toggle');
   if(toggle)toggle.setAttribute('aria-expanded','true');
