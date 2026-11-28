@@ -84,6 +84,7 @@
  }
  function openSetDialog(callback=null){
   if(setDialog.open||window.TabulaDiceTable?.busy())return;
+  draftRequest++;
   chooseFor=window.TabulaTableTools?.context();onChoose=callback;
   if(!chooseFor)return;
   draftPanel.hidden=true;presetName.value='';setMessage('');
@@ -223,11 +224,12 @@
  syncActionStates();
  const settingsButton=document.getElementById('diceQuickSettings');
  const nativeSettings=TabulaToolSettings.nativeDialog(settingsDialog);
- TabulaToolSettings.register('dice',{...nativeSettings,async open(){
+ TabulaToolSettings.register('dice',{...nativeSettings,async open(origin,current){
   const token=activationToken;
   try{
    await loadEngine();
-   if(token!==activationToken||!document.body.classList.contains('tabula-dice-mode')||!window.TabulaDiceTable?.isReady()||window.TabulaDiceTable.busy()||settingsDialog.open)return;
+   if(!current()||token!==activationToken||!document.body.classList.contains('tabula-dice-mode')||!window.TabulaDiceTable?.isReady()||window.TabulaDiceTable.busy())return false;
+   if(settingsDialog.open)return true;
    document.getElementById('diceFixedSetNote').hidden=diceSelect.value==='normal';
    return nativeSettings.open();
   }catch{return false}
@@ -305,7 +307,7 @@
    window.TabulaDiceTable?.restore(snapshot,id);
    requestAnimationFrame(()=>window.TabulaDiceTable?.resize());
    syncActionStates();
-  }).catch(()=>{});
+  }).catch(()=>{if(token===activationToken&&document.body.classList.contains('tabula-dice-mode'))syncActionStates()});
  }
  window.TabulaDiceWorkspace=Object.freeze({leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
  window.addEventListener('resize',()=>{

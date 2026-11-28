@@ -1,17 +1,21 @@
 /* Shared settings entry points. Preserve live controls and their listeners. */
 (function(root){'use strict';
 const adapters=new Map();
-let active=null;
+let active=null,revision=0;
 function register(kind,adapter){
  if(typeof kind!=='string'||typeof adapter?.open!=='function')throw new TypeError('Invalid settings adapter');
  adapters.set(kind,adapter);
 }
-function close(){if(active!==null)adapters.get(active)?.close?.();active=null}
+function close(){const previous=active;active=null;revision++;if(previous!==null)adapters.get(previous)?.close?.()}
 function open(kind,origin){
  const adapter=adapters.get(kind);if(!adapter)return false;
  if(active!==kind)close();
  if(adapter.enabled?.()===false)return false;
- active=kind;return adapter.open(origin);
+ active=kind;const request=++revision;
+ const current=()=>active===kind&&revision===request;
+ const result=adapter.open(origin,current);
+ const settle=value=>{if(current()&&value===false){active=null;revision++}return value};
+ return result?.then?result.then(settle,error=>{settle(false);throw error}):settle(result);
 }
 function nativeDialog(dialog){
  return {open(origin){if(dialog.open)return true;dialog.showModal();return true},close(){if(dialog.open)dialog.close()}};
