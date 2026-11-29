@@ -5,3 +5,6 @@ test('tool feature profiles expose supported operations',()=>{const C=globalThis
 
 import '../js/tool-labels.js';
 test('label captions follow tool profiles without changing stored modes',()=>{const L=globalThis.TabulaToolLabels;const choices=[['card','カード名'],['off','非表示']];assert.equal(L.name('card','card',choices),'カード名');assert.equal(L.name('dice','card',choices),'ダイス名');assert.equal(L.name('lot','off',choices),'非表示');assert.deepEqual(L.cycle(['number','off'],['card','off']),['off'])});
+
+import {readFileSync} from 'node:fs';
+test('long lot paper permits external position labels without unclipping printed sections',()=>{const css=readFileSync(new URL('../css/tabula.css',import.meta.url),'utf8');assert.match(css,/\.lot-table-layer \.instrument-lot-paper\.object-paper-long\{[^}]*overflow:visible\}/);assert.match(css,/\.object-paper-long \.object-paper-section\{[^}]*overflow:hidden\}/);assert.match(css,/\.lot-table-layer\.lot-labels-off \.lot-position-label\{display:none!important\}/)});
