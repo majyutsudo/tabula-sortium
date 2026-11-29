@@ -2,9 +2,9 @@
 (function(root){'use strict';
 const labels=Object.freeze(['card','position','positionPlain','number','off']);
 const profiles=Object.freeze({
- card:Object.freeze({kind:'card',labels,labelPlacement:true,placement:true,cardOperations:true,cardPreparation:true,independent:true,undo:true,inspection:'multiple',method:'spread'}),
- dice:Object.freeze({kind:'dice',labels,labelPlacement:true,placement:false,cardOperations:false,cardPreparation:false,independent:true,undo:true,undoSupported:true,inspection:'single',method:'casting'}),
- lot:Object.freeze({kind:'lot',labels:Object.freeze(['number','off']),labelPlacement:false,placement:false,cardOperations:false,cardPreparation:false,independent:false,undo:true,inspection:'multiple',method:'set'})
+ card:Object.freeze({kind:'card',labels,labelNames:Object.freeze({card:'カード名'}),labelPlacement:true,placement:true,cardOperations:true,cardPreparation:true,independent:true,undo:true,inspection:'multiple',method:'spread'}),
+ dice:Object.freeze({kind:'dice',labels,labelNames:Object.freeze({card:'ダイス名'}),labelPlacement:true,placement:false,cardOperations:false,cardPreparation:false,independent:true,undo:true,undoSupported:true,inspection:'single',method:'casting'}),
+ lot:Object.freeze({kind:'lot',labelNames:Object.freeze({}),labels:Object.freeze(['number','off']),labelPlacement:false,placement:false,cardOperations:false,cardPreparation:false,independent:false,undo:true,inspection:'multiple',method:'set'})
 });
 function forTool(id){return profiles[String(id||'').split(':')[0]]||profiles.card}
 function apply(id,doc=document){

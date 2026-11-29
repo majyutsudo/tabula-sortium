@@ -5610,10 +5610,10 @@ function labelCapabilities(){return TabulaToolCapabilities.forTool(window.Tabula
 function availableLabelModes(){return labelCapabilities().labels}
 function activeLabelCycle(){return TabulaToolLabels.cycle(availableLabelModes(),labelCycleModes)}
 function effectiveLabelMode(){const cycle=activeLabelCycle();return cycle.includes(labelMode)?labelMode:cycle[0]}
-function syncLabelOptions(){const allowed=availableLabelModes();for(const [id,input] of labelInputs){input.parentElement.hidden=!allowed.includes(id);input.checked=(!labelCapabilities().labelPlacement?activeLabelCycle():labelCycleModes).includes(id)}placementLabel.hidden=!labelCapabilities().labelPlacement}
+function syncLabelOptions(){const profile=labelCapabilities(),allowed=profile.labels;for(const [id,input] of labelInputs){const name=TabulaToolLabels.name(profile.kind,id,labelChoices);input.parentElement.hidden=!allowed.includes(id);input.checked=(!profile.labelPlacement?activeLabelCycle():labelCycleModes).includes(id);input.setAttribute('aria-label',name);input.nextSibling.nodeValue=name}for(const option of labelSelect.options)option.textContent=TabulaToolLabels.name(profile.kind,option.value,labelChoices);placementLabel.hidden=!profile.labelPlacement}
 for(const [id,name] of labelChoices){
  const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=labelCycleModes.includes(id);input.setAttribute('aria-label',name);
- label.append(input,document.createTextNode(name));labelOptions.append(label);labelInputs.set(id,input);
+ const caption=document.createTextNode(name);label.append(input,caption);labelOptions.append(label);labelInputs.set(id,input);
  input.addEventListener('change',()=>{
   const allowed=availableLabelModes(),next=allowed.filter(id=>labelInputs.get(id).checked);
   if(!next.length){input.checked=true;return}
