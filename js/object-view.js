@@ -9,16 +9,25 @@ function comparisonItem({ordinal,label,name,face,onSelect}){
 }
 function paperFace(item){
  const a=element('article','instrument-lot-paper instrument-lot-vertical object-paper-face');
- if(item.number!=null&&item.number!=='')a.append(element('h3','','第'+item.number+'番'));
- if(item.fortune)a.append(element('p','instrument-field-fortune',item.fortune));
- if(item.body)a.append(element('p','instrument-field-body',item.body));
  if(item.translation||item.interpretation){
   a.classList.add('object-paper-long');
+  const kanji=n=>{const d='〇一二三四五六七八九';return Number.isInteger(n)&&n>0&&n<=100?(n===100?'百':n<10?d[n]:(n>=20?d[Math.floor(n/10)]:'')+'十'+(n%10?d[n%10]:'')):String(n)};
+  a.append(element('div','object-paper-title',String(item.source||'').includes('元三大師御鬮抄')?'元三大師百籤':'御籤'));
+  const heading=element('div','object-paper-heading');
+  heading.append(element('span','instrument-field-fortune',item.fortune||''),element('span','object-paper-number',item.number!=null?'第'+kanji(item.number)+'番':''));a.append(heading);
+  const poem=element('div','object-paper-poem');
+  for(const line of String(item.body||'').split(/\n/).filter(Boolean))poem.append(element('span','',line));a.append(poem);
   for(const [key,label] of [['translation','現代語訳'],['interpretation','解釈例']]){
    if(!item[key])continue;
    const section=element('section','object-paper-section');
    section.append(element('h4','',label),element('p','',item[key]));a.append(section);
   }
+  const footer=element('footer','object-paper-source');
+  footer.append(element('div','',String(item.source||'').includes('元三大師御鬮抄')?'元禄八年刊『元三大師御鬮抄』':item.source||''),element('div','','TABULA　現代語訳・解釈'));a.append(footer);
+ }else{
+  if(item.number!=null&&item.number!=='')a.append(element('h3','','第'+item.number+'番'));
+  if(item.fortune)a.append(element('p','instrument-field-fortune',item.fortune));
+  if(item.body)a.append(element('p','instrument-field-body',item.body));
  }
  return a
 }

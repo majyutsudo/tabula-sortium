@@ -3044,3 +3044,16 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .instrument-focus-body>.lot-focus-paper.object-paper-long{--paper-unit:min(260px,75vw,calc(75dvh / 3));width:var(--paper-unit);height:calc(var(--paper-unit)*3);padding:.7em .6em}
 .instrument-focus-body .inspection-comparison-art>.object-paper-long{--paper-unit:100%;width:100%;height:auto;aspect-ratio:1/3;font-size:clamp(10px,1.5vw,15px);padding:.7em .6em}
 .lot-revelation-paper.object-paper-long{--paper-unit:var(--revelation-width,150px);width:var(--paper-unit);height:calc(var(--paper-unit)*3)}
+
+/* Printed omikuji layout, based on the approved monochrome reference. */
+.object-paper-face.object-paper-long{container-type:inline-size;display:grid;grid-template-rows:6% 7% 26% minmax(0,1fr) minmax(0,1fr) 5%;gap:0;padding:.62em .58em;box-shadow:inset 0 0 0 .23em #f7f4e9,inset 0 0 0 .28em #57524a,inset 0 0 0 .36em #f7f4e9,inset 0 0 0 .40em #57524a}
+.object-paper-title{display:grid;place-items:center;font-size:.68em;letter-spacing:.18em;border-bottom:1px solid #57524a}
+.object-paper-heading{display:grid;grid-template-columns:38% 62%;align-items:stretch;border-bottom:1px solid #57524a}
+.object-paper-heading .instrument-field-fortune{display:grid;place-items:center;font-size:1.05em;line-height:1;margin:0;padding:0;border:0;border-right:1px solid #57524a}
+.object-paper-number{display:grid;place-items:center;font-size:.76em;white-space:nowrap}
+.object-paper-poem{display:flex;flex-direction:row-reverse;justify-content:space-evenly;align-items:flex-start;padding:.28em .1em;overflow:hidden}
+.object-paper-poem span{writing-mode:vertical-rl;text-orientation:upright;font-size:1.05em;line-height:1.2;letter-spacing:.10em;white-space:nowrap}
+.object-paper-long .object-paper-section{display:grid;grid-template-rows:auto minmax(0,1fr);gap:0;padding:.18em .25em .25em;overflow:hidden}
+.object-paper-long .object-paper-section h4{writing-mode:horizontal-tb;text-align:center;letter-spacing:.22em;font-size:.56em;font-weight:normal;border-bottom:1px solid #aaa;padding:.12em 0 .25em}
+.object-paper-long .object-paper-section p{writing-mode:vertical-rl;font-size:.56em;line-height:1.65;padding:.35em .15em 0;max-height:100%;overflow:auto;box-sizing:border-box}
+.object-paper-source{border-top:1px solid #57524a;display:flex;flex-direction:column;justify-content:center;font-size:.32em;line-height:1.25;text-align:center;overflow:hidden}
