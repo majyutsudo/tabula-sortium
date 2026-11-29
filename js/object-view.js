@@ -123,7 +123,7 @@ function windowHost(){
 }
 let revealSession=null;
 function revealActive(){return !!revealSession}
-function revealObject({origin,area=origin?.closest('#surface'),face,back=null,tone='neutral',effects=true,preset=null,onReveal=()=>{},onClose=()=>{}}){
+function revealObject({origin,area=origin?.closest('#surface'),face,back=null,tone='neutral',effects=true,preset=null,opening='flip',onPaperSound=()=>{},onReveal=()=>{},onClose=()=>{}}){
  if(revealSession||!face)return false;
  const rect=origin?.getBoundingClientRect?.();
  if(!rect||rect.width<=0||rect.height<=0)return false;
@@ -197,6 +197,21 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
     await flight.finished;
     if(revealSession!==session||session.closing)return;
     object.style.removeProperty('transform');flight.cancel();flight=null;
+    if(opening==='unfold'){
+     await new Promise(resolve=>setTimeout(resolve,220));
+     if(revealSession!==session||session.closing)return;
+     showFront();
+     const panels=6;
+     face.style.clipPath='inset(0 0 83.333% 0)';
+     for(let i=1;i<=panels;i++){
+      if(revealSession!==session||session.closing)return;
+      onPaperSound();
+      flip=face.animate([{clipPath:'inset(0 0 '+(100-(i-1)*100/panels)+'% 0)'},{clipPath:'inset(0 0 '+(100-i*100/panels)+'% 0)'}],{duration:145,easing:'ease-out',fill:'forwards'});
+      await flip.finished;
+      face.style.clipPath='inset(0 0 '+(100-i*100/panels)+'% 0)';flip.cancel();flip=null;
+     }
+     face.style.removeProperty('clip-path');commit();
+    }else{
     flip=turn.animate([{transform:'scaleX(1)'},{transform:'scaleX(.015)'}],{duration:310,easing:'ease-in',fill:'both'});
     await flip.finished;
     if(revealSession!==session||session.closing)return;
@@ -206,11 +221,12 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
     await flip.finished;
     if(revealSession!==session||session.closing)return;
     flip.cancel();flip=null;
+    }
    }else{showFront();commit()}
    illuminate();
   }catch(err){
    if(revealSession!==session||session.closing)return;
-   object.style.removeProperty('transform');showFront();commit();illuminate();
+   object.style.removeProperty('transform');face.style.removeProperty('clip-path');showFront();commit();illuminate();
   }
  }
  run();
