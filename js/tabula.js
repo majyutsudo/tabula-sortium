@@ -6598,41 +6598,44 @@ window.TabulaCasting={
 };
 window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshResults:updateLiveResults,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
- playLotSound(kind){
+ playLotSound(kind,durationOverride){
   if(!settings.sound)return;
   try{
    prepareOpeningSound();if(audioCtx.state!=='running')return;
    const rate=audioCtx.sampleRate,rand=Math.random;
-   const bamboo=kind==='shake'||kind==='settle',draw=kind==='draw';
-   const duration=bamboo?(kind==='settle'?.16:.13):draw?.24:kind==='close'?.19:.14;
+   const shake=kind==='shake',settle=kind==='settle',draw=kind==='draw',bamboo=shake||settle;
+   const duration=bamboo?(settle?.075:.065):draw?.24:Math.max(.12,Math.min(1.2,Number(durationOverride)||.28));
    const buffer=audioCtx.createBuffer(1,Math.ceil(rate*duration),rate),data=buffer.getChannelData(0);
-   // Bamboo contacts arrive in a short cluster, not isolated rolling impacts.
    if(bamboo){
-    const count=kind==='settle'?8:11;
-    for(let j=0;j<count;j++){
-     const start=Math.floor(rate*(j/count*duration*.72+rand()*.012));
-     const freq=1800+rand()*2600,decay=kind==='settle'?.008:.005+rand()*.006;
-     const amp=(.12+rand()*.13)*(1-j/count*.65);
-     for(let i=0;i<rate*.035&&start+i<data.length;i++){
-      const t=i/rate,env=Math.exp(-t/decay)*Math.min(1,t/.0007);
-      data[start+i]+=amp*env*(.45*Math.sin(2*Math.PI*freq*t)+.22*Math.sin(2*Math.PI*freq*1.61*t)+.33*(rand()*2-1));
-     }
-    }
-   }else{
-    // Irregular, overlapping friction grains with soft attacks, no resonant knock.
+    // Return to the original non-tonal rattle, with a slightly softer decay.
+    for(let i=0;i<data.length;i++)data[i]=(rand()*2-1)*Math.pow(1-i/data.length,1.7)*Math.min(1,i/(rate*.002));
+   }else if(draw){
     let prev=0;
-    const grains=Array.from({length:draw?15:20},()=>({at:rand()*duration*.75,width:.008+rand()*.024,amp:.25+rand()*.75}));
+    const grains=Array.from({length:15},()=>({at:rand()*duration*.75,width:.008+rand()*.024,amp:.25+rand()*.75}));
     for(let i=0;i<data.length;i++){
      const t=i/rate,n=rand()*2-1,high=n-prev;prev=n;
      let env=0;for(const g of grains){const u=(t-g.at)/g.width;if(u>0&&u<1)env+=g.amp*Math.sin(Math.PI*u)**2}
      data[i]=(.65*high+.35*n)*Math.min(1,env*.5)*Math.min(1,t/.012,(duration-t)/.018);
-     if(draw&&t>.16){const q=t-.16;data[i]+=.08*Math.sin(2*Math.PI*2600*q)*Math.exp(-q/.009)*Math.min(1,q/.001)}
+     if(t>.16){const q=t-.16;data[i]+=.08*Math.sin(2*Math.PI*2600*q)*Math.exp(-q/.009)*Math.min(1,q/.001)}
+    }
+   }else{
+    // A single soft rustle, fading in and out rather than striking each fold.
+    let smooth=0;
+    for(let i=0;i<data.length;i++){
+     const t=i/rate,u=t/duration,n=rand()*2-1;
+     smooth+=.09*(n-smooth);
+     const env=Math.sin(Math.PI*u)**1.7;
+     const texture=.72+.16*Math.sin(2*Math.PI*6.1*t)+.12*Math.sin(2*Math.PI*11.7*t);
+     data[i]=(.7*n+.3*smooth)*env*texture;
     }
    }
    const source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
-   source.buffer=buffer;filter.type='highpass';filter.frequency.value=bamboo?900:draw?1300:1900;filter.Q.value=.55;
-   gain.gain.value=bamboo?.28:draw?.13:.085;
+   source.buffer=buffer;filter.type=bamboo?'bandpass':draw?'highpass':'bandpass';
+   filter.frequency.value=bamboo?700+rand()*1600:draw?1300:2600;
+   filter.Q.value=bamboo?2.5:draw?.55:.55;
+   gain.gain.value=shake?.115:settle?.055:draw?.13:.035;
    source.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);source.start();
+   return ()=>{try{const now=audioCtx.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now,.018);source.stop(now+.09)}catch(e){}};
   }catch(e){}
  },
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},

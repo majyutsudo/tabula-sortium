@@ -59,7 +59,7 @@ function showPaper(id,origin=null,onDone=null){
   if(source){
    const front=V.paperFace(item);front.classList.add('lot-revelation-paper');
    const back=source.cloneNode(true);back.classList.remove('object-free-position','object-selected','object-dragging','lot-bundle-sheet');back.removeAttribute('style');back.classList.add('lot-revelation-stick');
-   if(V.revealObject({origin:source,area:$('surface'),face:front,back,opening:'unfold',onPaperSound:()=>root.TabulaTableTools.playLotSound('open'),...root.TabulaToolEffects.revelation({preset:root.TabulaTableTools.effectPreset()}),onReveal:()=>{selectedId=null;rotating=false;opened=new Set(S.openItems(state,[...opened],[id]));persist()},onClose:({cancelled=false}={})=>{paint();onDone?.(cancelled)}}))return true;
+   if(V.revealObject({origin:source,area:$('surface'),face:front,back,opening:'unfold',onPaperSound:duration=>root.TabulaTableTools.playLotSound('open',duration),...root.TabulaToolEffects.revelation({preset:root.TabulaTableTools.effectPreset()}),onReveal:()=>{selectedId=null;rotating=false;opened=new Set(S.openItems(state,[...opened],[id]));persist()},onClose:({cancelled=false}={})=>{paint();onDone?.(cancelled)}}))return true;
   }
  }
  if(!openFocus(origin))return;if(!opened.has(id))root.TabulaTableTools.playLotSound('open');selectedId=null;rotating=false;opened=new Set(S.openItems(state,[...opened],[id]));focusItem=id;paint();W.focusClose(viewerOwner);return false
@@ -104,7 +104,7 @@ function startShake(owner){
  for(const vessel of [layer.querySelector('.lot-vessel'),focusDialog.querySelector('.lot-vessel')])vessel?.classList.add('shaking');
  for(const b of bar.querySelectorAll('button'))if(b!==owner)b.disabled=true;
  select.disabled=count.disabled=focusButton.disabled=true;
- const tick=()=>{if(!shakeOwner)return;root.TabulaTableTools.playLotSound('shake');shakeTimer=setTimeout(tick,115+Math.random()*65)};tick();return true;
+ const tick=()=>{if(!shakeOwner)return;root.TabulaTableTools.playLotSound('shake');shakeTimer=setTimeout(tick,45+Math.random()*90)};tick();return true;
 }
 function stopShake(){if(!shakeOwner)return;clearTimeout(shakeTimer);shakeTimer=null;shakeOwner=null;root.TabulaTableTools.playLotSound('settle');mixed=true;busy=false;select.disabled=count.disabled=focusButton.disabled=false;paint()}
 function bindShake(b){

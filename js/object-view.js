@@ -150,19 +150,19 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  if(!layout())return false;
  const previous=document.activeElement,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const session={dialog,closing:false,committed:false};revealSession=session;
- let hidden=false,flight=null,flip=null,effectTimer=null,cancelled=false;
+ let hidden=false,flight=null,flip=null,effectTimer=null,cancelled=false,stopPaperSound=null;
  function showFront(){reverse.hidden=true;reverse.setAttribute('aria-hidden','true');front.hidden=false;front.removeAttribute('aria-hidden');object.classList.add('is-revealed')}
  const resize=()=>layout();
  function commit(){if(session.committed)return;session.committed=true;onReveal()}
  function cleanup(){
   if(revealSession!==session)return;
   revealSession=null;
-  clearTimeout(effectTimer);flight?.cancel();flip?.cancel();window.removeEventListener('resize',resize);
+  clearTimeout(effectTimer);stopPaperSound?.();flight?.cancel();flip?.cancel();window.removeEventListener('resize',resize);
   if(hidden&&origin.isConnected)origin.classList.remove('object-revelation-origin');
   dialog.close();dialog.remove();
   try{onClose({cancelled})}finally{if(previous?.isConnected)previous.focus({preventScroll:true})}
  }
- function finish(cancel=false){if(session.closing)return;session.closing=true;cancelled=cancel;flight?.cancel();flip?.cancel();clearTimeout(effectTimer);if(cancel&&!session.committed){cleanup();return}showFront();commit();
+ function finish(cancel=false){if(session.closing)return;session.closing=true;cancelled=cancel;stopPaperSound?.();stopPaperSound=null;flight?.cancel();flip?.cancel();clearTimeout(effectTimer);if(cancel&&!session.committed){cleanup();return}showFront();commit();
   if(reduced||!object.animate){cleanup();return}
   const target=origin.isConnected?origin.getBoundingClientRect():rect,now=object.getBoundingClientRect();
   const dx=target.left+target.width/2-(now.left+now.width/2),dy=target.top+target.height/2-(now.top+now.height/2);
@@ -202,15 +202,15 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
      if(revealSession!==session||session.closing)return;
      showFront();
      const panels=6;
-     face.style.clipPath='inset(0 0 83.333% 0)';
+     face.style.clipPath='inset(0 0 100% 0)';
+     stopPaperSound=onPaperSound(panels*145/1000)||null;
      for(let i=1;i<=panels;i++){
       if(revealSession!==session||session.closing)return;
-      onPaperSound();
       flip=face.animate([{clipPath:'inset(0 0 '+(100-(i-1)*100/panels)+'% 0)'},{clipPath:'inset(0 0 '+(100-i*100/panels)+'% 0)'}],{duration:145,easing:'ease-out',fill:'forwards'});
       await flip.finished;
       face.style.clipPath='inset(0 0 '+(100-i*100/panels)+'% 0)';flip.cancel();flip=null;
      }
-     face.style.removeProperty('clip-path');commit();
+     stopPaperSound=null;face.style.removeProperty('clip-path');commit();
     }else{
     flip=turn.animate([{transform:'scaleX(1)'},{transform:'scaleX(.015)'}],{duration:310,easing:'ease-in',fill:'both'});
     await flip.finished;
@@ -226,7 +226,7 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
    illuminate();
   }catch(err){
    if(revealSession!==session||session.closing)return;
-   object.style.removeProperty('transform');face.style.removeProperty('clip-path');showFront();commit();illuminate();
+   stopPaperSound?.();stopPaperSound=null;object.style.removeProperty('transform');face.style.removeProperty('clip-path');showFront();commit();illuminate();
   }
  }
  run();
