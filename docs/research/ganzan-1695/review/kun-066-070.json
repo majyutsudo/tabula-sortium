@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "原注確定前の暫定案。比較古典は個別原本未照合。",
+  "entries": [
+    {
+      "number": 66,
+      "fortune": "凶",
+      "poem": [
+        "水滯少波濤",
+        "飛鴻落羽毛",
+        "重憂心緒亂",
+        "閑事惹風騷"
+      ],
+      "translation": "水は滞り波も少ない。飛ぶ大雁は羽毛を落とす。憂いが重なり心が乱れ、些事が騒動を招く。",
+      "notes": "風騷の語義未確定。",
+      "illustration": "滞水と落羽。",
+      "pdfPage": 17,
+      "imageNumber": "0385",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 67,
+      "fortune": "凶",
+      "poem": [
+        "枯木求生枝",
+        "獨歩上雲岐",
+        "豈知身未穩",
+        "獨自惹閑非"
+      ],
+      "translation": "枯木に生きた枝を求め、独り雲に至る道を登る。身が安泰でないことに気づかず、余計な問題を招く。",
+      "notes": "孟子緣木求魚、周易乾卦との比較。",
+      "illustration": "枯木と孤独な旅人。",
+      "pdfPage": 18,
+      "imageNumber": "0386",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 68,
+      "fortune": "吉",
+      "poem": [
+        "異夢生英傑",
+        "前來事可疑",
+        "芳菲春日暖",
+        "依舊發殘枝"
+      ],
+      "translation": "異夢とともに英傑が生まれる。事柄には疑いがある。春の日は暖かく、残枝に再び花が咲く。",
+      "notes": "前來の時間的意味未確定。史記、周礼占夢との比較。",
+      "illustration": "夢見る人物と花咲く古木。",
+      "pdfPage": 19,
+      "imageNumber": "0387",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 69,
+      "fortune": "凶",
+      "poem": [
+        "明月暗雲浮",
+        "花紅一半枯",
+        "惹事傷心處",
+        "行舟莫遠圖"
+      ],
+      "translation": "明月に暗雲が浮かび、紅花は半ば枯れる。問題を招き心を痛める。舟を進めるにも遠くを目指すな。",
+      "notes": "第二句第二字暫定。張若虚春江花月夜、周易との比較。",
+      "illustration": "暗雲、半ば枯れた花、小舟。",
+      "pdfPage": 20,
+      "imageNumber": "0388",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF画像を目視確認、疑字あり"
+    },
+    {
+      "number": 70,
+      "fortune": "凶",
+      "poem": [
+        "雷發庭前草",
+        "炎火向天飛",
+        "一心來趕祿",
+        "爭奈掩朱扉"
+      ],
+      "translation": "庭先に雷が発し、炎は天に向かう。一心に福禄を追うが、朱扉は閉ざされている。",
+      "notes": "第一句末字、第三句第四字暫定。朱扉は朱雀ではない。周易噬嗑、尚書洪範、杜甫との比較。",
+      "illustration": "雷火と閉ざされた朱門。",
+      "pdfPage": 21,
+      "imageNumber": "0389",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF画像を目視確認、疑字あり"
+    }
+  ]
+}
