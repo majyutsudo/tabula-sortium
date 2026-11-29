@@ -45,7 +45,7 @@ test('dice DOM IDs do not collide with card DOM IDs',()=>{
  const html=file('table.html');
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
  assert.equal(new Set(ids).size,ids.length);
- for(const id of ['felt','roll','collect','mix','status','preset','title','subtitle','description'])
+ for(const id of ['felt','roll','collect','mix','status','preset','values','total','force'])
   assert.ok(ids.includes('dice-'+id));
 });
 test('one dice entry opens a set chooser with both fixed-role sets',()=>{
@@ -56,7 +56,8 @@ test('one dice entry opens a set chooser with both fixed-role sets',()=>{
  assert.match(html,/<dialog id="diceSettingsDialog"/);
  for(const preset of ['アルケミーダイス','アストロダイス','易占ダイス'])assert.ok(adapter.includes(preset));
  assert.match(adapter,/setDialog\.showModal\(\)/);
- assert.match(adapter,/settingsDialog\.showModal\(\)/);
+ assert.match(adapter,/TabulaToolSettings\.nativeDialog\(settingsDialog\)/);
+ assert.match(file('js/tool-settings.js'),/dialog\.showModal\(\)/);
  assert.match(file('css/dice-workspace.css'),/body\.tabula-dice-mode #placementTools\{display:none!important\}/);
 });
 
@@ -81,7 +82,8 @@ test('dice results and force use TABULA slots and settings use a modal',()=>{
  assert.match(adapter,/resultsHolder\.append\(workspace\.querySelector\('\.iching-outcome'\)\)/);
  assert.match(adapter,/strengthHolder\.append\(workspace\.querySelector\('\.force-control'\)\)/);
  assert.match(adapter,/settingsHolder\.append\(element\)/);
- assert.match(adapter,/sourceButtons\[i\]\.click\(\)/);
+ assert.match(adapter,/TabulaToolActions\.bind\(/);
+ assert.match(adapter,/run:\(\)=>window\.TabulaDiceTable\?\.\[key\]\?\.\(\)/);
  assert.match(adapter,/MutationObserver\(syncActionStates\)/);
 });
 
@@ -123,14 +125,14 @@ test('dice state is serialized with actual physics poses and restored',()=>{
  assert.match(engine,/function restoreDice\(saved,id,sizePercent\)/);
  assert.match(engine,/body\.setTranslation\(\{x,y:p\.y\*diceScale\/savedScale,z\}/);
  assert.match(engine,/body\.setRotation\(q,true\)/);
- assert.match(engine,/status\.textContent='THE DICE HAVE FALLEN';emitDice\(\)/);
+ assert.match(engine,/status\.textContent='THE DICE HAVE FALLEN';physicalChange\(pendingThrow\);pendingThrow=null;emitDice\(\)/);
 });
 test('asynchronous dice initialization cannot overwrite a newer selected table',()=>{
  const adapter=file('js/dice-workspace.js');
  assert.match(adapter,/activationToken/);
  assert.match(adapter,/token!==activationToken/);
  assert.match(adapter,/TabulaTableTools\?\.context/);
- assert.match(adapter,/tabula:tool-context/);
+ assert.match(file('js/tool-workspace.js'),/tabula:tool-context/);
 });
 
 test('dice-only independent table preserves the physical cards in the main table',()=>{
@@ -208,9 +210,10 @@ test('when an additional table uses dice, its card-only deck B settings stay hid
 test('dice shows results by default and hides the card-only auxiliary panels',()=>{
  const adapter=file('js/dice-workspace.js');
  const style=file('css/dice-workspace.css');
- assert.match(adapter,/setDiceResultsOpen\(true\)/);
- assert.match(adapter,/function toggleDiceResults\(\)\{setDiceResultsOpen\(cardResults.hidden\)\}/);
- assert.match(adapter,/cardResults.hidden=!cardResultsOpen/);
+ assert.match(adapter,/results\.register\('dice',\{button:resultsButton,autoOpen:true\}\)/);
+ assert.match(adapter,/results\.enter\('dice'\)/);
+ assert.match(adapter,/results\.leave\('dice'\)/);
+ assert.match(file('js/tool-results.js'),/paint\(defaultOpen\)/);
  for(const klass of ['table-utility-actions','table-record-actions','results-toggle-bar','info'])
   assert.match(style,new RegExp('body\\.tabula-dice-mode \\.main>\\.'+klass));
  assert.match(style,/body\.tabula-dice-mode \.main>\.live-results:not\(\[hidden\]\)/);
@@ -252,7 +255,7 @@ test('history still supports both card and dice snapshot types',()=>{
  history.TabulaReadingHistory.write(store,'test',[dice,card]);
  assert.equal(history.TabulaReadingHistory.read(store,'test').length,2);
 });
-test('dice history actions are active while card-only placement printing stays hidden',()=>{
+test('dice history actions and shared placement printing are active',()=>{
  const js=file('js/dice-workspace.js'),css=file('css/dice-workspace.css'),tab=file('js/tabula.js');
  assert.doesNotMatch(js,/quickRevealAll','presetSnapToggle','quickSnapshotSave'/);
  assert.match(css,/body\.tabula-dice-mode \.main>\.table-record-actions\{/);
@@ -261,7 +264,7 @@ test('dice history actions are active while card-only placement printing stays h
  assert.match(tab,/function diceReadingSnapshot\(/);
  assert.match(tab,/function diceSnapshotPanel\(/);
  assert.match(tab,/if\(v.kind==='dice'\)return diceSnapshotPanel\(v\)/);
- assert.match(tab,/if\(v.kind==='dice'\)\{/);
+ assert.match(tab,/restore:restoreDiceSnapshot/);
  assert.match(tab,/registerSpreadA'\)\.hidden=a\?\.kind==='dice'/);
 });
 
@@ -274,7 +277,8 @@ test('I Ching history preserves the original engine King Wen result',()=>{
 
 test('save-and-new dice clears the previous outcome before the next reading',()=>{
  const tab=file('js/tabula.js'),engine=file('js/dice-table-engine.js');
- assert.match(tab,/if\(isDiceTool\(activeToolId\(\)\)\)\{window\.TabulaDiceTable\?\.reset\?\./);
+ assert.match(tab,/engine\?\.reset\?\.\(activeToolId\(\)\.slice\(5\)\)/);
+ assert.match(tab,/TabulaToolReadings\.saveAndRestart\(/);
  assert.match(engine,/restoreDice\(\{\.\.\.saved,poses:null,results:null,held:false\},id\)/);
 });
 
@@ -311,7 +315,8 @@ test('dice tabletop labels are driven by TABULA existing label mode and placemen
  assert.match(file('js/dice-labels.js'),/mode==='off'/);
  assert.match(file('js/dice-labels.js'),/mode==='positionPlain'/);
  assert.match(file('js/dice-labels.js'),/mode==='number'/);
- assert.match(model,/isDiceTool\(activeToolId\(\)\)&&labelMode==='card'\?'ダイス名'/);
+ assert.match(model,/TabulaToolLabels\.name\(profile.kind/);
+ assert.match(file('js/tool-capabilities.js'),/labelNames:Object.freeze\(\{card:'ダイス名'\}\)/);
 });
 
 test('mixing is momentary hold-to-mix on both physical and quick action buttons',()=>{
@@ -326,7 +331,8 @@ test('mixing is momentary hold-to-mix on both physical and quick action buttons'
  assert.match(engine,/bindMixHold\(mixButton\)/);
  assert.match(engine,/bindMixHold\(document\.getElementById\('diceQuickMix'\)\)/);
  assert.doesNotMatch(engine,/mixButton\.addEventListener\('click',mixDice\)/);
- assert.match(adapter,/if\(i!==1\)button\.addEventListener/);
+ assert.match(adapter,/key==='mix'\?\{pressed:/);
+ assert.match(file('js/tool-actions.js'),/if\(action.run\)button.addEventListener\('click',invoke\)/);
 });
 test('dice placement names match the existing toolbar label mode and placement',()=>{
  const labels={},code=file('js/dice-labels.js');
@@ -347,10 +353,13 @@ test('normal dice edits preserve the other outcomes and keep cosmetic edits in p
  const render=engine.slice(engine.indexOf('function renderSettings()'),engine.indexOf('function renderNormalEditor('));
  const run=new Function(`
   let ready=true,rolling=false,mixing=false,current={id:'normal'};
-  const host={};
+  const host={classList:{toggle(){}},replaceChildren(){}};
+  const darkRoom={closest:()=>({})},resultModeSelect={closest:()=>({})},calendarYearInput={closest:()=>({})};
+  let normalResultMode='sum',held=false;
+  const syncHeldActions=()=>{};
   let recordedResults=[4,5],diceSettings=[{sides:6},{sides:6}],objects=[{},{}];
   let edit, replacement;
-  const diceDOM={getElementById:()=>host};
+  const nodes=new Map();const diceDOM={getElementById:id=>{if(!nodes.has(id))nodes.set(id,{...host});return nodes.get(id)}};
   const refreshFloatingLabels=()=>{},syncMeshes=()=>{},emitDice=()=>{},destroyDie=()=>{};
   const addNormalObject=()=>({});
   const renderNormalEditor=(host,settings,change)=>{edit=change};
@@ -387,6 +396,7 @@ test('D6 numerals route through the chosen finish and keep the point defaults',(
  const source=engine.slice(engine.indexOf('function cubeFaceTexture('),engine.indexOf('function makeDie('));
  const styles=engine.slice(engine.indexOf('function normalFaceStyle('),engine.indexOf('function renderNormalEditor('));
  const texture=new Function(`
+  const resinColor=die=>die.color;
   const numberTexture=(...args)=>['number',...args];
   const faceTexture=(...args)=>['points',...args];
   const ringNumberTexture=(...args)=>['ring number',...args];
@@ -397,8 +407,8 @@ test('D6 numerals route through the chosen finish and keep the point defaults',(
   return cubeFaceTexture;
  `)();
  const color='#c7b48d';
- assert.deepEqual(texture(4,{color,surface:'standard'},0),['points',4,color]);
- assert.deepEqual(texture(4,{color,surface:'standard',faceStyle:'numerals'},0),['number',4,color,6]);
+ assert.deepEqual(texture(4,{color,surface:'standard'},0),['points',4,color,'standard']);
+ assert.deepEqual(texture(4,{color,surface:'standard',faceStyle:'numerals'},0),['number',4,color,6,'standard']);
  assert.deepEqual(texture(4,{color,surface:'ring'},0),['finish',4,color,'ring',0,false,'ring']);
  assert.deepEqual(texture(4,{color,surface:'ring',faceStyle:'numerals'},0),['ring number',4,color,6,142,3,'ring']);
  assert.deepEqual(texture(4,{color,surface:'ivory',faceStyle:'numerals'},0),['finish',4,color,'ivory',0,true]);
