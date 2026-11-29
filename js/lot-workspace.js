@@ -104,9 +104,9 @@ function startShake(owner){
  for(const vessel of [layer.querySelector('.lot-vessel'),focusDialog.querySelector('.lot-vessel')])vessel?.classList.add('shaking');
  for(const b of bar.querySelectorAll('button'))if(b!==owner)b.disabled=true;
  select.disabled=count.disabled=focusButton.disabled=true;
- const tick=()=>{if(!shakeOwner)return;root.TabulaTableTools.playLotSound('shake');shakeTimer=setTimeout(tick,45+Math.random()*90)};tick();return true;
+ const tick=()=>{if(!shakeOwner)return;root.TabulaTableTools.playLotSound('shake');shakeTimer=setTimeout(tick,115+Math.random()*65)};tick();return true;
 }
-function stopShake(){if(!shakeOwner)return;clearTimeout(shakeTimer);shakeTimer=null;shakeOwner=null;mixed=true;busy=false;select.disabled=count.disabled=focusButton.disabled=false;paint()}
+function stopShake(){if(!shakeOwner)return;clearTimeout(shakeTimer);shakeTimer=null;shakeOwner=null;root.TabulaTableTools.playLotSound('settle');mixed=true;busy=false;select.disabled=count.disabled=focusButton.disabled=false;paint()}
 function bindShake(b){
  b.style.touchAction='none';
  b.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();if(startShake(b))b.setPointerCapture(e.pointerId)});
@@ -231,11 +231,12 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
    const long=faces.some(sheet=>sheet.classList.contains('object-paper-long'));
    a.classList.toggle('lot-bundle-long',long);
    a.classList.toggle('lot-bundle-mixed',long&&faces.some(sheet=>sheet.classList.contains('sealed')));
-   const width=a.offsetWidth||150*paperScale,height=a.offsetHeight||230*paperScale;
+   const unit=150*paperScale,longUnit=Math.min(unit,Math.max(40,layer.clientHeight*.90/3));
+   const width=long?longUnit:unit,height=long?longUnit*3:unit*1.5333333333;
    faces.forEach((sheet,i)=>{
     sheet.hidden=false;
-    sheet.style.left=(bundle.items.length-1-i)*fan.dx*width+'px';
-    sheet.style.top=(bundle.items.length-1-i)*fan.dy*height+'px';
+    sheet.style.left='calc(50% + '+((bundle.items.length-1-i)*fan.dx*width)+'px)';
+    sheet.style.top='calc(50% + '+((bundle.items.length-1-i)*fan.dy*height)+'px)';
    });
   }
   showFan(fan);

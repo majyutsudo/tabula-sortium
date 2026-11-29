@@ -3072,12 +3072,11 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .object-paper-long .object-paper-interpretation .object-paper-columns>span{font-size:min(var(--oracle-text-size,.6em),.68em)}
 .object-paper-long .object-paper-translation .object-paper-columns>span{font-size:min(var(--oracle-text-size,.8em),.9em)}
 
-/* A lot pile retains the actual silhouette of every opened sheet. */
+/* Center each member independently; sealed sticks must not resize opened sheets. */
 .lot-table-layer .lot-bundle.lot-bundle-long{width:var(--lot-long-unit,100px);height:calc(var(--lot-long-unit,100px)*3)}
 .lot-bundle-long>.lot-bundle-depth,.lot-bundle-mixed>.lot-bundle-depth{display:none!important}
-.lot-table-layer .lot-bundle>.lot-bundle-sheet{position:absolute;transform:translate(-50%,-50%);margin-left:50%;margin-top:0;top:0;translate:0 0}
-.lot-table-layer .lot-bundle>.lot-bundle-sheet{margin-top:calc(var(--lot-paper-unit)*.7666666667)}
-.lot-table-layer .lot-bundle-long>.lot-bundle-sheet{margin-top:calc(var(--lot-long-unit,100px)*1.5)}
+.lot-table-layer .lot-bundle>.lot-bundle-sheet{position:absolute;margin:0;transform:none;translate:-50% -50%}
+.lot-table-layer .lot-bundle>.lot-bundle-sheet.object-paper-long{--paper-unit:var(--lot-long-unit,100px);width:var(--paper-unit);height:calc(var(--paper-unit)*3)}
 .lot-table-layer .lot-bundle>.lot-bundle-sheet.sealed{width:calc(var(--lot-paper-unit)*.32);height:calc(var(--lot-paper-unit)*1.0333333333);padding:0;background:none;border:0;box-shadow:none;min-height:0}
 
 .lot-vessel.shaking .lot-vessel-art{animation-iteration-count:infinite}

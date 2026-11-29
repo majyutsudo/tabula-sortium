@@ -6598,7 +6598,43 @@ window.TabulaCasting={
 };
 window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshResults:updateLiveResults,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
- playLotSound(kind){if(!settings.sound)return;try{prepareOpeningSound();if(audioCtx.state!=='running')return;const duration=kind==='shake'?.055:kind==='draw'?.18:.12;const buffer=audioCtx.createBuffer(1,Math.ceil(audioCtx.sampleRate*duration),audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,1.7);const source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();source.buffer=buffer;filter.type='bandpass';filter.frequency.value=kind==='shake'?700+Math.random()*1600:kind==='draw'?1800:2600+Math.random()*900;filter.Q.value=kind==='shake'?2.8:.65;gain.gain.value=kind==='shake'?.12:.09;source.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);source.start();}catch(e){}},
+ playLotSound(kind){
+  if(!settings.sound)return;
+  try{
+   prepareOpeningSound();if(audioCtx.state!=='running')return;
+   const rate=audioCtx.sampleRate,rand=Math.random;
+   const bamboo=kind==='shake'||kind==='settle',draw=kind==='draw';
+   const duration=bamboo?(kind==='settle'?.16:.13):draw?.24:kind==='close'?.19:.14;
+   const buffer=audioCtx.createBuffer(1,Math.ceil(rate*duration),rate),data=buffer.getChannelData(0);
+   // Bamboo contacts arrive in a short cluster, not isolated rolling impacts.
+   if(bamboo){
+    const count=kind==='settle'?8:11;
+    for(let j=0;j<count;j++){
+     const start=Math.floor(rate*(j/count*duration*.72+rand()*.012));
+     const freq=1800+rand()*2600,decay=kind==='settle'?.008:.005+rand()*.006;
+     const amp=(.12+rand()*.13)*(1-j/count*.65);
+     for(let i=0;i<rate*.035&&start+i<data.length;i++){
+      const t=i/rate,env=Math.exp(-t/decay)*Math.min(1,t/.0007);
+      data[start+i]+=amp*env*(.45*Math.sin(2*Math.PI*freq*t)+.22*Math.sin(2*Math.PI*freq*1.61*t)+.33*(rand()*2-1));
+     }
+    }
+   }else{
+    // Irregular, overlapping friction grains with soft attacks, no resonant knock.
+    let prev=0;
+    const grains=Array.from({length:draw?15:20},()=>({at:rand()*duration*.75,width:.008+rand()*.024,amp:.25+rand()*.75}));
+    for(let i=0;i<data.length;i++){
+     const t=i/rate,n=rand()*2-1,high=n-prev;prev=n;
+     let env=0;for(const g of grains){const u=(t-g.at)/g.width;if(u>0&&u<1)env+=g.amp*Math.sin(Math.PI*u)**2}
+     data[i]=(.65*high+.35*n)*Math.min(1,env*.5)*Math.min(1,t/.012,(duration-t)/.018);
+     if(draw&&t>.16){const q=t-.16;data[i]+=.08*Math.sin(2*Math.PI*2600*q)*Math.exp(-q/.009)*Math.min(1,q/.001)}
+    }
+   }
+   const source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
+   source.buffer=buffer;filter.type='highpass';filter.frequency.value=bamboo?900:draw?1300:1900;filter.Q.value=.55;
+   gain.gain.value=bamboo?.28:draw?.13:.085;
+   source.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);source.start();
+  }catch(e){}
+ },
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;dualSave()}else{mainToolState.dice=snapshot;storeMainTool()}},
  updateCard(id){if(transientLotTool||isDiceTool(activeToolId()))return;const t=activeToolTable();if(t)t.toolId='card:'+id;else{mainToolState.id='card:'+id;storeMainTool()}},
