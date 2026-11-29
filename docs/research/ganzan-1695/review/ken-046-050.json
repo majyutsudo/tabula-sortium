@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。46–48は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 46,
+      "fortune": "凶",
+      "poem": [
+        "雷發震天昏",
+        "佳人獨掩門",
+        "交加文書上",
+        "無事也遭迍"
+      ],
+      "translation": "雷が鳴り響き天空は暗くなる。佳人は独り門を閉ざす。文書に関わる事柄が絡み合い、何事もないはずなのに困難に遭う。",
+      "notes": "第三句構文未確定。周易震卦との比較。",
+      "illustration": "雷と閉門、風に舞う文書。",
+      "pdfPage": 50,
+      "imageNumber": "0361",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 47,
+      "fortune": "吉",
+      "poem": [
+        "更望身前立",
+        "何期在晩成",
+        "若遇重山去",
+        "財祿自相迎"
+      ],
+      "translation": "身を立てることを望む。成就は遅くなってから。幾重もの山を越えて進めば財禄が迎えに来る。",
+      "notes": "第一・第二句構文、第三句重の字形未確定。老子41章との比較。",
+      "illustration": "山々と旅人、遠方の黄金光。",
+      "pdfPage": 51,
+      "imageNumber": "0362",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 48,
+      "fortune": "末吉",
+      "poem": [
+        "見祿隔前谿",
+        "勞心休更迷",
+        "一朝逢好渡",
+        "鸞鳳入雲來"
+      ],
+      "translation": "福禄は見えるが渓流に隔てられる。これ以上迷ってはならない。ある朝良い渡り場に巡り合い、鸞鳳が雲へ飛来する。",
+      "notes": "第一句末字暫定。山海経・尚書・周易需卦との比較。",
+      "illustration": "渓流と渡り場、二羽の瑞鳥。",
+      "pdfPage": 52,
+      "imageNumber": "0363",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 49,
+      "fortune": "吉",
+      "poem": [
+        "正好中秋月",
+        "蟾蜍皎潔間",
+        "暗雲知何處",
+        "故故兩相攀"
+      ],
+      "translation": "美しい中秋の月。月の蟾蜍は清らかな輝きの中にある。暗雲はどこへ行ったのだろう。互いに引き寄せ合い結びつく。",
+      "notes": "第二句末字と第四句の語義・対象未確定。淮南子精神訓・張衡霊憲・馬王堆帛画との比較。",
+      "illustration": "中秋の満月と月中の蟾蜍。",
+      "pdfPage": 53,
+      "imageNumber": "0364",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDFを画像化して直接確認"
+    },
+    {
+      "number": 50,
+      "fortune": "吉",
+      "poem": [
+        "有達宜更變",
+        "重山利政逢",
+        "前途相偶合",
+        "財祿保亨通"
+      ],
+      "translation": "目的を達するには変化を加えるのがよい。幾重もの山で好ましい巡り合いがある。前途で互いに結びつき、財禄に恵まれ順調に運ぶ。",
+      "notes": "第二句第四字政は暫定判読、訳出保留。第一句有達の構文未確定。周易繋辞下伝との比較。",
+      "illustration": "山間で二本の道が合流し二人が出会う。",
+      "pdfPage": 54,
+      "imageNumber": "0365",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDFを画像化して直接確認"
+    }
+  ]
+}
