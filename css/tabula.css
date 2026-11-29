@@ -3101,3 +3101,8 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .lot-card-generated>.blueprint-card-face{position:absolute;width:90px;height:135px;inset:50% auto auto 50%;transform:translate(-50%,-50%) scale(calc(100cqw / 90px));transform-origin:center}
 
 .lot-card-art>.card-art{aspect-ratio:2/3;max-width:100%;max-height:100%}
+
+/* Keep vertical paper typography proportional on mobile browsers. */
+.object-paper-face.object-paper-long{-webkit-text-size-adjust:none;text-size-adjust:none}
+.object-paper-columns>span{flex:0 0 auto;line-height:1.13;letter-spacing:.025em}
+.object-paper-columns{padding-bottom:.12em;box-sizing:border-box}

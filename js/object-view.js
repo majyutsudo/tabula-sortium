@@ -33,7 +33,8 @@ function paperFace(item){
     lines.push(chars.slice(offset,end).join(''));offset=end;
    }
    const longest=Math.max(1,...lines.map(x=>Array.from(x).length));
-   const size=Math.min(isTranslation ? .90 : .68,7.1/(lines.length*1.13),(isTranslation?7.4:4.0)/longest);
+   // Reserve space for vertical glyph advance, letter spacing and mobile font rounding.
+   const size=Math.min(isTranslation ? .90 : .68,6.8/(lines.length*1.16),(isTranslation?6.8:3.65)/(longest*1.025));
    columns.style.setProperty('--oracle-text-size',size+'em');
    for(const line of lines)columns.append(element('span','',line));
    section.append(heading,columns);a.append(section);
