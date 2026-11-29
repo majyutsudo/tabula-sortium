@@ -29,6 +29,26 @@ function ensureSingle(state){
  }
  return state;
 }
+// Plan recovery without mutating the live state. Checkpoints define order, not inventory.
+function recoveredStock(state,{checkpoint=false}={}){
+ const live=allPhysical(state).map(preserveCard),key=c=>c.instanceId;
+ const ids=live.map(key),P=root.TabulaPool;
+ P.partition(ids,[ids]);
+ if(new Set(live.map(c=>c.id)).size!==live.length)fail('duplicate face');
+ const stock=state.deck.map(preserveCard),placed=state.placed.map(preserveCard),removed=(state.removed||[]).map(preserveCard),piles=(state.tablePiles||[]).flatMap(p=>p.cards).map(preserveCard);
+ if(!checkpoint)return P.collect(stock,[placed,piles,removed],{key});
+ if(!Array.isArray(state.dealCheckpoint))return P.collect(stock,[piles,removed,placed],{key});
+ const byId=new Map(live.map(c=>[key(c),c])),seen=new Set(),ordered=[];
+ for(const c of state.dealCheckpoint){
+  const saved=preserveCard(c),id=key(saved),actual=byId.get(id);
+  if(!actual||actual.id!==saved.id||seen.has(id))fail('invalid checkpoint membership');
+  seen.add(id);ordered.push(saved);
+ }
+ // A partial checkpoint must not silently discard a physical card.
+ for(const c of [...piles,...removed,...placed,...stock])if(!seen.has(key(c)))ordered.push(c);
+ P.partition(ids,[ordered.map(key)]);
+ return ordered;
+}
 function nextReading(previous,selected,{reversals=false,random=Math.random}={}){
  const current=new Map();
  if(previous)for(const c of allPhysical(previous)){
@@ -41,5 +61,5 @@ function nextReading(previous,selected,{reversals=false,random=Math.random}={}){
   return {id:card.id,instanceId:current.get(card.id)||'A:'+card.id,reversed:reversals?random()<.5:false};
  });
 }
-root.TabulaPhysicalIdentity=Object.freeze({preserveCard,ensureSingle,nextReading});
+root.TabulaPhysicalIdentity=Object.freeze({preserveCard,ensureSingle,nextReading,recoveredStock});
 })(typeof globalThis!=='undefined'?globalThis:this);
