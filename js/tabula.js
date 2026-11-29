@@ -3654,30 +3654,32 @@ function currentReadingSnapshot(id,name){
  }
  return obj;
 }
-function captureSnapshot(name){
- const kind=window.TabulaLotWorkspace?.isActive()?'lot':isDiceTool(activeToolId())?'dice':'card';
- const id='s_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
- const title=name||freshName();
- let reading;
- if(kind==='lot'){
-  const lot=window.TabulaLotWorkspace.snapshot();
-  if(!lot.state?.drawn.length||TabulaObjectView.revealActive()){setStatus('保存する籤がありません。');return false}
-  reading={kind:'lot',id,name:title,time:new Date().toISOString(),settings:{...settings},lot,placed:[],spread:'free'};
- }else if(kind==='dice'){
-  reading=diceReadingSnapshot(id,title);
- }else{
-  if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus('結果がありません。まずカードを配ってください。');return false}
-  if(dualBusy())return false;
-  reading=currentReadingSnapshot(id,title);
+// Reading adapters own eligibility, physical snapshots and restart operations.
+const readingAdapters={
+ lot:{
+  ready(stage){const lot=window.TabulaLotWorkspace.snapshot();if(!lot.state?.drawn.length||(stage==='capture'&&TabulaObjectView.revealActive())){setStatus('保存する籤がありません。');return false}return true},
+  capture(id,name){return {kind:'lot',id,name,time:new Date().toISOString(),settings:{...settings},lot:window.TabulaLotWorkspace.snapshot(),placed:[],spread:'free'}},
+  success:'籤の占例を保存しました。',
+  restart(){window.TabulaLotWorkspace.newReading()}
+ },
+ dice:{
+  ready(stage){if(stage==='capture')return true;if(window.TabulaDiceTable?.busy?.()){setStatus('投擲が完了してから保存してください。');return false}if(!window.TabulaDiceTable?.snapshot?.()?.results&&!activeDiceSnapshot()?.results){setStatus('保存する出目がありません。まずダイスを振ってください。');return false}return true},
+  capture:diceReadingSnapshot,success:'ダイスの占例を保存しました。',
+  restart(){window.TabulaDiceTable?.reset?.(activeToolId().slice(5));setStatus('ダイスの占例を保存し、新しい投擲の準備ができました。')}
+ },
+ card:{
+  ready(stage){if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus(stage==='capture'?'結果がありません。まずカードを配ってください。':'保存する占例がありません。');return false}return stage!=='capture'||!dualBusy()},
+  capture:currentReadingSnapshot,success:'占例を保存しました。',
+  restart(){initialize();setStatus('占例を保存し、同じ設定で新しい占いを開始しました。')}
  }
- if(!reading)return false;
- return TabulaToolReadings.save({reading,records:snapshots,validate:validateReading,persist:storeSnapshots,status:setStatus,success:kind==='lot'?'籤の占例を保存しました。':kind==='dice'?'ダイスの占例を保存しました。':'占例を保存しました。'});
+};
+function activeReadingAdapter(){return readingAdapters[window.TabulaLotWorkspace?.isActive()?'lot':isDiceTool(activeToolId())?'dice':'card']}
+function captureSnapshot(name,adapter=activeReadingAdapter()){
+ const id='s_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+ return TabulaToolReadings.capture({adapter,id,name:name||freshName(),records:snapshots,validate:validateReading,persist:storeSnapshots,status:setStatus});
 }
-function saveSnapshotModal(){if(window.TabulaLotWorkspace?.isActive()){if(!window.TabulaLotWorkspace.snapshot().state?.drawn.length){setStatus('保存する籤がありません。');return}}else if(isDiceTool(activeToolId())){
- if(window.TabulaDiceTable?.busy?.()){setStatus('投擲が完了してから保存してください。');return}
- if(!window.TabulaDiceTable?.snapshot?.()?.results&&!activeDiceSnapshot()?.results){setStatus('保存する出目がありません。まずダイスを振ってください。');return}
- }else if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus('保存する占例がありません。');return}modal('<h2>占例を保存</h2><p class="note">現在の配置を固定して記録します。続けて占いをしても上書きされません。</p><label class="field">記録名（省略すると日時）<input id="snapshotName" maxlength="100" placeholder="'+freshName()+'"></label><div class="row"><button type="button" id="snapCancel">キャンセル</button><button type="button" id="snapConfirm" class="primary">占例を保存</button></div>');$('snapCancel').onclick=closeModal;$('snapConfirm').onclick=()=>{if(captureSnapshot($('snapshotName').value.trim()))closeModal()}}
-function saveAndAgain(){if(captureSnapshot('')){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.newReading();return}if(isDiceTool(activeToolId())){window.TabulaDiceTable?.reset?.(activeToolId().slice(5));setStatus('ダイスの占例を保存し、新しい投擲の準備ができました。')}else{initialize();setStatus('占例を保存し、同じ設定で新しい占いを開始しました。')}}}
+function saveSnapshotModal(){if(!activeReadingAdapter().ready('dialog'))return;modal('<h2>占例を保存</h2><p class="note">現在の配置を固定して記録します。続けて占いをしても上書きされません。</p><label class="field">記録名（省略すると日時）<input id="snapshotName" maxlength="100" placeholder="'+freshName()+'"></label><div class="row"><button type="button" id="snapCancel">キャンセル</button><button type="button" id="snapConfirm" class="primary">占例を保存</button></div>');$('snapCancel').onclick=closeModal;$('snapConfirm').onclick=()=>{if(captureSnapshot($('snapshotName').value.trim()))closeModal()}}
+function saveAndAgain(){const adapter=activeReadingAdapter();return TabulaToolReadings.saveAndRestart(()=>captureSnapshot('',adapter),adapter)}
 const snapshotSummary=TabulaUiFormat.snapshotSummary;
 const snapshotFace=(v,p)=>v.cardNames?.[p.originalIndex]??TabulaUiFormat.snapshotFace(p,cards);
 function snapshotPanel(v){

@@ -55,3 +55,12 @@ test('shared scripts load before workspace consumers',()=>{
  }
  for(const name of ['lot-workspace','dice-workspace'])assert.ok(html.indexOf('js/'+name+'.js')<html.indexOf('js/tool-workspace.js'));
 });
+
+test('reading capture and restart share a transaction without restarting after failed persistence',()=>{
+ const R=load('tool-readings').TabulaToolReadings,records=[];let ready=true,restarts=0,captures=0;
+ const adapter={ready:()=>ready,capture:(id,name)=>{captures++;return {id,name,kind:'lot'}},success:'ok',restart:()=>restarts++};
+ const capture=persist=>()=>R.capture({adapter,id:'s1',name:'test',records,validate:()=>true,persist,status:()=>{}});
+ ready=false;assert.equal(R.saveAndRestart(capture(()=>true),adapter),false);assert.equal(captures,0);
+ ready=true;assert.equal(R.saveAndRestart(capture(()=>false),adapter),false);assert.equal(records.length,0);assert.equal(restarts,0);
+ assert.equal(R.saveAndRestart(capture(()=>true),adapter),true);assert.equal(records.length,1);assert.equal(restarts,1);
+});
