@@ -125,7 +125,7 @@ test('stock-to-pile deal rejects an empty stock without changing a pile',()=>{
  const s=fresh(),pile=P.create(s,40,45);
  s.deck=[];
  assert.throws(()=>P.drawFromDeck(s,pile.id));
- assert.deepEqual(pile.cards,[]);
+ assert.equal(pile.cards.length,0);
 });
 
 test('free-angle fan geometry persists through serialization without changing card order',()=>{
@@ -135,18 +135,18 @@ test('free-angle fan geometry persists through serialization without changing ca
  const fan=P.setFan(s,pile.id,.27,-.43);
  assert.equal(fan.dx,.27);assert.equal(fan.dy,-.43);
  const restored=JSON.parse(JSON.stringify(s));
- assert.deepEqual(P.fanOf(restored.tablePiles[0]),{dx:.27,dy:-.43});
+ assert.deepEqual({...P.fanOf(restored.tablePiles[0])},{dx:.27,dy:-.43});
  assert.deepEqual(Array.from(restored.tablePiles[0].cards,c=>c.instanceId),original);
  const separated=P.split(restored,pile.id,1,72,60);
- assert.deepEqual(P.fanOf(separated),{dx:.27,dy:-.43});
+ assert.deepEqual({...P.fanOf(separated)},{dx:.27,dy:-.43});
  assert.equal(I.ensureSingle(restored),restored);
 });
 test('fan accepts diagonal vectors and clamps excessive offsets',()=>{
  const s=fresh(),pile=P.create(s,45,45);
  P.setFan(s,pile.id,1.7,-1.5);
- assert.deepEqual(P.fanOf(pile),{dx:.85,dy:-.85});
+ assert.deepEqual({...P.fanOf(pile)},{dx:.85,dy:-.85});
  P.setFan(s,pile.id,0,0);
- assert.deepEqual(P.fanOf(pile),{dx:0,dy:0});
+ assert.deepEqual({...P.fanOf(pile)},{dx:0,dy:0});
  assert.throws(()=>P.setFan(s,pile.id,Number.NaN,0));
 });
 
@@ -353,7 +353,7 @@ test('stock on loose single preserves its face state and leaves no extra placed 
 });
 
 test('pile frame registration and detachment preserve identity and ordered contents',()=>{
- const s=fresh(),p=P.stackPlaced(s,0,1),before=p.cards.map(c=>c.instanceId);
+ const s=fresh(),p=P.stackPlaced(s,0,1),before=Array.from(p.cards,c=>c.instanceId);
  P.registerFrame(s,p.id,{slot:0,x:20,y:30,angle:15});
  assert.equal(p.slot,0);assert.equal(p.angle,15);assert.equal(p.manualMoved,false);
  assert.deepEqual(Array.from(p.cards,c=>c.instanceId),before);

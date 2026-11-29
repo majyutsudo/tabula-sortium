@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const source=readFileSync(new URL('../js/shuffle.js',import.meta.url),'utf8');
 const sandbox={};
+runInNewContext(readFileSync(new URL('../js/pool-engine.js',import.meta.url),'utf8'),sandbox);
 runInNewContext(source,sandbox);
 const shuffle=sandbox.TabulaShuffle;
 const makeDeck=n=>Array.from({length:n},(_,i)=>({id:'card_'+i,reversed:i%2===0}));

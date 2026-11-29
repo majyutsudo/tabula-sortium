@@ -79,7 +79,7 @@ test('reading snapshot preserves physical table piles and card identities',()=>{
   recipeId:'single',cardNames:[]});
  assert.equal(snapshot.tablePiles.length,1);
  assert.equal(snapshot.tablePiles[0].role,'foundation');
- assert.deepEqual(snapshot.tablePiles[0].cards.map(c=>c.instanceId),['A:a','A:b']);
+ assert.deepEqual(Array.from(snapshot.tablePiles[0].cards,c=>c.instanceId),['A:a','A:b']);
  state.tablePiles[0].cards.length=0;
  assert.equal(snapshot.tablePiles[0].cards.length,2);
 });

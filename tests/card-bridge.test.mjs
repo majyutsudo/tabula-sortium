@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const ctx={};
-for(const file of ['card-engine.js','multi-workspace.js','card-bridge.js']){
+for(const file of ['pool-engine.js','card-engine.js','multi-workspace.js','card-bridge.js']){
  runInNewContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),ctx);
 }
 const B=ctx.TabulaCardBridge,E=ctx.TabulaCardEngine,M=ctx.TabulaMultiWorkspace;
