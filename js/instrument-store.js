@@ -16,7 +16,18 @@ function normalize(v){
   return {id:item.id,...info};
  });
  const identity=I.identity(v.identity);
- return {identity,type:v.type,name:v.name.trim(),...(v.type==='lot'?{vessel:vesselAppearance(v.vessel)}:{}),source:typeof v.source==='string'?v.source.slice(0,10000):'',...Object.fromEntries(['description','instructions','note'].filter(k=>typeof v[k]==='string'&&v[k].trim()).map(k=>[k,v[k].slice(0,10000)])),items};
+ return {identity,type:v.type,name:v.name.trim(),...(v.type==='lot'&&typeof v.catalogueRef==='string'&&v.catalogueRef.startsWith('deck:')?{catalogueRef:v.catalogueRef.slice(0,200)}:{}),...(v.type==='lot'?{vessel:vesselAppearance(v.vessel)}:{}),source:typeof v.source==='string'?v.source.slice(0,10000):'',...Object.fromEntries(['description','instructions','note'].filter(k=>typeof v[k]==='string'&&v[k].trim()).map(k=>[k,v[k].slice(0,10000)])),items};
+}
+// A deterministic identity for a deck viewed through the vessel adapter.
+function projectionId(value){
+ const h=[2166136261,2246822519,3266489917,668265263];
+ for(const ch of String(value)){for(let i=0;i<4;i++)h[i]=Math.imul(h[i]^ch.codePointAt(0),16777619+i*2)>>>0}
+ const x=h.map(n=>n.toString(16).padStart(8,'0')).join('');
+ return x.slice(0,8)+'-'+x.slice(8,12)+'-4'+x.slice(13,16)+'-8'+x.slice(17,20)+'-'+x.slice(20);
+}
+function vesselProjection(c){
+ const items=c.items.map((item,i)=>({...item,number:i+1}));
+ return normalize({type:'lot',catalogueRef:c.ref,name:c.name+'（御籤）',identity:{id:projectionId(c.ref),creator:{id:'1f080fa5-5fa3-4c7d-8e3a-050c67d3f830',name:'TABULA',website:''},revision:1,revisionId:projectionId(JSON.stringify(items))},vessel:{style:'lacquer',name:'魔術堂',suffix:'御籤筒',right:''},instructions:'籤筒を振り、番号に対応するカードを開示する。',items});
 }
 function library(rows){if(!Array.isArray(rows)||rows.length>100)throw Error('占具ライブラリが不正です。');const out=rows.map(normalize);if(new Set(out.map(v=>I.key(v.identity))).size!==out.length)throw Error('占具IDが重複しています。');return out}
 function read(storage){return library(JSON.parse(storage.getItem(KEY)||'[]'))}
@@ -198,5 +209,5 @@ function lotSnapshot(v){
  return {version:1,active:v.active,openMode:v.openMode==='normal'?'normal':'revelation',paperScale:Number.isFinite(v.paperScale)?Math.max(.8,Math.min(2.3,v.paperScale)):1,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,vesselAppearance,normalize,library,read,write,portable,parse,session,take,deal,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,vesselAppearance,vesselProjection,normalize,library,read,write,portable,parse,session,take,deal,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);

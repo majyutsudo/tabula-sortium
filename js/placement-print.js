@@ -99,7 +99,7 @@ function lotPrintable(){
   const covers=entries.slice(i+1).filter(q=>q.bundle&&q.bundle===bundle);
   const covered=(px,py)=>covers.some(q=>{const t=-q.angle*Math.PI/180,dx=px-q.x,dy=py-q.y;return Math.abs(dx*Math.cos(t)-dy*Math.sin(t))<q.w/2&&Math.abs(dx*Math.sin(t)+dy*Math.cos(t))<q.h/2});
   const item=snap.state.set.items.find(i=>i.id===n.dataset.lotId);
-  if(item&&opened.has(item.id)&&!covered(x,y))svg.append(element('text',{x,y:y+2,'text-anchor':'middle','font-size':4,fill:'#111'},[item.number,item.fortune].filter(v=>v!=null).join(' ')));
+  if(item&&opened.has(item.id)&&!covered(x,y))svg.append(element('text',{x,y:y+2,'text-anchor':'middle','font-size':4,fill:'#111'},(snap.state.set.catalogueRef?item.name:[item.number,item.fortune].filter(v=>v!=null).join(' '))));
   const label=n.querySelector('.lot-position-label'),top=!bundle||bundle.querySelector('[data-lot-id]')===n;
   if(label&&getComputedStyle(label).display!=='none'&&(top||!covered(x,y))){const b=label.getBoundingClientRect(),lx=105+(b.left+b.width/2-r.left-r.width/2)*scale,ly=140+(b.top+b.height/2-r.top-r.height/2)*scale;if(!covered(lx,ly))svg.append(element('text',{x:lx,y:ly+1,'text-anchor':'middle','font-size':3.5,fill:'#111'},label.textContent))}
  }

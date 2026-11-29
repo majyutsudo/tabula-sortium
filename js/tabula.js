@@ -3678,10 +3678,10 @@ function snapshotPanel(v){
   const l=v.lot,s=l.state,opened=new Set(l.opened),positions=new Map(s.positions.map(p=>[p.id,p])),members=new Set(s.bundles.flatMap(b=>b.items));
   const pieces=[...s.drawn.filter(id=>!members.has(id)).map(id=>({id,...positions.get(id)})),...s.bundles.map(b=>({id:b.items[0],x:b.x,y:b.y,angle:b.angle,count:b.items.length}))].map((p,i)=>{
    const item=s.set.items.find(i=>i.id===p.id),isOpen=opened.has(p.id),long=isOpen&&!!(item.translation||item.interpretation);
-   const face=isOpen?[item.number,item.fortune].filter(x=>x!=null).join(' '):'未開封';
+   const face=isOpen?(s.set.catalogueRef?item.name:[item.number,item.fortune].filter(x=>x!=null).join(' ')):'未開封';
    return '<div class="snapshot-card snapshot-lot '+(long?'snapshot-lot-long':isOpen?'':'snapshot-lot-sealed')+'" title="'+escapeHTML((p.count?'束 '+p.count+'枚 · ':'')+face)+'" style="left:'+Number(p.x??50)+'%;top:'+Number(p.y??50)+'%;transform:translate(-50%,-50%) rotate('+Number(p.angle||0)+'deg);z-index:'+(i+5)+'"><span>'+escapeHTML(face)+'</span></div>';
   }).join('');
-  return '<div class="snapshot-board" style="--record-cloth:'+escapeHTML(colors[v.settings?.color]?.[1]||'#171719')+'">'+pieces+'</div><div class="snapshot-details">'+s.drawn.map((id,i)=>{const item=s.set.items.find(x=>x.id===id);return '<div class="snapshot-row"><b>第'+(i+1)+'札</b><span>'+escapeHTML(opened.has(id)?[item.number,item.fortune,item.body].join('　'):'未開封')+'</span></div>'}).join('')+'</div>';
+  return '<div class="snapshot-board" style="--record-cloth:'+escapeHTML(colors[v.settings?.color]?.[1]||'#171719')+'">'+pieces+'</div><div class="snapshot-details">'+s.drawn.map((id,i)=>{const item=s.set.items.find(x=>x.id===id);return '<div class="snapshot-row"><b>第'+(i+1)+'札</b><span>'+escapeHTML(opened.has(id)?[item.number,item.name,item.fortune,item.body].filter(x=>x!=null).join('　'):'未開封')+'</span></div>'}).join('')+'</div>';
  }
  const ordered=v.placed.map((p,i)=>({...p,originalIndex:i}));
  const piles=(Array.isArray(v.tablePiles)?v.tablePiles:[]).filter(p=>p&&Array.isArray(p.cards)&&p.cards.length);
@@ -3929,7 +3929,7 @@ function modal(html){$('modalBg').classList.remove('records-active','card-viewer
 // Resolve existing deck definitions without switching the active table or creating a second editable set.
 TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').options].map(option=>{
  const id=option.value,blueprint=blueprintFor(id),registered=deckLibrary.find(d=>d.id===id);
- const list=cardsForPool(id,id===BUILTIN_PLAYING.id?'fiftyTwo':'all',[],blueprint);
+ const list=cardsForPool(id,'all',[],blueprint);
  return {id,name:blueprint?.name||registered?.name||(id==='builtin'?'TABULA TAROT':option.text),presentation:'card',extraction:['stock','vessel'],items:list.map(c=>{
   const named=blueprint?c:{...c,name:registered?.names?.[c.id]||TabulaDeckStore.translatedName(c,registered?.language||'original'),number:c.group==='major'&&registered&&Object.hasOwn(registered.majorNumbers,c.id)?registered.majorNumbers[c.id]:c.number};
   return {id:c.id,...TabulaInstrumentData.cardInfo(named,cardTextRecord(c))};
@@ -6614,7 +6614,7 @@ window.TabulaCasting={
  figure:()=>isDiceTool(activeToolId())?castingConfig():cardFigureConfig(),
  select:id=>{if(id==='__menu_settings'){openCastingMenuSettings();return false}return useCasting(id)},guide:()=>castingGuide(),archive:openCastingArchive
 };
-window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshResults:updateLiveResults,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
+window.TabulaTableTools={renderCatalogueCard(ref,id){const deckId=ref.startsWith('deck:')?ref.slice(5):null;if(!deckId)return null;const b=blueprintFor(deckId),d=deckLibrary.find(x=>x.id===deckId);if(!b&&!d&&deckId!=='builtin'&&deckId!=='simple')return null;const c=cardsForPool(deckId,'all',[],b).find(x=>x.id===id);if(!c)return null;const host=document.createElement('div');host.className='lot-card-art';if(b){host.classList.add('lot-card-generated');host.innerHTML=blueprintCardMarkup(c,b)}else{host.innerHTML=cardArtworkMarkup(finishedCardSource(c,true,'standard',d||null))}return host},openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshResults:updateLiveResults,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  playLotSound(kind,durationOverride){
   if(!settings.sound)return;
