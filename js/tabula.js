@@ -6631,9 +6631,9 @@ window.TabulaTableTools={openDiceDetail,closeDetail:closeModal,lotStatus:setStat
    }
    const source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
    source.buffer=buffer;filter.type=bamboo?'bandpass':draw?'highpass':'bandpass';
-   filter.frequency.value=bamboo?650+rand()*850:draw?1300:2600;
+   filter.frequency.value=bamboo?320+rand()*480:draw?1300:2600;
    filter.Q.value=bamboo?.95:draw?.55:.55;
-   gain.gain.value=shake?.037:settle?.018:draw?.13:.035;
+   gain.gain.value=shake?.030:settle?.014:draw?.13:.035;
    source.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);source.start();
    return ()=>{try{const now=audioCtx.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now,.018);source.stop(now+.09)}catch(e){}};
   }catch(e){}

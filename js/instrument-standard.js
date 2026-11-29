@@ -8,13 +8,14 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "name": "TABULA",
         "website": "https://tabula-sortium.pages.dev/"
       },
-      "revision": 12,
-      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b97100e"
+      "revision": 13,
+      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b97100f"
     },
     "type": "lot",
     "name": "元三大師百籤",
-    "description": "元禄八年刊『元三大師御鬮抄』に基づく百籤。",
-    "instructions": "籤筒を混ぜ、籤を引き、籤紙を開いて漢詩と吉凶を読む。",
+    "vessel": {"style":"lacquer","name":"魔術堂","right":"觀音大慈大悲大士菩薩","suffix":"御籤筒"},
+    "description": "元禄八年刊『元三大師御鬮抄』に基づく百籤。籤筒は同書巻頭の四角い函筒をもとに再構成した。黒漆と朱の意匠は、太田正弘「おみくじ」の起源と諸相（『明治聖徳記念学会紀要』復刊第55号、2018年、84–85頁）所載の享和二年の遺例を参照。左側の堂号はTABULA独自の銘である。",
+    "instructions": "籤筒を混ぜ、籤を引き、籤紙を開いて漢詩と吉凶を読む。古い作法では、身を清め、香を焚き、観音を念じ、読経・真言・礼拝を行ってから願文を読み、籤を振り出す例がある。TABULAではこれらの作法を任意とする。",
     "source": "元禄八年（1695）刊『元三大師御鬮抄』乾・坤巻",
     "note": "第二次研究記録に基づく暫定収録。原本画像との再照合・原注精読は未完了。解釈例はTABULAによる漢詩の象徴的解釈であり原注の翻訳ではない。",
     "items": [
@@ -93,7 +94,7 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "number": 8,
         "fortune": "吉",
         "body": "勿頭中尾見\n文華須得理\n禾刀自偶然\n當遇非常書",
-        "translation": "第一句未確定。文章の才は道理を得るべきである。禾と刀は偶然に出会う。尋常ならざる書に巡り合うだろう。",
+        "translation": "（第一句の意味は不詳）文章の才は道理を得るべきである。禾と刀は偶然に出会う。尋常ならざる書に巡り合うだろう。",
         "interpretation": "学問や文章に関わる好機の兆し。道理を重んじ、価値ある書物や知らせとの巡り合いを大切にするとよい。",
         "source": "元禄八年刊『元三大師御鬮抄』乾巻・第8番",
         "note": "暫定校訂・原注未確定。第一句構文未確定。禾と刂で利となる拆字仮説。書は書物または文書。"

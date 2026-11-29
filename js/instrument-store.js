@@ -2,6 +2,10 @@
 (function(root){'use strict';
 const KEY='tabula_instrument_sets_v1',FORMAT='tabula-instrument-set';
 const D=root.TabulaInstrumentData,I=root.TabulaContentIdentity;
+function vesselAppearance(v,base={style:'wood',name:'魔術堂',right:'',suffix:'御籤筒'}){
+ const str=(k,max)=>typeof v?.[k]==='string'?Array.from(v[k].trim()).slice(0,max).join(''):base[k];
+ return {style:['wood','lacquer'].includes(v?.style)?v.style:base.style,name:str('name',24),right:str('right',32),suffix:str('suffix',8)};
+}
 function normalize(v){
  if(!v||!Object.hasOwn(D.profiles,v.type)||typeof v.name!=='string'||!v.name.trim()||v.name.length>120||!Array.isArray(v.items)||!v.items.length||v.items.length>400)throw Error('占具セットの構造が不正です。');
  const ids=new Set();
@@ -12,7 +16,7 @@ function normalize(v){
   return {id:item.id,...info};
  });
  const identity=I.identity(v.identity);
- return {identity,type:v.type,name:v.name.trim(),source:typeof v.source==='string'?v.source.slice(0,10000):'',...Object.fromEntries(['description','instructions','note'].filter(k=>typeof v[k]==='string'&&v[k].trim()).map(k=>[k,v[k].slice(0,10000)])),items};
+ return {identity,type:v.type,name:v.name.trim(),...(v.type==='lot'?{vessel:vesselAppearance(v.vessel)}:{}),source:typeof v.source==='string'?v.source.slice(0,10000):'',...Object.fromEntries(['description','instructions','note'].filter(k=>typeof v[k]==='string'&&v[k].trim()).map(k=>[k,v[k].slice(0,10000)])),items};
 }
 function library(rows){if(!Array.isArray(rows)||rows.length>100)throw Error('占具ライブラリが不正です。');const out=rows.map(normalize);if(new Set(out.map(v=>I.key(v.identity))).size!==out.length)throw Error('占具IDが重複しています。');return out}
 function read(storage){return library(JSON.parse(storage.getItem(KEY)||'[]'))}
@@ -194,5 +198,5 @@ function lotSnapshot(v){
  return {version:1,active:v.active,openMode:v.openMode==='normal'?'normal':'revelation',paperScale:Number.isFinite(v.paperScale)?Math.max(.8,Math.min(2.3,v.paperScale)):1,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,deal,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,vesselAppearance,normalize,library,read,write,portable,parse,session,take,deal,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);

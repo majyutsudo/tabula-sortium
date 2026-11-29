@@ -3080,3 +3080,5 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .lot-table-layer .lot-bundle>.lot-bundle-sheet.sealed{width:calc(var(--lot-paper-unit)*.32);height:calc(var(--lot-paper-unit)*1.0333333333);padding:0;background:none;border:0;box-shadow:none;min-height:0}
 
 .lot-vessel.shaking .lot-vessel-art{animation-iteration-count:infinite}
+
+.lot-vessel-lacquer .lot-emerging-stick{top:12.6%;left:39.5%}
