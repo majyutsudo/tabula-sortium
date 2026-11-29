@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "原注確定前の暫定案。比較古典は個別原本未照合。",
+  "entries": [
+    {
+      "number": 76,
+      "fortune": "吉",
+      "poem": [
+        "富貴天之祐",
+        "何須苦用心",
+        "前程應顯跡",
+        "久用得高臨"
+      ],
+      "translation": "富貴は天の加護による。過度に心を労する必要はない。前途に成果が現れ、高い境遇に至る。",
+      "notes": "第四句判読・構文未確定。",
+      "illustration": "天光と山上の楼閣。",
+      "pdfPage": 27,
+      "imageNumber": "0395",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 77,
+      "fortune": "凶",
+      "poem": [
+        "累滯未能蘇",
+        "求名莫遠圖",
+        "登舟波浪急",
+        "恐尺降天譴"
+      ],
+      "translation": "停滞が重なり回復できない。遠大な企てを戒める。舟に乗れば荒波があり、天譴を恐れる。",
+      "notes": "第四句第二字未確定。",
+      "illustration": "荒波の舟。",
+      "pdfPage": 28,
+      "imageNumber": "0396",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 78,
+      "fortune": "大吉",
+      "poem": [
+        "但存正公道",
+        "何愁理去忠",
+        "松柏蒼蒼翠",
+        "前山祿馬重"
+      ],
+      "translation": "公正な道を守れ。どうして憂えようか。松柏は青々と茂り、前山に禄馬が重なる。",
+      "notes": "第二句後半未確定。",
+      "illustration": "松柏と山道の馬。",
+      "pdfPage": 29,
+      "imageNumber": "0397",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 79,
+      "fortune": "吉",
+      "poem": [
+        "殘月未還光",
+        "樽前非語傷",
+        "戸中有人厄",
+        "祈福保青陽"
+      ],
+      "translation": "欠けた月はいまだ光を取り戻さない。酒樽の前では言葉に関わる災いがある。家の内には災厄に遭う者がいる。福を祈り春の陽気を保つべし。",
+      "notes": "第二句構文暫定。爾雅釈天、漢書礼楽志との比較。",
+      "illustration": "残月と酒樽、春の光。",
+      "pdfPage": 30,
+      "imageNumber": "0398",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF画像を目視確認、字形・構文は暫定"
+    },
+    {
+      "number": 80,
+      "fortune": "大吉",
+      "poem": [
+        "深山多養道",
+        "忠正帝王宣",
+        "鳳逐鸞飛去",
+        "昇高過九天"
+      ],
+      "translation": "深山において道を養う。忠実にして正しき者に帝王の宣命が下る。鳳凰は鸞を追って飛び去り、高く昇って九天を越える。",
+      "notes": "第二句構文暫定。九天の具体的宇宙論は未確定。",
+      "illustration": "深山の庵と九天へ飛翔する鸞鳳。",
+      "pdfPage": 31,
+      "imageNumber": "0399",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF画像を目視確認、字形・構文は暫定"
+    }
+  ]
+}
