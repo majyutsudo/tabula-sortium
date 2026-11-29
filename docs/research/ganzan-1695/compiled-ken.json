@@ -1,0 +1,897 @@
+[
+  {
+    "number": 1,
+    "fortune": "大吉",
+    "poem": [
+      "七寶浮圖塔",
+      "高峯頂上安",
+      "衆人皆仰望",
+      "莫作等閑看"
+    ],
+    "translation": "七宝で飾られた仏塔が高い峰の頂に安置され、人々は皆その姿を仰ぎ望む。決して軽々しく見てはならない。",
+    "notes": "峰→峯。七宝・浮圖・等閑。原注未確定。",
+    "pdfPage": 5,
+    "imageNumber": "0316",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記"
+  },
+  {
+    "number": 2,
+    "fortune": "前凶後吉",
+    "poem": [
+      "月被浮雲翳",
+      "立事自昏迷",
+      "幸乞陰公祐",
+      "何慮不眉開"
+    ],
+    "translation": "月は浮雲に覆われ、事を起こそうにも迷いが生じる。陰公の加護を願えば、やがて憂いも晴れるだろう。",
+    "notes": "陰公の語義未確定。94と比較。",
+    "pdfPage": 6,
+    "imageNumber": "0317",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記"
+  },
+  {
+    "number": 3,
+    "fortune": "前否後小吉",
+    "poem": [
+      "愁惱損忠良",
+      "青霄一炷香",
+      "雖然防小過",
+      "閑慮覺時長"
+    ],
+    "translation": "憂いと悩みは善良な者をも損なう。青天へ一炷の香が立ち昇る。小さな過ちに用心せよ。憂いの中では時も長く感じられる。",
+    "notes": "否と易の関係、香と時間は比較考察。",
+    "pdfPage": 7,
+    "imageNumber": "0318",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記"
+  },
+  {
+    "number": 4,
+    "fortune": "吉",
+    "poem": [
+      "累有興雲志",
+      "君恩祿未封",
+      "若逢侯手印",
+      "好事始忩忩"
+    ],
+    "translation": "大きな志を抱くが、まだ君主から恩禄を授けられていない。諸侯の印を得る機会に巡り合えば、喜ばしい事がにわかに動き始める。",
+    "notes": "侯手印の語義、忩忩の字形は暫定。",
+    "pdfPage": 8,
+    "imageNumber": "0319",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記"
+  },
+  {
+    "number": 5,
+    "fortune": "凶",
+    "poem": [
+      "家道未能昌",
+      "危危保禍殃",
+      "暗雲侵月桂",
+      "佳人一炷香"
+    ],
+    "translation": "家運はいまだ栄えない。危うい境遇にあり、災いを免れようとする。暗雲が月の桂を侵し、佳人は一炷の香を焚く。",
+    "notes": "第二句の保の語義・字形要再確認。月桂は91と比較。",
+    "pdfPage": 9,
+    "imageNumber": "0320",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "今回底本画像確認"
+  },
+  {
+    "number": 6,
+    "fortune": "末吉",
+    "poem": [
+      "宅墓鬼凶多",
+      "人事有爻訛",
+      "傷財損失防",
+      "祈福始中和"
+    ],
+    "translation": "住まいや墓には鬼に関わる災いが多く、人事にも混乱が生じる。財を失うことに用心せよ。福を祈ることで調和を得る。",
+    "notes": "爻訛の字形・語義未確定。宅墓・鬼・中和。中庸との比較は仮説。81と比較。",
+    "illustration": "屋敷と墓、祭壇、香煙、雲間の光。",
+    "pdfPage": 10,
+    "imageNumber": "0321",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記"
+  },
+  {
+    "number": 7,
+    "fortune": "凶",
+    "poem": [
+      "登舟待便風",
+      "月色暗朦朧",
+      "欲碾香輪去",
+      "高山千萬重"
+    ],
+    "translation": "舟に乗り順風を待つ。月光は暗く霞む。車を進めようにも山々が幾重にも行く手を阻む。",
+    "notes": "碾・香輪の語義要確認。95の得便風、82の無船と比較。",
+    "illustration": "霞む月、風を失った帆船、停まった車、連山。",
+    "pdfPage": 11,
+    "imageNumber": "0322",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記"
+  },
+  {
+    "number": 8,
+    "fortune": "吉",
+    "poem": [
+      "勿頭中尾見",
+      "文華須得理",
+      "禾刀自偶然",
+      "當遇非常書"
+    ],
+    "translation": "第一句未確定。文章の才は道理を得るべきである。禾と刀は偶然に出会う。尋常ならざる書に巡り合うだろう。",
+    "notes": "第一句構文未確定。禾と刂で利となる拆字仮説。書は書物または文書。",
+    "illustration": "書斎、開いた書、禾と刀から利が現れる（仮説に基づく創作）。",
+    "pdfPage": 12,
+    "imageNumber": "0323",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記"
+  },
+  {
+    "number": 9,
+    "fortune": "大吉",
+    "poem": [
+      "有名須得遇",
+      "三望一期遷",
+      "貴人來指處",
+      "華葉應時鮮"
+    ],
+    "translation": "名を成す機会に巡り合う。三つの望みは一つの時期を迎えて転じる（暫定）。貴人が行くべきところを示し、花と葉は時節に応じて鮮やかになる。",
+    "notes": "三望・一期未確定。84の晩秋の開花と比較。",
+    "illustration": "春の山道、花と若葉、道を示す貴人。",
+    "pdfPage": 13,
+    "imageNumber": "0324",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記"
+  },
+  {
+    "number": 10,
+    "fortune": "大吉",
+    "poem": [
+      "舊用多成破",
+      "新更始見財",
+      "改求雲外望",
+      "枯木遇春開"
+    ],
+    "translation": "従来のやり方では物事が成っても破れることが多い。新たに改めて初めて財を得る。求めるところを改め、雲の彼方に望みを託せ。枯木も春に巡り合えば花を咲かせる。",
+    "notes": "第一句の構文、第三句冒頭の字形は要再確認。枯木逢春・枯木開花との比較は直接典拠未確定。",
+    "illustration": "枯木に花が咲き、雲の彼方から春の光が差す。",
+    "pdfPage": 14,
+    "imageNumber": "0325",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "今回底本画像確認（第三句冒頭要再確認）"
+  },
+  {
+    "number": 11,
+    "fortune": "大吉",
+    "poem": [
+      "有祿興家業",
+      "文華達帝都",
+      "雲中乘好箭",
+      "兼得貴人扶"
+    ],
+    "translation": "福禄を得て家業は栄え、文章の才は帝都に届く。雲中を良き矢に乗って進み、さらに貴人の助けを得る。",
+    "notes": "乘好箭の語義未確定。科挙との関係は比較考察。",
+    "illustration": "帝都の上空を飛翔する黄金の矢、書巻を携えた文人。",
+    "pdfPage": 15,
+    "imageNumber": "0326",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 12,
+    "fortune": "大吉",
+    "poem": [
+      "楊柳遇春時",
+      "殘華發舊枝",
+      "重重霜雪裡",
+      "黄金色更輝"
+    ],
+    "translation": "柳は春を迎え、古い枝に再び花を咲かせる。幾重にも重なる霜雪の中で、黄金の色はいっそう輝きを増す。",
+    "notes": "第二句の損傷部分、黄金色の意味は要確認。",
+    "illustration": "銀灰色の霜雪と黄金色の柳の芽。",
+    "pdfPage": 16,
+    "imageNumber": "0327",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 13,
+    "fortune": "大吉",
+    "poem": [
+      "手把太陽輝",
+      "東君發舊枝",
+      "稼苗方欲秀",
+      "猶更上雲岐"
+    ],
+    "translation": "手に太陽の輝きをつかむ。春の神は古枝に芽吹きをもたらす。苗はまさに穂を出そうとし、さらに雲への道を昇る。",
+    "notes": "東君と楚辞九歌の比較、雲岐の語義未確定。",
+    "illustration": "東君、手に宿る太陽、古枝の芽、穀物と雲への道。",
+    "pdfPage": 17,
+    "imageNumber": "0328",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 14,
+    "fortune": "末吉",
+    "poem": [
+      "石玉未分時",
+      "憂心轉更悲",
+      "前途通大道",
+      "華發應殘枝"
+    ],
+    "translation": "石と玉がまだ見分けられず、憂える心は悲しみを増す。行く手は広い道に通じ、残された枝にも花が咲くだろう。",
+    "notes": "韓非子和氏篇との関係は比較仮説。",
+    "illustration": "原石の裂け目の玉、花咲く残枝、広い道。",
+    "pdfPage": 18,
+    "imageNumber": "0329",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 15,
+    "fortune": "凶",
+    "poem": [
+      "年乖數亦孤",
+      "久病未能蘇",
+      "岸危舟未登",
+      "龍臥失明珠"
+    ],
+    "translation": "年運は思わしくなく、運命にも孤独の兆しがある。長く病み、まだ回復できない。岸は危うく、まだ舟に乗れない。龍は臥したまま輝く珠を失っている。",
+    "notes": "數亦孤・岸危舟未登の構文は暫定。荘子列御寇篇の驪龍の珠との類似は比較仮説。如意宝珠との同一視は保留。",
+    "illustration": "暗い淵に臥す龍、失われた珠、危うい岸辺と舟。",
+    "pdfPage": 19,
+    "imageNumber": "0330",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "画像0330を今回直接確認。PDF頁番号は従来の対応表による。"
+  },
+  {
+    "number": 16,
+    "fortune": "吉",
+    "poem": [
+      "欲政重成望",
+      "前途喜亦寧",
+      "貴人相助處",
+      "祿馬照前程"
+    ],
+    "translation": "望む事柄は成就へ向かい、前途には喜びと安らぎがある。貴人の助けを得て禄馬が前途を照らす。",
+    "notes": "第一句の字形・構文、禄馬と命術との関係は未確定。",
+    "illustration": "朝日の街道、金色の鞍を載せた馬、貴人。",
+    "pdfPage": 20,
+    "imageNumber": "0331",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 17,
+    "fortune": "凶",
+    "poem": [
+      "怪異防憂惱",
+      "人宅見分離",
+      "惜花還値雨",
+      "杯酒惹閑非"
+    ],
+    "translation": "怪異や憂いに用心せよ。人と住まいには別離の兆しがある。花を惜しむ折にまた雨に遭い、一杯の酒が争いを招く。",
+    "notes": "人宅の意味、余白の手書き文字は未確定。",
+    "illustration": "雨に散る花、残された酒杯、閉ざされた門。",
+    "pdfPage": 21,
+    "imageNumber": "0332",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 18,
+    "fortune": "吉",
+    "poem": [
+      "離暗出明時",
+      "麻衣變緑衣",
+      "舊憂終是退",
+      "遇祿應交輝"
+    ],
+    "translation": "暗闇を離れ明るいところへ出る。麻衣は緑衣に変わり、旧来の憂いは退く。福禄に巡り合い輝きを得る。",
+    "notes": "服色制度との関係、交輝の意味は未確定。",
+    "illustration": "暗い門から緑衣の人物が光の庭へ進む。",
+    "pdfPage": 22,
+    "imageNumber": "0333",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 19,
+    "fortune": "末小吉",
+    "poem": [
+      "家道生荊棘",
+      "兒孫防虎威",
+      "香前祈福厚",
+      "方得免分離"
+    ],
+    "translation": "一家の行く道には茨が生い茂り、子孫は虎の威に用心せよ。香を供えて福を祈り、ようやく別離を免れる。",
+    "notes": "末小吉は先行記録の底本表記。虎威と第三句の構文は未確定。",
+    "illustration": "茨の道、虎、香炉の火。",
+    "pdfPage": 23,
+    "imageNumber": "0334",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 20,
+    "fortune": "吉",
+    "poem": [
+      "月出漸分明",
+      "家財毎毎興",
+      "何言先有滯",
+      "更變立功名"
+    ],
+    "translation": "月が昇り次第に明らかになる。家財はますます栄える。以前の滞りをどうして気にする必要があろうか。物事を改め功績を立て名を成す。",
+    "notes": "第三句末字は滯と暫定判読。更變の具体的意味、原注未確定。",
+    "illustration": "昇る月、明るくなる家屋、遠方へ続く道。",
+    "pdfPage": 24,
+    "imageNumber": "0335",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "PDF第24頁・画像0335を直接確認、第三句末字暫定"
+  },
+  {
+    "number": 21,
+    "fortune": "吉",
+    "poem": [
+      "洗出經年否",
+      "光華得再清",
+      "所求終吉利",
+      "重日照前程"
+    ],
+    "translation": "長年の不運が洗い流され、輝きは再び清らかさを取り戻す。求めるものは吉利を得て、再び日の光が前途を照らす。",
+    "notes": "否と周易の関係、重日の構文未確定。",
+    "illustration": "流水と太陽を映す古鏡（創作補足）。",
+    "pdfPage": 25,
+    "imageNumber": "0336",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 22,
+    "fortune": "吉",
+    "poem": [
+      "漸漸濃雲散",
+      "看看月再明",
+      "逢春華草秀",
+      "雨過竹重青"
+    ],
+    "translation": "濃い雲が次第に散り、月は再び明るくなる。春を迎え花草は茂り、雨が過ぎ竹は再び青々とする。",
+    "notes": "看看の時間的語義、竹の原注意義未確定。",
+    "illustration": "雨上がりの月と竹林。",
+    "pdfPage": 26,
+    "imageNumber": "0337",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 23,
+    "fortune": "小吉",
+    "poem": [
+      "紅雲隨歩起",
+      "一箭中青霄",
+      "鹿行千里遠",
+      "犇知去路遙"
+    ],
+    "translation": "歩みにつれて紅雲が起こり、矢は青空に達する。鹿は千里を進み、行く道は遥かである。",
+    "notes": "第四句第一字は犇と暫定判読。鹿と祿の関連は仮説。",
+    "illustration": "紅雲、鹿、天空への矢。",
+    "pdfPage": 27,
+    "imageNumber": "0338",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 24,
+    "fortune": "凶",
+    "poem": [
+      "三女莫相逢",
+      "盟言説未通",
+      "門裏心肝掛",
+      "縞素子重重"
+    ],
+    "translation": "三人の女は互いに出会ってはならない。誓いの言葉も通じず、家の内には憂いがあり、白い喪の衣が重なる。",
+    "notes": "三女と姦の字形寓意は仮説。第四句第三字は暫定。",
+    "illustration": "互いに視線を交わさない人物、誓約書、白布。",
+    "pdfPage": 28,
+    "imageNumber": "0339",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 25,
+    "fortune": "吉",
+    "poem": [
+      "枯木遇春生",
+      "前途必利亨",
+      "亦得佳人箭",
+      "乘車祿自行"
+    ],
+    "translation": "枯木は春に巡り合い生命を得る。前途には利益があり物事は通じる。また佳人の矢を得て、車に乗れば福禄はおのずから巡る。",
+    "notes": "佳人箭の故事・構文、自行の主体は未確定。",
+    "illustration": "若葉を取り戻す古木、矢、春の街道を進む車。",
+    "pdfPage": 29,
+    "imageNumber": "0340",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "PDF第29頁・画像0340を今回直接確認"
+  },
+  {
+    "number": 26,
+    "fortune": "吉",
+    "poem": [
+      "將軍有異聲",
+      "進兵萬里程",
+      "爭知臨敵處",
+      "道勝却虚名"
+    ],
+    "translation": "将軍には並外れた名声があり、軍勢を率いて万里を進む。しかし敵に臨む時のことはまだ分からない。虚名ではなく真の勝利を得ることが肝要である。",
+    "notes": "第四句の構文・訳意未確定。",
+    "illustration": "将軍、軍旗、遥かな山道。",
+    "pdfPage": 30,
+    "imageNumber": "0341",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 27,
+    "fortune": "吉",
+    "poem": [
+      "望祿應重山",
+      "花紅喜悦顔",
+      "擧頭看皎月",
+      "漸出黒雲間"
+    ],
+    "translation": "福禄を望むなら幾重もの山を越えることになろう。花は紅く咲き顔には喜びが浮かぶ。頭を挙げて月を見れば、黒雲の間から次第に姿を現す。",
+    "notes": "第一句の構文未確定。",
+    "illustration": "紅花の下で黒雲から現れる月を見上げる人物。",
+    "pdfPage": 31,
+    "imageNumber": "0342",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 28,
+    "fortune": "凶末吉",
+    "poem": [
+      "意速無船渡",
+      "波深必誤身",
+      "切須囘舊路",
+      "方可逍遙巡"
+    ],
+    "translation": "心は急くが渡る舟がない。波は深く無理をすれば身を誤る。もと来た道へ引き返して初めて安らかに巡り歩ける。",
+    "notes": "第四句暫定判読。",
+    "illustration": "舟のない渡し場と旧道。",
+    "pdfPage": 32,
+    "imageNumber": "0343",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 29,
+    "fortune": "吉",
+    "poem": [
+      "憂懸漸消融",
+      "求名得再通",
+      "寶財臨祿位",
+      "當遇主人公"
+    ],
+    "translation": "憂いは次第に溶け消え、名誉を求める道は再び開かれる。財宝と福禄、地位に恵まれ、引き立てる人物に巡り合うだろう。",
+    "notes": "第一句第二字、主人公の語義未確定。",
+    "illustration": "雪解けの流れと二人の出会い（創作補足）。",
+    "pdfPage": 33,
+    "imageNumber": "0344",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 30,
+    "fortune": "凶",
+    "poem": [
+      "仙鶴立高枝",
+      "防他暗箭虧",
+      "井畔剛刀利",
+      "戸内更防危"
+    ],
+    "translation": "仙鶴は高い枝に立つ。不意の矢に傷つけられぬよう用心せよ。井戸のほとりには鋭い刀があり、家の内でもなお危険に用心せよ。",
+    "notes": "第二句末字・第三句第三字暫定判読。井戸と刀の故事・原注未確定。",
+    "illustration": "高枝の仙鶴、暗箭、井戸と刀、暗い戸口。",
+    "pdfPage": 34,
+    "imageNumber": "0345",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "PDF第34頁・画像0345を今回直接確認"
+  },
+  {
+    "number": 31,
+    "fortune": "吉",
+    "poem": [
+      "鯤鯨未變時",
+      "且守碧潭淇",
+      "風雲興巨浪",
+      "一息過天涯"
+    ],
+    "translation": "巨大な魚はまだ変身の時を迎えていない。しばらく青く深い淵に留まれ。風雲が起こり大波が立つ時、一息に天の果てを越える。",
+    "notes": "魚名・第二句末字暫定。荘子逍遙遊との比較。",
+    "illustration": "深淵の魚と天空の鵬（創作補足）。",
+    "pdfPage": 35,
+    "imageNumber": "0346",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 32,
+    "fortune": "吉",
+    "poem": [
+      "似玉藏深石",
+      "休將故眼看",
+      "一朝良匠別",
+      "方見寶光寒"
+    ],
+    "translation": "岩の奥深くに隠された玉のようである。従来と同じ目で見てはならない。優れた玉工が価値を見分け、初めて宝玉の清冷な輝きが現れる。",
+    "notes": "故眼・寒の訳語、韓非子和氏篇との関係未確定。",
+    "illustration": "岩中の玉と玉工。",
+    "pdfPage": 36,
+    "imageNumber": "0347",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 33,
+    "fortune": "吉",
+    "poem": [
+      "枯木逢春艶",
+      "芳菲再發林",
+      "雲開方見月",
+      "前遇貴人欽"
+    ],
+    "translation": "枯木は春に巡り合い美しく花を咲かせる。林には再び花々が咲き、雲が開けて月が現れる。行く先で貴人に巡り合い敬意を得るだろう。",
+    "notes": "結句構文暫定。芳菲の語義比較。",
+    "illustration": "花咲く林、月、二人の出会い。",
+    "pdfPage": 37,
+    "imageNumber": "0348",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 34,
+    "fortune": "吉",
+    "poem": [
+      "臘木春將至",
+      "芳菲喜再新",
+      "鯤鯨興巨浪",
+      "擧鉤祿爲眞"
+    ],
+    "translation": "冬の木々にも春が訪れようとしている。花草は再び美しさを取り戻す。巨大な魚は大波を起こし、釣り針を引き上げれば福禄は現実となる。",
+    "notes": "魚名・第四句訳意暫定。史記斉太公世家との比較。",
+    "illustration": "冬の木、釣人、巨魚。",
+    "pdfPage": 38,
+    "imageNumber": "0349",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 35,
+    "fortune": "吉",
+    "poem": [
+      "射鹿須乘箭",
+      "胡僧引路歸",
+      "遇道同仙籍",
+      "光華映晩暉"
+    ],
+    "translation": "鹿を射るには矢を用いなければならない。異国の僧が道を導き、帰るべき場所へ案内する。道に巡り合い仙人たちの籍に名を連ね、華やかな光は夕暮れの輝きに映える。",
+    "notes": "第一句・第三句訳意暫定。鹿と禄、胡僧、仙籍、晩暉の象徴。",
+    "illustration": "夕暮れの山道、僧、旅人、鹿、仙境の門（創作補足）。",
+    "pdfPage": 39,
+    "imageNumber": "0350",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "今回PDF第39頁・画像0350を直接確認"
+  },
+  {
+    "number": 36,
+    "fortune": "吉",
+    "poem": [
+      "先損後有益",
+      "如月之剥蝕",
+      "玉兔待重生",
+      "光華當滿室"
+    ],
+    "translation": "初めには損失があるが後には利益がある。月が蝕まれて欠けるようなものである。玉兔が再び生まれる時を待てば光が室内に満ちる。",
+    "notes": "剥蝕の意味未確定。周易序卦伝・楚辞天問との比較。",
+    "illustration": "月中の白兎と月光の満ちる住居。",
+    "pdfPage": 40,
+    "imageNumber": "0351",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 37,
+    "fortune": "末吉",
+    "poem": [
+      "陰靉未能通",
+      "求名亦未逢",
+      "幸然須有變",
+      "一箭中雙鴻"
+    ],
+    "translation": "暗雲が立ち込め道は開けない。名誉を求めても機会に巡り合わない。やがて変化が訪れ、一本の矢が二羽の大雁を射当てる。",
+    "notes": "第一句第二字暫定。北史長孫晟伝との比較。",
+    "illustration": "暗雲と二羽の大雁、一本の矢。",
+    "pdfPage": 41,
+    "imageNumber": "0352",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 38,
+    "fortune": "凶",
+    "poem": [
+      "月照天書靜",
+      "雲生霧彩霞",
+      "久想離庭客",
+      "無事惹咨嗟"
+    ],
+    "translation": "月は静かに照り輝く（天書の訳出保留）。雲が生じ霧と霞が立ち込める。家を離れた旅人を長く思い、何事もないのに嘆く。",
+    "notes": "天書の字形・語義、第二句構文、第三句主語未確定。李白静夜思・張九齢望月懐遠との比較。",
+    "illustration": "霧月と窓辺の人物、旅人。",
+    "pdfPage": 42,
+    "imageNumber": "0353",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 39,
+    "fortune": "大凶",
+    "poem": [
+      "望用方心腹",
+      "家鄕被火災",
+      "憂危三五度",
+      "由損斷頭財"
+    ],
+    "translation": "心から頼みとするものに望みをかけるが故郷は火災に遭う。憂いと危難が幾度も訪れ、重大な損失と財の喪失を招く。",
+    "notes": "第一・第四句の字形と構文は特に再検討が必要。",
+    "illustration": "燃える故郷と旅人。",
+    "pdfPage": 43,
+    "imageNumber": "0354",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 40,
+    "fortune": "吉",
+    "poem": [
+      "中正方成道",
+      "姦邪恐惹愆",
+      "壺中盛妙藥",
+      "非久去煩煎"
+    ],
+    "translation": "中正を守ってこそ道を成し遂げられる。邪な行いは過ちを招くおそれがある。壺の中には妙薬が満ち、遠からず心を煎るような苦しみは取り除かれるだろう。",
+    "notes": "PDF画像0355を直接確認。字体の一部を整理。周易訟卦彖伝、後漢書費長房説話、法華経如来寿量品との比較。直接典拠未確定。",
+    "illustration": "暗い薬房の青磁の壺、黄金色の光と薬草（創作補足）。",
+    "pdfPage": 44,
+    "imageNumber": "0355",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "今回PDF第44頁・画像0355を直接確認"
+  },
+  {
+    "number": 41,
+    "fortune": "末吉",
+    "poem": [
+      "有物不周旋",
+      "須防損半邊",
+      "家鄕煙火裡",
+      "祈福始安然"
+    ],
+    "translation": "物はあっても思うように事が運ばない。半ばを失うことのないよう警戒する。故郷は煙と火の中にあり、福を祈って初めて安らかになる。",
+    "notes": "周旋・煙火の語義未確定。周礼大祝との比較。",
+    "illustration": "村の黒煙と香炉の白煙。",
+    "pdfPage": 45,
+    "imageNumber": "0356",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 42,
+    "fortune": "吉",
+    "poem": [
+      "桂花春將到",
+      "雲天好進程",
+      "貴人相遇處",
+      "暗月再分明"
+    ],
+    "translation": "桂の花咲く春がまもなく訪れる。雲の浮かぶ空の下、前途は良好。貴人に巡り合うところで暗かった月は再び輝く。",
+    "notes": "桂の植物同定と季節未確定。酉陽雑俎天咫・晋書郤詵伝との比較。",
+    "illustration": "桂花の山道と月、二人の出会い。",
+    "pdfPage": 46,
+    "imageNumber": "0357",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 43,
+    "fortune": "吉",
+    "poem": [
+      "月桂將相滿",
+      "追鹿映山溪",
+      "貴人乘遠箭",
+      "好事始相佳"
+    ],
+    "translation": "桂の宿る月はまもなく満ちる。鹿を追う情景が山渓に映える。貴人は遠くへ飛ぶ矢に乗り、ようやく喜ばしい事が訪れる。",
+    "notes": "第三句の構文未確定。史記淮陰侯列伝の逐鹿との比較。",
+    "illustration": "満ちゆく月と鹿、渓流、矢。",
+    "pdfPage": 47,
+    "imageNumber": "0358",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 44,
+    "fortune": "吉",
+    "poem": [
+      "盤中黑白子",
+      "一著要先機",
+      "天龍降甘澤",
+      "洗出舊根基"
+    ],
+    "translation": "盤上に黒白の碁石がある。一手を打つには先機を捉えることが肝要。天龍が恵みの雨を降らせ、古い根基を洗い出す。",
+    "notes": "第四句の意味未確定。棋経十三篇・爛柯説話・周易乾文言・法華経薬草喩品との比較。",
+    "illustration": "碁石を置く手と降雨の龍。",
+    "pdfPage": 48,
+    "imageNumber": "0359",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 45,
+    "fortune": "吉",
+    "poem": [
+      "有意興高顯",
+      "祿馬引前程",
+      "得遇雲中箭",
+      "芝蘭滿路生"
+    ],
+    "translation": "志を抱き高い地位へ昇る。禄馬が前途を導く。幸いにも雲中の矢に巡り合い、道いっぱいに芝蘭が生い茂る。",
+    "notes": "第一句構文・雲中箭の意味・芝蘭の植物同定未確定。孔子家語六本・世説新語言語との比較。霊芝と蘭という訳は暫定。",
+    "illustration": "馬と芝蘭の道、雲中の矢。",
+    "pdfPage": 49,
+    "imageNumber": "0360",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "今回PDF第49頁・画像0360を直接確認"
+  },
+  {
+    "number": 46,
+    "fortune": "凶",
+    "poem": [
+      "雷發震天昏",
+      "佳人獨掩門",
+      "交加文書上",
+      "無事也遭迍"
+    ],
+    "translation": "雷が鳴り響き天空は暗くなる。佳人は独り門を閉ざす。文書に関わる事柄が絡み合い、何事もないはずなのに困難に遭う。",
+    "notes": "第三句構文未確定。周易震卦との比較。",
+    "illustration": "雷と閉門、風に舞う文書。",
+    "pdfPage": 50,
+    "imageNumber": "0361",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 47,
+    "fortune": "吉",
+    "poem": [
+      "更望身前立",
+      "何期在晩成",
+      "若遇重山去",
+      "財祿自相迎"
+    ],
+    "translation": "身を立てることを望む。成就は遅くなってから。幾重もの山を越えて進めば財禄が迎えに来る。",
+    "notes": "第一・第二句構文、第三句重の字形未確定。老子41章との比較。",
+    "illustration": "山々と旅人、遠方の黄金光。",
+    "pdfPage": 51,
+    "imageNumber": "0362",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 48,
+    "fortune": "末吉",
+    "poem": [
+      "見祿隔前谿",
+      "勞心休更迷",
+      "一朝逢好渡",
+      "鸞鳳入雲來"
+    ],
+    "translation": "福禄は見えるが渓流に隔てられる。これ以上迷ってはならない。ある朝良い渡り場に巡り合い、鸞鳳が雲へ飛来する。",
+    "notes": "第一句末字暫定。山海経・尚書・周易需卦との比較。",
+    "illustration": "渓流と渡り場、二羽の瑞鳥。",
+    "pdfPage": 52,
+    "imageNumber": "0363",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+  },
+  {
+    "number": 49,
+    "fortune": "吉",
+    "poem": [
+      "正好中秋月",
+      "蟾蜍皎潔間",
+      "暗雲知何處",
+      "故故兩相攀"
+    ],
+    "translation": "美しい中秋の月。月の蟾蜍は清らかな輝きの中にある。暗雲はどこへ行ったのだろう。互いに引き寄せ合い結びつく。",
+    "notes": "第二句末字と第四句の語義・対象未確定。淮南子精神訓・張衡霊憲・馬王堆帛画との比較。",
+    "illustration": "中秋の満月と月中の蟾蜍。",
+    "pdfPage": 53,
+    "imageNumber": "0364",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "今回PDFを画像化して直接確認"
+  },
+  {
+    "number": 50,
+    "fortune": "吉",
+    "poem": [
+      "有達宜更變",
+      "重山利政逢",
+      "前途相偶合",
+      "財祿保亨通"
+    ],
+    "translation": "目的を達するには変化を加えるのがよい。幾重もの山で好ましい巡り合いがある。前途で互いに結びつき、財禄に恵まれ順調に運ぶ。",
+    "notes": "第二句第四字政は暫定判読、訳出保留。第一句有達の構文未確定。周易繋辞下伝との比較。",
+    "illustration": "山間で二本の道が合流し二人が出会う。",
+    "pdfPage": 54,
+    "imageNumber": "0365",
+    "status": "review-provisional",
+    "originalCommentary": "unresolved",
+    "verification": "今回PDFを画像化して直接確認"
+  }
+]
