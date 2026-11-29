@@ -20,7 +20,22 @@ function paperFace(item){
   for(const [key,label] of [['translation','現代語訳'],['interpretation','解釈例']]){
    if(!item[key])continue;
    const section=element('section','object-paper-section');
-   section.append(element('h4','',label),element('p','',item[key]));a.append(section);
+   const heading=element('h4','',label),columns=element('div','object-paper-columns');
+   const chars=Array.from(String(item[key]).replace(/\s+/gu,''));
+   // Balance the columns rather than leaving the unused half of a fixed box.
+   const count=Math.max(3,Math.min(12,Math.round(Math.sqrt(chars.length*1.15))));
+   const lines=[];let offset=0;
+   for(let i=0;i<count&&offset<chars.length;i++){
+    let end=offset+Math.ceil((chars.length-offset)/(count-i));
+    while(end<chars.length&&'、。）」』】！？：；，．'.includes(chars[end]))end++;
+    if(end<chars.length&&'（「『【'.includes(chars[end-1])&&end>offset+1)end--;
+    lines.push(chars.slice(offset,end).join(''));offset=end;
+   }
+   const longest=Math.max(1,...lines.map(x=>Array.from(x).length));
+   const size=Math.min(1.05,7.1/(lines.length*1.13),6.1/longest);
+   columns.style.setProperty('--oracle-text-size',size+'em');
+   for(const line of lines)columns.append(element('span','',line));
+   section.append(heading,columns);a.append(section);
   }
   const footer=element('footer','object-paper-source');
   footer.append(element('div','',String(item.source||'').includes('元三大師御鬮抄')?'元禄八年刊『元三大師御鬮抄』':item.source||''),element('div','','TABULA　現代語訳・解釈'));a.append(footer);
