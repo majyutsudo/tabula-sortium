@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。61–64は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 61,
+      "fortune": "半吉",
+      "poem": [
+        "舊愆何日解",
+        "戸内保嬋娟",
+        "要逢十一口",
+        "遇鼠過牛邊"
+      ],
+      "translation": "過去の過ちはいつ解かれるのか。家の内に嬋娟を保つ。十一口に巡り合うことを要し、鼠に遇い牛のところを過ぎる。",
+      "notes": "十一口＝吉の拆字説、子丑の暦法的解釈、嬋娟の語義はいずれも暫定。",
+      "illustration": "鼠と牛、暦盤と文字謎。",
+      "pdfPage": 12,
+      "imageNumber": "0380",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 62,
+      "fortune": "大吉",
+      "poem": [
+        "災轗時時退",
+        "名顯四方揚",
+        "改故重乘祿",
+        "昇高福自昌"
+      ],
+      "translation": "災いと不遇は次第に退く。名声が四方に広まり、旧態を改め福禄を得て、高きに昇り福が栄える。",
+      "notes": "轗の字形暫定。楚辞、周易雑卦伝との比較。",
+      "illustration": "光の差す楼閣へ昇る人物。",
+      "pdfPage": 13,
+      "imageNumber": "0381",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 63,
+      "fortune": "凶",
+      "poem": [
+        "何故生荊棘",
+        "佳人意漸疎",
+        "久困重輪下",
+        "黄金未出渠"
+      ],
+      "translation": "茨が生い茂り、佳人の心は疎遠になる。長く重輪の下に苦しみ、黄金はまだ渠から現れない。",
+      "notes": "重輪・渠の語義未確定。老子30章、劉禹錫浪淘沙との比較。",
+      "illustration": "茨、車輪、水底の黄金。",
+      "pdfPage": 14,
+      "imageNumber": "0382",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 64,
+      "fortune": "凶",
+      "poem": [
+        "安居且慮危",
+        "情深主別離",
+        "風飄波浪急",
+        "鴛鴦各自飛"
+      ],
+      "translation": "安らかに暮らしていても危険を案じよ。情が深くとも別離の兆しがある。風が吹き波が激しく立ち、鴛鴦は別々に飛び去る。",
+      "notes": "左伝襄公十一年、詩経小雅鴛鴦、盧照鄰長安古意との比較。",
+      "illustration": "荒波の上で離散する鴛鴦。",
+      "pdfPage": 15,
+      "imageNumber": "0383",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 65,
+      "fortune": "末吉",
+      "poem": [
+        "苦病兼防辱",
+        "乘危亦未蘇",
+        "若見一陽後",
+        "方可作良圖"
+      ],
+      "translation": "病に苦しみ辱めにも備えよ。危難に遭いまだ回復していない。一陽の訪れを見た後、初めて良い計画を立てられる。",
+      "notes": "周易復卦、十二消息卦との比較。一陽が具体的な冬至を指すか未確定。",
+      "illustration": "冬の山野、新芽と復卦の一陽。",
+      "pdfPage": 16,
+      "imageNumber": "0384",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF第16頁（0384）を画像化し目視確認"
+    }
+  ]
+}
