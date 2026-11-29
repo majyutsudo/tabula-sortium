@@ -967,13 +967,13 @@ function refreshToolbarDeckPicker(){
  }
  button.disabled=!!dualSession&&!isIndependentTables();
  menu.replaceChildren();
- const groups=[
-  ['TABULA DECKS',entries.filter(o=>['builtin',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].includes(o.value))],
-  ['ユーザー作成デッキ',entries.filter(o=>!['simple','builtin',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].includes(o.value))]
- ];
- for(const [heading,options] of groups){
-  if(!options.length)continue;
-  const title=document.createElement('div');title.className='toolbar-deck-group';title.textContent=heading;menu.append(title);
+ const standardIds=new Set(['builtin',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id]);
+ function heading(label){
+  const title=document.createElement('div');title.className='toolbar-deck-group';title.textContent=label;menu.append(title);
+ }
+ function appendDeckGroup(label,options){
+  if(!options.length)return;
+  heading(label);
   for(const option of options){
    const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
    choice.setAttribute('role','menuitemradio');choice.setAttribute('aria-checked',String(option.value===selected));
@@ -993,7 +993,9 @@ function refreshToolbarDeckPicker(){
    menu.append(choice);
   }
  }
+ appendDeckGroup('TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
+  heading('その他の占具');
   const dice=document.createElement('button');dice.type='button';dice.className='toolbar-deck-option';
   dice.setAttribute('role','menuitem');dice.tabIndex=-1;
   dice.textContent=diceActive?'ダイスセットを変更…':'ダイスを選択…';
@@ -1004,6 +1006,7 @@ function refreshToolbarDeckPicker(){
   menu.append(dice);
   if(!dualSession||TabulaToolCapabilities.forTool('lot:draw').independent){const lot=document.createElement('button');lot.type='button';lot.className='toolbar-deck-option'+(lotActive?' selected':'');lot.setAttribute('role','menuitemradio');lot.setAttribute('aria-checked',String(lotActive));lot.tabIndex=-1;lot.textContent='籤';lot.onclick=()=>{closeToolbarDeckMenu(true);if(!lotActive)window.TabulaTableTools?.switchTool('lot:draw')};menu.append(lot)}
  }
+ appendDeckGroup('ユーザー作成占具',entries.filter(o=>o.value!=='simple'&&!standardIds.has(o.value)));
 }
 function closeToolbarDeckMenu(restoreFocus=false){
  const root=$('toolbarDeckPicker'),menu=$('toolbarDeckMenu'),button=$('toolbarDeckButton');
