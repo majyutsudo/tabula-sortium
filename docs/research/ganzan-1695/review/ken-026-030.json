@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。26–29は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 26,
+      "fortune": "吉",
+      "poem": [
+        "將軍有異聲",
+        "進兵萬里程",
+        "爭知臨敵處",
+        "道勝却虚名"
+      ],
+      "translation": "将軍には並外れた名声があり、軍勢を率いて万里を進む。しかし敵に臨む時のことはまだ分からない。虚名ではなく真の勝利を得ることが肝要である。",
+      "notes": "第四句の構文・訳意未確定。",
+      "illustration": "将軍、軍旗、遥かな山道。",
+      "pdfPage": 30,
+      "imageNumber": "0341",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 27,
+      "fortune": "吉",
+      "poem": [
+        "望祿應重山",
+        "花紅喜悦顔",
+        "擧頭看皎月",
+        "漸出黒雲間"
+      ],
+      "translation": "福禄を望むなら幾重もの山を越えることになろう。花は紅く咲き顔には喜びが浮かぶ。頭を挙げて月を見れば、黒雲の間から次第に姿を現す。",
+      "notes": "第一句の構文未確定。",
+      "illustration": "紅花の下で黒雲から現れる月を見上げる人物。",
+      "pdfPage": 31,
+      "imageNumber": "0342",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 28,
+      "fortune": "凶末吉",
+      "poem": [
+        "意速無船渡",
+        "波深必誤身",
+        "切須囘舊路",
+        "方可逍遙巡"
+      ],
+      "translation": "心は急くが渡る舟がない。波は深く無理をすれば身を誤る。もと来た道へ引き返して初めて安らかに巡り歩ける。",
+      "notes": "第四句暫定判読。",
+      "illustration": "舟のない渡し場と旧道。",
+      "pdfPage": 32,
+      "imageNumber": "0343",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 29,
+      "fortune": "吉",
+      "poem": [
+        "憂懸漸消融",
+        "求名得再通",
+        "寶財臨祿位",
+        "當遇主人公"
+      ],
+      "translation": "憂いは次第に溶け消え、名誉を求める道は再び開かれる。財宝と福禄、地位に恵まれ、引き立てる人物に巡り合うだろう。",
+      "notes": "第一句第二字、主人公の語義未確定。",
+      "illustration": "雪解けの流れと二人の出会い（創作補足）。",
+      "pdfPage": 33,
+      "imageNumber": "0344",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 30,
+      "fortune": "凶",
+      "poem": [
+        "仙鶴立高枝",
+        "防他暗箭虧",
+        "井畔剛刀利",
+        "戸内更防危"
+      ],
+      "translation": "仙鶴は高い枝に立つ。不意の矢に傷つけられぬよう用心せよ。井戸のほとりには鋭い刀があり、家の内でもなお危険に用心せよ。",
+      "notes": "第二句末字・第三句第三字暫定判読。井戸と刀の故事・原注未確定。",
+      "illustration": "高枝の仙鶴、暗箭、井戸と刀、暗い戸口。",
+      "pdfPage": 34,
+      "imageNumber": "0345",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "PDF第34頁・画像0345を今回直接確認"
+    }
+  ]
+}
