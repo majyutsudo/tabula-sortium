@@ -72,3 +72,17 @@ test('normal and saved restarts use one adapter without conflating status',()=>{
  assert.deepEqual(seen,[false,true]);assert.equal(R.restore({kind:'dice',id:'test'},{dice:adapter}),'test');
  assert.equal(R.restart({restart:()=>false}),false);
 });
+
+
+test('shared drag ignores implicit capture loss on a touched descendant',()=>{
+ const root={TabulaObjectSnap:{screenPoint:()=>({x:50,y:50}),dragPoint:()=>({x:60,y:60})}};
+ runInNewContext(readFileSync(new URL('../js/object-drag.js',import.meta.url),'utf8'),root);
+ const handlers={},rect={left:0,top:0,width:100,height:100};
+ const el={addEventListener:(name,fn)=>{handlers[name]=fn},getBoundingClientRect:()=>rect,setPointerCapture(){},classList:{add(){},remove(){}}};
+ let committed=0,cancelled=0;root.TabulaObjectDrag.bind(el,{area:()=>el,preview(){},commit(){committed++},cancel(){cancelled++}});
+ const event={button:0,pointerId:1,clientX:10,clientY:10,preventDefault(){}};
+ handlers.pointerdown(event);handlers.pointermove({...event,clientX:30});
+ handlers.lostpointercapture({...event,target:{}});handlers.pointerup(event);
+ assert.equal(committed,1);assert.equal(cancelled,0);
+ handlers.pointerdown(event);handlers.pointermove({...event,clientX:30});handlers.lostpointercapture({...event,target:el});assert.equal(cancelled,1);
+});

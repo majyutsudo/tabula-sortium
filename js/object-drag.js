@@ -26,7 +26,9 @@ function bind(element,{area,enabled=()=>true,accept=()=>true,preview,commit,canc
  element.addEventListener('pointermove',move);
  element.addEventListener('pointerup',e=>finish(e));
  element.addEventListener('pointercancel',e=>finish(e,true));
- element.addEventListener('lostpointercapture',e=>finish(e,true));
+ // Touch begins with implicit capture on the touched descendant. Transferring
+ // capture to the draggable itself must not cancel its own gesture.
+ element.addEventListener('lostpointercapture',e=>{if(e.target===element)finish(e,true)});
  element.addEventListener('pointerleave',e=>{if(drag&&!drag.moved)finish(e,true)});
  element.addEventListener('click',e=>{if(suppress&&e.detail!==0){suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 }
@@ -49,7 +51,7 @@ function bindRotation(element,{enabled,angle,onStart,preview,commit,cancel}){
  function finish(e,aborted){if(!drag||e.pointerId!==drag.id)return;e.stopImmediatePropagation();const old=drag;drag=null;if(aborted)cancel?.(old.initial);else commit(old.last)}
  element.addEventListener('pointerup',e=>finish(e,false),true);
  element.addEventListener('pointercancel',e=>finish(e,true),true);
- element.addEventListener('lostpointercapture',e=>finish(e,true),true);
+ element.addEventListener('lostpointercapture',e=>{if(e.target===element)finish(e,true)},true);
  element.addEventListener('click',e=>{if(suppress&&e.detail!==0){suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
  element.addEventListener('pointerdown',e=>{if(!enabled())suppress=false},true);
 }

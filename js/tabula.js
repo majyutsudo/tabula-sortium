@@ -873,7 +873,7 @@ function installDesktopTableViews(){
  const stage=$('stage');let backgroundPan=null,backgroundMoved=false;
  stage.addEventListener('pointerdown',e=>{
   backgroundMoved=false;
-  if(e.button!==0||e.pointerType==='touch'||!desktopTableEnabled()||desktopTableScale()<=1||e.target.closest('.card,.table-pile,#deck,.slot,.altar-object,button,input,select,textarea,a'))return;
+  if(e.button!==0||e.pointerType==='touch'||!desktopTableEnabled()||desktopTableScale()<=1||e.target.closest('.card,.table-pile,#deck,.slot,.altar-object,.instrument-lot-paper,.lot-bundle,button,input,select,textarea,a'))return;
   backgroundPan={id:e.pointerId,x:e.clientX,y:e.clientY,panX:desktopTablePan.x,panY:desktopTablePan.y};stage.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();
  },true);
  stage.addEventListener('pointermove',e=>{

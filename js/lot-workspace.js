@@ -321,7 +321,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
      paint();
     }catch(err){root.TabulaTableTools.lotStatus(err.message);paint()}
    });
-   sheet.addEventListener('pointercancel',clear);sheet.addEventListener('lostpointercapture',clear);
+   sheet.addEventListener('pointercancel',clear);sheet.addEventListener('lostpointercapture',e=>{if(e.target===sheet)clear()});
    sheet.addEventListener('pointerleave',()=>{if(start&&!start.moved)clear()});
    sheet.addEventListener('click',ev=>{if(suppress){suppress=false;ev.preventDefault();ev.stopImmediatePropagation()}},true);
   });
