@@ -3033,3 +3033,14 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 }
 .object-viewer-window[data-viewer-layout="wide"] .table-card-view:not(.has-copy) #tableCardArtFrame{height:100%;max-height:100%;min-height:0}
 .object-viewer-window[data-viewer-layout="wide"] .table-card-view:not(.has-copy) #tableCardArtFrame>:is(img,svg.card-art):not([hidden]){max-height:100%;width:auto;height:auto;max-width:100%}
+
+/* Long printed oracle sheet; shared face across table and viewers. */
+.object-paper-face.object-paper-long{--paper-unit:150px;box-sizing:border-box;width:var(--paper-unit);height:calc(var(--paper-unit)*3);aspect-ratio:1/3;min-height:0;padding:.7em .6em;background:#f7f4e9;color:#24211e;border:1px solid #57524a;border-radius:0;box-shadow:inset 0 0 0 .18em #f7f4e9,inset 0 0 0 .24em #57524a;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:calc(var(--paper-unit)/10);display:flex;flex-direction:column;align-items:stretch;overflow:hidden;gap:.18em}
+.object-paper-long h3{font-size:.8em;margin:0;line-height:1.3}.object-paper-long .instrument-field-fortune{font-size:1.15em;margin:0;padding:0 0 .2em;border-color:#57524a;line-height:1.25}
+.object-paper-long .instrument-field-body{flex:none;writing-mode:vertical-rl;text-orientation:upright;font-size:1.02em;line-height:1.65;height:5.5em;max-height:none;margin:.25em auto;overflow:visible;white-space:pre}
+.object-paper-section{border-top:1px solid #777;flex:1;min-height:0;display:flex;flex-direction:row-reverse;justify-content:flex-start;padding:.28em .12em;gap:.22em;overflow:hidden}
+.object-paper-section h4,.object-paper-section p{writing-mode:vertical-rl;text-orientation:mixed;text-align:start;margin:0;line-break:strict;overflow-wrap:normal;word-break:normal;white-space:normal}.object-paper-section h4{font-size:.64em;font-weight:bold;flex:none}.object-paper-section p{font-size:.64em;line-height:1.45;flex:1;min-width:0;overflow:auto;scrollbar-width:thin}
+.lot-table-layer .instrument-lot-paper.object-paper-long{--paper-unit:var(--lot-long-unit,100px);width:var(--paper-unit);height:calc(var(--paper-unit)*3);overflow:hidden}
+.instrument-focus-body>.lot-focus-paper.object-paper-long{--paper-unit:min(260px,75vw,calc(75dvh / 3));width:var(--paper-unit);height:calc(var(--paper-unit)*3);padding:.7em .6em}
+.instrument-focus-body .inspection-comparison-art>.object-paper-long{--paper-unit:100%;width:100%;height:auto;aspect-ratio:1/3;font-size:clamp(10px,1.5vw,15px);padding:.7em .6em}
+.lot-revelation-paper.object-paper-long{--paper-unit:var(--revelation-width,150px);width:var(--paper-unit);height:calc(var(--paper-unit)*3)}

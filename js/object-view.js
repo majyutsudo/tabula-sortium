@@ -12,6 +12,14 @@ function paperFace(item){
  if(item.number!=null&&item.number!=='')a.append(element('h3','','第'+item.number+'番'));
  if(item.fortune)a.append(element('p','instrument-field-fortune',item.fortune));
  if(item.body)a.append(element('p','instrument-field-body',item.body));
+ if(item.translation||item.interpretation){
+  a.classList.add('object-paper-long');
+  for(const [key,label] of [['translation','現代語訳'],['interpretation','解釈例']]){
+   if(!item[key])continue;
+   const section=element('section','object-paper-section');
+   section.append(element('h4','',label),element('p','',item[key]));a.append(section);
+  }
+ }
  return a
 }
 function resultGrid(entries){const grid=element('div','inspection-comparison-grid');for(const entry of entries)grid.append(comparisonItem(entry));return grid}
@@ -102,7 +110,9 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
   const left=Math.max(0,r.left),top=Math.max(0,r.top),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);
   if(right<=left||bottom<=top)return false;
   body.style.left=left+'px';body.style.top=top+'px';body.style.width=(right-left)+'px';body.style.height=(bottom-top)+'px';
-  const size=Math.min(340,(right-left)*.78,(bottom-top)*.78*150/230);
+  const ratio=face.classList.contains('object-paper-long')?3:230/150;
+  const size=Math.min(340,(right-left)*.78,(bottom-top)*.88/ratio);
+  object.style.aspectRatio='1 / '+ratio;
   body.style.setProperty('--revelation-width',size+'px');
   return true;
  }
