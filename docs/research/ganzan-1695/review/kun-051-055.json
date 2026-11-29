@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。51–54は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 51,
+      "fortune": "吉",
+      "poem": [
+        "修進甚功奇",
+        "勞生未得時",
+        "騰身遊碧漢",
+        "方得遇高枝"
+      ],
+      "translation": "修め励み優れた功績を得る。苦労を重ねてもまだ時機を得ない。身を躍らせ青い天空を遊行し、ようやく高枝に巡り合う。",
+      "notes": "第一句構文未確定。曹操短歌行・荘子逍遙遊との比較。",
+      "illustration": "天空へ飛翔し高枝に近づく白鳥。",
+      "pdfPage": 2,
+      "imageNumber": "0370",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 52,
+      "fortune": "凶",
+      "poem": [
+        "有僭須惹訟",
+        "兼有事交加",
+        "門裏防人厄",
+        "災臨莫嘆嗟"
+      ],
+      "translation": "分を越えた行いが争いを招く。問題が重なり、家の内で人に関わる災厄を警戒せよ。災いが訪れても嘆くな。",
+      "notes": "第一句第二字、人厄の語義未確定。周易訟卦との比較。",
+      "illustration": "門の内側の文書と灯火。",
+      "pdfPage": 3,
+      "imageNumber": "0371",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 53,
+      "fortune": "吉",
+      "poem": [
+        "久困漸能安",
+        "雲書降印權",
+        "殘花終結實",
+        "時亨祿自遷"
+      ],
+      "translation": "長く困窮していたが次第に安らかになる。雲上の文書によって印綬と権限が授けられる。残花は実を結び、時運が開け福禄が巡る。",
+      "notes": "第二句解釈未確定。周易解卦・孟子公孫丑上との比較。",
+      "illustration": "残花と黄金色の果実。",
+      "pdfPage": 4,
+      "imageNumber": "0372",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 54,
+      "fortune": "凶",
+      "poem": [
+        "身同意不同",
+        "月蝕暗長空",
+        "輪雖常在手",
+        "魚水未相逢"
+      ],
+      "translation": "身は共にあっても心は一致しない。月蝕で天空が暗くなる。輪は手にあるが魚と水はまだ巡り合わない。",
+      "notes": "輪の指示対象未確定。三国志諸葛亮伝・荘子外物との比較。",
+      "illustration": "月蝕と水から隔てられた魚。",
+      "pdfPage": 5,
+      "imageNumber": "0373",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 55,
+      "fortune": "吉",
+      "poem": [
+        "雲散月重明",
+        "天書得誌誠",
+        "雖然多阻滯",
+        "花發再重榮"
+      ],
+      "translation": "雲が散り月は再び輝く。天書を得て誠の志が認められる。多くの障害があっても花は咲き再び栄える。",
+      "notes": "第二句第四字誌は暫定、構文未確定。道教天書と宋史真宗本紀との比較。",
+      "illustration": "月光、天書の巻物、再び咲く花。",
+      "pdfPage": 6,
+      "imageNumber": "0374",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF第6頁・画像0374を直接確認"
+    }
+  ]
+}
