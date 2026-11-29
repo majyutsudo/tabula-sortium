@@ -4799,7 +4799,7 @@ function revealSingleCard(card,node,beforeUndo,onDone=null){
  const data=workingCard(card.id);if(!data)return false;
  const face=TabulaObjectView.element('div','card-revelation-face');
  const appearance=appearanceForCard(card);
- face.innerHTML=activeBlueprint()?blueprintCardMarkup(displayCard(data)):settings.cardDesign==='standard'&&TABULA_TAROT_IMAGES[data.id]?cardArtworkMarkup(finishedCardSource(data,false,appearance)):simpleCardMarkup(displayCard(data));
+ face.innerHTML=cardPresentation(displayCard(data),{appearance});
  const back=TabulaObjectView.element('div','card-revelation-back');
  const original=node.querySelector('.face.back');
  if(original){const copy=original.cloneNode(true);copy.classList.add('card-revelation-back-art');back.append(copy)}
@@ -5778,6 +5778,27 @@ function showCardViewer(content,origin){
  content.classList.add('object-viewer-content');
  W.dialog.replaceChildren(close,content);W.focusClose(cardViewerOwner);return true;
 }
+// Shared card presentation: extraction mode does not determine the artwork.
+function cardPresentation(c,{blueprint=activeBlueprint(),deck=undefined,appearance='standard',tabletop=false}={}){
+ if(blueprint)return blueprintCardMarkup(c,blueprint);
+ if((deck===undefined?settings.cardDesign==='standard':deck?.faceStyle!=='simple')&&TABULA_TAROT_IMAGES[c.id])return cardArtworkMarkup(finishedCardSource(c,tabletop,appearance,deck));
+ return simpleCardMarkup(c);
+}
+function renderCardDetailFrame(frame,c,{blueprint=activeBlueprint(),deck=undefined,appearance='standard',reversed=false,physical=null}={}){
+ frame.replaceChildren();frame.style.transform='';frame.classList.toggle('worn-artwork',appearance==='worn');frame.dataset.appearance=appearance;
+ frame.dataset.wornAsset=String(appearance==='worn'&&wornMaterialAvailable(c.id));
+ if(appearance==='worn'&&physical)frame.dataset.wearVariant=wearVariant(physical);else delete frame.dataset.wearVariant;
+ const visual=document.createElement(blueprint?'div':'template');
+ if(blueprint){visual.className='blueprint-card-view';visual.innerHTML=cardPresentation(c,{blueprint,deck,appearance});frame.append(visual);visual.style.transform=reversed?'rotate(180deg)':''}
+ else{visual.innerHTML=cardPresentation(c,{blueprint:null,deck,appearance});const art=visual.content.firstElementChild;if(art){art.id='tableCardLarge';art.setAttribute('aria-label',c.name);frame.append(art);if(appearance==='worn')frame.style.transform=reversed?'rotate(180deg)':'';else art.style.transform=reversed?'rotate(180deg)':''}}
+}
+function catalogueCardContext(ref,id){
+ const deckId=ref.startsWith('deck:')?ref.slice(5):null;if(!deckId)return null;
+ const blueprint=blueprintFor(deckId),deck=deckLibrary.find(x=>x.id===deckId)||null;
+ if(!blueprint&&!deck&&deckId!=='builtin'&&deckId!=='simple')return null;
+ const c=cardsForPool(deckId,'all',[],blueprint).find(x=>x.id===id);if(!c)return null;
+ return {c:blueprint?c:{...c,name:deck?.names?.[c.id]||TabulaDeckStore.translatedName(c,deck?.language||settings.cardLanguage||'original'),number:c.group==='major'&&deck&&Object.hasOwn(deck.majorNumbers,c.id)?deck.majorNumbers[c.id]:c.number},blueprint,deck};
+}
 function openTableCard(index,{returnToComparison=false,origin=null}={}){
  const p=state.placed[index];if(!p)return;if(!p.faceUp){setStatus('表向きのカードを選ぶと拡大できます。');return}
  const c=workingCard(p.id);if(!c)return;
@@ -5794,33 +5815,7 @@ function openTableCard(index,{returnToComparison=false,origin=null}={}){
  const content=V.element('div','object-viewer-content');
  V.mountViewer(content,{title:c.name+(p.reversed?'〈逆位置〉':'〈正位置〉'),context,body,footer});
  if(!showCardViewer(content,origin))return;
- const update=()=>{
-  const appearance=appearanceForCard(p);
-  if(activeBlueprint()){
-   const frame=$('tableCardArtFrame');$('tableCardLarge').hidden=true;
-   frame.querySelectorAll('.blueprint-card-view').forEach(el=>el.remove());
-   const visual=document.createElement('div');visual.className='blueprint-card-view';visual.innerHTML=blueprintCardMarkup(displayCard(c));
-   visual.style.transform=p.reversed?'rotate(180deg)':'';frame.append(visual);
-   // Blueprint cards (playing, Lenormand, and custom decks) use the same
-   // card-ID text records as the atlas. Do not return before rendering text.
-   renderDetailText($('tableCardText'),c);
-   return;
-  }
-  setCardArtwork($('tableCardLarge'),finishedCardSource(c,false,appearance));
-  renderDetailText($('tableCardText'),c);
-  const frame=$('tableCardArtFrame');
-  frame.dataset.wornAsset=(appearance==='worn'&&wornMaterialAvailable(p.id))?'true':'false';
-  frame.classList.toggle('worn-artwork',appearance==='worn');
-  frame.dataset.appearance=appearance;
-  if(appearance==='worn')frame.dataset.wearVariant=wearVariant(p);
-  else delete frame.dataset.wearVariant;
-  if(appearance==='worn'){
-    frame.style.transform=p.reversed?'rotate(180deg)':'';
-    $('tableCardLarge').style.transform='';
-  }else{
-    frame.style.transform='';
-    $('tableCardLarge').style.transform=p.reversed?'rotate(180deg)':'';
-  }
+ const update=()=>{renderCardDetailFrame($('tableCardArtFrame'),displayCard(c),{appearance:appearanceForCard(p),reversed:p.reversed,physical:p});renderDetailText($('tableCardText'),c);
  };update();
 
  const copyToggle=document.createElement('button');copyToggle.type='button';copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';copyToggle.hidden=false;copyToggle.onclick=()=>{detailTextVisible=!detailTextVisible;copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';renderDetailText($('tableCardText'),c)};$('tableCardNext').parentElement.after(copyToggle);
@@ -6614,7 +6609,8 @@ window.TabulaCasting={
  figure:()=>isDiceTool(activeToolId())?castingConfig():cardFigureConfig(),
  select:id=>{if(id==='__menu_settings'){openCastingMenuSettings();return false}return useCasting(id)},guide:()=>castingGuide(),archive:openCastingArchive
 };
-window.TabulaTableTools={renderCatalogueCard(ref,id){const deckId=ref.startsWith('deck:')?ref.slice(5):null;if(!deckId)return null;const b=blueprintFor(deckId),d=deckLibrary.find(x=>x.id===deckId);if(!b&&!d&&deckId!=='builtin'&&deckId!=='simple')return null;const c=cardsForPool(deckId,'all',[],b).find(x=>x.id===id);if(!c)return null;const host=document.createElement('div');host.className='lot-card-art';if(b){host.classList.add('lot-card-generated');host.innerHTML=blueprintCardMarkup(c,b)}else{host.innerHTML=cardArtworkMarkup(finishedCardSource(c,true,'standard',d||null))}return host},openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshResults:updateLiveResults,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
+window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=catalogueCardContext(ref,id);if(!v)return null;const host=document.createElement('div');host.className='lot-card-art';if(v.blueprint)host.classList.add('lot-card-generated');host.innerHTML=cardPresentation(v.c,{blueprint:v.blueprint,deck:v.deck,tabletop});return host},
+ renderCatalogueCardDetail(ref,id){const v=catalogueCardContext(ref,id);if(!v)return null;const V=TabulaObjectView,body=V.element('div','table-card-view detail-body'),frame=V.element('div');frame.id='tableCardArtFrame';const copy=V.element('aside','detail-copy');copy.id='tableCardText';body.append(frame,copy);renderCardDetailFrame(frame,v.c,{blueprint:v.blueprint,deck:v.deck});detailTextVisible=true;renderDetailText(copy,v.c);return {body,toggle:()=>{detailTextVisible=!detailTextVisible;renderDetailText(copy,v.c);return detailTextVisible}}},openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshResults:updateLiveResults,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  playLotSound(kind,durationOverride){
   if(!settings.sound)return;

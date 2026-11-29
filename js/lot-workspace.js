@@ -5,10 +5,10 @@ const S=root.TabulaInstrumentStore,I=root.TabulaContentIdentity;
 const $=id=>document.getElementById(id);
 let saved=null;try{saved=S.readLot(localStorage)}catch(e){console.warn('籤の卓を復元できませんでした',e)}
 if(saved){state=saved.state;key=state?I.key(state.set.identity):null;opened=new Set(saved.opened);openMode=saved.openMode||'revelation';paperScale=saved.paperScale||1;}
-function resultFace(item){
+function resultFace(item,{tabletop=true}={}){
  if(!state?.set.catalogueRef)return V.paperFace(item);
  const a=node('article',null,'instrument-lot-paper object-paper-face lot-card-result');
- const artwork=root.TabulaTableTools.renderCatalogueCard(state.set.catalogueRef,item.id);
+ const artwork=root.TabulaTableTools.renderCatalogueCard(state.set.catalogueRef,item.id,{tabletop});
  if(artwork)a.append(artwork);else a.append(node('h3',item.name||'カード'),node('p',item.body||''));
  return a;
 }
@@ -77,7 +77,7 @@ layer.addEventListener('pointerdown',e=>{if(!e.target.closest('.instrument-lot-p
 
 function viewerActive(){return W.active(viewerOwner)}
 function openFocus(origin){
- return W.show(viewerOwner,{origin:origin||document.activeElement,layout:'compact',label:'占具のクローズアップ',locked:()=>busy,onClose:()=>{focusItem=null;comparisonIds=null;root.TabulaTableTools.refreshUndo()},fallback:()=>focusButton});
+ return W.show(viewerOwner,{origin:origin||document.activeElement,layout:state?.set.catalogueRef?'wide':'compact',label:'占具のクローズアップ',locked:()=>busy,onClose:()=>{focusItem=null;comparisonIds=null;root.TabulaTableTools.refreshUndo()},fallback:()=>focusButton});
 }
 
 function showPaper(id,origin=null,onDone=null){
@@ -86,7 +86,7 @@ function showPaper(id,origin=null,onDone=null){
   const source=origin||[...layer.querySelectorAll('[data-lot-id]')].find(el=>el.dataset.lotId===id&&!el.hidden);
   const item=state.set.items.find(x=>x.id===id);
   if(source){
-   const front=resultFace(item);front.classList.add('lot-revelation-paper');
+   const front=resultFace(item,{tabletop:false});front.classList.add('lot-revelation-paper');
    const back=source.cloneNode(true);back.classList.remove('object-free-position','object-selected','object-dragging','lot-bundle-sheet');back.removeAttribute('style');back.classList.add('lot-revelation-stick');
    if(V.revealObject({origin:source,area:$('surface'),face:front,back,opening:'unfold',onPaperSound:duration=>root.TabulaTableTools.playLotSound('open',duration),...root.TabulaToolEffects.revelation({preset:root.TabulaTableTools.effectPreset()}),onReveal:()=>{selectedId=null;rotating=false;opened=new Set(S.openItems(state,[...opened],[id]));persist()},onClose:({cancelled=false}={})=>{paint();onDone?.(cancelled)}}))return true;
   }
@@ -106,7 +106,16 @@ function paintFocus(){
   body.append(V.resultGrid(entries));V.mountViewer(focusDialog,{header,body,mode:'comparison'});return;
  }
  if(focusItem!==null&&state.drawn.includes(focusItem)){
-  const item=state.set.items.find(x=>x.id===focusItem),paper=resultFace(item);paper.classList.add('lot-focus-paper');
+  const item=state.set.items.find(x=>x.id===focusItem);
+  if(state.set.catalogueRef){
+   const detail=root.TabulaTableTools.renderCatalogueCardDetail(state.set.catalogueRef,item.id);
+   if(detail){const controls=V.navigationControls({entries:(comparisonIds||state.drawn).filter(id=>opened.has(id)),selected:focusItem,onSelect:showPaper,onCompare:()=>showComparison(null,comparisonIds),className:'instrument-focus-actions'});
+    const toggle=V.button('文章：表示',()=>{toggle.textContent=detail.toggle()?'文章：表示':'文章：非表示'});controls.row.append(toggle);
+    header.querySelector('h2').textContent=item.name||state.set.name;
+    const content=V.element('div','object-viewer-content');V.mountViewer(content,{header,body:detail.body,footer:controls.row,animate:false});focusDialog.replaceChildren(content);return;
+   }
+  }
+  const paper=resultFace(item,{tabletop:false});paper.classList.add('lot-focus-paper');
   body.append(paper);
   const controls=V.navigationControls({entries:(comparisonIds||state.drawn).filter(id=>opened.has(id)),selected:focusItem,onSelect:showPaper,onCompare:()=>showComparison(null,comparisonIds),className:'instrument-focus-actions'});
   V.mountViewer(focusDialog,{header,body,footer:controls.row,animate:false});return;
