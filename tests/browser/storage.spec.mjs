@@ -124,7 +124,7 @@ test('full JSON backup keeps schema, readings and custom spreads', async ({ page
   let raw = '';
   for await (const chunk of file) raw += chunk.toString();
   const exported = JSON.parse(raw);
-  expect(exported).toMatchObject({ format: 'tabula-sortium', version: 2, kind: 'backup' });
+  expect(exported).toMatchObject({ format: 'tabula-sortium', version: 3, kind: 'backup' });
   expect(exported.workspace.schemaVersion).toBe(1);
   expect(exported.workspace.state.placed).toEqual(before.state.placed);
   expect(exported.snapshots).toEqual([]);
@@ -363,6 +363,7 @@ test('manual pile holds a physical card, leaves a refillable slot, and survives 
  await page.locator('#quickDeal').click();
  await expect.poll(async()=>(await saved(page,WORKSPACE)).state.placed.length).toBe(3);
  const before=await saved(page,WORKSPACE);
+ await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
  const add=page.locator('#addTablePile');
  await add.click();
  await page.locator('#zone').scrollIntoViewIfNeeded();
@@ -495,13 +496,18 @@ test('duplicate IDs in persisted workspace are blocked before dealing',async ({p
   w.state.deck[1].id=w.state.deck[0].id;
   localStorage.setItem(key,JSON.stringify(w));
  },WORKSPACE);
- await page.reload();
  const initial=await saved(page,WORKSPACE);
- await page.locator('#quickDeal').click();
+ await page.reload();
  await expect(page.locator('#status')).toContainText('重複しています');
+ expect(await saved(page,WORKSPACE)).toEqual(initial);
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.locator('#newSessionStandalone').click();
+ expect(await saved(page,WORKSPACE)).toEqual(initial);
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('#newSessionStandalone').click();
  const after=await saved(page,WORKSPACE);
  expect(after.state.placed).toHaveLength(0);
- expect(after.state.deck).toEqual(initial.state.deck);
+ expect(new Set(after.state.deck.map(c=>c.id)).size).toBe(78);
 });
 
 test('language selection supersedes one-off preset names but keeps unique custom names',async ({page})=>{
@@ -555,6 +561,7 @@ test('standard pip label is concise while deck editor preserves descriptive labe
 });
 
 test('full artwork subtitles complement multilingual titles rather than duplicating them',async ({page})=>{
+ await page.locator('.instrument-display > summary').click();
  await page.locator('#cardLanguage').selectOption('fr');
  await page.locator('#cardGalleryOpen').click();
  await page.locator('#cardGalleryFilter').selectOption('major');

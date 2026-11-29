@@ -520,6 +520,7 @@ test('new custom spread is created from a free table and is selectable after rel
   expect(created.slots).toHaveLength(2);
   expect(created.cardSize).toBeGreaterThanOrEqual(.8);
   await page.reload();
+  page.once('dialog',dialog=>dialog.accept());
   await page.locator('#spreadQuickSelect').selectOption(created.id);
   expect((await saved(page,WORKSPACE)).settings.spread).toBe(created.id);
 });
