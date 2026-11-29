@@ -192,15 +192,6 @@
  const engineState=()=>window.TabulaDiceTable?.actionState?.()||{};
  const diceActionsBindings=['collect','mix','roll'].map((key,i)=>TabulaToolActions.bind(document.getElementById(['diceQuickCollect','diceQuickMix','diceQuickRoll'][i]),{enabled:()=>!!engineState()[key],...(key==='mix'?{pressed:()=>engineState().mixing}:{run:()=>window.TabulaDiceTable?.[key]?.()})}));
  const newReading=document.getElementById('newSessionStandalone');
- const startCardReading=newReading.onclick;
- newReading.onclick=event=>{
-  if(!document.body.classList.contains('tabula-dice-mode')){
-   startCardReading.call(newReading,event);return;
-  }
-  const engine=window.TabulaDiceTable;
-  if(!engine?.isReady()||engine.busy()||engine.inspectionActive())return;
-  engine.reset(diceSelect.value);
- };
  const sizeUI=window.TabulaToolSize;
  function configureSizeControls(dice){sizeUI.caption(dice?'ダイス':'札',dice?['ダイスそのものの大きさを調整','ダイスサイズ倍率','ダイスサイズを小さくする','ダイスサイズを大きくする','ダイスを標準サイズに戻す']:null);}
  function syncDiceSize(){

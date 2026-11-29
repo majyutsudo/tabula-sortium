@@ -15,10 +15,11 @@ function capture({adapter,id,name,...options}){
  const reading=adapter.capture(id,name);if(!reading)return false;
  return save({...options,reading,success:adapter.success});
 }
-function saveAndRestart(capture,adapter){if(!capture())return false;adapter.restart();return true}
+function restart(adapter,saved=false){if(typeof adapter?.restart!=='function')return false;return adapter.restart(saved)!==false}
+function saveAndRestart(capture,adapter){if(!capture())return false;return restart(adapter,true)}
 function kind(reading){return reading?.kind==='lot'?'lot':reading?.kind==='dice'?'dice':'card'}
-function restore(reading,adapters){if(!reading)return;return adapters[kind(reading)]?.(reading)}
+function restore(reading,adapters){if(!reading)return;const adapter=adapters[kind(reading)];return typeof adapter==='function'?adapter(reading):adapter?.restore?.(reading)}
 function singleExport(reading,format){return {format,version:1,kind:'reading',exportedAt:new Date().toISOString(),reading}}
 function bundleExport(records,createBundle){return createBundle(records.map(v=>JSON.parse(JSON.stringify(v))))}
-root.TabulaToolReadings=Object.freeze({save,capture,saveAndRestart,limit,kind,restore,singleExport,bundleExport,validRecord,validCollection});
+root.TabulaToolReadings=Object.freeze({save,capture,restart,saveAndRestart,limit,kind,restore,singleExport,bundleExport,validRecord,validCollection});
 })(globalThis);

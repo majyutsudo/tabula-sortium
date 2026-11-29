@@ -64,3 +64,11 @@ test('reading capture and restart share a transaction without restarting after f
  ready=true;assert.equal(R.saveAndRestart(capture(()=>false),adapter),false);assert.equal(records.length,0);assert.equal(restarts,0);
  assert.equal(R.saveAndRestart(capture(()=>true),adapter),true);assert.equal(records.length,1);assert.equal(restarts,1);
 });
+
+test('normal and saved restarts use one adapter without conflating status',()=>{
+ const R=load('tool-readings').TabulaToolReadings,seen=[];
+ const adapter={restart:saved=>{seen.push(saved)},restore:v=>v.id};
+ assert.equal(R.restart(adapter),true);assert.equal(R.saveAndRestart(()=>true,adapter),true);
+ assert.deepEqual(seen,[false,true]);assert.equal(R.restore({kind:'dice',id:'test'},{dice:adapter}),'test');
+ assert.equal(R.restart({restart:()=>false}),false);
+});
