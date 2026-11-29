@@ -3626,7 +3626,7 @@ function diceSnapshotPanel(v){
   }
  }
  const cloth=colors[Number.isInteger(v.settings?.color)?v.settings.color:0]?.[1]||'#171719';
- const heading={normal:'DICE',astro:'ASTROLOGICAL DICE',iching:'I CHING DICE',calendar:'CALENDAR DICE'}[m];
+ const heading=TabulaUiFormat.diceTitle(m,true);
  const faces=m==='calendar'?TabulaStorage.calendarResult(d.results,d.calendarYear)?.text:d.results.map(String).join(' · ');
  return '<div class="snapshot-board dice-record-board" style="--record-cloth:'+escapeHTML(cloth)+'"><div class="dice-record-glyph">⚄</div><div class="dice-record-name">'+heading+'</div><div class="dice-record-faces">'+escapeHTML(faces||'')+'</div></div><div class="snapshot-details">'+details+total+hex+'</div>';
 }
@@ -3692,10 +3692,10 @@ function snapshotPanel(v){
   const l=v.lot,s=l.state,opened=new Set(l.opened),positions=new Map(s.positions.map(p=>[p.id,p])),members=new Set(s.bundles.flatMap(b=>b.items));
   const pieces=[...s.drawn.filter(id=>!members.has(id)).map(id=>({id,...positions.get(id)})),...s.bundles.map(b=>({id:b.items[0],x:b.x,y:b.y,angle:b.angle,count:b.items.length}))].map((p,i)=>{
    const item=s.set.items.find(i=>i.id===p.id),isOpen=opened.has(p.id),long=isOpen&&!!(item.translation||item.interpretation);
-   const face=isOpen?(s.set.catalogueRef?item.name:[item.number,item.fortune].filter(x=>x!=null).join(' ')):'未開封';
+   const face=isOpen?TabulaUiFormat.lotResultFace(s.set,item):'未開封';
    return '<div class="snapshot-card snapshot-lot '+(long?'snapshot-lot-long':isOpen?'':'snapshot-lot-sealed')+'" title="'+escapeHTML((p.count?'束 '+p.count+'枚 · ':'')+face)+'" style="left:'+Number(p.x??50)+'%;top:'+Number(p.y??50)+'%;transform:translate(-50%,-50%) rotate('+Number(p.angle||0)+'deg);z-index:'+(i+5)+'"><span>'+escapeHTML(face)+'</span></div>';
   }).join('');
-  return '<div class="snapshot-board" style="--record-cloth:'+escapeHTML(colors[v.settings?.color]?.[1]||'#171719')+'">'+pieces+'</div><div class="snapshot-details">'+s.drawn.map((id,i)=>{const item=s.set.items.find(x=>x.id===id);return '<div class="snapshot-row"><b>第'+(i+1)+'札</b><span>'+escapeHTML(opened.has(id)?[item.number,item.name,item.fortune,item.body].filter(x=>x!=null).join('　'):'未開封')+'</span></div>'}).join('')+'</div>';
+  return '<div class="snapshot-board" style="--record-cloth:'+escapeHTML(colors[v.settings?.color]?.[1]||'#171719')+'">'+pieces+'</div><div class="snapshot-details">'+s.drawn.map((id,i)=>{const item=s.set.items.find(x=>x.id===id);return '<div class="snapshot-row"><b>'+TabulaUiFormat.lotPositionLabel(i)+'</b><span>'+escapeHTML(opened.has(id)?[item.number,item.name,item.fortune,item.body].filter(x=>x!=null).join('　'):'未開封')+'</span></div>'}).join('')+'</div>';
  }
  const ordered=v.placed.map((p,i)=>({...p,originalIndex:i}));
  const piles=(Array.isArray(v.tablePiles)?v.tablePiles:[]).filter(p=>p&&Array.isArray(p.cards)&&p.cards.length);

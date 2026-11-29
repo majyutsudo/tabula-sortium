@@ -56,8 +56,7 @@ function dicePrintable(){
   const box=element('g',{transform:'translate('+x.toFixed(2)+' '+y.toFixed(2)+')'});
   box.append(element('rect',{x:-half,y:-half,width:shapeSize,height:shapeSize,rx:2.4,fill,stroke:'#45382b','stroke-width':.48}));
   svg.append(box);
-  const result=saved.results[i],face=saved.displayFaces?.[i];
-  const shown=mode==='normal'?String(result):(face?.glyph||String(result));
+  const shown=globalThis.TabulaUiFormat.diceFace(saved,i);
   const value=element('text',{x,y:y+2.2,'text-anchor':'middle','font-family':'Georgia, sans-serif','font-size':Math.min(8,shown.length>2?6:8),fill:ink},shown);
   svg.append(value);
   const label=globalThis.TabulaDiceLabels.labelFor(saved,i,prefs.mode);
@@ -66,7 +65,7 @@ function dicePrintable(){
    svg.append(element('text',{x,y:labelY,'text-anchor':'middle','font-family':'sans-serif','font-size':4,fill:prefs.position==='center'?ink:'#252525'},label));
   }
  }
- const heading={normal:'DICE',astro:'ASTROLOGICAL DICE',iching:'I CHING DICE',calendar:'CALENDAR DICE'}[mode]||'DICE';
+ const heading=globalThis.TabulaUiFormat.diceTitle(mode,true);
  svg.append(placementHeading(globalThis.TabulaCasting?.selection()!=='none'?($('castingQuickSelect')?.selectedOptions[0]?.textContent||heading):heading));
  const line=mode==='calendar'?globalThis.TabulaStorage?.calendarResult(saved.results,saved.calendarYear)?.text:mode==='normal'?'合計 '+saved.results.reduce((a,b)=>a+b,0):
   mode==='iching'&&saved.hexagram?'本卦 第'+saved.hexagram.primary+'卦  →  之卦 第'+saved.hexagram.changed+'卦':'';
@@ -99,7 +98,7 @@ function lotPrintable(){
   const covers=entries.slice(i+1).filter(q=>q.bundle&&q.bundle===bundle);
   const covered=(px,py)=>covers.some(q=>{const t=-q.angle*Math.PI/180,dx=px-q.x,dy=py-q.y;return Math.abs(dx*Math.cos(t)-dy*Math.sin(t))<q.w/2&&Math.abs(dx*Math.sin(t)+dy*Math.cos(t))<q.h/2});
   const item=snap.state.set.items.find(i=>i.id===n.dataset.lotId);
-  if(item&&opened.has(item.id)&&!covered(x,y))svg.append(element('text',{x,y:y+2,'text-anchor':'middle','font-size':4,fill:'#111'},(snap.state.set.catalogueRef?item.name:[item.number,item.fortune].filter(v=>v!=null).join(' '))));
+  if(item&&opened.has(item.id)&&!covered(x,y))svg.append(element('text',{x,y:y+2,'text-anchor':'middle','font-size':4,fill:'#111'},globalThis.TabulaUiFormat.lotResultFace(snap.state.set,item)));
   const label=n.querySelector('.lot-position-label'),top=!bundle||bundle.querySelector('[data-lot-id]')===n;
   if(label&&getComputedStyle(label).display!=='none'&&(top||!covered(x,y))){const b=label.getBoundingClientRect(),lx=105+(b.left+b.width/2-r.left-r.width/2)*scale,ly=140+(b.top+b.height/2-r.top-r.height/2)*scale;if(!covered(lx,ly))svg.append(element('text',{x:lx,y:ly+1,'text-anchor':'middle','font-size':3.5,fill:'#111'},label.textContent))}
  }

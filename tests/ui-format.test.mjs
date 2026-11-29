@@ -41,3 +41,14 @@ test('card face orientation handles reversed and crossing cards',()=>{
   assert.equal(ui.cardDisplayRotation({slot:1,angle:90,reversed:true,faceUp:true},'celtic'),260);
   assert.equal(ui.cardDisplayRotation({slot:1,angle:90,reversed:true,faceUp:false},'celtic'),90);
 });
+
+
+test('shared reading presentation retains dice headings and lot captions',()=>{
+ assert.equal(ui.diceTitle('astro',true),'ASTROLOGICAL DICE');
+ assert.equal(ui.snapshotSummary({kind:'dice',dice:{mode:'calendar',results:[1,2]}}),'カレンダーダイス ／ 1・2');
+ assert.equal(ui.lotPositionLabel(0),'第1札');
+ assert.equal(ui.lotResultFace({}, {number:23,fortune:'吉'}),'23 吉');
+ assert.equal(ui.lotResultFace({catalogueRef:'deck:test'}, {name:'愚者',number:1}),'愚者');
+ assert.equal(ui.diceFace({mode:'astro',results:[1],displayFaces:[{glyph:'☉'}]},0),'☉');
+ assert.equal(ui.diceFace({mode:'normal',results:[6],displayFaces:[{glyph:'x'}]},0),'6');
+});
