@@ -228,7 +228,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
  function face(id,i){
   const x=state.set.items.find(v=>v.id===id),a=node('article',null,'instrument-lot-paper instrument-lot-vertical');a.dataset.lotId=id;
   if(!opened.has(id)){a.classList.add('sealed');const b=node('button',null,'lot-stick');b.type='button';b.append(node('span',x.number!=null?'第'+x.number+'番':'籤 '+(i+1),'lot-stick-number'),node('small','籤紙を開く'));b.onclick=()=>inspectPaper(id,a);a.append(b)}
-  else{const paper=resultFace(x);a.classList.add('object-paper-face');if(paper.classList.contains('lot-card-result'))a.classList.add('lot-card-result');if(paper.classList.contains('object-paper-long'))a.classList.add('object-paper-long');a.replaceChildren(...paper.childNodes);a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label',inspecting?'籤紙を拡大':'籤紙を閉じる');a.onclick=()=>inspectPaper(id,a);a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspectPaper(id,a)}}}
+  else{const paper=resultFace(x);if(paper.classList.contains('lot-card-result'))a.classList.add('lot-card-result');else a.classList.add('object-paper-face');if(paper.classList.contains('object-paper-long'))a.classList.add('object-paper-long');a.replaceChildren(...paper.childNodes);a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label',inspecting?'籤紙を拡大':'籤紙を閉じる');a.onclick=()=>inspectPaper(id,a);a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspectPaper(id,a)}}}
   const label=node('span','第'+(i+1)+'札','lot-position-label');a.append(label);
   return a;
  }
