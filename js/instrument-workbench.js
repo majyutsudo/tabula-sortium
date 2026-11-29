@@ -1,6 +1,6 @@
 /* First instrument-set workbench. This modal does not change the active tabletop. */
 (function(root){'use strict';
-function mount({open,close,creator,download,status,editDeck,manageCards,manageDice}){
+function mount({open,close,creator,download,status,editDeck,manageCards,manageDice,refreshCatalogue=()=>{}}){
  const S=root.TabulaInstrumentStore,D=root.TabulaInstrumentData,I=root.TabulaContentIdentity;
  const $=id=>document.getElementById(id);
  let selected=null,filter='all';
@@ -25,7 +25,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
     else{
      const v=allSets().find(x=>I.key(x.identity)===c.id);if(!v)continue;
      const standard=isStandard(v);
-     actions.append(button('閲覧',()=>browse(v)),button('編集',()=>edit(v),standard),button('複製',()=>edit({...v,name:v.name+'（複製）'},true)),button('書き出し',()=>download(S.portable(v),'TABULA_instrument.json')),button('削除',()=>{if(confirm('「'+v.name+'」を削除しますか？')){S.write(localStorage,get().filter(x=>I.key(x.identity)!==c.id));home()}},standard));
+     actions.append(button('閲覧',()=>browse(v)),button('編集',()=>edit(v),standard),button('複製',()=>edit({...v,name:v.name+'（複製）'},true)),button('書き出し',()=>download(S.portable(v),'TABULA_instrument.json')),button('削除',()=>{if(confirm('「'+v.name+'」を削除しますか？')){S.write(localStorage,get().filter(x=>I.key(x.identity)!==c.id));refreshCatalogue();home()}},standard));
     }
     row.append(actions);host.append(row);
    }
@@ -33,7 +33,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
   }
   $('instNew').onclick=()=>{open('<h2>新しい占具</h2><div class="stack" id="instNewChoices"></div>');const choices=$('instNewChoices');for(const c of D.catalogues().filter(v=>v.kind==='deck'&&['builtin','builtin_playing','builtin_lenormand'].includes(v.id)))choices.append(button(c.name+'を元に作成',()=>editDeck(c.id,true)));choices.append(button('標準タロットを元に作成',()=>editDeck('builtin',true)),button('籤を新規作成',()=>edit(null)),button('戻る',home))};
   $('instLegacy').onclick=manageCards;$('instDice').onclick=manageDice;$('instImport').onclick=()=>$('instFile').click();
-  $('instFile').onchange=async()=>{try{const file=$('instFile').files[0];if(!file)return;const v=S.parse(JSON.parse(await file.text())),key=I.key(v.identity);if(allSets().some(x=>I.key(x.identity)===key))throw Error('同じ作品IDが登録済みです。');S.write(localStorage,[...get(),v]);home()}catch(e){alert(e.message)}};
+  $('instFile').onchange=async()=>{try{const file=$('instFile').files[0];if(!file)return;const v=S.parse(JSON.parse(await file.text())),key=I.key(v.identity);if(allSets().some(x=>I.key(x.identity)===key))throw Error('同じ作品IDが登録済みです。');S.write(localStorage,[...get(),v]);refreshCatalogue();home()}catch(e){alert(e.message)}};
   paint();
  }
  function show(){home()}
@@ -57,7 +57,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
   $('instAdd').onclick=()=>{if(items.length>=400)return;items.push({id:I.uuid(),number:items.length+1,body:''});index=items.length-1;paint()};
   $('instRemove').onclick=()=>{if(items.length>1&&confirm('この個体を削除しますか？')){items.splice(index,1);index=Math.min(index,items.length-1);paint()}};
   $('instCancel').onclick=show;
-  $('instSave').onclick=()=>{try{const c=creator(),old=original?.identity;if(old&&!copy&&old.creator.id!==c.id)throw Error('他の制作者のセットは複製して編集してください。');const identity=old&&!copy?I.revise(old,c):I.newIdentity(c,old),v=S.normalize({identity,name:$('instName').value,type:$('instType').value,source:$('instSource').value,description:$('instDescription').value,instructions:$('instInstructions').value,note:$('instNote').value,...metadataForm.read(),vessel:{style:$('instVesselStyle').value,name:$('instVesselName').value,suffix:$('instVesselSuffix').value,right:$('instVesselRight').value},items});selected=I.key(identity);S.write(localStorage,[...get().filter(x=>I.key(x.identity)!==selected),v]);show();status('占具セットを保存しました。')}catch(e){alert(e.message)}};
+  $('instSave').onclick=()=>{try{const c=creator(),old=original?.identity;if(old&&!copy&&old.creator.id!==c.id)throw Error('他の制作者のセットは複製して編集してください。');const identity=old&&!copy?I.revise(old,c):I.newIdentity(c,old),v=S.normalize({identity,name:$('instName').value,type:$('instType').value,source:$('instSource').value,description:$('instDescription').value,instructions:$('instInstructions').value,note:$('instNote').value,...metadataForm.read(),vessel:{style:$('instVesselStyle').value,name:$('instVesselName').value,suffix:$('instVesselSuffix').value,right:$('instVesselRight').value},items});selected=I.key(identity);S.write(localStorage,[...get().filter(x=>I.key(x.identity)!==selected),v]);refreshCatalogue();show();status('占具セットを保存しました。')}catch(e){alert(e.message)}};
   paint();
  }
  button.onclick=home;
