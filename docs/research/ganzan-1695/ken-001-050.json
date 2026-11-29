@@ -1,0 +1,702 @@
+[
+  {
+    "number": 1,
+    "pdfPage": 5,
+    "fortune": "大吉",
+    "poem": [
+      "七寶浮圖塔",
+      "高峯頂上安",
+      "衆人皆仰望",
+      "莫作等閑看"
+    ],
+    "translation": "七宝の仏塔が高峰に安置され、人々が仰ぎ望む。軽んじてはならない。",
+    "notes": "名誉・尊敬・慎み",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 2,
+    "pdfPage": 6,
+    "fortune": "前凶後吉",
+    "poem": [
+      "月被浮雲翳",
+      "立事自昏迷",
+      "幸乞陰合祐",
+      "何慮不眉開"
+    ],
+    "translation": "月は雲に覆われ、事を始めるにも迷う。加護を願えば憂いは晴れる。",
+    "notes": "停滞からの好転。陰合は要検討",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 3,
+    "pdfPage": 7,
+    "fortune": "前凶後小吉",
+    "poem": [
+      "愁惱損忠良",
+      "青霄一炷香",
+      "雖然防小過",
+      "閑慮學時長"
+    ],
+    "translation": "憂いは忠良な者を傷つける。青天に香を焚き、小過を防ぎ静かに学ぶ。",
+    "notes": "祈願・慎み",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 4,
+    "pdfPage": 8,
+    "fortune": "吉",
+    "poem": [
+      "累有興雲志",
+      "君恩祿未封",
+      "若逢候手印",
+      "好事始忩忩"
+    ],
+    "translation": "大志を抱くがまだ俸禄を得ない。認可を得れば好事が急に動く。",
+    "notes": "引き立て。候手印要検討",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 5,
+    "pdfPage": 9,
+    "fortune": "凶",
+    "poem": [
+      "家道未能昌",
+      "危危保禍殃",
+      "暗雲侵月桂",
+      "佳人一炷香"
+    ],
+    "translation": "家運は栄えず危うい。暗雲が月桂を覆い、佳人が香を焚く。",
+    "notes": "家運の不安",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 6,
+    "pdfPage": 10,
+    "fortune": "末吉",
+    "poem": [
+      "宅墓鬼凶多",
+      "人事有爻訛",
+      "傷財損失防",
+      "祈福始中和"
+    ],
+    "translation": "住居と墓に災いが多く、人事にも誤りがある。損失を防ぎ福を祈る。",
+    "notes": "慎重・祈願",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 7,
+    "pdfPage": 11,
+    "fortune": "凶",
+    "poem": [
+      "登舟待便風",
+      "月色暗朦朧",
+      "欲碾香輪去",
+      "高山千萬重"
+    ],
+    "translation": "舟で順風を待つが月は暗い。車で去ろうにも山が幾重にもある。",
+    "notes": "障害・待機",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 8,
+    "pdfPage": 12,
+    "fortune": "吉",
+    "poem": [
+      "分頭中尾見",
+      "文華須得理",
+      "禾刀自偶然",
+      "當遇非常喜"
+    ],
+    "translation": "頭中尾を分けて見よ。文華には道理が必要。禾と刀が出会い大きな喜びを得る。",
+    "notes": "拆字（利）・知恵",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 9,
+    "pdfPage": 13,
+    "fortune": "大吉",
+    "poem": [
+      "有名須得遇",
+      "三望一期遷",
+      "貴人來指處",
+      "華菓應時鮮"
+    ],
+    "translation": "名を成す者は好機に会う。望みが新局面を迎え、貴人が導き花果が時節に実る。",
+    "notes": "好機・成就",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 10,
+    "pdfPage": 14,
+    "fortune": "大吉",
+    "poem": [
+      "舊用多成破",
+      "新更始見財",
+      "改求雲外望",
+      "枯木遇春開"
+    ],
+    "translation": "旧来の方法は破れ、新たに改めれば財を得る。雲外に望み、枯木は春に開花する。",
+    "notes": "刷新・再生",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 11,
+    "pdfPage": 15,
+    "fortune": "大吉",
+    "poem": [
+      "有祿興家業",
+      "文華達帝都",
+      "雲中乘好箭",
+      "兼得貴人扶"
+    ],
+    "translation": "禄を得て家業が栄え、文才は帝都に届く。矢に乗り雲に昇り貴人の助けを得る。",
+    "notes": "出世",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 12,
+    "pdfPage": 16,
+    "fortune": "大吉",
+    "poem": [
+      "楊柳遇春時",
+      "殘華發舊枝",
+      "重重霜雪裡",
+      "黃金色更輝"
+    ],
+    "translation": "柳は春に会い古枝に花が咲く。霜雪の中で黄金色はさらに輝く。",
+    "notes": "苦難からの回復",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 13,
+    "pdfPage": 17,
+    "fortune": "大吉",
+    "poem": [
+      "手把大陽輝",
+      "東君發舊枝",
+      "稼苗力欲秀",
+      "猶更上雲岐"
+    ],
+    "translation": "太陽の輝きを手にし春神が古枝を芽吹かせる。苗は穂を出し高みへ昇る。",
+    "notes": "成長",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 14,
+    "pdfPage": 18,
+    "fortune": "末吉",
+    "poem": [
+      "石玉未分時",
+      "憂心轉更悲",
+      "前途通大道",
+      "華發應殘枝"
+    ],
+    "translation": "石と玉が見分けられず悲しむが、前途は大道に通じ残枝にも花が咲く。",
+    "notes": "未評価の真価",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 15,
+    "pdfPage": 19,
+    "fortune": "凶",
+    "poem": [
+      "年乖數亦孤",
+      "久病未能蘇",
+      "岸危舟未登",
+      "龍臥失明珠"
+    ],
+    "translation": "年運は悪く孤独、長病は癒えず舟にも乗れない。龍は宝珠を失い伏す。",
+    "notes": "力の喪失",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 16,
+    "pdfPage": 20,
+    "fortune": "吉",
+    "poem": [
+      "欲政重成望",
+      "前途喜亦寧",
+      "貴人相助處",
+      "祿馬照前程"
+    ],
+    "translation": "望みは再び成就へ向かい前途は安らか。貴人が助け禄馬が道を照らす。",
+    "notes": "援助・栄達",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 17,
+    "pdfPage": 21,
+    "fortune": "凶",
+    "poem": [
+      "怪異防憂惱",
+      "人宅見分離",
+      "惜花還值雨",
+      "杯酒惹閑非"
+    ],
+    "translation": "怪異を警戒せよ。離別の兆し、惜しむ花に雨、一杯の酒が争いを招く。",
+    "notes": "離別・口論。手書き吉あり",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 18,
+    "pdfPage": 22,
+    "fortune": "吉",
+    "poem": [
+      "離暗出明時",
+      "麻衣變綠衣",
+      "舊憂終是退",
+      "遇祿應交輝"
+    ],
+    "translation": "暗闇から明るみに出て麻衣は緑の官服に変わる。憂いは退き禄を得る。",
+    "notes": "境遇好転",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 19,
+    "pdfPage": 23,
+    "fortune": "末小吉",
+    "poem": [
+      "家道生荊棘",
+      "兒孫防虎威",
+      "香前祈福厚",
+      "方得免分離"
+    ],
+    "translation": "家の道に茨が生え子孫は虎を警戒する。香前で福を祈り離別を免れる。",
+    "notes": "家庭の危難",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 20,
+    "pdfPage": 24,
+    "fortune": "吉",
+    "poem": [
+      "月出漸分明",
+      "家財每每興",
+      "何言先有滯",
+      "更變立功名"
+    ],
+    "translation": "月が昇り明るくなり家財は栄える。旧来の停滞を嘆かず改め功名を立てる。",
+    "notes": "好転",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 21,
+    "pdfPage": 25,
+    "fortune": "吉",
+    "poem": [
+      "洗出經年否",
+      "光華得再清",
+      "所求終吉利",
+      "重日照前程"
+    ],
+    "translation": "長年の不運を洗い去り輝きを取り戻す。望みは吉利となり再び日が前途を照らす。",
+    "notes": "名誉回復",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 22,
+    "pdfPage": 26,
+    "fortune": "吉",
+    "poem": [
+      "漸漸濃雲散",
+      "看看月再明",
+      "逢春華草秀",
+      "雨過竹重青"
+    ],
+    "translation": "濃雲が散り月は明るくなる。春に草花が茂り雨後の竹は青い。",
+    "notes": "緩やかな回復",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 23,
+    "pdfPage": 27,
+    "fortune": "小吉",
+    "poem": [
+      "紅雲隨歩起",
+      "一箭中青霄",
+      "鹿行千里遠",
+      "爭知去路遙"
+    ],
+    "translation": "歩みに紅雲が起こり矢は青天に達する。鹿は千里を行き道は遥か。",
+    "notes": "遠大な目標",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 24,
+    "pdfPage": 28,
+    "fortune": "凶",
+    "poem": [
+      "三女莫相逢",
+      "盟言説未通",
+      "門裏心肝掛",
+      "縞素子重重"
+    ],
+    "translation": "三女の出会いを避けよ。誓いは通じず家内に憂い、白い喪服が重なる。",
+    "notes": "不和・拆字（姦）",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 25,
+    "pdfPage": 29,
+    "fortune": "吉",
+    "poem": [
+      "枯木遇春生",
+      "前途必利亨",
+      "亦得佳人箭",
+      "乘車祿自行"
+    ],
+    "translation": "枯木は春に生き返り前途は利亨。佳人の矢を得て車に乗れば禄が伴う。",
+    "notes": "再生・援助",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 26,
+    "pdfPage": 30,
+    "fortune": "吉",
+    "poem": [
+      "將軍有異聲",
+      "進兵萬里程",
+      "爭知臨敵處",
+      "道勝却虛名"
+    ],
+    "translation": "将軍は名声を得て万里進む。敵に臨み勝利しても名声は空しい。",
+    "notes": "実質重視。結句要検討",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 27,
+    "pdfPage": 31,
+    "fortune": "吉",
+    "poem": [
+      "望祿應重山",
+      "花紅喜悦顔",
+      "擧頭看皎月",
+      "漸出黑雲間"
+    ],
+    "translation": "禄への道には山々がある。紅花と喜び、仰げば月が黒雲から現れる。",
+    "notes": "障害克服",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 28,
+    "pdfPage": 32,
+    "fortune": "西末吉（保留）",
+    "poem": [
+      "意速無船渡",
+      "波深必誤身",
+      "切須囘舊路",
+      "方可免災迍"
+    ],
+    "translation": "急ぐが舟はなく深波は身を誤らせる。旧路へ戻り災いを免れよ。",
+    "notes": "撤退・準備不足",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 29,
+    "pdfPage": 33,
+    "fortune": "吉",
+    "poem": [
+      "憂轗漸消融",
+      "求名得再通",
+      "寶財臨祿位",
+      "當遇主人公"
+    ],
+    "translation": "不遇が消え名を求める道が開く。財禄の機会と引き立てる人物に会う。",
+    "notes": "名誉回復",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 30,
+    "pdfPage": 34,
+    "fortune": "凶",
+    "poem": [
+      "仙鶴立高枝",
+      "防他暗箭虧",
+      "井畔剛刀利",
+      "戸内更防危"
+    ],
+    "translation": "仙鶴は高枝に立つ。暗箭を警戒せよ。井戸辺の刀、家内の危難にも用心。",
+    "notes": "隠れた敵意",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 31,
+    "pdfPage": 35,
+    "fortune": "吉",
+    "poem": [
+      "鯤鯨未變時",
+      "且守碧潭淇",
+      "風雲興巨浪",
+      "一息過天涯"
+    ],
+    "translation": "巨大魚は変身前には深い水に留まれ。風雲が巨浪を起こせば一息に天涯を越える。",
+    "notes": "潜在力・荘子",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 32,
+    "pdfPage": 36,
+    "fortune": "吉",
+    "poem": [
+      "似玉藏深石",
+      "休將故眼看",
+      "一朝良匠別",
+      "方見寶光寒"
+    ],
+    "translation": "宝玉は石に隠れる。旧来の目で見るな。良匠が見分ければ冴えた光が現れる。",
+    "notes": "真価発見・和氏の璧との連想",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 33,
+    "pdfPage": 37,
+    "fortune": "吉",
+    "poem": [
+      "枯木逢春艷",
+      "芳菲再發林",
+      "雲間方見月",
+      "前遇貴人欽"
+    ],
+    "translation": "枯木は春に花咲き林も彩られる。雲間に月が現れ貴人の敬意を得る。",
+    "notes": "再生",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 34,
+    "pdfPage": 38,
+    "fortune": "吉",
+    "poem": [
+      "臘木春將至",
+      "芳菲喜再新",
+      "鯤鯨興巨浪",
+      "舉鈎祿爲真"
+    ],
+    "translation": "冬木に春が近づき花が新たに咲く。巨大魚が波を起こし釣針を上げれば禄を得る。",
+    "notes": "好機・太公望との連想",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 35,
+    "pdfPage": 39,
+    "fortune": "吉",
+    "poem": [
+      "財鹿須乘箭",
+      "胡僧引路歸",
+      "遇道同仙籍",
+      "光華映晩暉"
+    ],
+    "translation": "財の鹿には矢を借り、異国の僧が道を導く。仙籍に列し夕日に輝く。",
+    "notes": "導き。第一句要検討",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 36,
+    "pdfPage": 40,
+    "fortune": "吉",
+    "poem": [
+      "先損後有益",
+      "如月之剥蝕",
+      "玉兎待重生",
+      "光華當滿室"
+    ],
+    "translation": "先に損し後に益す。月蝕のように玉兎は再生を待ち光が室を満たす。",
+    "notes": "回復・月神話",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 37,
+    "pdfPage": 41,
+    "fortune": "末吉",
+    "poem": [
+      "陰靉未能通",
+      "求名亦未逢",
+      "幸然須有變",
+      "一箭中雙鴻"
+    ],
+    "translation": "暗雲で道が開かず名を求めても機会がない。変化が訪れ一矢で二羽の雁を射る。",
+    "notes": "複数成果",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 38,
+    "pdfPage": 42,
+    "fortune": "凶",
+    "poem": [
+      "月照天書靜",
+      "雲生霧彩霞",
+      "久想離庭客",
+      "無事惹咨嗟"
+    ],
+    "translation": "月は天書を静かに照らし雲霧が立つ。家を離れた旅人を思い嘆息する。",
+    "notes": "孤独・憂愁",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 39,
+    "pdfPage": 43,
+    "fortune": "大凶",
+    "poem": [
+      "望用方心腹",
+      "家鄕被火災",
+      "憂危三五度",
+      "由損斷頭財"
+    ],
+    "translation": "頼みとするものに望みを託すが故郷は火災に遭い危難が重なり財を失う。",
+    "notes": "喪失",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 40,
+    "pdfPage": 44,
+    "fortune": "吉",
+    "poem": [
+      "中正方成道",
+      "姦邪恐惹怨",
+      "壺中盛妙藥",
+      "非久去煩煎"
+    ],
+    "translation": "中正で道を成し邪は恨みを招く。壺に妙薬があり苦しみは遠からず去る。",
+    "notes": "正道・救済",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 41,
+    "pdfPage": 45,
+    "fortune": "末吉",
+    "poem": [
+      "有物不周旋",
+      "須防損半邊",
+      "家鄕煙火裡",
+      "祈福始安然"
+    ],
+    "translation": "物はあっても事が運ばず半ばの損失を防げ。故郷は煙火の中、祈福で安らぐ。",
+    "notes": "部分損失。煙火要検討",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 42,
+    "pdfPage": 46,
+    "fortune": "吉",
+    "poem": [
+      "桂花春將到",
+      "雲天好進程",
+      "貴人相遇處",
+      "暗月再分明"
+    ],
+    "translation": "桂に春が近づき雲天への道が開く。貴人に会い暗月が再び明るくなる。",
+    "notes": "栄達・折桂との連想",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 43,
+    "pdfPage": 47,
+    "fortune": "吉",
+    "poem": [
+      "月桂將相滿",
+      "追鹿映山溪",
+      "貴人乘遠箭",
+      "好事始相佳"
+    ],
+    "translation": "桂の宿る月は満ちようとし鹿を追う姿が渓流に映る。貴人は遠矢に乗り好事が始まる。",
+    "notes": "成就・逐鹿との連想",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 44,
+    "pdfPage": 48,
+    "fortune": "吉",
+    "poem": [
+      "盤中黑白子",
+      "一著要先機",
+      "天龍降甘澤",
+      "洗出舊根基"
+    ],
+    "translation": "碁盤の黒白石、一手には先機が肝要。天龍が恵雨を降らせ旧根基を洗う。",
+    "notes": "知略・天恵",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 45,
+    "pdfPage": 49,
+    "fortune": "吉",
+    "poem": [
+      "有意興高顯",
+      "祿馬引前程",
+      "得遇雲中箭",
+      "芝蘭滿路生"
+    ],
+    "translation": "志を抱き名を顕し禄馬が導く。雲中の矢に会い芝蘭が道に茂る。",
+    "notes": "栄達・徳",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 46,
+    "pdfPage": 50,
+    "fortune": "凶",
+    "poem": [
+      "雷發震天昏",
+      "佳人獨掩門",
+      "交加文書上",
+      "無事也遭迍"
+    ],
+    "translation": "雷で天は暗く佳人は独り門を閉じる。文書がもつれ無事にも災いが来る。",
+    "notes": "突発的災難",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 47,
+    "pdfPage": 51,
+    "fortune": "吉",
+    "poem": [
+      "更望身前立",
+      "何期在晩成",
+      "若遇重山去",
+      "財祿自相迎"
+    ],
+    "translation": "立身の成就は遅く訪れる。山々を越えれば財禄が迎える。",
+    "notes": "晩成",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 48,
+    "pdfPage": 52,
+    "fortune": "末吉",
+    "poem": [
+      "見祿隔前谿",
+      "勞心休更迷",
+      "一朝逢好渡",
+      "鸞鳳入雲來"
+    ],
+    "translation": "禄は見えるが谷川が隔てる。迷わず良い渡し場を待てば鸞鳳が飛来する。",
+    "notes": "好機待ち",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 49,
+    "pdfPage": 53,
+    "fortune": "吉",
+    "poem": [
+      "正好中秋月",
+      "蟾蜍皎潔間",
+      "暗雲知何處",
+      "故故兩相攀"
+    ],
+    "translation": "美しい中秋月に蟾蜍がいる。暗雲はどこへ去ったか。互いに引き合う。",
+    "notes": "円満。結句要検討",
+    "status": "provisional-chat-summary"
+  },
+  {
+    "number": 50,
+    "pdfPage": 54,
+    "fortune": "吉",
+    "poem": [
+      "有達宜更變",
+      "重山利政逢",
+      "前途相偶合",
+      "財祿保亨通"
+    ],
+    "translation": "成就には改変がよい。山々を経て利益に会い前途で符合し財禄を得る。",
+    "notes": "転換・協力",
+    "status": "provisional-chat-summary"
+  }
+]
