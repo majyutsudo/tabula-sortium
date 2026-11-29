@@ -4,7 +4,7 @@ An experimental browser-based divination table by MAJYUTSUDO.
 
 ## Website
 
-The GitHub Pages site will serve `index.html` from the repository's `main` branch at the root.
+Public site: https://tabula-sortium.pages.dev/ (Cloudflare Pages). Development branch: `cleanup/schema-v1`. Changes to `main` require explicit owner approval.
 
 ## Local use and privacy
 
@@ -12,4 +12,4 @@ Reading data and settings are stored in each user's own browser (`localStorage`)
 
 ## Version
 
-Initial Pages deployment: v0.6.1
+Development version: see the version displayed in `table.html`. Package and storage schema versions are independent of the application display version.

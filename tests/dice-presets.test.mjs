@@ -5,12 +5,12 @@ import {PRESETS,preset,TRIGRAMS,ICHING_INKS,setIChingColors} from '../js/dice-pr
 
 test('all unified dice presets have complete symbolic face definitions',()=>{
  for(const [id,setting] of Object.entries(PRESETS)){
-  assert.equal(setting.dice.length,3);
+  assert.equal(setting.dice.length,id==='calendar'?6:3);
   for(const die of setting.dice){
    assert.ok([6,8,10,12,20].includes(die.sides));
    if(die.markings==='number')continue;
    assert.equal(die.faces.length,die.sides);
-   assert.equal(new Set(die.faces.map(f=>f.glyph)).size,die.sides);
+   if(id!=='calendar')assert.equal(new Set(die.faces.map(f=>f.glyph)).size,die.sides);
   }
  }
 });
@@ -32,43 +32,6 @@ test('presets are independent instances ready for user customization',()=>{
  const c=preset('astro'),d=preset('astro');c.dice[0].faces[0].glyph='TEST';
  assert.equal(d.dice[0].faces[0].glyph,'☉');
 });
-test('unified page has one physics engine and all preset selectors',()=>{
- const html=readFileSync(new URL('../dice-unified-lab.html',import.meta.url),'utf8');
- const engine=readFileSync(new URL('../js/dice-engine.js',import.meta.url),'utf8');
- assert.match(html,/id="preset"/);
- assert.match(html,/value="normal"/);
- assert.match(html,/value="astro"/);
- assert.match(html,/value="iching"/);
- assert.match(html,/js\/dice-engine\.js\?v=0721/);
- assert.match(engine,/from '\.\/dice-presets\.js\?v=0721'/);
- assert.match(engine,/complementaryFaceValues\(faceNormals\)/);
- assert.match(engine,/function hexagramSummary\(/);
-});
-
-test('normal dice count, palette and text-presentation zodiac marks are supported',()=>{
- const engine=readFileSync(new URL('../js/dice-engine.js',import.meta.url),'utf8');
- const html=readFileSync(new URL('../dice-unified-lab.html',import.meta.url),'utf8');
- assert.match(engine,/NORMAL_DICE_MAX=8/);
- assert.match(engine,/diceSettings\.push\(/);
- assert.match(engine,/diceSettings\.splice\(i,1\)/);
- assert.match(engine,/objects\.length>1\?/);
- assert.doesNotMatch(engine,/\['wood','古木'\]/);
- assert.doesNotMatch(engine,/\['archaic','古代風'\]/);
- assert.match(engine,/\\uFE0E/);
- assert.match(html,/UNIFIED DICE LAB v0\.721/);
-});
-
-test('default dice are three D6 and ordinary table labels are not I Ching labels',()=>{
- assert.deepEqual(PRESETS.normal.dice.map(d=>d.sides),[6,6,6]);
- const html=readFileSync(new URL('../dice-unified-lab.html',import.meta.url),'utf8');
- const engine=readFileSync(new URL('../js/dice-engine.js',import.meta.url),'utf8');
- assert.match(html,/id="table-corner-top">TABULA · DICE/);
- assert.match(html,/id="table-corner-bottom">RIGID BODY EXPERIMENT/);
- assert.match(engine,/table-corner-top/);
- assert.match(engine,/table-corner-bottom/);
- assert.match(engine,/const font=r\*\(double\?1\.12:house\?1\.45:1\.78\)/);
-});
-
 test('I Ching outer and inner trigram color scheme changes without changing face identities',()=>{
  const dice=preset('iching').dice,faceSets=dice.map(d=>d.faces.map(f=>f.glyph));
  setIChingColors(dice,'redUpper');
@@ -82,39 +45,20 @@ test('I Ching outer and inner trigram color scheme changes without changing face
  assert.throws(()=>setIChingColors(dice,'bogus'));
 });
 
-test('astro colors are individually editable without remapping their faces',()=>{
- const html=readFileSync(new URL('../dice-unified-lab.html',import.meta.url),'utf8');
- const engine=readFileSync(new URL('../js/dice-engine.js',import.meta.url),'utf8');
- assert.match(html,/id="astro-colors"/);
- assert.match(html,/astro-colors\[hidden\]/);
- assert.match(engine,/function renderAstroColors\(/);
- assert.match(engine,/input\.type='color'/);
- assert.match(engine,/die\.color=color/);
- assert.match(engine,/astroDiceColors=diceSettings\.map/);
- assert.match(engine,/renderAstroColors\(\);createDice\(\)/);
+
+test('current tabletop provides native dice settings and symbolic physics',()=>{
+ const html=readFileSync(new URL('../table.html',import.meta.url),'utf8');
+ const engine=readFileSync(new URL('../js/dice-table-engine.js',import.meta.url),'utf8');
+ for(const id of ['dice-preset','dice-normal-dice-panel','dice-astro-dice-panel','dice-iching-dice-panel','diceSetDialog'])assert.ok(html.includes('id="'+id+'"'));
  assert.match(engine,/complementaryFaceValues\(faceNormals\)/);
+ assert.match(engine,/function hexagramSummary\(/);
+ assert.match(engine,/function renderAstroColors\(/);
+ assert.match(engine,/function renderSettings\(/);
+ assert.deepEqual(PRESETS.normal.dice.map(d=>d.sides),[6,6,6]);
  assert.deepEqual(PRESETS.astro.dice.map(d=>d.color),['#c5a269','#6b81a1','#658c78']);
 });
-
-test('normal settings are collapsed below roll actions and hidden for other modes',()=>{
- const html=readFileSync(new URL('../dice-unified-lab.html',import.meta.url),'utf8');
- const engine=readFileSync(new URL('../js/dice-engine.js',import.meta.url),'utf8');
- assert.ok(html.indexOf('class="roll-actions"')<html.indexOf('id="normal-dice-panel"'));
- assert.match(html,/<details class="normal-config" id="normal-dice-panel">/);
- assert.match(html,/<summary>通常ダイスの設定/);
- assert.match(engine,/panel\.hidden=current\.id!=='normal'/);
-});
-
-test('all three mode-specific settings panels follow the roll controls',()=>{
- const html=readFileSync(new URL('../dice-unified-lab.html',import.meta.url),'utf8');
- const engine=readFileSync(new URL('../js/dice-engine.js',import.meta.url),'utf8');
- const actions=html.indexOf('class="roll-actions"');
- for(const panel of ['normal-dice-panel','astro-dice-panel','iching-dice-panel']){
-  assert.ok(html.indexOf('id="'+panel+'"')>actions);
-  assert.match(html,new RegExp('<details class="normal-config" id="'+panel+'"'));
- }
- assert.match(engine,/getElementById\('astro-dice-panel'\)\.hidden=current\.id!=='astro'/);
- assert.match(engine,/getElementById\('iching-dice-panel'\)\.hidden=id!=='iching'/);
- assert.match(html,/<summary>アストロダイスの設定/);
- assert.match(html,/<summary>易占ダイスの設定/);
+test('calendar preset preserves repeated symbolic values and six distinct roles',()=>{
+ const dice=preset('calendar').dice;
+ assert.deepEqual(dice.map(d=>d.sides),[12,8,10,6,12,12]);
+ assert.deepEqual(dice[1].faces.map(f=>f.glyph),['0','0','1','1','2','2','3','3']);
 });
