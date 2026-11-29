@@ -16,7 +16,7 @@ function normalize(v){
   return {id:item.id,...info};
  });
  const identity=I.identity(v.identity);
- return {identity,type:v.type,name:v.name.trim(),...(v.type==='lot'&&typeof v.catalogueRef==='string'&&v.catalogueRef.startsWith('deck:')?{catalogueRef:v.catalogueRef.slice(0,200)}:{}),...(v.type==='lot'?{vessel:vesselAppearance(v.vessel)}:{}),source:typeof v.source==='string'?v.source.slice(0,10000):'',...Object.fromEntries(['description','instructions','note'].filter(k=>typeof v[k]==='string'&&v[k].trim()).map(k=>[k,v[k].slice(0,10000)])),items};
+ return {identity,type:v.type,name:v.name.trim(),...(v.type==='lot'&&typeof v.catalogueRef==='string'&&v.catalogueRef.startsWith('deck:')?{catalogueRef:v.catalogueRef.slice(0,200)}:{}),...(v.type==='lot'?{vessel:vesselAppearance(v.vessel)}:{}),source:typeof v.source==='string'?v.source.slice(0,10000):'',...Object.fromEntries(['description','vesselDescription','instructions','note'].filter(k=>typeof v[k]==='string'&&v[k].trim()).map(k=>[k,v[k].slice(0,10000)])),items};
 }
 // A deterministic identity for a deck viewed through the vessel adapter.
 function projectionId(value){

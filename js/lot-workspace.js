@@ -202,13 +202,14 @@ function guide(origin=$('spreadNotebook')){
  const select=node('select');select.setAttribute('aria-label','籤文を選択');select.append(...set.items.map((item,i)=>new Option((item.number!=null?'第'+item.number+'番':String(i+1))+(resultName(item)?'　'+resultName(item):''),item.id)));
  const preview=node('div',null,'stack');function paint(){const item=set.items.find(v=>v.id===select.value);preview.replaceChildren();if(item)preview.append(resultFace(item))}
  select.onchange=paint;host.append(node('h3','籤文一覧'),select,preview);paint();
- if(set.description)host.append(node('h3','由来・解説'),node('p',set.description));
+
  showUtility('籤の手帖',host,origin?.isConnected?origin:$('spreadNotebook'));
 }
 function info(origin=quickInfo){
  if(!state)return;const set=sets().find(v=>I.key(v.identity)===key)||state.set,host=node('div',null,'stack');
  host.append(node('h2',set.name),node('p','籤数：'+set.items.length+'本'));
  if(set.description)host.append(node('p',set.description));
+ if(set.vesselDescription)host.append(node('h3','籤筒の解説'),node('p',set.vesselDescription));
  if(set.source){const p=node('p',set.source);p.style.whiteSpace='pre-wrap';host.append(node('h3','出典'),p)}
  if(set.note){const details=node('details');details.append(node('summary','資料注記'),node('p',set.note));host.append(details)}
  showUtility('籤セットの解説',host,origin);
