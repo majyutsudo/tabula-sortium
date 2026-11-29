@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。56–58は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 56,
+      "fortune": "末吉",
+      "poem": [
+        "生涯喜復憂",
+        "未老先白頭",
+        "勞心千百度",
+        "方遇貴人留"
+      ],
+      "translation": "人生には喜びと憂いが訪れる。老いる前に白髪となり、幾度も心を労し、ようやく貴人に巡り合う。",
+      "notes": "留の具体的意味未確定。李白秋浦歌・杜甫春望との比較。",
+      "illustration": "若い顔の白髪の旅人と貴人。",
+      "pdfPage": 7,
+      "imageNumber": "0375",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 57,
+      "fortune": "末吉",
+      "poem": [
+        "欲渡長江闊",
+        "波深未自儔",
+        "前津逢浪靜",
+        "重整鉤鰲鉤"
+      ],
+      "translation": "大河は広く波は深い。渡し場で波が静まる時に巡り合えば、再び釣り針を整える。",
+      "notes": "第二句末字、第四句第三・四字未確定。列子湯問・周易需卦との比較。鰲の解釈は条件付き。",
+      "illustration": "大河と釣人、水底の巨鰲（暫定）。",
+      "pdfPage": 8,
+      "imageNumber": "0376",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 58,
+      "fortune": "凶",
+      "poem": [
+        "有徑江海隔",
+        "車行峻嶺危",
+        "亦防多進退",
+        "猶恐小人虧"
+      ],
+      "translation": "道はあっても河海に隔てられる。車を進めれば険しい山嶺に危険がある。進退に注意し、小人による損害を警戒せよ。",
+      "notes": "第一句第二字・第四句末字暫定。李白行路難・論語里仁との比較。",
+      "illustration": "険しい山道と車、河川。",
+      "pdfPage": 9,
+      "imageNumber": "0377",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 59,
+      "fortune": "凶",
+      "poem": [
+        "去住心無定",
+        "行藏亦未寧",
+        "一輪清皎潔",
+        "却被黒雲暝"
+      ],
+      "translation": "去るかとどまるか心は定まらない。世に出るにも退くにも安らぎを得ない。一輪の月は清らかだが黒雲に覆われ暗くなる。",
+      "notes": "結句末字暫定。論語述而・陶淵明帰去来兮辞との比較。",
+      "illustration": "分岐路の旅人と黒雲に覆われる月。",
+      "pdfPage": 10,
+      "imageNumber": "0378",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDFを画像化して直接確認"
+    },
+    {
+      "number": 60,
+      "fortune": "末吉",
+      "poem": [
+        "高危安可涉",
+        "平坦是延年",
+        "守道當逢泰",
+        "風雲不偶然"
+      ],
+      "translation": "高く険しいところをどうして渡れようか。平坦な道こそ寿命を延ばす。道を守れば安泰に巡り合う。風雲の巡り合いも偶然ではない。",
+      "notes": "老子53・44章、周易泰卦・乾文言伝との比較。直接典拠未確認。",
+      "illustration": "険路を避け平坦な道を進む旅人と風雲。",
+      "pdfPage": 11,
+      "imageNumber": "0379",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDFを画像化して直接確認"
+    }
+  ]
+}
