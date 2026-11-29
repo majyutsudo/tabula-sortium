@@ -1161,7 +1161,6 @@ function initialize(){
   // A new reading operates only on the selected table. Another table may
   // retain cards from this same shared physical deck.
   if(state.placed.length||(state.removed||[]).length||(state.tablePiles||[]).some(p=>p.cards.length)){
-   if(!confirm('現在の卓の配札と束を回収し、この卓で新しい占いを始めますか？ 他の卓の配札は維持されます。'))return;
    if(!dualCollect())return;
   }
   // Preserve the selected frame presentation when starting a new reading.

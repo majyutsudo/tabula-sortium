@@ -199,7 +199,6 @@
   }
   const engine=window.TabulaDiceTable;
   if(!engine?.isReady()||engine.busy()||engine.inspectionActive())return;
-  if(engine.snapshot()?.results?.some(Number.isInteger)&&!confirm('現在の出目を消して、新しい占いを始めますか？'))return;
   engine.reset(diceSelect.value);
  };
  const sizeUI=window.TabulaToolSize;
