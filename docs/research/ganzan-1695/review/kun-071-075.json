@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "原注確定前の暫定案。比較古典は個別原本未照合。",
+  "entries": [
+    {
+      "number": 71,
+      "fortune": "凶",
+      "poem": [
+        "道業未成時",
+        "何期兩不宜",
+        "事煩心緒亂",
+        "翻作徘徊思"
+      ],
+      "translation": "道業は未成就で、いずれも思わしくない。事は煩雑となり、心は乱れ、思い迷う。",
+      "notes": "兩の指示対象未確定。",
+      "illustration": "霧の岐路。",
+      "pdfPage": 22,
+      "imageNumber": "0390",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 72,
+      "fortune": "吉",
+      "poem": [
+        "戸内防重厄",
+        "華葉見分枝",
+        "嚴霜纔過後",
+        "方可始相宜"
+      ],
+      "translation": "家の内の災厄を警戒せよ。花葉に枝分かれが見える。厳霜が過ぎて初めて好転する。",
+      "notes": "分枝の意味、纔の判読未確定。",
+      "illustration": "霜の残る庭と花。",
+      "pdfPage": 23,
+      "imageNumber": "0391",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 73,
+      "fortune": "吉",
+      "poem": [
+        "久暗漸分明",
+        "登江綠水澄",
+        "芝書從遠降",
+        "終得異人成"
+      ],
+      "translation": "長い暗闇が次第に明らかになる。川を遡れば緑の水は澄む。芝書が遠方から降り、異人を得て成就する。",
+      "notes": "登江、芝書、成の構文未確定。",
+      "illustration": "澄江と降る巻物。",
+      "pdfPage": 24,
+      "imageNumber": "0392",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 74,
+      "fortune": "凶",
+      "poem": [
+        "蛇虎正交羅",
+        "牛生二尾多",
+        "交歳方成慶",
+        "上下不能和"
+      ],
+      "translation": "蛇虎が絡み合い、牛に二尾が生じる。年が改まって慶びが成るが、上下は和しない。",
+      "notes": "干支・災異・拆字の可能性、典拠未確定。",
+      "illustration": "蛇虎と二尾牛。",
+      "pdfPage": 25,
+      "imageNumber": "0393",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話から転記、今回未再照合"
+    },
+    {
+      "number": 75,
+      "fortune": "凶",
+      "poem": [
+        "孤舟欲過岸",
+        "浪急渡人空",
+        "女人立流水",
+        "望月意情濃"
+      ],
+      "translation": "孤舟は向こう岸へ渡ろうとするが、波は激しく渡る者もいない。女性が流れる水のほとりに立ち、月を仰ぎ深い思いを寄せる。",
+      "notes": "渡人空の構文未確定。岸辺は訳の補足。詩経蒹葭、古詩十九首、張九齢との比較。",
+      "illustration": "月夜の急流、孤舟、女性。",
+      "pdfPage": 26,
+      "imageNumber": "0394",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF第26頁（0394）を画像化し目視確認"
+    }
+  ]
+}
