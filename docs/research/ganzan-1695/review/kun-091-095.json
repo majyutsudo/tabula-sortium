@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "原注確定前の暫定案。比較古典は個別原本未照合。",
+  "entries": [
+    {
+      "number": 91,
+      "fortune": "吉",
+      "poem": [
+        "改變前途去",
+        "月桂又逢圓",
+        "雲中乘祿至",
+        "凡事可宜先"
+      ],
+      "translation": "従来のあり方を改め前途へ進む。月は再び満ち、雲中から福禄が訪れ、先んじて進むのがよい。",
+      "notes": "第一・第三・第四句要再照合。",
+      "illustration": "満月と桂樹、山道。",
+      "pdfPage": 42,
+      "imageNumber": "0410",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 92,
+      "fortune": "吉",
+      "poem": [
+        "自幼常爲旅",
+        "逢春駿馬騎",
+        "前程宜進歩",
+        "得箭降青霄"
+      ],
+      "translation": "幼い頃から旅の身。春に駿馬に乗り、前進するのがよい。天空から降る矢を得る。",
+      "notes": "第四句構文未確定。孟郊登科後との比較。",
+      "illustration": "春の駿馬と黄金の矢。",
+      "pdfPage": 43,
+      "imageNumber": "0411",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 93,
+      "fortune": "吉",
+      "poem": [
+        "有魚臨旱地",
+        "踊躍入波濤",
+        "隔中須有望",
+        "先且慮塵勞"
+      ],
+      "translation": "乾いた土地の魚が波に躍り入る。隔たりにも望みがあり、世俗の苦労に心を配る。",
+      "notes": "第三句第一字暫定。荘子外物との比較。",
+      "illustration": "乾いた大地から水へ跳ぶ魚。",
+      "pdfPage": 44,
+      "imageNumber": "0412",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 94,
+      "fortune": "半吉",
+      "poem": [
+        "事忌樽前語",
+        "人防小輩交",
+        "幸乞陰公祐",
+        "方免事敵爻"
+      ],
+      "translation": "酒宴での言葉と交際を慎み、加護を乞い災いを免れる。",
+      "notes": "陰公および第四句末尾は判読未確定。",
+      "illustration": "酒樽と祈願の灯火。",
+      "pdfPage": 45,
+      "imageNumber": "0413",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 95,
+      "fortune": "吉",
+      "poem": [
+        "志氣勤修業",
+        "祿位未造逢",
+        "若聞金雞語",
+        "乘船得便風"
+      ],
+      "translation": "志を持ち業を修めるが福禄や地位にはまだ巡り合わない。金鶏の声を聞けば舟に乗り順風を得る。",
+      "notes": "第二句構文未確定。金鶏の夜明け・恩赦の象徴は比較仮説。",
+      "illustration": "夜明けの金鶏と順風の舟。",
+      "pdfPage": 46,
+      "imageNumber": "0414",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF第46頁を画像化し目視確認"
+    }
+  ]
+}
