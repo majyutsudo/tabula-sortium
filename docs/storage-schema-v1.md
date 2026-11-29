@@ -10,7 +10,9 @@ Status: development baseline (branch `cleanup/schema-v1`). Application version a
 | Reading history | `tabula_sortium_history_v034` | Array of reading snapshots |
 | User-defined spreads | `tabula_sortium_spread_library_v1` | Array of spread definitions (including `cardSize`) |
 | Card-size preference | `tabula_card_size_v2` | Numeric UI preference |
-| JSON export | `format: "tabula-sortium", version: 1` | `kind: "reading"` or `"backup"` |
+| JSON reading export | `format: "tabula-sortium", version: 1` | `kind: "reading"` or `"readings"` |
+| JSON full backup | `format: "tabula-sortium", version: 3` | `kind: "backup"`; includes multiple tables, instrument sets, lot workspace and libraries |
+| JSON working environment | `format: "tabula-sortium", version: 1` | `kind: "environment"`; workspace configuration rather than reading history |
 | JSON backup workspace | `workspace.schemaVersion: 1` | Same workspace object as local storage |
 
 The old-looking browser key names above are **active** and are deliberately retained, so users' existing current data remain reachable. They are not evidence that the data itself uses an obsolete format.
@@ -20,7 +22,7 @@ The old-looking browser key names above are **active** and are deliberately reta
 - Legacy parameter migrations for the former palette order, `cardDesign: "tabula"`, `tabula_card_size_v1`, and retired shuffle IDs are removed.
 - Existing browser workspaces without `schemaVersion` remain readable during the development transition and are written back with version 1 at the next normal save.
 - An explicit unsupported workspace schema version is rejected rather than silently converted.
-- JSON export's existing top-level `version: 1` is retained. Current imports permit `workspace.schemaVersion` to be absent to avoid breaking previously exported current-format backups.
+- Reading and environment documents use version 1; full backup exports use version 3 and imports currently accept versions 1, 2 and 3. Workspace schema version is independent; an absent schema version is still accepted by the current validator.
 - No migration from unsupported historic schemas is promised.
 
 ## Preserve on round trip
@@ -35,7 +37,7 @@ Automated Node tests now cover schema contracts, catalog, card and shuffle rules
 
 Remaining manual checks before release: actual mouse/touch interactions for the spread editor, all shuffle/cut controls, card gallery and magnifier; custom spread creation/edit/cancel; independent reading JSON import; unavailable/limited localStorage; multiple browsers and screen sizes; and an export/import using a copy of a real existing user backup. Compare screenshots with the current production page and verify every image URL is valid.
 
-Run the on-demand GitHub Actions workflow by labeling draft PR #1 `run-validation` (remove and re-add the label to run again). Workflow dispatch may require the workflow to exist on the default branch; on the working branch use the PR label. Review all failures before merging. `main` remains unchanged until the release is explicitly approved.
+Run the on-demand GitHub Actions workflow by labeling the current validation-only draft PR `run-validation` (remove and re-add the label to run again). Workflow dispatch may require the workflow to exist on the default branch; on the working branch use the PR label. Review all failures before merging. `main` remains unchanged until the release is explicitly approved.
 
 ## Scope of this development branch
 
@@ -46,3 +48,7 @@ Do not rename active storage keys during release preparation. The application na
 ## v0.997 — preflight validation
 
 Reading validation rejects exceptions as invalid input. The standalone workspace checks physical identity and placement before applying saved settings. Full backup validation checks standalone card identity on a detached copy before writing storage. These checks do not change schema version or active keys. Browser validation and full transactional rollback testing remain release gates.
+
+## RC5–RC7 — restore safety and verification
+
+A failed standalone restore blocks ordinary workspace saving and automatic empty-stock reconstruction. Explicitly starting a new reading requires confirmation in this exceptional state; importing a valid backup remains a recovery path. This is not a general read-only mode for all independent storage keys. RC6 passed 241 static tests and 6 of 7 browser smoke checks, including damaged workspace preservation and recovery, full backup round trip, custom spread selection, and physical pile transfers. The remaining failure was an outdated heading assertion, not the multilingual artwork assertions. See https://github.com/majyutsudo/tabula-sortium/actions/runs/46304109043. RC7 adds rejection of null card entries without throwing and updates the heading assertion. Full regression and device verification remain outstanding.

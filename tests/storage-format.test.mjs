@@ -63,3 +63,7 @@ test('pile-only readings count all cards when checking deck compatibility',()=>{
  assert.equal(storage.validateReading({...reading,tablePiles:[{...reading.tablePiles[0],cards:[{id:'unknown'}]}]},cards),false);
  assert.equal(storage.validateReading({...reading,tablePiles:[reading.tablePiles[0],reading.tablePiles[0]]},cards),false);
 });
+
+test('malformed null card and pile entries are rejected without throwing',()=>{
+ for(const reading of [{placed:[null],deck:[]},{placed:[],deck:[null]},{placed:[],tablePiles:[null]},{placed:[],tablePiles:[{id:'p',x:20,y:20,cards:[null]}]}])assert.equal(storage.validateReading(reading),false);
+});

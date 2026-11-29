@@ -46,7 +46,7 @@ function validateReading(v,cards){
   &&(p.slot==null||Number.isInteger(p.slot)&&p.slot>=0&&p.slot<80)
   &&validList(p.cards));
  const slotList=[
-  ...(Array.isArray(v?.placed)?v.placed:[]).filter(c=>Number.isInteger(c.slot)).map(c=>c.slot),
+  ...(Array.isArray(v?.placed)?v.placed:[]).filter(c=>Number.isInteger(c?.slot)).map(c=>c.slot),
   ...(Array.isArray(piles)?piles:[]).filter(p=>Number.isInteger(p?.slot)).map(p=>p.slot)
  ];
  const uniqueSlots=new Set(slotList).size===slotList.length;
