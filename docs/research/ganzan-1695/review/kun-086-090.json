@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "原注確定前の暫定案。比較古典は個別原本未照合。",
+  "entries": [
+    {
+      "number": 86,
+      "fortune": "大吉",
+      "poem": [
+        "華發應陽臺",
+        "車行進寶財",
+        "執文朝帝殿",
+        "走馬聽聲雷"
+      ],
+      "translation": "花は陽臺に応じて咲く。車は財宝をもたらし、文書を携え帝殿に参朝し、馬を走らせ雷鳴を聞く。",
+      "notes": "陽臺・雷鳴の解釈未確定。",
+      "illustration": "花、車、帝殿、馬、雷。",
+      "pdfPage": 37,
+      "imageNumber": "0405",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 87,
+      "fortune": "大吉",
+      "poem": [
+        "鑿石方逢玉",
+        "淘波始見金",
+        "青霄終有路",
+        "只恐不堅心"
+      ],
+      "translation": "石を鑿って玉に巡り合い、波を淘って黄金を見いだす。青霄への道が通じる。ただ心が堅固でないことを恐れる。",
+      "notes": "劉禹錫浪淘沙、荀子勧学との比較。",
+      "illustration": "渓流と玉、黄金。",
+      "pdfPage": 38,
+      "imageNumber": "0406",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 88,
+      "fortune": "凶",
+      "poem": [
+        "作事不和同",
+        "臨危更主凶",
+        "佳人生苦根",
+        "閑慮兩三重"
+      ],
+      "translation": "事を行うにも和合せず、危難に臨みさらに凶事の兆し。佳人に苦根が生じ、憂慮が重なる。",
+      "notes": "苦根・閑慮の語義未確定。",
+      "illustration": "背を向ける人物と絡む根。",
+      "pdfPage": 39,
+      "imageNumber": "0407",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 89,
+      "fortune": "大吉",
+      "poem": [
+        "一片無瑕玉",
+        "從今好琢磨",
+        "得遇高人識",
+        "方逢喜氣多"
+      ],
+      "translation": "傷のない玉を今よりよく磨く。その価値を見抜く高人に巡り合い、喜びに恵まれる。",
+      "notes": "詩経淇奥、礼記学記との比較。",
+      "illustration": "工房の玉と高人。",
+      "pdfPage": 40,
+      "imageNumber": "0408",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF該当頁を再画像化し目視確認"
+    },
+    {
+      "number": 90,
+      "fortune": "大吉",
+      "poem": [
+        "一信向天飛",
+        "秦川舟自歸",
+        "前途成好事",
+        "應得貴人推"
+      ],
+      "translation": "一通の便りが天に向かって飛ぶ。秦川には舟がおのずから帰る。前途に好事が成就し、貴人の引き立てを得る。",
+      "notes": "秦川の具体的故事、一信の意味は未確定。",
+      "illustration": "便りを運ぶ白鳥と帰舟。",
+      "pdfPage": 41,
+      "imageNumber": "0409",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF該当頁を再画像化し目視確認"
+    }
+  ]
+}
