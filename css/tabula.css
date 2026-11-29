@@ -3082,3 +3082,7 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .lot-vessel.shaking .lot-vessel-art{animation-iteration-count:infinite}
 
 .lot-vessel-lacquer .lot-emerging-stick{top:10.66%;left:36%}
+
+/* Preserve the distinct proportions of open lot papers and bamboo sticks in records. */
+.snapshot-card.snapshot-lot-long{height:27%!important}
+.snapshot-card.snapshot-lot-sealed{width:3%!important;height:9.6875%!important;background:#c7a46c;font-size:8px}

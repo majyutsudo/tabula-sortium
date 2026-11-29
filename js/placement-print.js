@@ -74,7 +74,37 @@ function dicePrintable(){
  svg.append(element('text',{x:105,y:272,'text-anchor':'middle','font-family':'Georgia, serif','font-size':3.6,fill:'#666666'},'TABULA SORTIUM · PLACEMENT DIAGRAM'));
  return svg;
 }
-function lotPrintable(){const snap=globalThis.TabulaLotWorkspace.snapshot();if(!snap.state?.drawn.length)throw Error('卓上に籤がありません。');const area=$('lotTableLayer').querySelector('.lot-table-content'),r=area.getBoundingClientRect(),scale=160/Math.max(r.width,r.height),svg=element('svg',{xmlns:ns,viewBox:'0 0 210 297',width:'210mm',height:'297mm','data-instrument':'lot'});svg.append(element('rect',{width:210,height:297,fill:'#fff'}));svg.append(placementHeading(snap.state.set.name));for(const n of area.querySelectorAll('[data-lot-id]')){if(n.hidden||!n.getClientRects().length)continue;const visual=n.classList.contains('sealed')?n.querySelector('.lot-stick'):n,b=visual.getBoundingClientRect(),x=105+(b.left+b.width/2-r.left-r.width/2)*scale,y=140+(b.top+b.height/2-r.top-r.height/2)*scale,w=visual.offsetWidth*scale,h=visual.offsetHeight*scale,angle=parseFloat(n.closest('.object-free-position')?.style.getPropertyValue('--object-angle'))||0,g=element('g',{transform:'translate('+x+' '+y+') rotate('+angle+')'});g.append(element('rect',{x:-w/2,y:-h/2,width:w,height:h,rx:.6,fill:'#fff',stroke:'#111','stroke-width':.22}));svg.append(g);const item=snap.state.set.items.find(i=>i.id===n.dataset.lotId);if(item&&snap.opened.includes(item.id))svg.append(element('text',{x,y:y+2,'text-anchor':'middle','font-size':4,fill:'#111'},String(item.number)+' '+item.fortune));const label=n.querySelector('.lot-position-label');if(label&&getComputedStyle(label).display!=='none')svg.append(element('text',{x,y:y+h/2+5,'text-anchor':'middle','font-size':3.5,fill:'#111'},label.textContent))}return svg}
+function lotPrintable(){
+ const snap=globalThis.TabulaLotWorkspace.snapshot();
+ if(!snap.state?.drawn.length)throw Error('卓上に籤がありません。');
+ const layer=$('lotTableLayer'),area=layer.querySelector('.lot-table-content'),r=area.getBoundingClientRect(),scale=160/Math.max(r.width,r.height);
+ const svg=element('svg',{xmlns:ns,viewBox:'0 0 210 297',width:'210mm',height:'297mm','data-instrument':'lot'});
+ svg.append(element('rect',{width:210,height:297,fill:'#fff'}),placementHeading(snap.state.set.name));
+ const labelsOn=!layer.classList.contains('lot-labels-off'),opened=new Set(snap.opened);
+ const nodes=[...area.querySelectorAll('[data-lot-id]')].filter(n=>!n.hidden&&n.getClientRects().length);
+ const ordered=nodes.filter(n=>!n.closest('.lot-bundle'));
+ // The top sheet is first in DOM order; SVG paints the last sheet on top.
+ for(const bundle of area.querySelectorAll('.lot-bundle'))ordered.push(...nodes.filter(n=>n.closest('.lot-bundle')===bundle).reverse());
+ const entries=ordered.map(n=>{
+  const visual=n.classList.contains('sealed')?n.querySelector('.lot-stick'):n,b=visual.getBoundingClientRect();
+  const x=105+(b.left+b.width/2-r.left-r.width/2)*scale,y=140+(b.top+b.height/2-r.top-r.height/2)*scale,w=visual.offsetWidth*scale,h=visual.offsetHeight*scale;
+  const angle=parseFloat(n.closest('.object-free-position')?.style.getPropertyValue('--object-angle'))||0;
+  return {n,x,y,w,h,angle,bundle:n.closest('.lot-bundle')};
+ });
+ for(const [i,e] of entries.entries()){
+  const {n,x,y,w,h,angle,bundle}=e,g=element('g',{transform:'translate('+x+' '+y+') rotate('+angle+')'});
+  g.append(element('rect',{x:-w/2,y:-h/2,width:w,height:h,rx:.6,fill:'#fff',stroke:'#111','stroke-width':.22}));svg.append(g);
+  if(!labelsOn)continue;
+  // Suppress text for fully covered sheets, and avoid painting results on top of another sheet.
+  const covers=entries.slice(i+1).filter(q=>q.bundle&&q.bundle===bundle);
+  const covered=(px,py)=>covers.some(q=>{const t=-q.angle*Math.PI/180,dx=px-q.x,dy=py-q.y;return Math.abs(dx*Math.cos(t)-dy*Math.sin(t))<q.w/2&&Math.abs(dx*Math.sin(t)+dy*Math.cos(t))<q.h/2});
+  const item=snap.state.set.items.find(i=>i.id===n.dataset.lotId);
+  if(item&&opened.has(item.id)&&!covered(x,y))svg.append(element('text',{x,y:y+2,'text-anchor':'middle','font-size':4,fill:'#111'},[item.number,item.fortune].filter(v=>v!=null).join(' ')));
+  const label=n.querySelector('.lot-position-label'),top=!bundle||bundle.querySelector('[data-lot-id]')===n;
+  if(label&&getComputedStyle(label).display!=='none'&&(top||!covered(x,y))){const b=label.getBoundingClientRect(),lx=105+(b.left+b.width/2-r.left-r.width/2)*scale,ly=140+(b.top+b.height/2-r.top-r.height/2)*scale;if(!covered(lx,ly))svg.append(element('text',{x:lx,y:ly+1,'text-anchor':'middle','font-size':3.5,fill:'#111'},label.textContent))}
+ }
+ return svg;
+}
 function printable(){
  if(globalThis.TabulaLotWorkspace?.isActive())return lotPrintable();
  if(document.body.classList.contains('tabula-dice-mode'))return dicePrintable();
