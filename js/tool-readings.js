@@ -1,7 +1,7 @@
 /* Shared reading persistence transaction. The instrument owns its snapshot. */
 (function(root){'use strict';
 const limit=1000;
-function validRecord(v,validate){return !!(v&&typeof v.id==='string'&&v.id.length>0&&v.id.length<=160&&typeof v.name==='string'&&v.name.length<=100&&[undefined,'card','dice','lot'].includes(v.kind)&&validate(v))}
+function validRecord(v,validate){try{return !!(v&&typeof v.id==='string'&&v.id.length>0&&v.id.length<=160&&typeof v.name==='string'&&v.name.length<=100&&[undefined,'card','dice','lot'].includes(v.kind)&&validate(v))}catch{return false}}
 function validCollection(list,validate){return Array.isArray(list)&&list.length<=limit&&list.every(v=>validRecord(v,validate))}
 function save({reading,records,validate,persist,status,success}){
  if(records.length>=limit){status('保存上限の1000件に達しました。');return false}

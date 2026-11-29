@@ -86,3 +86,5 @@ test('shared drag ignores implicit capture loss on a touched descendant',()=>{
  assert.equal(committed,1);assert.equal(cancelled,0);
  handlers.pointerdown(event);handlers.pointermove({...event,clientX:30});handlers.lostpointercapture({...event,target:el});assert.equal(cancelled,1);
 });
+
+test('malformed reading validators fail closed without interrupting collection validation',()=>{const R=load('tool-readings').TabulaToolReadings;const v={id:'s',name:'test'};assert.equal(R.validRecord(v,()=>{throw Error('invalid data')}),false);assert.equal(R.validCollection([v],()=>{throw Error('invalid data')}),false)});

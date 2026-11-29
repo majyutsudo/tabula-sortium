@@ -42,3 +42,7 @@ Run the on-demand GitHub Actions workflow by labeling draft PR #1 `run-validatio
 The branch removes **compatibility-only conversion paths**, extracts the existing CSS into `css/tabula.css`, and divides independent JavaScript functionality among `js/catalog.js`, `js/storage-format.js`, `js/spread-store.js`, `js/spread-geometry.js`, `js/card-rules.js`, `js/shuffle.js`, `js/reading-history.js` and `js/ui-format.js`. `js/tabula.js` still contains the tightly coupled user-interface, animation, and main application control flow. The `resetEverything` action now resets the remembered card size as well. An independent formatting module does not imply that all rendering has been modularized.
 
 Do not rename active storage keys during release preparation. The application name/version and the schema version follow different version histories.
+
+## v0.997 — preflight validation
+
+Reading validation rejects exceptions as invalid input. The standalone workspace checks physical identity and placement before applying saved settings. Full backup validation checks standalone card identity on a detached copy before writing storage. These checks do not change schema version or active keys. Browser validation and full transactional rollback testing remain release gates.
