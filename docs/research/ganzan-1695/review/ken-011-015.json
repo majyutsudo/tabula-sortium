@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。11–14は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 11,
+      "fortune": "大吉",
+      "poem": [
+        "有祿興家業",
+        "文華達帝都",
+        "雲中乘好箭",
+        "兼得貴人扶"
+      ],
+      "translation": "福禄を得て家業は栄え、文章の才は帝都に届く。雲中を良き矢に乗って進み、さらに貴人の助けを得る。",
+      "notes": "乘好箭の語義未確定。科挙との関係は比較考察。",
+      "illustration": "帝都の上空を飛翔する黄金の矢、書巻を携えた文人。",
+      "pdfPage": 15,
+      "imageNumber": "0326",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 12,
+      "fortune": "大吉",
+      "poem": [
+        "楊柳遇春時",
+        "殘華發舊枝",
+        "重重霜雪裡",
+        "黄金色更輝"
+      ],
+      "translation": "柳は春を迎え、古い枝に再び花を咲かせる。幾重にも重なる霜雪の中で、黄金の色はいっそう輝きを増す。",
+      "notes": "第二句の損傷部分、黄金色の意味は要確認。",
+      "illustration": "銀灰色の霜雪と黄金色の柳の芽。",
+      "pdfPage": 16,
+      "imageNumber": "0327",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 13,
+      "fortune": "大吉",
+      "poem": [
+        "手把太陽輝",
+        "東君發舊枝",
+        "稼苗方欲秀",
+        "猶更上雲岐"
+      ],
+      "translation": "手に太陽の輝きをつかむ。春の神は古枝に芽吹きをもたらす。苗はまさに穂を出そうとし、さらに雲への道を昇る。",
+      "notes": "東君と楚辞九歌の比較、雲岐の語義未確定。",
+      "illustration": "東君、手に宿る太陽、古枝の芽、穀物と雲への道。",
+      "pdfPage": 17,
+      "imageNumber": "0328",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 14,
+      "fortune": "末吉",
+      "poem": [
+        "石玉未分時",
+        "憂心轉更悲",
+        "前途通大道",
+        "華發應殘枝"
+      ],
+      "translation": "石と玉がまだ見分けられず、憂える心は悲しみを増す。行く手は広い道に通じ、残された枝にも花が咲くだろう。",
+      "notes": "韓非子和氏篇との関係は比較仮説。",
+      "illustration": "原石の裂け目の玉、花咲く残枝、広い道。",
+      "pdfPage": 18,
+      "imageNumber": "0329",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 15,
+      "fortune": "凶",
+      "poem": [
+        "年乖數亦孤",
+        "久病未能蘇",
+        "岸危舟未登",
+        "龍臥失明珠"
+      ],
+      "translation": "年運は思わしくなく、運命にも孤独の兆しがある。長く病み、まだ回復できない。岸は危うく、まだ舟に乗れない。龍は臥したまま輝く珠を失っている。",
+      "notes": "數亦孤・岸危舟未登の構文は暫定。荘子列御寇篇の驪龍の珠との類似は比較仮説。如意宝珠との同一視は保留。",
+      "illustration": "暗い淵に臥す龍、失われた珠、危うい岸辺と舟。",
+      "pdfPage": 19,
+      "imageNumber": "0330",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "画像0330を今回直接確認。PDF頁番号は従来の対応表による。"
+    }
+  ]
+}
