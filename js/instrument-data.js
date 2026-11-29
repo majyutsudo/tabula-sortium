@@ -32,6 +32,11 @@ function visibleFields(type,record={},enabled=[]){
  const ids=new Set([...(profiles[type]?.fields||[]),...enabled]);
  return fields.filter(f=>ids.has(f.id)||Object.hasOwn(record,f.id)&&record[f.id]!==''&&record[f.id]!=null);
 }
+// Read-only catalogue adapters: content identity and extraction mode are independent.
+const providers=new Map();
+function registerCatalogue(kind,provider){if(typeof provider!=='function'||providers.has(kind))throw Error('Invalid catalogue provider');providers.set(kind,provider)}
+function catalogues(){return [...providers].flatMap(([kind,provider])=>provider().map(set=>({...set,kind,ref:kind+':'+set.id})))}
+function catalogue(ref){return catalogues().find(set=>set.ref===ref)||null}
 const draw=(...args)=>root.TabulaPool.draw(...args);
-root.TabulaInstrumentData=Object.freeze({fields,profiles,textRecord,information,cardInfo,dieFaceInfo,visibleFields,draw});
+root.TabulaInstrumentData=Object.freeze({fields,profiles,textRecord,information,cardInfo,dieFaceInfo,visibleFields,registerCatalogue,catalogues,catalogue,draw});
 })(globalThis);

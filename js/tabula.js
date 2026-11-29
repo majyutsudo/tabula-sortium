@@ -3926,6 +3926,16 @@ function modal(html){$('modalBg').classList.remove('records-active','card-viewer
   setStatus(count+'分割カット：'+sequence.map(n=>String.fromCharCode(65+n)).join(' → ')+' の順に積み直しました。');workflowOptions?.onComplete?.(true);
  }
 }
+// Resolve existing deck definitions without switching the active table or creating a second editable set.
+TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').options].map(option=>{
+ const id=option.value,blueprint=blueprintFor(id),registered=deckLibrary.find(d=>d.id===id);
+ const list=cardsForPool(id,id===BUILTIN_PLAYING.id?'fiftyTwo':'all',[],blueprint);
+ return {id,name:blueprint?.name||registered?.name||(id==='builtin'?'TABULA TAROT':option.text),presentation:'card',extraction:['stock','vessel'],items:list.map(c=>{
+  const named=blueprint?c:{...c,name:registered?.names?.[c.id]||TabulaDeckStore.translatedName(c,registered?.language||'original'),number:c.group==='major'&&registered&&Object.hasOwn(registered.majorNumbers,c.id)?registered.majorNumbers[c.id]:c.number};
+  return {id:c.id,...TabulaInstrumentData.cardInfo(named,cardTextRecord(c))};
+ })};
+}));
+TabulaInstrumentData.registerCatalogue('instrument',()=>[...TabulaStandardInstrumentSets.map(TabulaInstrumentStore.normalize),...TabulaInstrumentStore.read(localStorage)].filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:v.type==='lot'?['vessel','stock']:['stock','bag'],identity:v.identity,items:v.items,description:v.description,instructions:v.instructions,source:v.source,vessel:v.vessel})));
 TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,cardSets:()=>[...$('deckLibrarySelect').options].map(o=>o.text),manageCards:openRegisteredDeckManager,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
 function closeModal(){$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}function saveStandaloneWorkspace(config,persistedState){
  TabulaPhysicalIdentity.ensureSingle(persistedState);
