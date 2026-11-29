@@ -4,9 +4,9 @@
 (function(root){'use strict';
 const fields=Object.freeze([
  ['number','番号'],['name','名称'],['group','分類'],['symbol','記号'],['value','数値'],['image','画像'],
- ['fortune','吉凶'],['body','本文'],['keywords','キーワード'],['upright','正位置の解説'],['reversed','逆位置の解説'],['note','注記'],['source','出典']
+ ['fortune','吉凶'],['body','本文'],['translation','現代語訳'],['interpretation','解釈例'],['keywords','キーワード'],['upright','正位置の解説'],['reversed','逆位置の解説'],['note','注記'],['source','出典']
 ].map(([id,label])=>Object.freeze({id,label})));
-const textKeys=['fortune','body','keywords','upright','reversed','note','source'];
+const textKeys=['fortune','body','translation','interpretation','keywords','upright','reversed','note','source'];
 const profiles=Object.freeze({
  card:Object.freeze({fields:Object.freeze(['number','name','group','symbol','image','body','source']),operations:Object.freeze(['mix','draw','select','place','turn','rotate','collect','inspect'])}),
  dice:Object.freeze({fields:Object.freeze(['number','name','group','symbol','value','body','keywords','source']),operations:Object.freeze(['mix','cast','collect','inspect'])}),
