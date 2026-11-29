@@ -8,8 +8,8 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "name": "TABULA",
         "website": "https://tabula-sortium.pages.dev/"
       },
-      "revision": 13,
-      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b97100f"
+      "revision": 14,
+      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b971010"
     },
     "type": "lot",
     "name": "元三大師百籤",
@@ -17,7 +17,7 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
     "description": "元禄八年刊『元三大師御鬮抄』に基づく百籤。籤筒は同書巻頭の四角い函筒をもとに再構成した。黒漆と朱の意匠は、太田正弘「おみくじ」の起源と諸相（『明治聖徳記念学会紀要』復刊第55号、2018年、84–85頁）所載の享和二年の遺例を参照。左側の堂号はTABULA独自の銘である。",
     "instructions": "籤筒を混ぜ、籤を引き、籤紙を開いて漢詩と吉凶を読む。古い作法では、身を清め、香を焚き、観音を念じ、読経・真言・礼拝を行ってから願文を読み、籤を振り出す例がある。TABULAではこれらの作法を任意とする。",
     "source": "元禄八年（1695）刊『元三大師御鬮抄』乾・坤巻",
-    "note": "第二次研究記録に基づく暫定収録。原本画像との再照合・原注精読は未完了。解釈例はTABULAによる漢詩の象徴的解釈であり原注の翻訳ではない。",
+    "note": "解釈例はTABULAによる漢詩の象徴的解釈であり原注の翻訳ではない。",
     "items": [
       {
         "id": "ganzan-1",
