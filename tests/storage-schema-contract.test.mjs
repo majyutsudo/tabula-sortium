@@ -5,27 +5,21 @@ import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const html=read('index.html');
+const html=read('table.html');
+const readings=read('js/tool-readings.js');
 const code=read('js/tabula.js');
 const css=read('css/tabula.css');
 const storage=read('js/storage-format.js');
 const identity=read('js/physical-identity.js');
-const modules=[
- 'storage-format','physical-identity','table-piles','multi-workspace','catalog',
- 'spread-store','spread-geometry','spread-encyclopedia','deck-store',
- 'deck-blueprint','card-rules','shuffle','reading-history','ui-format',
- 'deal-workflow','mathers-first-method','deal-workbench','card-snap','tabula'
-];
 test('CSS and ordered JS dependencies resolve with cache-versioned paths',()=>{
  assert.match(html,/href="css\/tabula\.css(?:\?v=\d+)?"/);
- let last=-1;
- for(const name of modules){
-  const path='js/'+name+'.js';
-  const at=html.indexOf('src="'+path);
-  assert.ok(at>last,'missing or out-of-order module: '+path);
-  last=at;
-  assert.doesNotThrow(()=>new Script(read(path)),path);
- }
+ const scripts=[...html.matchAll(/<script[^>]+src="(js\/[^"?]+\.js)(?:\?v=\d+)?"[^>]*>/g)].map(m=>m[1]);
+ assert.ok(scripts.length>=40);
+ assert.equal(new Set(scripts).size,scripts.length);
+ for(const path of scripts)assert.doesNotThrow(()=>new Script(read(path)),path);
+ const before=(a,b)=>assert.ok(scripts.indexOf('js/'+a+'.js')>=0&&scripts.indexOf('js/'+a+'.js')<scripts.indexOf('js/'+b+'.js'),a+' before '+b);
+ for(const name of ['storage-format','physical-identity','pool-engine','card-engine','instrument-store','ui-format','object-drag','tool-capabilities','tool-readings'])before(name,'tabula');
+ for(const name of ['tabula','lot-workspace','dice-workspace'])before(name,'tool-workspace');
 });
 test('workspace storage schema remains declared and included in saves',()=>{
  assert.match(storage,/const schemaVersion=1/);
@@ -39,9 +33,9 @@ test('single-table physical identity survives save, reload, collection and new r
  assert.match(identity,/function nextReading\(/);
  assert.match(identity,/function preserveCard\(/);
  assert.match(code,/TabulaPhysicalIdentity\.ensureSingle\(persistedState\)/);
- assert.match(code,/state=TabulaPhysicalIdentity\.ensureSingle\(/);
+ assert.match(code,/const restoredState=TabulaPhysicalIdentity\.ensureSingle\(/);
  assert.match(code,/TabulaPhysicalIdentity\.nextReading\(state,selectedCards\(\)/);
- assert.match(code,/state\.placed\.map\(TabulaPhysicalIdentity\.preserveCard\)/);
+ assert.match(code,/TabulaPhysicalIdentity\.recoveredStock\(state,\{checkpoint\}\)/);
 });
 test('backup, history, spreads and auxiliary state use established storage keys',()=>{
  for(const key of ['tabula_sortium_v01','tabula_sortium_history_v034',
@@ -49,7 +43,8 @@ test('backup, history, spreads and auxiliary state use established storage keys'
   assert.ok(code.includes(key),'missing storage key '+key);
  }
  assert.match(code,/const EXPORT_FORMAT='tabula-sortium'/);
- assert.match(code,/kind:'reading'/);
+ assert.match(readings,/kind:'reading'/);
+ assert.match(code,/TabulaToolReadings\.singleExport\(/);
  assert.match(code,/kind:'backup'/);
  assert.match(code,/backupMultiWorkspace\(/);
  assert.match(code,/TabulaReadingHistory\.createSnapshot\(/);
@@ -66,5 +61,5 @@ test('separate helper modules are still delegated to from the main app',()=>{
 test('table control and responsive CSS selectors remain present',()=>{
  for(const selector of ['.mobile-cockpit-actions','#desktopTableViews','#spreadNotebook','.table-action-settings'])assert.ok(css.includes(selector));
  for(const id of ['quickWash','quickShuffle','quickCut','quickDeal','quickOpen','openAbout'])assert.ok(html.includes('id="'+id+'"'));
- assert.match(html,/TABULA SORTIUM v0\.\d+/);
+ assert.match(html,/TABULA SORTIUM v\d+\.\d+/);
 });

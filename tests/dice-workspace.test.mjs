@@ -31,7 +31,7 @@ test('independent card state stays mounted during dice mode',()=>{
 test('native physics module is imported once and shares the selector',()=>{
  const adapter=file('js/dice-workspace.js');
  const engine=file('js/dice-table-engine.js');
- assert.match(adapter,/import\('\.\/dice-table-engine\.js\?v=0784'\)/);
+ assert.match(adapter,/import\('\.\/dice-table-engine\.js\?v=\d+'\)/);
  assert.match(adapter,/window\.TabulaDiceTable\?\.restore\(snapshot,id\)/);
  assert.match(engine,/window\.TabulaDiceTable=/);
  assert.match(engine,/new THREE\.WebGLRenderer/);
@@ -51,7 +51,7 @@ test('dice DOM IDs do not collide with card DOM IDs',()=>{
 test('one dice entry opens a set chooser with both fixed-role sets',()=>{
  const html=file('table.html'),adapter=file('js/dice-workspace.js');
  const picker=html.match(/<select id="instrumentItem"[^>]*>(.*?)<\/select>/)[1];
- assert.deepEqual([...picker.matchAll(/value="([^"]+)"/g)].map(match=>match[1]),['card','dice']);
+ assert.deepEqual([...picker.matchAll(/value="([^"]+)"/g)].map(match=>match[1]),['card','dice','lot']);
  assert.match(html,/<dialog id="diceSetDialog"/);
  assert.match(html,/<dialog id="diceSettingsDialog"/);
  for(const preset of ['アルケミーダイス','アストロダイス','易占ダイス'])assert.ok(adapter.includes(preset));
@@ -339,7 +339,7 @@ test('dice placement names match the existing toolbar label mode and placement',
  assert.equal(labels.TabulaDiceLabels.labelFor({mode:'astro',settings:[]},1,'card'),'十二宮');
  assert.match(file('js/placement-print.js'),/TabulaDiceLabels\.preferences\(document\)/);
  assert.match(file('js/placement-print.js'),/TabulaDiceLabels\.labelFor\(saved,i,prefs\.mode\)/);
- assert.match(file('table.html'),/js\/dice-labels\.js\?v=0732/);
+ assert.match(file('table.html'),/js\/dice-labels\.js\?v=\d+/);
 });
 
 test('normal dice edits preserve the other outcomes and keep cosmetic edits in place',()=>{
