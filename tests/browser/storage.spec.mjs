@@ -421,20 +421,31 @@ test('pile split, ordered multi-card transfer, and whole-pile merge preserve ide
  await page.locator('#zone').scrollIntoViewIfNeeded();
  const p1=page.locator('.table-pile[data-pile-id="pile-1"]');
  const p2=page.locator('.table-pile[data-pile-id="pile-2"]');
- await expect(p1.locator('.table-pile-take-count')).toHaveValue('1');
- const geometry=await p1.evaluate(el=>{
-  const select=el.querySelector('.table-pile-take-count').getBoundingClientRect();
-  const handle=el.querySelector('.table-pile-handle').getBoundingClientRect();
-  const card=el.querySelector('.table-pile-top').getBoundingClientRect();
-  return {selectorBottom:select.bottom,selectorWidth:select.width,handleTop:handle.top,cardTop:card.top};
- });
- expect(geometry.selectorBottom).toBeLessThanOrEqual(geometry.handleTop+1);
- expect(geometry.handleTop).toBeLessThan(geometry.cardTop);
- expect(geometry.selectorWidth).toBeGreaterThanOrEqual(108);
- await expect(p1.locator('.table-pile-top')).toHaveAttribute('data-instance-id',seeded.source[0]);
- await p1.locator('.table-pile-take-count').selectOption('2');
- let src=await p1.locator('.table-pile-top').boundingBox(),dst=await p2.locator('.table-pile-top').boundingBox();
- await page.mouse.move(src.x+src.width/2,src.y+src.height/2);
+ // Fan toward the left: a lower card's exposed right edge is draggable.
+ const face=(pile,index)=>pile.locator('.table-pile-top[data-pile-index="'+index+'"]');
+ const fan=async pile=>{
+  const grip=await pile.locator('.table-pile-fan-grip').boundingBox();
+  const card=await face(pile,0).boundingBox();
+  await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x+grip.width/2-card.width*.85,grip.y+grip.height/2,{steps:12});
+  await page.mouse.up();
+  await expect(face(pile,1)).toBeVisible();
+ };
+ const exposed=async(pile,index)=>{
+  const target=await face(pile,index).boundingBox(),upper=await face(pile,index-1).boundingBox();
+  // Negative fan offset exposes the right edge of each lower card.
+  const x=(Math.max(target.x,upper.x+upper.width)+target.x+target.width)/2;
+  expect(target.x+target.width-upper.x-upper.width).toBeGreaterThan(4);
+  const y=target.y+target.height/2;
+  expect(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('.table-pile-top')?.dataset.pileIndex,{x,y})).toBe(String(index));
+  return {x,y};
+ };
+ await expect(face(p1,0)).toHaveAttribute('data-instance-id',seeded.source[0]);
+ await fan(p1);
+ await expect(face(p1,1)).toHaveAttribute('data-instance-id',seeded.source[1]);
+ let grab=await exposed(p1,1),dst=await face(p2,0).boundingBox();
+ await page.mouse.move(grab.x,grab.y);
  await page.mouse.down();
  await page.mouse.move(dst.x+dst.width/2,dst.y+dst.height/2,{steps:12});
  await page.mouse.up();
@@ -442,12 +453,12 @@ test('pile split, ordered multi-card transfer, and whole-pile merge preserve ide
  let state=(await saved(page,WORKSPACE)).state;
  expect(state.tablePiles[0].cards.map(c=>c.instanceId)).toEqual([seeded.source[2]]);
  expect(state.tablePiles[1].cards.map(c=>c.instanceId)).toEqual([seeded.source[0],seeded.source[1],seeded.target]);
- await expect(p2.locator('.table-pile-top')).toHaveAttribute('data-instance-id',seeded.source[0]);
+ await expect(face(p2,0)).toHaveAttribute('data-instance-id',seeded.source[0]);
 
- await p2.locator('.table-pile-take-count').selectOption('2');
- src=await p2.locator('.table-pile-top').boundingBox();
+ await fan(p2);
+ grab=await exposed(p2,1);
  const zone=await page.locator('#zone').boundingBox();
- await page.mouse.move(src.x+src.width/2,src.y+src.height/2);
+ await page.mouse.move(grab.x,grab.y);
  await page.mouse.down();
  await page.mouse.move(zone.x+zone.width*.54,zone.y+zone.height*.77,{steps:12});
  await page.mouse.up();
@@ -458,7 +469,7 @@ test('pile split, ordered multi-card transfer, and whole-pile merge preserve ide
 
  await page.locator('#zone').scrollIntoViewIfNeeded();
  const p3=page.locator('.table-pile[data-pile-id="pile-3"]');
- src=await p3.locator('.table-pile-handle').boundingBox();
+ const src=await p3.locator('.table-pile-handle').boundingBox();
  dst=await p2.locator('.table-pile-top').boundingBox();
  await page.mouse.move(src.x+src.width/2,src.y+src.height/2);
  await page.mouse.down();
