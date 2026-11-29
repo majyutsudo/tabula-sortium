@@ -995,16 +995,17 @@ function refreshToolbarDeckPicker(){
  }
  appendDeckGroup('TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
-  heading('その他の占具');
-  const dice=document.createElement('button');dice.type='button';dice.className='toolbar-deck-option';
-  dice.setAttribute('role','menuitem');dice.tabIndex=-1;
-  dice.textContent=diceActive?'ダイスセットを変更…':'ダイスを選択…';
-  dice.addEventListener('click',()=>{
-   closeToolbarDeckMenu(true);
-   window.dispatchEvent(new CustomEvent('tabula:choose-dice-set'));
-  });
-  menu.append(dice);
-  if(!dualSession||TabulaToolCapabilities.forTool('lot:draw').independent){const lot=document.createElement('button');lot.type='button';lot.className='toolbar-deck-option'+(lotActive?' selected':'');lot.setAttribute('role','menuitemradio');lot.setAttribute('aria-checked',String(lotActive));lot.tabIndex=-1;lot.textContent='籤';lot.onclick=()=>{closeToolbarDeckMenu(true);if(!lotActive)window.TabulaTableTools?.switchTool('lot:draw')};menu.append(lot)}
+  const tools=TabulaToolCapabilities.menuTools({additionalTable:!!dualSession});
+  if(tools.length)heading('その他の占具');
+  for(const profile of tools){
+   const spec=profile.selection,active=profile.kind==='dice'?diceActive:profile.kind==='lot'?lotActive:false;
+   const direct=spec.mode==='direct',choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
+   choice.setAttribute('role',direct?'menuitemradio':'menuitem');choice.tabIndex=-1;
+   if(direct){choice.setAttribute('aria-checked',String(active));if(active)choice.classList.add('selected')}
+   choice.textContent=active&&spec.activeLabel?spec.activeLabel:spec.label;
+   choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);if(!direct||!active)window.TabulaToolWorkspace?.select(profile.kind)});
+   menu.append(choice);
+  }
  }
  appendDeckGroup('ユーザー作成占具',entries.filter(o=>o.value!=='simple'&&!standardIds.has(o.value)));
 }

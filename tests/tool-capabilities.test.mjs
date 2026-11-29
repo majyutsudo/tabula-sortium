@@ -8,3 +8,5 @@ test('label captions follow tool profiles without changing stored modes',()=>{co
 
 import {readFileSync} from 'node:fs';
 test('long lot paper permits external position labels without unclipping printed sections',()=>{const css=readFileSync(new URL('../css/tabula.css',import.meta.url),'utf8');assert.match(css,/\.lot-table-layer \.instrument-lot-paper\.object-paper-long\{[^}]*overflow:visible\}/);assert.match(css,/\.object-paper-long \.object-paper-section\{[^}]*overflow:hidden\}/);assert.match(css,/\.lot-table-layer\.lot-labels-off \.lot-position-label\{display:none!important\}/)});
+
+test('standard tool menu follows capability profiles and excludes unsupported additional-table tools',()=>{const C=globalThis.TabulaToolCapabilities;assert.deepEqual(C.menuTools().map(p=>p.kind),['dice','lot']);assert.deepEqual(C.menuTools({additionalTable:true}).map(p=>p.kind),['dice']);assert.equal(C.forTool('lot:draw').selection.mode,'direct');assert.equal(C.forTool('dice:normal').selection.mode,'chooser')});
