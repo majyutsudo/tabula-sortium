@@ -30,9 +30,9 @@ test('SPIN performs two turns and finishes at an arbitrary target angle',()=>{
 
 test('renamed modes preserve their existing animation paths and durations',()=>{
  assert.deepEqual(Object.keys(animation.MODES),['standard','spin','serpentQuick','serpent','petalSoft']);
- assert.equal(animation.MODES.petalSoft,'SPIRAL — 緩やかな螺旋');
- assert.equal(animation.MODES.serpent,'PETAL — 蛇行');
- assert.equal(animation.MODES.serpentQuick,'SERPENT — 通常ディール速度');
+ assert.equal(animation.MODES.petalSoft,'SPIRAL — 螺旋');
+ assert.equal(animation.MODES.serpent,'PETAL — 花弁');
+ assert.equal(animation.MODES.serpentQuick,'SERPENT — 蛇行');
  assert.equal(animation.normalize('serpentFast'),'serpent');
  assert.equal(animation.normalize('spinSlow'),'standard');
  for(const angle of [-135,0,65,170]){
@@ -74,9 +74,9 @@ test('PETAL snakes across its path and never spins',()=>{
  assert.equal(flight.easing,'linear');
  assert.equal(flight.frames[0].offset,0);
  assert.equal(flight.frames.at(-1).offset,1);
- assert.match(flight.frames.at(-1).transform,/rotate\\(40deg\\)/);
+ assert.match(flight.frames.at(-1).transform,/rotate\(40deg\)/);
  const extract=frame=>{
-  const match=frame.transform.match(/calc\\(-50% \\+ (-?[\\d.]+)px\\),calc\\(-50% \\+ (-?[\\d.]+)px\\)/);
+  const match=frame.transform.match(/calc\(-50% \+ (-?[\d.]+)px\),calc\(-50% \+ (-?[\d.]+)px\)/);
   assert.ok(match);
   return {x:Number(match[1]),y:Number(match[2])};
  };
@@ -91,7 +91,7 @@ test('PETAL snakes across its path and never spins',()=>{
  assert.notEqual(flight.frames[35].transform,reverse.frames[35].transform);
  assert.equal(flight.frames.at(-1).transform,reverse.frames.at(-1).transform);
  for(const frame of flight.frames){
-  const angle=Number(frame.transform.match(/rotate\\((-?[\\d.]+)deg\\)/)[1]);
+  const angle=Number(frame.transform.match(/rotate\((-?[\d.]+)deg\)/)[1]);
   assert.ok(angle>=-.01&&angle<=40.01,'no spin beyond destination angle');
  }
 });
@@ -101,7 +101,7 @@ test('SPIRAL and PETAL respect viewport bounds where a path can fit',()=>{
  for(const mode of ['petalSoft','serpent']){
   const f=animation.create(mode,{dx:120,dy:-160,wind:.4,arrivalAngle:70,bounds});
   for(const frame of f.frames){
-   const match=frame.transform.match(/calc\\(-50% \\+ (-?[\\d.]+)px\\),calc\\(-50% \\+ (-?[\\d.]+)px\\)/);
+   const match=frame.transform.match(/calc\(-50% \+ (-?[\d.]+)px\),calc\(-50% \+ (-?[\d.]+)px\)/);
    assert.ok(match);
    const px=Number(match[1]),py=Number(match[2]);
    assert.ok(px>=bounds.minX-.02&&px<=bounds.maxX+.02,mode+' x='+px);

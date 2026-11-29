@@ -18,7 +18,10 @@ test('the existing 52-card template has 40 pip faces with the correct count and 
     const count=Number(card.rankId.slice(1));
     const face=draw(card);
     if(count>10){
-      assert.match(face,/class="playing-card-court"/);
+      assert.equal(card.courtStyle,'text');
+      assert.match(face,/class="playing-card-heraldic"/);
+      assert.match(face,/rotate\(180 60 90\)/);
+      assert.equal([...face.matchAll(/class="playing-card-index"/g)].length,2);
       assert.doesNotMatch(face,/class="playing-card-pip"/);
       continue;
     }

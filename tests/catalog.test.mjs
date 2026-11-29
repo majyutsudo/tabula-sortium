@@ -43,7 +43,7 @@ test('built-in spread definitions preserve their positions and names',()=>{
   assert.ok(presets.treeOfLife[0].y<presets.treeOfLife[1].y);
   assert.equal(builtinSpreadCardSizes.fiveCross.mobile,1.5);
   assert.equal(builtinSpreadCardSizes.pentagram.mobile,1.5);
-  assert.equal(builtinSpreadCardSizes.horseshoe.mobile,1.45);
+  assert.equal(builtinSpreadCardSizes.horseshoe.mobile,1.5);
   for(const id of ['fiveCross','pentagram','horseshoe']){
     assert.ok(builtinSpreadCardSizes[id].desktop>=builtinSpreadCardSizes.celtic.desktop);
     assert.ok(builtinSpreadCardSizes[id].mobile>=builtinSpreadCardSizes.celtic.mobile);
@@ -53,7 +53,7 @@ test('built-in spread definitions preserve their positions and names',()=>{
   assert.deepEqual(Array.from(presets.horseshoe,p=>p.y),[14,46,78,87,78,46,14]);
   assert.ok(presets.horseshoe[1].y-presets.horseshoe[0].y>=30);
   assert.ok(presets.horseshoe[2].y-presets.horseshoe[1].y>=30);
-  assert.equal(builtinSpreadCardSizes.horseshoe.mobile,1.45);
+  assert.equal(builtinSpreadCardSizes.horseshoe.mobile,1.5);
   assert.equal(presets.horoscope[12].name,'総合');
   assert.equal(presets.horoscope[0].x,10);
   assert.equal(presets.horoscope[3].y,90);
@@ -83,9 +83,9 @@ test('card sizes are defined for desktop and mobile for every built-in spread',(
   assert.equal(colors.length,18);
 });
 
-test('Monte Carlo and both Grand Tableaux default to 80 percent on both devices',()=>{
+test('Monte Carlo uses 100 percent on mobile and 80 percent on desktop; Grand Tableaux use 80 percent',()=>{
  for(const id of ['monteCarlo','grandTableau8','grandTableau9']){
   assert.equal(builtinSpreadCardSizes[id].desktop,0.8,id+' desktop');
-  assert.equal(builtinSpreadCardSizes[id].mobile,0.8,id+' mobile');
+  assert.equal(builtinSpreadCardSizes[id].mobile,id==='monteCarlo'?1:0.8,id+' mobile');
  }
 });
