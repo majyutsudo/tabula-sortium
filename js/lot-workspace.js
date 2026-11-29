@@ -86,7 +86,8 @@ function showPaper(id,origin=null,onDone=null){
   const source=origin||[...layer.querySelectorAll('[data-lot-id]')].find(el=>el.dataset.lotId===id&&!el.hidden);
   const item=state.set.items.find(x=>x.id===id);
   if(source){
-   const front=resultFace(item,{tabletop:false});front.classList.add('lot-revelation-paper');
+   const cardFace=state.set.catalogueRef?root.TabulaTableTools.renderCatalogueCardRevelation(state.set.catalogueRef,item.id):null;
+   const front=cardFace||resultFace(item,{tabletop:false});if(!cardFace)front.classList.add('lot-revelation-paper');
    const back=source.cloneNode(true);back.classList.remove('object-free-position','object-selected','object-dragging','lot-bundle-sheet');back.removeAttribute('style');back.classList.add('lot-revelation-stick');
    if(V.revealObject({origin:source,area:$('surface'),face:front,back,opening:'unfold',onPaperSound:duration=>root.TabulaTableTools.playLotSound('open',duration),...root.TabulaToolEffects.revelation({preset:root.TabulaTableTools.effectPreset()}),onReveal:()=>{selectedId=null;rotating=false;opened=new Set(S.openItems(state,[...opened],[id]));persist()},onClose:({cancelled=false}={})=>{paint();onDone?.(cancelled)}}))return true;
   }

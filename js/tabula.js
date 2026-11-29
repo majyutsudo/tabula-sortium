@@ -4797,9 +4797,8 @@ function singleRevelationEligible(card){return !spreadWorkbench&&!inspectionEnab
 function revealSingleCard(card,node,beforeUndo,onDone=null){
  if(!singleRevelationEligible(card)||!node||TabulaObjectView.revealActive())return false;
  const data=workingCard(card.id);if(!data)return false;
- const face=TabulaObjectView.element('div','card-revelation-face');
  const appearance=appearanceForCard(card);
- face.innerHTML=cardPresentation(displayCard(data),{appearance});
+ const face=cardRevelationFace(displayCard(data),{appearance});
  const back=TabulaObjectView.element('div','card-revelation-back');
  const original=node.querySelector('.face.back');
  if(original){const copy=original.cloneNode(true);copy.classList.add('card-revelation-back-art');back.append(copy)}
@@ -5784,6 +5783,11 @@ function cardPresentation(c,{blueprint=activeBlueprint(),deck=undefined,appearan
  if((deck===undefined?settings.cardDesign==='standard':deck?.faceStyle!=='simple')&&TABULA_TAROT_IMAGES[c.id])return cardArtworkMarkup(finishedCardSource(c,tabletop,appearance,deck));
  return simpleCardMarkup(c);
 }
+function cardRevelationFace(c,options={}){
+ const face=TabulaObjectView.element('div','card-revelation-face');
+ face.innerHTML=cardPresentation(c,{...options,tabletop:false});
+ return face;
+}
 function renderCardDetailFrame(frame,c,{blueprint=activeBlueprint(),deck=undefined,appearance='standard',reversed=false,physical=null}={}){
  frame.replaceChildren();frame.style.transform='';frame.classList.toggle('worn-artwork',appearance==='worn');frame.dataset.appearance=appearance;
  frame.dataset.wornAsset=String(appearance==='worn'&&wornMaterialAvailable(c.id));
@@ -6610,6 +6614,7 @@ window.TabulaCasting={
  select:id=>{if(id==='__menu_settings'){openCastingMenuSettings();return false}return useCasting(id)},guide:()=>castingGuide(),archive:openCastingArchive
 };
 window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=catalogueCardContext(ref,id);if(!v)return null;const host=document.createElement('div');host.className='lot-card-art';if(v.blueprint)host.classList.add('lot-card-generated');host.innerHTML=cardPresentation(v.c,{blueprint:v.blueprint,deck:v.deck,tabletop});return host},
+ renderCatalogueCardRevelation(ref,id){const v=catalogueCardContext(ref,id);return v?cardRevelationFace(v.c,{blueprint:v.blueprint,deck:v.deck}):null},
  renderCatalogueCardDetail(ref,id){const v=catalogueCardContext(ref,id);if(!v)return null;const V=TabulaObjectView,body=V.element('div','table-card-view detail-body'),frame=V.element('div');frame.id='tableCardArtFrame';const copy=V.element('aside','detail-copy');copy.id='tableCardText';body.append(frame,copy);renderCardDetailFrame(frame,v.c,{blueprint:v.blueprint,deck:v.deck});detailTextVisible=true;renderDetailText(copy,v.c);return {body,toggle:()=>{detailTextVisible=!detailTextVisible;renderDetailText(copy,v.c);return detailTextVisible}}},openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshResults:updateLiveResults,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  playLotSound(kind,durationOverride){
