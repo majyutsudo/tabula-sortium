@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "原注確定前の暫定案。比較古典は個別原本未照合。",
+  "entries": [
+    {
+      "number": 96,
+      "fortune": "大吉",
+      "poem": [
+        "雞逐鳳同飛",
+        "高林整羽儀",
+        "棹舟須濟岸",
+        "寶貨滿船歸"
+      ],
+      "translation": "鶏は鳳凰と飛び、羽姿を整える。舟で岸に渡り、財宝を満載して帰る。",
+      "notes": "第三句第一字暫定。",
+      "illustration": "鳳凰と鶏、財宝を積んだ舟。",
+      "pdfPage": 47,
+      "imageNumber": "0415",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 97,
+      "fortune": "凶",
+      "poem": [
+        "霧罩重樓屋",
+        "佳人水上行",
+        "白雲歸去路",
+        "不見月波澄"
+      ],
+      "translation": "霧が楼閣を覆い、佳人は水上を行く。白雲は帰路にあり、月に澄む波が見えない。",
+      "notes": "第三・第四句構文未確定。",
+      "illustration": "霧の楼閣と水上の佳人。",
+      "pdfPage": 48,
+      "imageNumber": "0416",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 98,
+      "fortune": "凶",
+      "poem": [
+        "欲理新絲亂",
+        "閑愁足是非",
+        "只困羅網裡",
+        "相見幾人悲"
+      ],
+      "translation": "糸を整えようとしても乱れ、憂いや争いが多い。網に捕らわれ、幾人もの者が悲しむ。",
+      "notes": "第四句構文未確定。",
+      "illustration": "乱糸と網に囲まれた人物。",
+      "pdfPage": 49,
+      "imageNumber": "0417",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 99,
+      "fortune": "大吉",
+      "poem": [
+        "紅日當門照",
+        "暗月再重圓",
+        "遇珍須得寶",
+        "頗有稱心邊"
+      ],
+      "translation": "紅い日が門を照らし、暗かった月が再び満ちる。珍しいものに巡り合い宝を得て、心にかなうことも多い。",
+      "notes": "邊の語法要検討。",
+      "illustration": "日月と楼門、宝。",
+      "pdfPage": 50,
+      "imageNumber": "0418",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF該当頁を画像化し目視確認、字形は暫定"
+    },
+    {
+      "number": 100,
+      "fortune": "吉",
+      "poem": [
+        "祿走白雲間",
+        "携琴過遠山",
+        "不遇神仙面",
+        "空惹意闌珊"
+      ],
+      "translation": "福禄は白雲の間を走りゆく。琴を携え遠山を越えるが、神仙に会えず、むなしく意気消沈する。",
+      "notes": "第一句主体、第四句語義、吉分類との関係は原注精読を要する。",
+      "illustration": "琴を携え白雲の山を行く旅人。",
+      "pdfPage": 51,
+      "imageNumber": "0419",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF該当頁を画像化し目視確認、字形は暫定"
+    }
+  ]
+}
