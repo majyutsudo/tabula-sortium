@@ -32,6 +32,24 @@ function visibleFields(type,record={},enabled=[]){
  const ids=new Set([...(profiles[type]?.fields||[]),...enabled]);
  return fields.filter(f=>ids.has(f.id)||Object.hasOwn(record,f.id)&&record[f.id]!==''&&record[f.id]!=null);
 }
+// Individual information editor: storage adapters choose which structural fields
+// they own; all symbolic text fields have the same definition and controls.
+const textFields=Object.freeze(fields.filter(f=>textKeys.includes(f.id)));
+function itemEditor(host,{record={},primary=[],only=null,onChange=()=>{}}={}){
+ host.replaceChildren();const chosen=only?fields.filter(f=>only.includes(f.id)):fields;
+ const main=new Set(primary),more=document.createElement('details'),summary=document.createElement('summary');summary.textContent='追加の情報項目';more.append(summary);const controls=new Map();
+ const multiline=new Set(['body','translation','interpretation','keywords','upright','reversed','note']);
+ for(const f of chosen){
+  const label=document.createElement('label');label.className='field';label.textContent=f.label;
+  const input=document.createElement(multiline.has(f.id)?'textarea':'input');
+  if(input.tagName==='TEXTAREA')input.rows=f.id==='body'?6:3;
+  input.maxLength=100000;input.value=record[f.id]??'';
+  input.oninput=()=>onChange(f.id,input.value);
+  label.append(input);(main.has(f.id)?host:more).append(label);controls.set(f.id,input);
+ }
+ if(more.childElementCount>1){host.append(more);more.open=chosen.some(f=>!main.has(f.id)&&record[f.id]!=null&&record[f.id]!=='')}
+ return {read(){return Object.fromEntries([...controls].map(([id,input])=>[id,input.value]))},fill(next={}){for(const [id,input] of controls)input.value=next[id]??'';more.open=chosen.some(f=>!main.has(f.id)&&next[f.id]!=null&&next[f.id]!=='')}};
+}
 // Set-level metadata is independent of the presentation and extraction method.
 const setFields=Object.freeze([['description','由来・解説'],['instructions','使用方法'],['source','出典'],['note','資料注記'],['vesselDescription','籤筒の解説'],['bagDescription','抽出袋の解説'],['stockDescription','山札の解説'],['castDescription','投擲の解説']].map(([id,label])=>Object.freeze({id,label})));
 function setMetadata(input={}){return Object.fromEntries(setFields.filter(f=>typeof input[f.id]==='string'&&input[f.id].trim()).map(f=>[f.id,input[f.id].trim().slice(0,10000)]))}
@@ -46,5 +64,5 @@ function registerCatalogue(kind,provider){if(typeof provider!=='function'||provi
 function catalogues(){return [...providers].flatMap(([kind,provider])=>provider().map(set=>({...set,kind,ref:kind+':'+set.id})))}
 function catalogue(ref){return catalogues().find(set=>set.ref===ref)||null}
 const draw=(...args)=>root.TabulaPool.draw(...args);
-root.TabulaInstrumentData=Object.freeze({fields,profiles,setFields,setMetadata,metadataEditor,textRecord,information,cardInfo,dieFaceInfo,visibleFields,registerCatalogue,catalogues,catalogue,draw});
+root.TabulaInstrumentData=Object.freeze({fields,profiles,textFields,itemEditor,setFields,setMetadata,metadataEditor,textRecord,information,cardInfo,dieFaceInfo,visibleFields,registerCatalogue,catalogues,catalogue,draw});
 })(globalThis);

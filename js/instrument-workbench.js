@@ -51,8 +51,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
   const appearance=S.vesselAppearance(original?.vessel);for(const [k,v] of Object.entries(appearance))$('instVessel'+k[0].toUpperCase()+k.slice(1)).value=v;
   let index=0;
   function paint(){$('instVessel').hidden=false;const item=items[index],select=$('instItem');select.replaceChildren(...items.map((x,i)=>new Option((i+1)+' · '+([x.name||x.number||'未設定',x.fortune].filter(Boolean).join('　')),String(i))));select.value=String(index);const host=$('instFields');host.replaceChildren();const preview=$('instEditPreview');const updatePreview=()=>{preview.replaceChildren(root.TabulaObjectView.paperFace(item))};updatePreview();
-   const base=new Set(D.visibleFields($('instType').value,item).map(f=>f.id)),more=document.createElement('details'),summary=document.createElement('summary');summary.textContent='追加の情報項目';more.append(summary);
-   for(const f of D.fields){const label=document.createElement('label');label.className='field';label.textContent=f.label;const input=document.createElement(['body','translation','interpretation','note','upright','reversed'].includes(f.id)?'textarea':'input');if(input.tagName==='TEXTAREA')input.rows=4;input.value=item[f.id]??'';input.oninput=()=>{item[f.id]=input.value;updatePreview()};label.append(input);(base.has(f.id)?host:more).append(label)}host.append(more);$('instRemove').disabled=items.length===1;
+   D.itemEditor(host,{record:item,primary:D.visibleFields($('instType').value,item).map(f=>f.id),onChange:(id,value)=>{item[id]=value;updatePreview()}});$('instRemove').disabled=items.length===1;
   }
   $('instItem').onchange=()=>{index=Number($('instItem').value);paint()};$('instType').onchange=paint;
   $('instAdd').onclick=()=>{if(items.length>=400)return;items.push({id:I.uuid(),number:items.length+1,body:''});index=items.length-1;paint()};

@@ -5565,20 +5565,18 @@ try{cardTexts=JSON.parse(localStorage.getItem('tabula_card_texts_v1')||'{}')}cat
 // Remove the retired introductory note from previously saved copies only.
 try{let changed=false;for(const record of Object.values(cardTexts)){if(record&&typeof record==='object'&&record.source==="一般的なウェイト系の現代的解釈をもとにした初期解説。原典の逐語訳ではありません。"){record.source='';changed=true;}}if(changed)localStorage.setItem('tabula_card_texts_v1',JSON.stringify(cardTexts));}catch(e){}
 function renderDetailText(root,c){
- const record=cardTextRecord(c),fields=TabulaInstrumentData.fields.filter(f=>['fortune','body','keywords','upright','reversed','note','source'].includes(f.id)&&record[f.id]?.trim());
+ const record=cardTextRecord(c),fields=TabulaInstrumentData.textFields.filter(f=>record[f.id]?.trim());
  root.replaceChildren();root.hidden=!detailTextVisible||!fields.length;root.parentElement.classList.toggle('has-copy',!root.hidden);
  if(root.hidden)return;
  for(const f of fields){const body=document.createElement(f.id==='source'?'p':'div');body.className=f.id==='source'?'card-source':'card-prose';body.textContent=['body','source'].includes(f.id)?record[f.id]:f.label+'\n'+record[f.id];root.append(body);}
 }
 function editCardText(c){
- const record=cardTextRecord(c),optional=TabulaInstrumentData.fields.filter(f=>['fortune','keywords','upright','reversed','note'].includes(f.id));
- modal('<h2>'+escapeHTML(c.name)+' · 文章</h2><label class="field">本文<textarea id="cardTextBody" rows="12" placeholder="占いの意味、詩、解説など。"></textarea></label><label class="field">出典（任意）<input id="cardTextSource"></label><details id="cardTextMore"><summary>追加の情報項目</summary><div id="cardTextOptional" class="stack"></div></details><p class="mini">空欄の項目は詳細表示に現れません。</p><div class="row"><button id="cardTextDefault" type="button">標準の解説に戻す</button><button id="cardTextCancel" type="button">キャンセル</button><button id="cardTextSave" class="primary" type="button">保存</button></div>');
- const controls=new Map([['body',$('cardTextBody')],['source',$('cardTextSource')]]);
- for(const f of optional){const label=document.createElement('label');label.className='field';label.textContent=f.label;const input=document.createElement(f.id==='fortune'?'input':'textarea');if(input.tagName==='TEXTAREA')input.rows=3;label.append(input);$('cardTextOptional').append(label);controls.set(f.id,input);}
- const fill=v=>{const r=TabulaInstrumentData.textRecord(v);for(const [k,input] of controls)input.value=r[k]||'';$('cardTextMore').open=optional.some(f=>!!r[f.id]);};
- fill(record);
- $('cardTextDefault').onclick=()=>fill(DEFAULT_CARD_TEXTS[c.id]||TabulaLenormand.defaultTexts[c.id]||TabulaDeckBlueprint.playingDefaultTexts[c.id]);
- $('cardTextCancel').onclick=closeModal;$('cardTextSave').onclick=()=>{cardTexts[c.id]=TabulaInstrumentData.textRecord(Object.fromEntries([...controls].map(([k,input])=>[k,input.value])));localStorage.setItem('tabula_card_texts_v1',JSON.stringify(cardTexts));closeModal();if(GALLERY.visible&&!$('cardGalleryLightbox').hidden)galleryShowLarge(GALLERY.index);};
+ const D=TabulaInstrumentData,record=cardTextRecord(c);
+ modal('<h2>'+escapeHTML(c.name)+' · 情報編集</h2><div id="cardTextFields" class="stack"></div><p class="mini">空欄の項目は詳細表示に現れません。</p><div class="row"><button id="cardTextDefault" type="button">標準の解説に戻す</button><button id="cardTextCancel" type="button">キャンセル</button><button id="cardTextSave" class="primary" type="button">保存</button></div>');
+ const form=D.itemEditor($('cardTextFields'),{record,primary:['body','source'],only:D.textFields.map(f=>f.id)});
+ $('cardTextDefault').onclick=()=>form.fill(D.textRecord(DEFAULT_CARD_TEXTS[c.id]||TabulaLenormand.defaultTexts[c.id]||TabulaDeckBlueprint.playingDefaultTexts[c.id]));
+ $('cardTextCancel').onclick=closeModal;
+ $('cardTextSave').onclick=()=>{try{const next={...cardTexts,[c.id]:D.textRecord(form.read())};localStorage.setItem('tabula_card_texts_v1',JSON.stringify(next));cardTexts=next;closeModal();if(GALLERY.visible&&!$('cardGalleryLightbox').hidden)galleryShowLarge(GALLERY.index)}catch(e){alert('保存できませんでした：'+e.message)}};
 }
 // One shared label per position; preferences are independent of the reading.
 let labelMode='off',galleryHideIdentifiers=true,labelPlacement='below';
