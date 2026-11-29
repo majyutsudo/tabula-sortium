@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。36–39は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 36,
+      "fortune": "吉",
+      "poem": [
+        "先損後有益",
+        "如月之剥蝕",
+        "玉兔待重生",
+        "光華當滿室"
+      ],
+      "translation": "初めには損失があるが後には利益がある。月が蝕まれて欠けるようなものである。玉兔が再び生まれる時を待てば光が室内に満ちる。",
+      "notes": "剥蝕の意味未確定。周易序卦伝・楚辞天問との比較。",
+      "illustration": "月中の白兎と月光の満ちる住居。",
+      "pdfPage": 40,
+      "imageNumber": "0351",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 37,
+      "fortune": "末吉",
+      "poem": [
+        "陰靉未能通",
+        "求名亦未逢",
+        "幸然須有變",
+        "一箭中雙鴻"
+      ],
+      "translation": "暗雲が立ち込め道は開けない。名誉を求めても機会に巡り合わない。やがて変化が訪れ、一本の矢が二羽の大雁を射当てる。",
+      "notes": "第一句第二字暫定。北史長孫晟伝との比較。",
+      "illustration": "暗雲と二羽の大雁、一本の矢。",
+      "pdfPage": 41,
+      "imageNumber": "0352",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 38,
+      "fortune": "凶",
+      "poem": [
+        "月照天書靜",
+        "雲生霧彩霞",
+        "久想離庭客",
+        "無事惹咨嗟"
+      ],
+      "translation": "月は静かに照り輝く（天書の訳出保留）。雲が生じ霧と霞が立ち込める。家を離れた旅人を長く思い、何事もないのに嘆く。",
+      "notes": "天書の字形・語義、第二句構文、第三句主語未確定。李白静夜思・張九齢望月懐遠との比較。",
+      "illustration": "霧月と窓辺の人物、旅人。",
+      "pdfPage": 42,
+      "imageNumber": "0353",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 39,
+      "fortune": "大凶",
+      "poem": [
+        "望用方心腹",
+        "家鄕被火災",
+        "憂危三五度",
+        "由損斷頭財"
+      ],
+      "translation": "心から頼みとするものに望みをかけるが故郷は火災に遭う。憂いと危難が幾度も訪れ、重大な損失と財の喪失を招く。",
+      "notes": "第一・第四句の字形と構文は特に再検討が必要。",
+      "illustration": "燃える故郷と旅人。",
+      "pdfPage": 43,
+      "imageNumber": "0354",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 40,
+      "fortune": "吉",
+      "poem": [
+        "中正方成道",
+        "姦邪恐惹愆",
+        "壺中盛妙藥",
+        "非久去煩煎"
+      ],
+      "translation": "中正を守ってこそ道を成し遂げられる。邪な行いは過ちを招くおそれがある。壺の中には妙薬が満ち、遠からず心を煎るような苦しみは取り除かれるだろう。",
+      "notes": "PDF画像0355を直接確認。字体の一部を整理。周易訟卦彖伝、後漢書費長房説話、法華経如来寿量品との比較。直接典拠未確定。",
+      "illustration": "暗い薬房の青磁の壺、黄金色の光と薬草（創作補足）。",
+      "pdfPage": 44,
+      "imageNumber": "0355",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF第44頁・画像0355を直接確認"
+    }
+  ]
+}
