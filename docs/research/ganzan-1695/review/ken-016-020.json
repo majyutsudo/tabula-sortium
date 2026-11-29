@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。16–19は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 16,
+      "fortune": "吉",
+      "poem": [
+        "欲政重成望",
+        "前途喜亦寧",
+        "貴人相助處",
+        "祿馬照前程"
+      ],
+      "translation": "望む事柄は成就へ向かい、前途には喜びと安らぎがある。貴人の助けを得て禄馬が前途を照らす。",
+      "notes": "第一句の字形・構文、禄馬と命術との関係は未確定。",
+      "illustration": "朝日の街道、金色の鞍を載せた馬、貴人。",
+      "pdfPage": 20,
+      "imageNumber": "0331",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 17,
+      "fortune": "凶",
+      "poem": [
+        "怪異防憂惱",
+        "人宅見分離",
+        "惜花還値雨",
+        "杯酒惹閑非"
+      ],
+      "translation": "怪異や憂いに用心せよ。人と住まいには別離の兆しがある。花を惜しむ折にまた雨に遭い、一杯の酒が争いを招く。",
+      "notes": "人宅の意味、余白の手書き文字は未確定。",
+      "illustration": "雨に散る花、残された酒杯、閉ざされた門。",
+      "pdfPage": 21,
+      "imageNumber": "0332",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 18,
+      "fortune": "吉",
+      "poem": [
+        "離暗出明時",
+        "麻衣變緑衣",
+        "舊憂終是退",
+        "遇祿應交輝"
+      ],
+      "translation": "暗闇を離れ明るいところへ出る。麻衣は緑衣に変わり、旧来の憂いは退く。福禄に巡り合い輝きを得る。",
+      "notes": "服色制度との関係、交輝の意味は未確定。",
+      "illustration": "暗い門から緑衣の人物が光の庭へ進む。",
+      "pdfPage": 22,
+      "imageNumber": "0333",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 19,
+      "fortune": "末小吉",
+      "poem": [
+        "家道生荊棘",
+        "兒孫防虎威",
+        "香前祈福厚",
+        "方得免分離"
+      ],
+      "translation": "一家の行く道には茨が生い茂り、子孫は虎の威に用心せよ。香を供えて福を祈り、ようやく別離を免れる。",
+      "notes": "末小吉は先行記録の底本表記。虎威と第三句の構文は未確定。",
+      "illustration": "茨の道、虎、香炉の火。",
+      "pdfPage": 23,
+      "imageNumber": "0334",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 20,
+      "fortune": "吉",
+      "poem": [
+        "月出漸分明",
+        "家財毎毎興",
+        "何言先有滯",
+        "更變立功名"
+      ],
+      "translation": "月が昇り次第に明らかになる。家財はますます栄える。以前の滞りをどうして気にする必要があろうか。物事を改め功績を立て名を成す。",
+      "notes": "第三句末字は滯と暫定判読。更變の具体的意味、原注未確定。",
+      "illustration": "昇る月、明るくなる家屋、遠方へ続く道。",
+      "pdfPage": 24,
+      "imageNumber": "0335",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "PDF第24頁・画像0335を直接確認、第三句末字暫定"
+    }
+  ]
+}
