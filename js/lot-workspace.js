@@ -170,11 +170,12 @@ function refresh(){const rows=sets();const current=rows.find(v=>I.key(v.identity
 function syncSetPicker(){const rows=[...select.options];if(rows.length!==quickSet.options.length||rows.some((o,i)=>o.value!==quickSet.options[i]?.value||o.text!==quickSet.options[i]?.text))quickSet.replaceChildren(...rows.map(o=>o.cloneNode(true)));quickSet.value=select.value}
 select.onchange=()=>{if(busy||V.revealActive()){select.value=key;syncSetPicker();return}if(state?.drawn.length&&!confirm('現在の籤を回収してセットを変更しますか？')){select.value=key;syncSetPicker();return}key=select.value;syncSetPicker();historyReady=false;reset();resetHistory();historyReady=true};
 quickSet.onchange=()=>{select.value=quickSet.value;select.onchange()};
+function longPaperUnit(){return Math.min(150,Math.max(40,layer.clientHeight*.90/3))*paperScale}
 function syncToolbar(){
  if(!active)return;
  root.TabulaTableTools.refreshUndo();
  layer.style.setProperty('--lot-paper-unit',(150*paperScale)+'px');
- layer.style.setProperty('--lot-long-unit',Math.min(150*paperScale,Math.max(40,layer.clientHeight*.90/3))+'px');
+ layer.style.setProperty('--lot-long-unit',longPaperUnit()+'px');
  root.TabulaToolSize.paint({percent:Math.round(paperScale*100),minReached:paperScale<=.8,maxReached:paperScale>=2.3});
  root.TabulaToolSize.caption('籤',['籤紙そのものの大きさを調整','籤紙サイズ倍率','籤紙を小さくする','籤紙を大きくする','籤紙を標準サイズに戻す']);
  $('inspectCards').disabled=busy||!opened.size;$('inspectCards').setAttribute('aria-pressed',String(inspecting));
@@ -272,7 +273,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
    const long=faces.some(sheet=>sheet.classList.contains('object-paper-long'));
    a.classList.toggle('lot-bundle-long',long);
    a.classList.toggle('lot-bundle-mixed',long&&faces.some(sheet=>sheet.classList.contains('sealed')));
-   const unit=150*paperScale,longUnit=Math.min(unit,Math.max(40,layer.clientHeight*.90/3));
+   const unit=150*paperScale,longUnit=longPaperUnit();
    const width=long?longUnit:unit,height=long?longUnit*3:unit*1.5333333333;
    faces.forEach((sheet,i)=>{
     sheet.hidden=false;
