@@ -16,7 +16,7 @@ async function saved(page, key) {
 
 test.beforeEach(async ({ page }) => {
   // Every test uses an isolated browser context and a clean localStorage.
-  await page.goto('/');
+  await page.goto('/table.html');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.locator('#quickDeal')).toBeVisible();

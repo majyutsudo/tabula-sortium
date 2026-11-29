@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('mobile cockpit actions do not overlap across responsive rows', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/table.html');
   await expect(page.locator('#quickDeal')).toBeVisible();
   const ids = ['spreadQuickSelect', 'inspectCards', 'spreadNotebook', 'newSessionStandalone'];
   for (const id of ids) await expect(page.locator('#' + id)).toBeVisible();
@@ -21,7 +21,7 @@ test('mobile cockpit actions do not overlap across responsive rows', async ({ pa
 });
 
 test('mobile card size adjustment persists through reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/table.html');
   const key = 'tabula_sortium_v01';
   const before = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).settings.cardSize, key);
   await page.locator('#zoomIn').click();
@@ -33,7 +33,7 @@ test('mobile card size adjustment persists through reload', async ({ page }) => 
 });
 
 test('new menu is collapsed with readable hints, can be opened and remembers its state', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/table.html');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   const sections=page.locator('aside .section');
@@ -62,7 +62,7 @@ test('new menu is collapsed with readable hints, can be opened and remembers its
 });
 
 test('deck move handle repositions the pile without drawing and survives reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/table.html');
   const handle=page.locator('#deck .deck-move-handle');
   await expect(handle).toBeVisible();
   const before=await page.evaluate(() => JSON.parse(localStorage.getItem('tabula_sortium_v01')).state.placed.length);
@@ -90,7 +90,7 @@ test('deck move handle repositions the pile without drawing and survives reload'
 });
 
 test('toolbar label cycle respects selected modes and deck handle is print-hidden', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/table.html');
   const toggle=page.locator('#toolbarLabelToggle');
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveText('カード名');
@@ -122,7 +122,7 @@ test('toolbar label cycle respects selected modes and deck handle is print-hidde
 });
 
 test('label settings disclosure matches the neighboring utility button', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/table.html');
   const summary=page.locator('.table-utility-actions .label-cycle-settings > summary');
   const neighbor=page.locator('#quickPositions');
   await expect(summary).toBeVisible();
@@ -142,7 +142,7 @@ test('label settings disclosure matches the neighboring utility button', async (
 });
 
 test('TABULA TAROT back color is theme-independent, persistent, and limited to its own deck',async ({page})=>{
- await page.goto('/');
+ await page.goto('/table.html');
  await expect(page.locator('body')).toHaveAttribute('data-tabula-back-tone','sepia');
  expect(await page.locator('#cardBackColor option').allTextContents()).toEqual(['セピア','緑','深紅','紺','紫','黒','象牙色']);
  await page.locator('aside .section > h2 .section-toggle').nth(1).click();
@@ -186,7 +186,7 @@ test('TABULA TAROT back color is theme-independent, persistent, and limited to i
 });
 
 test('mobile Use Deck lists built-in Simple and restores its selection',async({page})=>{
- await page.goto('/');
+ await page.goto('/table.html');
  const first=page.locator('aside .section > h2 .section-toggle').nth(1);
  if(!await page.locator('#deckLibrarySelect').isVisible())await first.click();
  await expect(page.locator('#deckLibrarySelect option[value="simple"]')).toHaveText('SIMPLE TAROT');
@@ -203,7 +203,7 @@ test('mobile Use Deck lists built-in Simple and restores its selection',async({p
 test('mobile toolbar finishes initialization with visible, non-overlapping controls and a full deck',async({page})=>{
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
- await page.goto('/');
+ await page.goto('/table.html');
  await expect(page.locator('.mobile-cockpit-actions')).toBeVisible();
  await expect(page.locator('#spreadQuickSelect')).toBeVisible();
  await expect(page.locator('#inspectCards')).toBeVisible();

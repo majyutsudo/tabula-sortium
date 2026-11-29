@@ -5,7 +5,7 @@ const SPREADS='tabula_sortium_spread_library_v1';
 const saved=(page,key)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 
 test.beforeEach(async ({page})=>{
-  await page.goto('/');
+  await page.goto('/table.html');
   await page.evaluate(()=>localStorage.clear());
   await page.reload();
   await expect(page.locator('#quickDeal')).toBeVisible();
@@ -585,7 +585,7 @@ test('spread-edit preview never persists duplicate virtual cards to a real readi
   id:'custom_preview_safe',name:'プレビュー保存検証',cardSize:1.45,
   slots:[{x:27,y:40,angle:0,name:'左'},{x:55,y:40,angle:0,name:'中央'},{x:77,y:60,angle:0,name:'右'}]
  };
- await page.goto('/');
+ await page.goto('/table.html');
  await page.evaluate(({key,fixture})=>localStorage.setItem(key,JSON.stringify([fixture])),{key:SPREADS,fixture:spread});
  await page.reload();
  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('tabula_sortium_v01')).state);
