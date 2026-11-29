@@ -32,6 +32,8 @@
   {name:'アストロダイス',description:'12面体× 3（天体、十二宮、ハウス）',mode:'astro'},
   {name:'易占ダイス',description:'8面× 2、6面× 1（上卦、下卦、動爻）',mode:'iching'}
  ];
+ const commonDiceMetadata=()=>window.TabulaInstrumentData;
+ let draftMetadata={};let draftMetadataForm=null;
  function savedSets(){
   try {
    const sets=JSON.parse(localStorage.getItem(PRESET_STORAGE));
@@ -74,6 +76,8 @@
     draftResultMode.value=previous?.length&&chooseFor.dice?.resultMode==='accumulate'?'accumulate':'latest';
     engine.editNormalDraft(draftRows,draft);
     draftPanel.hidden=false;
+    if(!draftMetadataForm&&commonDiceMetadata()){const details=document.createElement('details'),summary=document.createElement('summary'),host=document.createElement('div');summary.textContent='共通情報項目';details.append(summary,host);presetName.closest('label')?.after(details);if(!details.isConnected)presetName.after(details);draftMetadataForm=commonDiceMetadata().metadataEditor(host,()=>draftMetadata);}
+    draftMetadataForm?.refresh();
    }
    const heading=document.getElementById('diceSetDraftTitle');
    heading.focus({preventScroll:true});
@@ -87,7 +91,7 @@
   draftRequest++;
   chooseFor=window.TabulaTableTools?.context();onChoose=callback;
   if(!chooseFor)return;
-  draftPanel.hidden=true;presetName.value='';setMessage('');
+  draftPanel.hidden=true;presetName.value='';draftMetadata={};draftMetadataForm?.refresh();setMessage('');
   renderSetChoices();setDialog.showModal();
  }
  setDialog.addEventListener('close',()=>{if(!setDialog.open){chooseFor=null;onChoose=null;draftRequest++;}});
@@ -101,7 +105,7 @@
   if(sets.some(set=>set.name===name)||builtInSets.some(set=>set.name===name)){
    setMessage('同じ名前のプリセットがあります。');presetName.focus();return;
   }
-  try{localStorage.setItem(PRESET_STORAGE,JSON.stringify([...sets,{name,dice:cloneDice(draft),resultMode:draftResultMode.value}]));}
+  try{localStorage.setItem(PRESET_STORAGE,JSON.stringify([...sets,{name,dice:cloneDice(draft),resultMode:draftResultMode.value,...(commonDiceMetadata()?.setMetadata(draftMetadata)||{})}]));}
   catch{setMessage('プリセットを保存できませんでした。');return}
   renderSetChoices();setMessage('「'+name+'」を保存しました。');
  });

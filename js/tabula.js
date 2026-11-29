@@ -3930,12 +3930,12 @@ function modal(html){$('modalBg').classList.remove('records-active','card-viewer
 TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').options].map(option=>{
  const id=option.value,blueprint=blueprintFor(id),registered=deckLibrary.find(d=>d.id===id);
  const list=cardsForPool(id,'all',[],blueprint);
- return {id,name:blueprint?.name||registered?.name||(id==='builtin'?'TABULA TAROT':option.text),presentation:'card',extraction:['stock','vessel'],items:list.map(c=>{
+ return {id,name:blueprint?.name||registered?.name||(id==='builtin'?'TABULA TAROT':option.text),presentation:'card',extraction:['stock','vessel'],...TabulaInstrumentData.setMetadata(blueprint||registered||{}),description:deckIntroText(id),items:list.map(c=>{
   const named=blueprint?c:{...c,name:registered?.names?.[c.id]||TabulaDeckStore.translatedName(c,registered?.language||'original'),number:c.group==='major'&&registered&&Object.hasOwn(registered.majorNumbers,c.id)?registered.majorNumbers[c.id]:c.number};
   return {id:c.id,...TabulaInstrumentData.cardInfo(named,cardTextRecord(c))};
  })};
 }));
-TabulaInstrumentData.registerCatalogue('instrument',()=>[...TabulaStandardInstrumentSets.map(TabulaInstrumentStore.normalize),...TabulaInstrumentStore.read(localStorage)].filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:v.type==='lot'?['vessel','stock']:['stock','bag'],identity:v.identity,items:v.items,description:v.description,instructions:v.instructions,source:v.source,vessel:v.vessel})));
+TabulaInstrumentData.registerCatalogue('instrument',()=>[...TabulaStandardInstrumentSets.map(TabulaInstrumentStore.normalize),...TabulaInstrumentStore.read(localStorage)].filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:v.type==='lot'?['vessel','stock']:['stock','bag'],identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
 TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>openDeckEditor(copy,false,id),manageCards:openRegisteredDeckManager,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
 function closeModal(){$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}function saveStandaloneWorkspace(config,persistedState){
  TabulaPhysicalIdentity.ensureSingle(persistedState);
@@ -4203,7 +4203,7 @@ function openPlayingDeckEditor(source=BUILTIN_PLAYING,createCopy=false){
  }
  function render(){
   $('playingEditorName').value=draft.name;
-  $('playingEditorDescription').value=draft.description||'';
+  $('playingEditorDescription').value=draft.description||'';metadataForm?.refresh();
   $('playingEditorLanguage').replaceChildren(...languages.map(v=>new Option(v.label,v.id)));
   $('playingEditorLanguage').value=language;
   $('playingEditorDelete').hidden=!saved;
@@ -4224,6 +4224,7 @@ function openPlayingDeckEditor(source=BUILTIN_PLAYING,createCopy=false){
 
  $('playingEditorName').oninput=e=>{draft.name=e.target.value;dirtyMark()};
  $('playingEditorDescription').oninput=e=>{draft.description=e.target.value;dirtyMark()};
+ const metadataHost=document.createElement('details');const metadataSummary=document.createElement('summary');metadataSummary.textContent='共通情報項目';const metadataFields=document.createElement('div');metadataHost.append(metadataSummary,metadataFields);$('playingEditorDescription').closest('label').after(metadataHost);const metadataForm=TabulaInstrumentData.metadataEditor(metadataFields,()=>draft,dirtyMark,['description']);
  $('playingEditorLanguage').onchange=e=>{language=e.target.value;renderCards()};
  $('playingEditorStandard').onclick=()=>{if(dirty&&!confirm('未保存の変更を破棄して標準54枚から始めますか？'))return;draft=makeDraft();saved=false;dirty=false;group='all';render();status('標準54枚から新しいデッキを作成します。')};
  $('playingEditorCopy').onclick=()=>{draft=makeDraft(draft);saved=false;dirty=true;render();status('現在の内容を複製しました。')};
@@ -4289,7 +4290,7 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
  }
  function render(){
   $('lenormandEditorName').value=draft.name;
-  $('lenormandEditorDescription').value=draft.description||'';
+  $('lenormandEditorDescription').value=draft.description||'';metadataForm?.refresh();
   $('lenormandEditorLanguage').value=language;
   $('lenormandEditorDelete').hidden=!saved;
   renderCards();
@@ -4310,6 +4311,7 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
 
  $('lenormandEditorName').oninput=e=>{draft.name=e.target.value;dirtyMark()};
  $('lenormandEditorDescription').oninput=e=>{draft.description=e.target.value;dirtyMark()};
+ const metadataHost=document.createElement('details');const metadataSummary=document.createElement('summary');metadataSummary.textContent='共通情報項目';const metadataFields=document.createElement('div');metadataHost.append(metadataSummary,metadataFields);$('lenormandEditorDescription').closest('label').after(metadataHost);const metadataForm=TabulaInstrumentData.metadataEditor(metadataFields,()=>draft,dirtyMark,['description']);
  $('lenormandEditorLanguage').onchange=e=>{language=e.target.value;renderCards()};
  $('lenormandEditorStandard').onclick=()=>{
   if(dirty&&!confirm('未保存の変更を破棄して標準36枚から始めますか？'))return;
@@ -4380,6 +4382,7 @@ function openDeckEditor(createCopy=false,fromStandard=false,targetId=settings.de
  $('deckEditorReturn').onclick=closeModal;
 
  $('deckEditorDescription').value=draft.description||'';
+ const metadataHost=document.createElement('details'),metadataSummary=document.createElement('summary'),metadataFields=document.createElement('div');metadataSummary.textContent='共通情報項目';metadataHost.append(metadataSummary,metadataFields);$('deckEditorDescription').closest('label').after(metadataHost);TabulaInstrumentData.metadataEditor(metadataFields,()=>draft,()=>{},['description']);
  $('deckEditorFaceStyle').value=draft.faceStyle||'standard';
  $('deckEditorLanguage').value=draft.language||'original';
  $('deckEditorPip').value=draft.pipBackground;

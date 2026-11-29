@@ -16,7 +16,7 @@ function normalize(v){
   return {id:item.id,...info};
  });
  const identity=I.identity(v.identity);
- return {identity,type:v.type,name:v.name.trim(),...(v.type==='lot'&&typeof v.catalogueRef==='string'&&v.catalogueRef.startsWith('deck:')?{catalogueRef:v.catalogueRef.slice(0,200)}:{}),...(v.type==='lot'?{vessel:vesselAppearance(v.vessel)}:{}),source:typeof v.source==='string'?v.source.slice(0,10000):'',...Object.fromEntries(['description','vesselDescription','instructions','note'].filter(k=>typeof v[k]==='string'&&v[k].trim()).map(k=>[k,v[k].slice(0,10000)])),items};
+ return {identity,type:v.type,name:v.name.trim(),...(v.type==='lot'&&typeof v.catalogueRef==='string'&&v.catalogueRef.startsWith('deck:')?{catalogueRef:v.catalogueRef.slice(0,200)}:{}),...((v.type==='lot'||v.vessel)?{vessel:vesselAppearance(v.vessel)}:{}),source:'',...D.setMetadata(v),items};
 }
 // A deterministic identity for a deck viewed through the vessel adapter.
 function projectionId(value){
@@ -27,7 +27,7 @@ function projectionId(value){
 }
 function vesselProjection(c){
  const items=c.items.map((item,i)=>({...item,number:i+1}));
- return normalize({type:'lot',catalogueRef:c.ref,name:c.name+'（御籤）',identity:{id:projectionId(c.ref),creator:{id:'1f080fa5-5fa3-4c7d-8e3a-050c67d3f830',name:'TABULA',website:''},revision:1,revisionId:projectionId(JSON.stringify(items))},vessel:{style:'lacquer',name:'魔術堂',suffix:'御籤筒',right:''},instructions:'籤筒を振り、番号に対応するカードを開示する。',items});
+ return normalize({type:'lot',catalogueRef:c.ref,name:c.name+'（御籤）',identity:{id:projectionId(c.ref),creator:{id:'1f080fa5-5fa3-4c7d-8e3a-050c67d3f830',name:'TABULA',website:''},revision:1,revisionId:projectionId(JSON.stringify([items,D.setMetadata(c),c.vessel]))},...D.setMetadata(c),vessel:c.vessel||{style:'lacquer',name:'魔術堂',suffix:'御籤筒',right:''},instructions:c.instructions||'籤筒を振り、番号に対応するカードを開示する。',items});
 }
 function library(rows){if(!Array.isArray(rows)||rows.length>100)throw Error('占具ライブラリが不正です。');const out=rows.map(normalize);if(new Set(out.map(v=>I.key(v.identity))).size!==out.length)throw Error('占具IDが重複しています。');return out}
 function read(storage){return library(JSON.parse(storage.getItem(KEY)||'[]'))}
