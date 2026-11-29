@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 坤巻",
+  "note": "原注確定前の暫定案。81–84は先行記録から転記し今回未再照合。比較古典は個別原本未照合。",
+  "entries": [
+    {
+      "number": 81,
+      "fortune": "末吉",
+      "poem": [
+        "道合須成合",
+        "先憂事更多",
+        "所求財寶盛",
+        "更變得中和"
+      ],
+      "translation": "道が合えば成就する。初めは憂いが多く、財宝が豊かになり、変化を経て中和を得る。",
+      "notes": "第一句構文未確定。中庸との比較。",
+      "illustration": "青銅の天秤と財宝。",
+      "pdfPage": 32,
+      "imageNumber": "0400",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 82,
+      "fortune": "凶",
+      "poem": [
+        "火發應連天",
+        "新愁惹舊愆",
+        "欲求千里外",
+        "要渡更無船"
+      ],
+      "translation": "火は天に届き、新たな憂いが旧愆を呼ぶ。千里の彼方に求めるが舟がない。",
+      "notes": "旧愆の具体的意味未確定。",
+      "illustration": "大火と舟のない岸。",
+      "pdfPage": 33,
+      "imageNumber": "0401",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 83,
+      "fortune": "凶",
+      "poem": [
+        "舉步出雲端",
+        "高枝未可攀",
+        "昇頭看皎月",
+        "猶在黑雲間"
+      ],
+      "translation": "雲の高みに出るが高枝に届かず、月はなお黒雲の中にある。",
+      "notes": "第一句第二字、第三句第一字未確定。",
+      "illustration": "高枝と黒雲の月。",
+      "pdfPage": 34,
+      "imageNumber": "0402",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 84,
+      "fortune": "凶",
+      "poem": [
+        "否極方無泰",
+        "華開値晩秋",
+        "人情不調備",
+        "財寶鬼來偷"
+      ],
+      "translation": "閉塞が極まり安泰を得ない。花は晩秋に開き、人情は調わず、鬼が財宝を盗む。",
+      "notes": "調備の語義未確定。",
+      "illustration": "晩秋の花と幽鬼。",
+      "pdfPage": 35,
+      "imageNumber": "0403",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の暫定記録を転記、今回未再照合"
+    },
+    {
+      "number": 85,
+      "fortune": "大吉",
+      "poem": [
+        "望用何愁晩",
+        "求名漸得寧",
+        "雲梯終有望",
+        "歸路入蓬瀛"
+      ],
+      "translation": "世に用いられることを望むなら遅さを憂えるな。名を求め次第に安らぎを得る。雲梯に望みが生じ、帰路は蓬瀛へ入る。",
+      "notes": "蓬瀛は蓬萊・瀛洲。史記封禅書、墨子公輸篇との比較。直接典拠未確定。",
+      "illustration": "海上仙山と雲の梯子。",
+      "pdfPage": 36,
+      "imageNumber": "0404",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF第36頁を画像化し漢詩欄と吉凶を目視確認"
+    }
+  ]
+}
