@@ -5138,7 +5138,7 @@ function saveDeckIntroText(id,value){
  }
 }
 function galleryDeckIntroRender(){
- const id=GALLERY.deckId,text=deckIntroText(id).trim();
+ const id=GALLERY.deckId,instrument=galleryInstrument(),text=(instrument?instrument.description||'':deckIntroText(id)).trim();
  const intro=$('galleryDeckIntro'),body=$('galleryDeckIntroBody'),toggle=$('galleryDeckIntroToggle');
  intro.hidden=!text;
  $('galleryDeckIntroText').textContent=text;
@@ -5147,7 +5147,7 @@ function galleryDeckIntroRender(){
  toggle.setAttribute('aria-expanded',String(expanded));
  $('galleryDeckIntroChevron').textContent=expanded?'⌃':'⌄';
  $('galleryDeckIntroEdit').textContent=text?'解説を編集':'解説を追加';
- $('galleryDeckIntroDefault').hidden=!Object.hasOwn(BUILTIN_DECK_INTROS,id);
+ $('galleryDeckIntroEdit').hidden=!!instrument;$('galleryDeckIntroDefault').hidden=!!instrument||!Object.hasOwn(BUILTIN_DECK_INTROS,id);
 }
 function galleryDeckIntroEditorClose(){
  $('galleryDeckIntroEditor').hidden=true;
@@ -5179,6 +5179,8 @@ function updateGalleryNumberControls(){
  panel.hidden=false;
 }
 function galleryFilters(){
+ const instrument=galleryInstrument(),panel=document.querySelector('.face-preferences');if(panel)panel.hidden=!!instrument;
+ if(instrument){const picker=$('cardGalleryFilter'),old=picker.value;const fortunes=[...new Set(instrument.items.map(x=>x.fortune).filter(Boolean))];picker.replaceChildren(new Option('すべて','all'),...fortunes.map(v=>new Option(v,'fortune:'+v)));picker.value=[...picker.options].some(o=>o.value===old)?old:'all';const gallery=$('cardGallery');gallery.querySelector('.gallery-brand').textContent=instrument.name;gallery.querySelector('.gallery-head small').textContent='INSTRUMENTARIUM · '+instrument.items.length+(instrument.presentation==='lot'?'本':'個')+'の図鑑';return}
  const blueprint=galleryBlueprint(),all=blueprint?TabulaDeckBlueprint.generate(blueprint):null;
  const picker=$('cardGalleryFilter');
  const customFilters=blueprint&&!galleryPlaying()?[
@@ -5201,18 +5203,20 @@ function galleryFilters(){
 function galleryDeck(){return deckLibrary.find(d=>d.id===GALLERY.deckId)||null}
 function gallerySimple(){return GALLERY.deckId==='simple'||!!galleryDeck()&&galleryDeck().faceStyle==='simple'}
 function galleryCard(c){
+ if(galleryInstrument())return {...c,name:[c.number!=null?'第'+c.number+'番':'',c.name,c.fortune].filter(Boolean).join('　')||c.id};
  if(galleryBlueprint()){const b=galleryBlueprint(),set=activeBlueprintNameSet(b);return {...c,name:galleryPlaying()?(c.names?.[set]||(set==='primary'?c.name:TabulaDeckBlueprint.playingName(c,set))):TabulaDeckBlueprint.nameOf(c,set)};}
  const d=galleryDeck();
  const language=d?.language||effectiveCardLanguage();
  return {...c,name:d?.names?.[c.id]||TabulaDeckStore.translatedName(c,language),
   number:c.group==='major'&&d&&Object.hasOwn(d.majorNumbers,c.id)?d.majorNumbers[c.id]:c.number};
 }
+function galleryInstrument(){return GALLERY.deckId.startsWith('instrument:')?TabulaInstrumentData.catalogue(GALLERY.deckId):null}
 function galleryDeckOptions(){
  const picker=$('cardGalleryDeck'),previous=GALLERY.deckId;
  // Share the left-hand deck picker's order and labels, including custom decks.
  // Keeping one source prevents drift as new card systems are registered.
  const source=$('deckLibrarySelect');
- picker.replaceChildren(...[...source.options].map(option=>new Option(option.text,option.value)));
+ picker.replaceChildren(...[...source.options].map(option=>new Option(option.text,option.value)),...TabulaInstrumentData.catalogues().filter(v=>v.kind==='instrument').map(v=>new Option(v.name+'（'+v.items.length+(v.presentation==='lot'?'本':'個')+'）',v.ref)));
  if(![...picker.options].some(o=>o.value===previous))GALLERY.deckId='builtin';
  picker.value=GALLERY.deckId;
 }
@@ -5255,12 +5259,14 @@ function galleryBlueprintArtwork(c){
  return frame;
 }
 function galleryArtwork(c){
+ if(galleryInstrument())return TabulaObjectView.paperFace(c);
  if(galleryBlueprint())return galleryBlueprintArtwork(c);
  if(gallerySimple())return gallerySimpleArtwork(c);
  const img=document.createElement('img');
  return setCardArtwork(img,finishedCardSource(c,false,'standard',galleryDeck()));
 }
 function gallerySelection(){
+ const instrument=galleryInstrument();if(instrument){const filter=$('cardGalleryFilter').value;return instrument.items.filter(x=>filter==='all'||'fortune:'+x.fortune===filter)}
  const v=$('cardGalleryFilter').value,d=galleryDeck();
  if(galleryBlueprint()){
   const blueprint=galleryBlueprint(),suits=new Map(blueprint.suits.map(s=>[s.id,s]));
@@ -5304,15 +5310,15 @@ function galleryShowLarge(index,origin){
  current.replaceWith(next);
  next.id='cardGalleryLarge';next.setAttribute('aria-label',name);
  if(next.tagName==='IMG')next.alt=name;
- textToggle.hidden=false;textEdit.hidden=false;
- renderDetailText($('galleryCardText'),c);
+ const instrument=galleryInstrument();textToggle.hidden=!!instrument;textEdit.hidden=!!instrument;
+ if(instrument){$('galleryCardText').hidden=true;galleryBody.classList.remove('has-copy')}else renderDetailText($('galleryCardText'),c);
  $('cardGalleryLabel').textContent=name+'  ·  '+(GALLERY.index+1)+' / '+all.length;
  $('cardGalleryLightbox').hidden=false;
 }
 function galleryRender(){
  galleryFilters();galleryDeckIntroRender();GALLERY.listed=gallerySelection();
- const total=galleryBlueprint()?TabulaDeckBlueprint.generate(galleryBlueprint()).length:galleryDeck()?.included.length||78;
- $('cardGalleryCount').textContent=GALLERY.listed.length+' / '+total+'枚';
+ const instrument=galleryInstrument(),total=instrument?instrument.items.length:galleryBlueprint()?TabulaDeckBlueprint.generate(galleryBlueprint()).length:galleryDeck()?.included.length||78;
+ $('cardGalleryCount').textContent=GALLERY.listed.length+' / '+total+(instrument?(instrument.presentation==='lot'?'本':'個'):'枚');
  const root=$('cardGalleryGrid');root.replaceChildren();
  for(const [i,c] of GALLERY.listed.entries()){
   const name=galleryCard(c).name,btn=document.createElement('button');
@@ -5329,7 +5335,8 @@ function galleryRender(){
 function galleryOpen(){
  if(GALLERY.visible)return;GALLERY.visible=true;
  // On first opening, use the active deck as a convenient initial selection.
- GALLERY.deckId=activeBlueprint()?.id||activeDeck()?.id||'builtin';
+ const lot=window.TabulaLotWorkspace?.isActive()?window.TabulaLotWorkspace.snapshot()?.state?.set:null;
+ GALLERY.deckId=lot?(lot.catalogueRef?.startsWith('deck:')?lot.catalogueRef.slice(5):'instrument:'+TabulaContentIdentity.key(lot.identity)):activeBlueprint()?.id||activeDeck()?.id||'builtin';
  galleryDeckOptions();
  $('cardGallery').hidden=false;document.body.classList.add('gallery-open');
  $('cardGalleryLightbox').hidden=true;galleryRender();$('cardGalleryClose').focus();
