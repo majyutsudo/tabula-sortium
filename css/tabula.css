@@ -3112,3 +3112,5 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .lot-card-result>.lot-card-art{width:100%;height:100%;padding:0;border:0;background:none;box-shadow:none;overflow:hidden;border-radius:calc(var(--lot-paper-unit,150px)*.025)}
 .lot-card-art>:is(svg,img){display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;flex:none}
 .lot-table-layer .lot-bundle:has(>.lot-card-result){height:calc(var(--lot-paper-unit)*1.5)}
+
+.instrument-catalogue-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0;border-bottom:1px solid #b5a17a44}.instrument-catalogue-row>div:first-child{min-width:0;flex:1 1 170px}.instrument-catalogue-row p{margin:4px 0}.instrument-editor-grid{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr);align-items:start;gap:18px}.instrument-editor-preview{display:flex;justify-content:center;padding:12px;min-width:0}.instrument-editor-grid .instrument-editor-preview{position:sticky;top:0}@media(max-width:650px){.instrument-editor-grid{grid-template-columns:1fr}.instrument-editor-grid .instrument-editor-preview{position:static}}
