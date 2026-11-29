@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。6–9は先行会話からの転記で今回再照合していない。",
+  "entries": [
+    {
+      "number": 6,
+      "fortune": "末吉",
+      "poem": [
+        "宅墓鬼凶多",
+        "人事有爻訛",
+        "傷財損失防",
+        "祈福始中和"
+      ],
+      "translation": "住まいや墓には鬼に関わる災いが多く、人事にも混乱が生じる。財を失うことに用心せよ。福を祈ることで調和を得る。",
+      "notes": "爻訛の字形・語義未確定。宅墓・鬼・中和。中庸との比較は仮説。81と比較。",
+      "illustration": "屋敷と墓、祭壇、香煙、雲間の光。",
+      "pdfPage": 10,
+      "imageNumber": "0321",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記"
+    },
+    {
+      "number": 7,
+      "fortune": "凶",
+      "poem": [
+        "登舟待便風",
+        "月色暗朦朧",
+        "欲碾香輪去",
+        "高山千萬重"
+      ],
+      "translation": "舟に乗り順風を待つ。月光は暗く霞む。車を進めようにも山々が幾重にも行く手を阻む。",
+      "notes": "碾・香輪の語義要確認。95の得便風、82の無船と比較。",
+      "illustration": "霞む月、風を失った帆船、停まった車、連山。",
+      "pdfPage": 11,
+      "imageNumber": "0322",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記"
+    },
+    {
+      "number": 8,
+      "fortune": "吉",
+      "poem": [
+        "勿頭中尾見",
+        "文華須得理",
+        "禾刀自偶然",
+        "當遇非常書"
+      ],
+      "translation": "第一句未確定。文章の才は道理を得るべきである。禾と刀は偶然に出会う。尋常ならざる書に巡り合うだろう。",
+      "notes": "第一句構文未確定。禾と刂で利となる拆字仮説。書は書物または文書。",
+      "illustration": "書斎、開いた書、禾と刀から利が現れる（仮説に基づく創作）。",
+      "pdfPage": 12,
+      "imageNumber": "0323",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記"
+    },
+    {
+      "number": 9,
+      "fortune": "大吉",
+      "poem": [
+        "有名須得遇",
+        "三望一期遷",
+        "貴人來指處",
+        "華葉應時鮮"
+      ],
+      "translation": "名を成す機会に巡り合う。三つの望みは一つの時期を迎えて転じる（暫定）。貴人が行くべきところを示し、花と葉は時節に応じて鮮やかになる。",
+      "notes": "三望・一期未確定。84の晩秋の開花と比較。",
+      "illustration": "春の山道、花と若葉、道を示す貴人。",
+      "pdfPage": 13,
+      "imageNumber": "0324",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記"
+    },
+    {
+      "number": 10,
+      "fortune": "大吉",
+      "poem": [
+        "舊用多成破",
+        "新更始見財",
+        "改求雲外望",
+        "枯木遇春開"
+      ],
+      "translation": "従来のやり方では物事が成っても破れることが多い。新たに改めて初めて財を得る。求めるところを改め、雲の彼方に望みを託せ。枯木も春に巡り合えば花を咲かせる。",
+      "notes": "第一句の構文、第三句冒頭の字形は要再確認。枯木逢春・枯木開花との比較は直接典拠未確定。",
+      "illustration": "枯木に花が咲き、雲の彼方から春の光が差す。",
+      "pdfPage": 14,
+      "imageNumber": "0325",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回底本画像確認（第三句冒頭要再確認）"
+    }
+  ]
+}
