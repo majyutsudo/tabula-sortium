@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。21–24は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 21,
+      "fortune": "吉",
+      "poem": [
+        "洗出經年否",
+        "光華得再清",
+        "所求終吉利",
+        "重日照前程"
+      ],
+      "translation": "長年の不運が洗い流され、輝きは再び清らかさを取り戻す。求めるものは吉利を得て、再び日の光が前途を照らす。",
+      "notes": "否と周易の関係、重日の構文未確定。",
+      "illustration": "流水と太陽を映す古鏡（創作補足）。",
+      "pdfPage": 25,
+      "imageNumber": "0336",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 22,
+      "fortune": "吉",
+      "poem": [
+        "漸漸濃雲散",
+        "看看月再明",
+        "逢春華草秀",
+        "雨過竹重青"
+      ],
+      "translation": "濃い雲が次第に散り、月は再び明るくなる。春を迎え花草は茂り、雨が過ぎ竹は再び青々とする。",
+      "notes": "看看の時間的語義、竹の原注意義未確定。",
+      "illustration": "雨上がりの月と竹林。",
+      "pdfPage": 26,
+      "imageNumber": "0337",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 23,
+      "fortune": "小吉",
+      "poem": [
+        "紅雲隨歩起",
+        "一箭中青霄",
+        "鹿行千里遠",
+        "犇知去路遙"
+      ],
+      "translation": "歩みにつれて紅雲が起こり、矢は青空に達する。鹿は千里を進み、行く道は遥かである。",
+      "notes": "第四句第一字は犇と暫定判読。鹿と祿の関連は仮説。",
+      "illustration": "紅雲、鹿、天空への矢。",
+      "pdfPage": 27,
+      "imageNumber": "0338",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 24,
+      "fortune": "凶",
+      "poem": [
+        "三女莫相逢",
+        "盟言説未通",
+        "門裏心肝掛",
+        "縞素子重重"
+      ],
+      "translation": "三人の女は互いに出会ってはならない。誓いの言葉も通じず、家の内には憂いがあり、白い喪の衣が重なる。",
+      "notes": "三女と姦の字形寓意は仮説。第四句第三字は暫定。",
+      "illustration": "互いに視線を交わさない人物、誓約書、白布。",
+      "pdfPage": 28,
+      "imageNumber": "0339",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 25,
+      "fortune": "吉",
+      "poem": [
+        "枯木遇春生",
+        "前途必利亨",
+        "亦得佳人箭",
+        "乘車祿自行"
+      ],
+      "translation": "枯木は春に巡り合い生命を得る。前途には利益があり物事は通じる。また佳人の矢を得て、車に乗れば福禄はおのずから巡る。",
+      "notes": "佳人箭の故事・構文、自行の主体は未確定。",
+      "illustration": "若葉を取り戻す古木、矢、春の街道を進む車。",
+      "pdfPage": 29,
+      "imageNumber": "0340",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "PDF第29頁・画像0340を今回直接確認"
+    }
+  ]
+}
