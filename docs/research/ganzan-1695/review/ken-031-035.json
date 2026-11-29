@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。31–34は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 31,
+      "fortune": "吉",
+      "poem": [
+        "鯤鯨未變時",
+        "且守碧潭淇",
+        "風雲興巨浪",
+        "一息過天涯"
+      ],
+      "translation": "巨大な魚はまだ変身の時を迎えていない。しばらく青く深い淵に留まれ。風雲が起こり大波が立つ時、一息に天の果てを越える。",
+      "notes": "魚名・第二句末字暫定。荘子逍遙遊との比較。",
+      "illustration": "深淵の魚と天空の鵬（創作補足）。",
+      "pdfPage": 35,
+      "imageNumber": "0346",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 32,
+      "fortune": "吉",
+      "poem": [
+        "似玉藏深石",
+        "休將故眼看",
+        "一朝良匠別",
+        "方見寶光寒"
+      ],
+      "translation": "岩の奥深くに隠された玉のようである。従来と同じ目で見てはならない。優れた玉工が価値を見分け、初めて宝玉の清冷な輝きが現れる。",
+      "notes": "故眼・寒の訳語、韓非子和氏篇との関係未確定。",
+      "illustration": "岩中の玉と玉工。",
+      "pdfPage": 36,
+      "imageNumber": "0347",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 33,
+      "fortune": "吉",
+      "poem": [
+        "枯木逢春艶",
+        "芳菲再發林",
+        "雲開方見月",
+        "前遇貴人欽"
+      ],
+      "translation": "枯木は春に巡り合い美しく花を咲かせる。林には再び花々が咲き、雲が開けて月が現れる。行く先で貴人に巡り合い敬意を得るだろう。",
+      "notes": "結句構文暫定。芳菲の語義比較。",
+      "illustration": "花咲く林、月、二人の出会い。",
+      "pdfPage": 37,
+      "imageNumber": "0348",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 34,
+      "fortune": "吉",
+      "poem": [
+        "臘木春將至",
+        "芳菲喜再新",
+        "鯤鯨興巨浪",
+        "擧鉤祿爲眞"
+      ],
+      "translation": "冬の木々にも春が訪れようとしている。花草は再び美しさを取り戻す。巨大な魚は大波を起こし、釣り針を引き上げれば福禄は現実となる。",
+      "notes": "魚名・第四句訳意暫定。史記斉太公世家との比較。",
+      "illustration": "冬の木、釣人、巨魚。",
+      "pdfPage": 38,
+      "imageNumber": "0349",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 35,
+      "fortune": "吉",
+      "poem": [
+        "射鹿須乘箭",
+        "胡僧引路歸",
+        "遇道同仙籍",
+        "光華映晩暉"
+      ],
+      "translation": "鹿を射るには矢を用いなければならない。異国の僧が道を導き、帰るべき場所へ案内する。道に巡り合い仙人たちの籍に名を連ね、華やかな光は夕暮れの輝きに映える。",
+      "notes": "第一句・第三句訳意暫定。鹿と禄、胡僧、仙籍、晩暉の象徴。",
+      "illustration": "夕暮れの山道、僧、旅人、鹿、仙境の門（創作補足）。",
+      "pdfPage": 39,
+      "imageNumber": "0350",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF第39頁・画像0350を直接確認"
+    }
+  ]
+}
