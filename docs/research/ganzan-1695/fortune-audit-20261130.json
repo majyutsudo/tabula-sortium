@@ -1,0 +1,709 @@
+{
+  "source": "元禄八年刊『元三大師御鬮抄』乾・坤",
+  "method": "全100首の番号・吉凶見出しのPDF画像切り出し・拡大目視照合。旧研究記録は保存。凶の異体字は凶に統一。第百番は字形が不鮮明だが同書の凶と比較判読。",
+  "scope": "番号・吉凶のみ。漢詩・原注の全字校訂ではない。",
+  "entries": [
+    {
+      "number": 1,
+      "fortune": "大吉",
+      "volume": "乾",
+      "pdfPage": 5,
+      "imageNumber": "0316"
+    },
+    {
+      "number": 2,
+      "fortune": "前凶後吉",
+      "volume": "乾",
+      "pdfPage": 6,
+      "imageNumber": "0317"
+    },
+    {
+      "number": 3,
+      "fortune": "前凶後小吉",
+      "volume": "乾",
+      "pdfPage": 7,
+      "imageNumber": "0318",
+      "previous": "前否後小吉"
+    },
+    {
+      "number": 4,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 8,
+      "imageNumber": "0319"
+    },
+    {
+      "number": 5,
+      "fortune": "凶",
+      "volume": "乾",
+      "pdfPage": 9,
+      "imageNumber": "0320"
+    },
+    {
+      "number": 6,
+      "fortune": "末吉",
+      "volume": "乾",
+      "pdfPage": 10,
+      "imageNumber": "0321"
+    },
+    {
+      "number": 7,
+      "fortune": "凶",
+      "volume": "乾",
+      "pdfPage": 11,
+      "imageNumber": "0322"
+    },
+    {
+      "number": 8,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 12,
+      "imageNumber": "0323"
+    },
+    {
+      "number": 9,
+      "fortune": "大吉",
+      "volume": "乾",
+      "pdfPage": 13,
+      "imageNumber": "0324"
+    },
+    {
+      "number": 10,
+      "fortune": "大吉",
+      "volume": "乾",
+      "pdfPage": 14,
+      "imageNumber": "0325"
+    },
+    {
+      "number": 11,
+      "fortune": "大吉",
+      "volume": "乾",
+      "pdfPage": 15,
+      "imageNumber": "0326"
+    },
+    {
+      "number": 12,
+      "fortune": "大吉",
+      "volume": "乾",
+      "pdfPage": 16,
+      "imageNumber": "0327"
+    },
+    {
+      "number": 13,
+      "fortune": "大吉",
+      "volume": "乾",
+      "pdfPage": 17,
+      "imageNumber": "0328"
+    },
+    {
+      "number": 14,
+      "fortune": "末吉",
+      "volume": "乾",
+      "pdfPage": 18,
+      "imageNumber": "0329"
+    },
+    {
+      "number": 15,
+      "fortune": "凶",
+      "volume": "乾",
+      "pdfPage": 19,
+      "imageNumber": "0330"
+    },
+    {
+      "number": 16,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 20,
+      "imageNumber": "0331"
+    },
+    {
+      "number": 17,
+      "fortune": "凶",
+      "volume": "乾",
+      "pdfPage": 21,
+      "imageNumber": "0332"
+    },
+    {
+      "number": 18,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 22,
+      "imageNumber": "0333"
+    },
+    {
+      "number": 19,
+      "fortune": "末小吉",
+      "volume": "乾",
+      "pdfPage": 23,
+      "imageNumber": "0334"
+    },
+    {
+      "number": 20,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 24,
+      "imageNumber": "0335"
+    },
+    {
+      "number": 21,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 25,
+      "imageNumber": "0336"
+    },
+    {
+      "number": 22,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 26,
+      "imageNumber": "0337"
+    },
+    {
+      "number": 23,
+      "fortune": "小吉",
+      "volume": "乾",
+      "pdfPage": 27,
+      "imageNumber": "0338"
+    },
+    {
+      "number": 24,
+      "fortune": "凶",
+      "volume": "乾",
+      "pdfPage": 28,
+      "imageNumber": "0339"
+    },
+    {
+      "number": 25,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 29,
+      "imageNumber": "0340"
+    },
+    {
+      "number": 26,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 30,
+      "imageNumber": "0341"
+    },
+    {
+      "number": 27,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 31,
+      "imageNumber": "0342"
+    },
+    {
+      "number": 28,
+      "fortune": "凶末吉",
+      "volume": "乾",
+      "pdfPage": 32,
+      "imageNumber": "0343"
+    },
+    {
+      "number": 29,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 33,
+      "imageNumber": "0344"
+    },
+    {
+      "number": 30,
+      "fortune": "凶",
+      "volume": "乾",
+      "pdfPage": 34,
+      "imageNumber": "0345"
+    },
+    {
+      "number": 31,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 35,
+      "imageNumber": "0346"
+    },
+    {
+      "number": 32,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 36,
+      "imageNumber": "0347"
+    },
+    {
+      "number": 33,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 37,
+      "imageNumber": "0348"
+    },
+    {
+      "number": 34,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 38,
+      "imageNumber": "0349"
+    },
+    {
+      "number": 35,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 39,
+      "imageNumber": "0350"
+    },
+    {
+      "number": 36,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 40,
+      "imageNumber": "0351"
+    },
+    {
+      "number": 37,
+      "fortune": "末吉",
+      "volume": "乾",
+      "pdfPage": 41,
+      "imageNumber": "0352"
+    },
+    {
+      "number": 38,
+      "fortune": "凶",
+      "volume": "乾",
+      "pdfPage": 42,
+      "imageNumber": "0353"
+    },
+    {
+      "number": 39,
+      "fortune": "大凶",
+      "volume": "乾",
+      "pdfPage": 43,
+      "imageNumber": "0354"
+    },
+    {
+      "number": 40,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 44,
+      "imageNumber": "0355"
+    },
+    {
+      "number": 41,
+      "fortune": "末吉",
+      "volume": "乾",
+      "pdfPage": 45,
+      "imageNumber": "0356"
+    },
+    {
+      "number": 42,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 46,
+      "imageNumber": "0357"
+    },
+    {
+      "number": 43,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 47,
+      "imageNumber": "0358"
+    },
+    {
+      "number": 44,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 48,
+      "imageNumber": "0359"
+    },
+    {
+      "number": 45,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 49,
+      "imageNumber": "0360"
+    },
+    {
+      "number": 46,
+      "fortune": "凶",
+      "volume": "乾",
+      "pdfPage": 50,
+      "imageNumber": "0361"
+    },
+    {
+      "number": 47,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 51,
+      "imageNumber": "0362"
+    },
+    {
+      "number": 48,
+      "fortune": "末吉",
+      "volume": "乾",
+      "pdfPage": 52,
+      "imageNumber": "0363"
+    },
+    {
+      "number": 49,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 53,
+      "imageNumber": "0364"
+    },
+    {
+      "number": 50,
+      "fortune": "吉",
+      "volume": "乾",
+      "pdfPage": 54,
+      "imageNumber": "0365"
+    },
+    {
+      "number": 51,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 2,
+      "imageNumber": "0370"
+    },
+    {
+      "number": 52,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 3,
+      "imageNumber": "0371"
+    },
+    {
+      "number": 53,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 4,
+      "imageNumber": "0372"
+    },
+    {
+      "number": 54,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 5,
+      "imageNumber": "0373"
+    },
+    {
+      "number": 55,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 6,
+      "imageNumber": "0374"
+    },
+    {
+      "number": 56,
+      "fortune": "末吉",
+      "volume": "坤",
+      "pdfPage": 7,
+      "imageNumber": "0375"
+    },
+    {
+      "number": 57,
+      "fortune": "末吉",
+      "volume": "坤",
+      "pdfPage": 8,
+      "imageNumber": "0376"
+    },
+    {
+      "number": 58,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 9,
+      "imageNumber": "0377"
+    },
+    {
+      "number": 59,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 10,
+      "imageNumber": "0378"
+    },
+    {
+      "number": 60,
+      "fortune": "末吉",
+      "volume": "坤",
+      "pdfPage": 11,
+      "imageNumber": "0379"
+    },
+    {
+      "number": 61,
+      "fortune": "半吉",
+      "volume": "坤",
+      "pdfPage": 12,
+      "imageNumber": "0380"
+    },
+    {
+      "number": 62,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 13,
+      "imageNumber": "0381"
+    },
+    {
+      "number": 63,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 14,
+      "imageNumber": "0382"
+    },
+    {
+      "number": 64,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 15,
+      "imageNumber": "0383"
+    },
+    {
+      "number": 65,
+      "fortune": "末吉",
+      "volume": "坤",
+      "pdfPage": 16,
+      "imageNumber": "0384"
+    },
+    {
+      "number": 66,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 17,
+      "imageNumber": "0385"
+    },
+    {
+      "number": 67,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 18,
+      "imageNumber": "0386"
+    },
+    {
+      "number": 68,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 19,
+      "imageNumber": "0387"
+    },
+    {
+      "number": 69,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 20,
+      "imageNumber": "0388"
+    },
+    {
+      "number": 70,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 21,
+      "imageNumber": "0389"
+    },
+    {
+      "number": 71,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 22,
+      "imageNumber": "0390"
+    },
+    {
+      "number": 72,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 23,
+      "imageNumber": "0391"
+    },
+    {
+      "number": 73,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 24,
+      "imageNumber": "0392"
+    },
+    {
+      "number": 74,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 25,
+      "imageNumber": "0393"
+    },
+    {
+      "number": 75,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 26,
+      "imageNumber": "0394"
+    },
+    {
+      "number": 76,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 27,
+      "imageNumber": "0395"
+    },
+    {
+      "number": 77,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 28,
+      "imageNumber": "0396"
+    },
+    {
+      "number": 78,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 29,
+      "imageNumber": "0397"
+    },
+    {
+      "number": 79,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 30,
+      "imageNumber": "0398"
+    },
+    {
+      "number": 80,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 31,
+      "imageNumber": "0399"
+    },
+    {
+      "number": 81,
+      "fortune": "末吉",
+      "volume": "坤",
+      "pdfPage": 32,
+      "imageNumber": "0400"
+    },
+    {
+      "number": 82,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 33,
+      "imageNumber": "0401"
+    },
+    {
+      "number": 83,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 34,
+      "imageNumber": "0402"
+    },
+    {
+      "number": 84,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 35,
+      "imageNumber": "0403"
+    },
+    {
+      "number": 85,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 36,
+      "imageNumber": "0404"
+    },
+    {
+      "number": 86,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 37,
+      "imageNumber": "0405"
+    },
+    {
+      "number": 87,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 38,
+      "imageNumber": "0406"
+    },
+    {
+      "number": 88,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 39,
+      "imageNumber": "0407"
+    },
+    {
+      "number": 89,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 40,
+      "imageNumber": "0408"
+    },
+    {
+      "number": 90,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 41,
+      "imageNumber": "0409"
+    },
+    {
+      "number": 91,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 42,
+      "imageNumber": "0410"
+    },
+    {
+      "number": 92,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 43,
+      "imageNumber": "0411"
+    },
+    {
+      "number": 93,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 44,
+      "imageNumber": "0412"
+    },
+    {
+      "number": 94,
+      "fortune": "半吉",
+      "volume": "坤",
+      "pdfPage": 45,
+      "imageNumber": "0413"
+    },
+    {
+      "number": 95,
+      "fortune": "吉",
+      "volume": "坤",
+      "pdfPage": 46,
+      "imageNumber": "0414"
+    },
+    {
+      "number": 96,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 47,
+      "imageNumber": "0415"
+    },
+    {
+      "number": 97,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 48,
+      "imageNumber": "0416"
+    },
+    {
+      "number": 98,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 49,
+      "imageNumber": "0417"
+    },
+    {
+      "number": 99,
+      "fortune": "大吉",
+      "volume": "坤",
+      "pdfPage": 50,
+      "imageNumber": "0418"
+    },
+    {
+      "number": 100,
+      "fortune": "凶",
+      "volume": "坤",
+      "pdfPage": 51,
+      "imageNumber": "0419",
+      "previous": "吉"
+    }
+  ]
+}

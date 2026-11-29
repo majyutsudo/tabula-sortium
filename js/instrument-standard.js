@@ -8,8 +8,8 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "name": "TABULA",
         "website": "https://tabula-sortium.pages.dev/"
       },
-      "revision": 15,
-      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b971011"
+      "revision": 16,
+      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b971012"
     },
     "type": "lot",
     "name": "元三大師百籤",
@@ -42,12 +42,12 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
       {
         "id": "ganzan-3",
         "number": 3,
-        "fortune": "前否後小吉",
+        "fortune": "前凶後小吉",
         "body": "愁惱損忠良\n青霄一炷香\n雖然防小過\n閑慮覺時長",
         "translation": "憂いと悩みは善良な者をも損なう。青天へ一炷の香が立ち昇る。小さな過ちに用心せよ。憂いの中では時も長く感じられる。",
         "interpretation": "憂いが長引く時。小さな過失を避け、祈りと慎重さを保つ。",
         "source": "元禄八年刊『元三大師御鬮抄』乾巻・第3番",
-        "note": "暫定校訂・原注未確定。否と易の関係、香と時間は比較考察。"
+        "note": "暫定校訂・原注未確定。吉凶見出しは原画像再照合済み。香と時間は比較考察。"
       },
       {
         "id": "ganzan-4",
@@ -1012,12 +1012,12 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
       {
         "id": "ganzan-100",
         "number": 100,
-        "fortune": "吉",
+        "fortune": "凶",
         "body": "祿走白雲間\n携琴過遠山\n不遇神仙面\n空惹意闌珊",
         "translation": "福禄は白雲の間を走りゆく。琴を携え遠山を越えるが、神仙に会えず、むなしく意気消沈する。",
         "interpretation": "福禄の兆しと失意が併存する。遠く求めるものには容易に巡り合えない。",
         "source": "元禄八年刊『元三大師御鬮抄』坤巻・第100番",
-        "note": "暫定校訂・原注未確定。第一句主体、第四句語義、吉分類との関係は原注精読を要する。"
+        "note": "暫定校訂・原注未確定。第一句主体、第四句語義は原注精読を要する。吉凶見出しは原画像再照合で凶に訂正。"
       }
     ]
   }
