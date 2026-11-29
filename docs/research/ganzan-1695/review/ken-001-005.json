@@ -1,0 +1,91 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。1–4は先行会話の記録であり今回再照合していない。",
+  "entries": [
+    {
+      "number": 1,
+      "fortune": "大吉",
+      "poem": [
+        "七寶浮圖塔",
+        "高峯頂上安",
+        "衆人皆仰望",
+        "莫作等閑看"
+      ],
+      "translation": "七宝で飾られた仏塔が高い峰の頂に安置され、人々は皆その姿を仰ぎ望む。決して軽々しく見てはならない。",
+      "notes": "峰→峯。七宝・浮圖・等閑。原注未確定。",
+      "pdfPage": 5,
+      "imageNumber": "0316",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記"
+    },
+    {
+      "number": 2,
+      "fortune": "前凶後吉",
+      "poem": [
+        "月被浮雲翳",
+        "立事自昏迷",
+        "幸乞陰公祐",
+        "何慮不眉開"
+      ],
+      "translation": "月は浮雲に覆われ、事を起こそうにも迷いが生じる。陰公の加護を願えば、やがて憂いも晴れるだろう。",
+      "notes": "陰公の語義未確定。94と比較。",
+      "pdfPage": 6,
+      "imageNumber": "0317",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記"
+    },
+    {
+      "number": 3,
+      "fortune": "前否後小吉",
+      "poem": [
+        "愁惱損忠良",
+        "青霄一炷香",
+        "雖然防小過",
+        "閑慮覺時長"
+      ],
+      "translation": "憂いと悩みは善良な者をも損なう。青天へ一炷の香が立ち昇る。小さな過ちに用心せよ。憂いの中では時も長く感じられる。",
+      "notes": "否と易の関係、香と時間は比較考察。",
+      "pdfPage": 7,
+      "imageNumber": "0318",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記"
+    },
+    {
+      "number": 4,
+      "fortune": "吉",
+      "poem": [
+        "累有興雲志",
+        "君恩祿未封",
+        "若逢侯手印",
+        "好事始忩忩"
+      ],
+      "translation": "大きな志を抱くが、まだ君主から恩禄を授けられていない。諸侯の印を得る機会に巡り合えば、喜ばしい事がにわかに動き始める。",
+      "notes": "侯手印の語義、忩忩の字形は暫定。",
+      "pdfPage": 8,
+      "imageNumber": "0319",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記"
+    },
+    {
+      "number": 5,
+      "fortune": "凶",
+      "poem": [
+        "家道未能昌",
+        "危危保禍殃",
+        "暗雲侵月桂",
+        "佳人一炷香"
+      ],
+      "translation": "家運はいまだ栄えない。危うい境遇にあり、災いを免れようとする。暗雲が月の桂を侵し、佳人は一炷の香を焚く。",
+      "notes": "第二句の保の語義・字形要再確認。月桂は91と比較。",
+      "pdfPage": 9,
+      "imageNumber": "0320",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回底本画像確認"
+    }
+  ]
+}
