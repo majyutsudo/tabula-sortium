@@ -1,0 +1,96 @@
+{
+  "source": "元禄八年刊 元三大師御鬮抄 乾巻",
+  "note": "第一次記録とは別に保存。原注確定前の暫定案。41–44は先行会話からの転記。",
+  "entries": [
+    {
+      "number": 41,
+      "fortune": "末吉",
+      "poem": [
+        "有物不周旋",
+        "須防損半邊",
+        "家鄕煙火裡",
+        "祈福始安然"
+      ],
+      "translation": "物はあっても思うように事が運ばない。半ばを失うことのないよう警戒する。故郷は煙と火の中にあり、福を祈って初めて安らかになる。",
+      "notes": "周旋・煙火の語義未確定。周礼大祝との比較。",
+      "illustration": "村の黒煙と香炉の白煙。",
+      "pdfPage": 45,
+      "imageNumber": "0356",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 42,
+      "fortune": "吉",
+      "poem": [
+        "桂花春將到",
+        "雲天好進程",
+        "貴人相遇處",
+        "暗月再分明"
+      ],
+      "translation": "桂の花咲く春がまもなく訪れる。雲の浮かぶ空の下、前途は良好。貴人に巡り合うところで暗かった月は再び輝く。",
+      "notes": "桂の植物同定と季節未確定。酉陽雑俎天咫・晋書郤詵伝との比較。",
+      "illustration": "桂花の山道と月、二人の出会い。",
+      "pdfPage": 46,
+      "imageNumber": "0357",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 43,
+      "fortune": "吉",
+      "poem": [
+        "月桂將相滿",
+        "追鹿映山溪",
+        "貴人乘遠箭",
+        "好事始相佳"
+      ],
+      "translation": "桂の宿る月はまもなく満ちる。鹿を追う情景が山渓に映える。貴人は遠くへ飛ぶ矢に乗り、ようやく喜ばしい事が訪れる。",
+      "notes": "第三句の構文未確定。史記淮陰侯列伝の逐鹿との比較。",
+      "illustration": "満ちゆく月と鹿、渓流、矢。",
+      "pdfPage": 47,
+      "imageNumber": "0358",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 44,
+      "fortune": "吉",
+      "poem": [
+        "盤中黑白子",
+        "一著要先機",
+        "天龍降甘澤",
+        "洗出舊根基"
+      ],
+      "translation": "盤上に黒白の碁石がある。一手を打つには先機を捉えることが肝要。天龍が恵みの雨を降らせ、古い根基を洗い出す。",
+      "notes": "第四句の意味未確定。棋経十三篇・爛柯説話・周易乾文言・法華経薬草喩品との比較。",
+      "illustration": "碁石を置く手と降雨の龍。",
+      "pdfPage": 48,
+      "imageNumber": "0359",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "先行会話の第二次校訂報告を転記（今回未再照合）"
+    },
+    {
+      "number": 45,
+      "fortune": "吉",
+      "poem": [
+        "有意興高顯",
+        "祿馬引前程",
+        "得遇雲中箭",
+        "芝蘭滿路生"
+      ],
+      "translation": "志を抱き高い地位へ昇る。禄馬が前途を導く。幸いにも雲中の矢に巡り合い、道いっぱいに芝蘭が生い茂る。",
+      "notes": "第一句構文・雲中箭の意味・芝蘭の植物同定未確定。孔子家語六本・世説新語言語との比較。霊芝と蘭という訳は暫定。",
+      "illustration": "馬と芝蘭の道、雲中の矢。",
+      "pdfPage": 49,
+      "imageNumber": "0360",
+      "status": "review-provisional",
+      "originalCommentary": "unresolved",
+      "verification": "今回PDF第49頁・画像0360を直接確認"
+    }
+  ]
+}
