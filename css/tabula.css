@@ -2162,7 +2162,7 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
   flex:none;
   line-height:1.35;
  }
- .main>.table-action-settings>label:last-child::before{content:'オープン'}
+ .main>.table-action-settings>label[aria-label="オープン設定"]::before{content:'オープン'}
  .main>.table-action-settings>label>span,
  .main>.table-action-settings #tableShuffleChoiceSlot,
  .main>.table-action-settings .table-wash-controls{
