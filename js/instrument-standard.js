@@ -8,8 +8,8 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "name": "TABULA",
         "website": "https://tabula-sortium.pages.dev/"
       },
-      "revision": 11,
-      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b97100d"
+      "revision": 12,
+      "revisionId": "71bdb4ad-945c-48aa-8a7d-44ec8b97100e"
     },
     "type": "lot",
     "name": "元三大師百籤",
@@ -94,7 +94,7 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "fortune": "吉",
         "body": "勿頭中尾見\n文華須得理\n禾刀自偶然\n當遇非常書",
         "translation": "第一句未確定。文章の才は道理を得るべきである。禾と刀は偶然に出会う。尋常ならざる書に巡り合うだろう。",
-        "interpretation": "学問や文章に関わる好機の兆し。ただし第一句の解釈は保留する。",
+        "interpretation": "学問や文章に関わる好機の兆し。道理を重んじ、価値ある書物や知らせとの巡り合いを大切にするとよい。",
         "source": "元禄八年刊『元三大師御鬮抄』乾巻・第8番",
         "note": "暫定校訂・原注未確定。第一句構文未確定。禾と刂で利となる拆字仮説。書は書物または文書。"
       },
@@ -624,7 +624,7 @@ globalThis.TabulaStandardInstrumentSets = Object.freeze([
         "fortune": "半吉",
         "body": "舊愆何日解\n戸内保嬋娟\n要逢十一口\n遇鼠過牛邊",
         "translation": "過去の過ちはいつ解かれるのか。家の内に嬋娟を保つ。十一口に巡り合うことを要し、鼠に遇い牛のところを過ぎる。",
-        "interpretation": "過去の問題の解消を待つ兆し。文字謎と時期の解釈は保留する。",
+        "interpretation": "過去の問題が解消されるには、なお時を要する。身近な人との和を保ち、物事が好転する機会を待つとよい。",
         "source": "元禄八年刊『元三大師御鬮抄』坤巻・第61番",
         "note": "暫定校訂・原注未確定。十一口＝吉の拆字説、子丑の暦法的解釈、嬋娟の語義はいずれも暫定。"
       },
