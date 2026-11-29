@@ -1,0 +1,162 @@
+[
+  {
+    "number": 61,
+    "fortune": "半吉",
+    "poem": [
+      "舊愆何日解",
+      "戸内保嬋娟",
+      "要逢十一口",
+      "遇鼠過牛邊"
+    ],
+    "translation": "過去の過ちはいつ解消されるか。家内で美しいものを保つ。十一口に会い鼠に会って牛の傍らを過ぎる。",
+    "notes": "拆字の吉、子丑の可能性。原注要確認。",
+    "illustration": "月夜の屋敷、鼠と牛、十・一・口の巻物。",
+    "pdfPage": 12,
+    "imageNumber": "0380",
+    "status": "provisional"
+  },
+  {
+    "number": 62,
+    "fortune": "大吉",
+    "poem": [
+      "災轗時時退",
+      "名顯四方揚",
+      "改故重乘祿",
+      "昇高福自昌"
+    ],
+    "translation": "災いと不遇が退き名声が四方に広まる。旧を改め禄を得て高位に昇り福が栄える。",
+    "notes": "刷新・栄達。",
+    "illustration": "山頂の楼閣へ昇る人物、黄金の山河。",
+    "pdfPage": 13,
+    "imageNumber": "0381",
+    "status": "provisional"
+  },
+  {
+    "number": 63,
+    "fortune": "凶",
+    "poem": [
+      "何故生荊棘",
+      "佳人意漸疎",
+      "久困重輪下",
+      "黃金未出渠"
+    ],
+    "translation": "茨が生え佳人の心が離れる。重輪の下で困窮し黄金は溝から現れない。",
+    "notes": "重輪の意味未確定。",
+    "illustration": "茨の庭、遠ざかる女性、車輪と溝の黄金。",
+    "pdfPage": 14,
+    "imageNumber": "0382",
+    "status": "provisional"
+  },
+  {
+    "number": 64,
+    "fortune": "凶",
+    "poem": [
+      "安居且慮危",
+      "情深主別離",
+      "風飄波浪急",
+      "鴛鴦各自飛"
+    ],
+    "translation": "安居にも危難を思え。情が深くとも別離の兆し。風波が激しく鴛鴦は別々に飛ぶ。",
+    "notes": "愛情・別離。盧照鄰『長安古意』との比較。",
+    "illustration": "荒れる湖を反対方向に飛ぶ二羽の鴛鴦。",
+    "pdfPage": 15,
+    "imageNumber": "0383",
+    "status": "provisional"
+  },
+  {
+    "number": 65,
+    "fortune": "末吉",
+    "poem": [
+      "苦病兼防辱",
+      "乘危亦未蘇",
+      "若見一陽後",
+      "方可作良圖"
+    ],
+    "translation": "病と辱めを警戒し危難からまだ回復しない。一陽を見た後に良い計画を立てられる。",
+    "notes": "一陽来復・復卦との関連は未確定。",
+    "illustration": "冬至の夜明け、雪の下の芽、復卦。",
+    "pdfPage": 16,
+    "imageNumber": "0384",
+    "status": "provisional"
+  },
+  {
+    "number": 66,
+    "fortune": "凶",
+    "poem": [
+      "水滯少波濤",
+      "飛鴻落羽毛",
+      "重憂心緒亂",
+      "閑事惹風騷"
+    ],
+    "translation": "水は滞り波が少ない。飛ぶ大雁は羽毛を落とし憂いが重なり心が乱れ些事が騒動を招く。",
+    "notes": "停滞・衰退。史記の鴻鵠との連想。第一句・結句字形再確認。",
+    "illustration": "暗い静水へ落ちる羽根。",
+    "pdfPage": 17,
+    "imageNumber": "0385",
+    "status": "provisional"
+  },
+  {
+    "number": 67,
+    "fortune": "凶",
+    "poem": [
+      "枯木未生枝",
+      "獨歩上雲岐",
+      "豈知身未穩",
+      "獨自惹閑非"
+    ],
+    "translation": "枯木には枝が生じず独り雲への道を昇る。身がまだ安泰でないことを知らず争いを招く。",
+    "notes": "時期尚早・孤立。",
+    "illustration": "枯木の傍らを登る旅人。",
+    "pdfPage": 18,
+    "imageNumber": "0386",
+    "status": "provisional"
+  },
+  {
+    "number": 68,
+    "fortune": "吉",
+    "poem": [
+      "異夢生英傑",
+      "前來事可疑",
+      "芳菲春日暖",
+      "依舊發殘枝"
+    ],
+    "translation": "不思議な夢から英傑が生まれる。前途には疑いがあるが春の日は暖かく古枝に花が咲く。",
+    "notes": "夢と誕生説話。第二句の語義要確認。",
+    "illustration": "眠る人物の夢に英傑が現れ窓外で開花。",
+    "pdfPage": 19,
+    "imageNumber": "0387",
+    "status": "provisional"
+  },
+  {
+    "number": 69,
+    "fortune": "凶",
+    "poem": [
+      "明月暗雲浮",
+      "花紅一半枯",
+      "惹事傷心處",
+      "行舟莫遠圖"
+    ],
+    "translation": "明月に暗雲が浮かび紅花は半ば枯れる。事を起こせば心を傷める。舟で遠方を企てるな。",
+    "notes": "部分的喪失・計画縮小。",
+    "illustration": "半ば枯れた紅花と岸辺の舟。",
+    "pdfPage": 20,
+    "imageNumber": "0388",
+    "status": "provisional"
+  },
+  {
+    "number": 70,
+    "fortune": "凶",
+    "poem": [
+      "雷發庭前艸",
+      "炎火向天飛",
+      "一心來趕祿",
+      "爭奈掩朱扉"
+    ],
+    "translation": "庭先に雷が鳴り炎が天へ飛ぶ。一心に禄を追うが朱扉は閉ざされる。",
+    "notes": "機会の閉鎖。第一・第三句字形再確認。",
+    "illustration": "雷と炎の夜、閉ざされた朱門。",
+    "pdfPage": 21,
+    "imageNumber": "0389",
+    "status": "provisional"
+  }
+]
