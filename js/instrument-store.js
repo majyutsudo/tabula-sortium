@@ -92,6 +92,24 @@ function placePending(state,origin=DEAL_ORIGIN){
  return next;
 }
 function deal(state,count=1,random=Math.random,origin=DEAL_ORIGIN){return placePending(take(state,count,random),origin)}
+function dealSeparate(state,count=1,random=Math.random,{stepX=23,stepY=32}={}){
+ let next=take(state,count,random);
+ const pending=next.drawn.filter(id=>!next.positions?.some(p=>p.id===id)&&!next.bundles?.some(b=>b.items.includes(id)));
+ const candidates=[DEAL_ORIGIN];
+ for(let ring=1;ring<=4;ring++)for(let y=-ring;y<=ring;y++)for(let x=-ring;x<=ring;x++){
+  if(Math.max(Math.abs(x),Math.abs(y))!==ring)continue;
+  const p={x:50+x*stepX,y:50+y*stepY,angle:0};
+  if(p.x>=10&&p.x<=90&&p.y>=10&&p.y<=90)candidates.push(p);
+ }
+ candidates.sort((a,b)=>Math.abs(a.y-50)*2+Math.abs(a.x-50)-(Math.abs(b.y-50)*2+Math.abs(b.x-50)));
+ for(const id of pending){
+  const occupied=[...(next.positions||[]),...(next.bundles||[])];
+  const free=candidates.find(p=>occupied.every(q=>Math.abs(q.x-p.x)>=stepX*.95||Math.abs(q.y-p.y)>=stepY*.95));
+  const point=free||candidates.reduce((best,p)=>{const distance=q=>Math.min(...occupied.map(o=>Math.hypot((o.x-q.x)/stepX,(o.y-q.y)/stepY)));return distance(p)>distance(best)?p:best},candidates[0]);
+  next=moveObject(next,id,point);
+ }
+ return next;
+}
 function openItems(state,opened,ids,faceUp=true){const w=physical(state,opened),map=new Map(Object.values(w.cards).map(c=>[c.cardId,c.instanceId]));if(ids.some(id=>!state.drawn.includes(id)))throw Error('Object not drawn');const next=root.TabulaObjectEngine.flipMany(w,[...new Set(ids)].map(id=>map.get(id)),faceUp);return state.drawn.filter(id=>next.cards[map.get(id)].faceUp)}
 function returnItems(state){
  const E=root.TabulaObjectEngine,w=physical(state);
@@ -194,5 +212,5 @@ function lotSnapshot(v){
  return {version:1,active:v.active,openMode:v.openMode==='normal'?'normal':'revelation',paperScale:Number.isFinite(v.paperScale)?Math.max(.8,Math.min(2.3,v.paperScale)):1,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,deal,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,normalize,library,read,write,portable,parse,session,take,deal,dealSeparate,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);
