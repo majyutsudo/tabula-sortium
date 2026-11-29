@@ -3065,3 +3065,9 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 .object-paper-columns{display:flex;flex-direction:row-reverse;justify-content:space-evenly;align-items:flex-start;min-height:0;min-width:0;padding:.28em 0 0;overflow:hidden}
 .object-paper-columns>span{writing-mode:vertical-rl;text-orientation:mixed;white-space:nowrap;font-size:var(--oracle-text-size,.7em);line-height:1.13;letter-spacing:.025em;text-align:start}
 .object-paper-poem{align-items:center}.object-paper-poem span{font-size:1.13em;letter-spacing:.15em}
+
+/* Editorial hierarchy: poem first, translation second, interpretation third. */
+.object-paper-face.object-paper-long{grid-template-rows:6% 7% 29% minmax(0,40fr) minmax(0,25fr) 5%}
+.object-paper-poem span{font-size:1.22em;letter-spacing:.18em}
+.object-paper-long .object-paper-interpretation .object-paper-columns>span{font-size:min(var(--oracle-text-size,.6em),.68em)}
+.object-paper-long .object-paper-translation .object-paper-columns>span{font-size:min(var(--oracle-text-size,.8em),.9em)}

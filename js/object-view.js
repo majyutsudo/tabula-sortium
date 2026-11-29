@@ -19,11 +19,12 @@ function paperFace(item){
   for(const line of String(item.body||'').split(/\n/).filter(Boolean))poem.append(element('span','',line));a.append(poem);
   for(const [key,label] of [['translation','現代語訳'],['interpretation','解釈例']]){
    if(!item[key])continue;
-   const section=element('section','object-paper-section');
+   const section=element('section','object-paper-section object-paper-'+key);
    const heading=element('h4','',label),columns=element('div','object-paper-columns');
    const chars=Array.from(String(item[key]).replace(/\s+/gu,''));
    // Balance the columns rather than leaving the unused half of a fixed box.
-   const count=Math.max(3,Math.min(12,Math.round(Math.sqrt(chars.length*1.15))));
+   const isTranslation=key==='translation';
+   const count=Math.max(3,Math.min(14,Math.round(Math.sqrt(chars.length*(isTranslation ? .88 : 1.8)))));
    const lines=[];let offset=0;
    for(let i=0;i<count&&offset<chars.length;i++){
     let end=offset+Math.ceil((chars.length-offset)/(count-i));
@@ -32,7 +33,7 @@ function paperFace(item){
     lines.push(chars.slice(offset,end).join(''));offset=end;
    }
    const longest=Math.max(1,...lines.map(x=>Array.from(x).length));
-   const size=Math.min(1.05,7.1/(lines.length*1.13),6.1/longest);
+   const size=Math.min(isTranslation ? .90 : .68,7.1/(lines.length*1.13),(isTranslation?7.4:4.0)/longest);
    columns.style.setProperty('--oracle-text-size',size+'em');
    for(const line of lines)columns.append(element('span','',line));
    section.append(heading,columns);a.append(section);
