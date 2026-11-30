@@ -31,6 +31,15 @@ function diceInk(fill){
 
 /* TABULA dice: schematic 2D diagram, shared with the card placement editor.
    The diagram is a document: positions and labels are editable, outcomes aren't rerolled. */
+function appendSolidSymbol(group,sides,size){
+ const n=({4:3,6:4,8:4,12:5,20:6})[Number(sides)];if(!n)return;
+ const angle=Number(sides)===6?-Math.PI/4:-Math.PI/2;
+ const pts=Array.from({length:n},(_,i)=>[Math.cos(angle+i*2*Math.PI/n),Math.sin(angle+i*2*Math.PI/n)]);
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ const scale=size/Math.max(maxX-minX,maxY-minY);
+ const points=pts.map(([x,y])=>[(x-(minX+maxX)/2)*scale,(y-(minY+maxY)/2)*scale].map(v=>v.toFixed(3)).join(',')).join(' ');
+ group.append(element('polygon',{points,fill:'none',stroke:'#45382b','stroke-width':.65,'pointer-events':'none'}));
+}
 function dicePrintable(){
  const context=globalThis.TabulaTableTools?.context?.(),saved=globalThis.TabulaDiceTable?.snapshot?.()||context?.dice;
  if(!context?.id?.startsWith('dice:')||!saved||!Array.isArray(saved.results)||!saved.results.length||!saved.results.every(Number.isInteger))
@@ -55,13 +64,14 @@ function dicePrintable(){
   const ink=diceInk(fill);
   const box=element('g',{transform:'translate('+x.toFixed(2)+' '+y.toFixed(2)+')'});
   box.append(element('rect',{x:-half,y:-half,width:shapeSize,height:shapeSize,rx:2.4,fill:mode==='platonic'?'none':fill,stroke:mode==='platonic'?'none':'#45382b','stroke-width':.48}));
+  if(mode==='platonic'){box.setAttribute('data-solid',conf.sides);appendSolidSymbol(box,conf.sides,shapeSize*.78);}
   svg.append(box);
   const shown=globalThis.TabulaUiFormat.diceFace(saved,i);
   const value=element('text',{x,y:y+2.2,'text-anchor':'middle','font-family':'Georgia, sans-serif','font-size':mode==='platonic'?14:Math.min(8,shown.length>2?6:8),fill:mode==='platonic'?'#45382b':ink},shown);
-  svg.append(value);
+  if(mode!=='platonic')svg.append(value);
   const label=globalThis.TabulaDiceLabels.labelFor(saved,i,prefs.mode);
   if(label){
-   const labelY=prefs.position==='above'?y-half-4:prefs.position==='center'?y-half+4.2:y+half+6.6;
+   const labelY=prefs.position==='above'?y-half-4:prefs.position==='center'?y-half+4.2:y+half+(mode==='platonic'?2:6.6);
    svg.append(element('text',{x,y:labelY,'text-anchor':'middle','font-family':'sans-serif','font-size':4,fill:prefs.position==='center'?ink:'#252525'},label));
   }
  }
@@ -303,7 +313,7 @@ function print(svg){
 // A placement diagram is a document, not a live view of the table.
 // Store only known SVG geometry and typography; never import arbitrary SVG markup.
 let draft=null;
-const cardAttrs=['transform'];
+const cardAttrs=['transform','data-solid'];
 const rectAttrs=['x','y','width','height','rx','fill','stroke','stroke-width','stroke-dasharray'];
 const labelAttrs=['x','y','text-anchor','font-family','font-size','fill','transform','data-label-angle','data-card-angle','data-position-name','data-position-number'];
 function attrsOf(node,allowed){return Object.fromEntries(allowed.filter(k=>node.hasAttribute(k)).map(k=>[k,node.getAttribute(k)]));}
@@ -342,7 +352,7 @@ function svgFromDocument(doc){
   const g=element('g');cleanAttrs(g,data.attrs,cardAttrs);
   const rect=element('rect');cleanAttrs(rect,data.rect,rectAttrs);
   if(!['x','y','width','height'].every(k=>Number.isFinite(Number(rect.getAttribute(k))))||Number(rect.getAttribute('width'))<=0||Number(rect.getAttribute('height'))<=0)throw Error('カード枠の寸法が不正です。');
-  g.append(rect);svg.append(g);
+  g.append(rect);if(g.hasAttribute('data-solid'))appendSolidSymbol(g,g.getAttribute('data-solid'),Number(rect.getAttribute('width'))*.78);svg.append(g);
  }
  for(const data of doc.labels){
   if(typeof data.text!=='string'||data.text.length>2000)throw Error('ラベルが不正です。');
