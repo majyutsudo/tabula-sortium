@@ -3643,9 +3643,11 @@ function diceSnapshotPanel(v){
  const iching=[['乾','兌','離','震','巽','坎','艮','坤'],['乾','兌','離','震','巽','坎','艮','坤'],['初','二','三','四','五','上']];
  const details=d.results.map((value,i)=>{
   const name=names[i]||(m==='calendar'?d.settings[i]?.label:d.settings[i]?.userLabel)||'ダイス'+(i+1),label=m==='astro'?astro[i]?.[value-1]:m==='iching'?iching[i]?.[value-1]:m==='calendar'?d.displayFaces?.[i]?.glyph:'D'+d.settings[i].sides+' · '+value;
-  return '<div class="snapshot-row"><b>'+escapeHTML(name)+'</b><span>'+escapeHTML(label||String(value))+'</span></div>';
+  const face=d.definition?.dice?.[i]?.faces?.[value-1];
+  const savedLabel=face?.glyph?(face.name&&face.name!==face.glyph?face.glyph+' '+face.name:face.glyph):label;
+  return '<div class="snapshot-row"><b>'+escapeHTML(name)+'</b><span>'+escapeHTML(savedLabel||String(value))+'</span></div>';
  }).join('');
- const total=m==='normal'?'<div class="snapshot-row"><b>合計</b><span>'+d.results.reduce((a,b)=>a+b,0)+'</span></div>':'';
+ const total=m==='normal'?'<div class="snapshot-row"><b>合計</b><span>'+d.results.reduce((sum,value,i)=>sum+(d.definition?.dice?.[i]?.faces?.[value-1]?.value??value),0)+'</span></div>':'';
  let hex='';
  if(m==='iching'){
   const names=['乾','兌','離','震','巽','坎','艮','坤'];
