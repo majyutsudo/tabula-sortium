@@ -784,6 +784,23 @@ function installTableCamera(){
   cancelCardLongPress();if(firstCard&&state.placed[firstCard.index]){const p=state.placed[firstCard.index];p.x=firstCard.x;p.y=firstCard.y;if(firstCard.manualMoved===undefined)delete p.manualMoved;else p.manualMoved=firstCard.manualMoved;const node=$('zone').querySelector(`[data-index="${firstCard.index}"]`);if(node){node.style.left=p.x+'%';node.style.top=`calc(${p.y}% + ${cardDisplayLiftPx(p)}px)`;}}
   drag=null;dragMoved=false;clearDeckPreview();stage.querySelectorAll('.dragging').forEach(n=>n.classList.remove('dragging'));refreshTableLabels();
  }
+ function resetCameraGesture(){
+  const ids=[...touches.keys(),oneFingerPan?.id,mousePan?.id].filter(id=>id!=null);
+  touches.clear();gesture=null;blocked=false;oneFingerPan=null;mousePan=null;firstCard=null;suppressClickUntil=0;
+  stage.classList.remove('camera-moving');
+  for(const id of ids){try{if(stage.hasPointerCapture(id))stage.releasePointerCapture(id)}catch(e){}}
+  saveTableCamera();
+ }
+ const recovery=document.createElement('button');
+ recovery.type='button';recovery.textContent='全景に戻る';recovery.setAttribute('aria-label','卓の拡大と移動を解除して全景に戻る');
+ recovery.style.cssText='position:absolute;right:8px;bottom:8px;z-index:100;min-height:36px;touch-action:manipulation';
+ stage.closest('.stage-shell').append(recovery);
+ function syncRecovery(){recovery.hidden=!mobileCameraEnabled()||tableCamera.scale<=1}
+ recovery.onclick=()=>{resetCameraGesture();resetTableCamera();syncRecovery()};
+ window.addEventListener('blur',resetCameraGesture);
+ window.addEventListener('pagehide',resetCameraGesture);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)resetCameraGesture()});
+ stage.addEventListener('lostpointercapture',e=>{if(e.target===stage&&(touches.has(e.pointerId)||oneFingerPan?.id===e.pointerId||mousePan?.id===e.pointerId))resetCameraGesture()});
  function pair(){const [a,b]=[...touches.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
  function startPair(){const p=pair(),r=stage.getBoundingClientRect();gesture={...p,scale:tableCamera.scale,localX:(p.x-r.left-r.width/2-tableCamera.x)/tableCamera.scale,localY:(p.y-r.top-r.height/2-tableCamera.y)/tableCamera.scale}}
  function stopEvent(e){e.preventDefault();e.stopImmediatePropagation()}
@@ -809,7 +826,7 @@ function installTableCamera(){
  stage.addEventListener('pointermove',e=>{
   if(!mobileCameraEnabled()||pilePlacementArmed)return;
   if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(blocked){if(touches.size>=2&&gesture){const p=pair(),r=stage.getBoundingClientRect();tableCamera.scale=Math.max(1,Math.min(4,gesture.scale*p.d/gesture.d));tableCamera.x=p.x-r.left-r.width/2-gesture.localX*tableCamera.scale;tableCamera.y=p.y-r.top-r.height/2-gesture.localY*tableCamera.scale;applyTableCamera()}stopEvent(e)}
+  if(blocked&&touches.has(e.pointerId)){if(touches.size>=2&&gesture){const p=pair(),r=stage.getBoundingClientRect();tableCamera.scale=Math.max(1,Math.min(4,gesture.scale*p.d/gesture.d));tableCamera.x=p.x-r.left-r.width/2-gesture.localX*tableCamera.scale;tableCamera.y=p.y-r.top-r.height/2-gesture.localY*tableCamera.scale;applyTableCamera()}stopEvent(e)}
   else if(oneFingerPan&&oneFingerPan.id===e.pointerId){const dx=e.clientX-oneFingerPan.x,dy=e.clientY-oneFingerPan.y;if(Math.hypot(dx,dy)>4)oneFingerPan.moved=true;if(oneFingerPan.moved){tableCamera.x=oneFingerPan.viewX+dx;tableCamera.y=oneFingerPan.viewY+dy;stage.classList.add('camera-moving');applyTableCamera()}stopEvent(e)}
   else if(mousePan&&mousePan.id===e.pointerId){tableCamera.x=mousePan.viewX+e.clientX-mousePan.x;tableCamera.y=mousePan.viewY+e.clientY-mousePan.y;applyTableCamera();stopEvent(e)}
  },true);
@@ -840,7 +857,8 @@ function installTableCamera(){
   if(e.ctrlKey||e.metaKey){stopEvent(e);zoomTableAt(tableCamera.scale*Math.exp(-e.deltaY*.002),e.clientX,e.clientY);saveTableCamera()}
   else if(tableCamera.scale>1){stopEvent(e);const unit=e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1;tableCamera.x-=(e.shiftKey?e.deltaY:e.deltaX)*unit;tableCamera.y-=(e.shiftKey?0:e.deltaY)*unit;applyTableCamera();saveTableCamera()}
  },{passive:false,capture:true});
- window.addEventListener('resize',applyTableCamera);applyTableCamera();
+ window.addEventListener('resize',()=>{resetCameraGesture();applyTableCamera();syncRecovery()});
+ new MutationObserver(syncRecovery).observe($('surface'),{attributes:true,attributeFilter:['style']});applyTableCamera();syncRecovery();
 }
 
 // Discrete desktop views use real layout dimensions, with document scrolling only.
