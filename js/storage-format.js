@@ -20,12 +20,13 @@ function calendarResult(results,year){
  return {valid:day>=1&&day<=monthLength,text:year+'年'+month+'月'+day+'日 '+time};
 }
 function validDiceSnapshot(v){
- if(!v||v.kind!=='dice'||!['normal','astro','iching','calendar'].includes(v.dice?.mode))return false;
+ if(!v||v.kind!=='dice'||!['normal','astro','iching','calendar','platonic'].includes(v.dice?.mode))return false;
  const d=v.dice,number=n=>typeof n==='number'&&Number.isFinite(n);
- const count=d.mode==='normal'?d.settings?.length:d.mode==='calendar'?calendarSides.length:3;
+ const count=d.mode==='normal'?d.settings?.length:d.mode==='calendar'?calendarSides.length:d.mode==='platonic'?5:3;
  if(!Array.isArray(d.settings)||count<1||count>8||d.settings.length!==count)return false;
- if(d.settings.some(x=>!x||![6,8,10,12,20].includes(x.sides)||typeof x.color!=='string'||!/^#[0-9a-f]{6}$/i.test(x.color)))return false;
+ if(d.settings.some(x=>!x||![4,6,8,10,12,20].includes(x.sides)||typeof x.color!=='string'||!/^#[0-9a-f]{6}$/i.test(x.color)))return false;
  if(!Array.isArray(d.results)||d.results.length!==count||d.results.some((r,i)=>!Number.isInteger(r)||r<1||r>d.settings[i].sides))return false;
+ if(d.mode==='platonic'&&d.settings.some((die,i)=>die.sides!==[4,6,8,12,20][i]))return false;
  if(d.mode==='calendar'&&(!d.settings.every((die,i)=>die.sides===calendarSides[i])||!calendarResult(d.results,d.calendarYear)?.valid))return false;
  if(!Array.isArray(d.poses)||d.poses.length!==count||d.poses.some(x=>
   !x||!x.p||!x.q||![x.p.x,x.p.y,x.p.z,x.q.x,x.q.y,x.q.z,x.q.w].every(number)||typeof x.visible!=='boolean'))return false;
