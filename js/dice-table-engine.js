@@ -318,7 +318,7 @@ function showResults(results=null){
  syncDiceInspection();
 }
 function lockSettings(locked){diceDOM.getElementById('preset').disabled=locked;if(!locked&&current.id==='normal'){diceDOM.getElementById('iching-color-scheme').disabled=false;renderSettings();return;}diceDOM.getElementById('iching-color-scheme').disabled=locked;
- diceDOM.querySelectorAll('#fixed-use-settings input,#astro-colors input').forEach(input=>input.disabled=locked);
+ diceDOM.querySelectorAll('#fixed-use-settings input,#fixed-use-settings select,#astro-colors input').forEach(input=>input.disabled=locked);
  diceDOM.querySelectorAll('#dice-settings input,#dice-settings select,#dice-settings button').forEach(el=>el.disabled=locked);}
 const NORMAL_DICE_MAX=8;
 function addNormalObject(index){
@@ -364,6 +364,16 @@ function renderSettings(){
     syncDieUse(i);
     emitDice();
    });
+   if(current.result==='positions'){
+    const row=document.createElement('div');row.className='die-setting';
+    const material=document.createElement('select'),form=document.createElement('select');
+    material.setAttribute('aria-label',die.label+'の素材');form.setAttribute('aria-label',die.label+'の形状');
+    for(const [key,name] of [['standard','樹脂'],['ivory','象牙風'],['brass','古真鍮'],['gold','磨き金'],['silver','鏡面銀'],['obsidian','黒曜石'],['glow','蓄光']])material.add(new Option(name,key));
+    for(const [key,name] of [['solid','立体'],['skeleton','中空骨格']])form.add(new Option(name,key));
+    material.value=normalSurface(die.surface);form.value=die.form==='skeleton'?'skeleton':'solid';
+    const change=()=>{if(!ready||rolling||mixing)return;die.surface=material.value;die.form=form.value;replaceDieAppearance(i);syncMeshes();emitDice()};
+    material.onchange=form.onchange=change;row.append(control,material,form);fixed.append(row);return;
+   }
    if(!calendar){fixed.append(control);return}
    const row=document.createElement('div');row.className='calendar-die-rule';
    const rule=document.createElement('span');rule.className='mini';rule.textContent=die.rule;
@@ -1366,6 +1376,25 @@ function diceDensity(surface){
  if(surface==='ivory')return 1.15;
  return 1;
 }
+function skeletonMesh(solid,half,settings){
+ const vertices=solid?solid.vertices:Array.from({length:8},(_,i)=>[i&1?half:-half,i&2?half:-half,i&4?half:-half]);
+ const edges=new Map();
+ const add=(a,b)=>edges.set([Math.min(a,b),Math.max(a,b)].join(':'),[a,b]);
+ if(solid)for(const f of solid.faces)f.forEach((a,i)=>add(a,f[(i+1)%f.length]));
+ else for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit))add(i,i|bit);
+ const radius=Math.max(...vertices.map(v=>Math.hypot(...v)))*.035;
+ const positions=[],normals=[];
+ function append(g){const n=g.index?g.toNonIndexed():g;positions.push(...n.attributes.position.array);normals.push(...n.attributes.normal.array);if(n!==g)n.dispose();g.dispose()}
+ for(const [a,b] of edges.values()){
+  const p=vectorFrom(vertices[a]),q=vectorFrom(vertices[b]),delta=q.clone().sub(p);
+  const g=new THREE.CylinderGeometry(radius,radius,delta.length(),10);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize()));
+  g.translate(...p.clone().add(q).multiplyScalar(.5).toArray());append(g);
+ }
+ for(const v of vertices){const g=new THREE.SphereGeometry(radius,10,8);g.translate(...v);append(g)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));g.addGroup(0,positions.length/3,0);
+ return new THREE.Mesh(g,[makeFaceMaterial(settings.surface,{color:resinColor(settings),roughness:.34,metalness:settings.surface==='brass'?.5:0})]);
+}
 function makeDie(i){
  const settings=diceSettings[i],sides=settings.sides;
  const half=cubeSize()/2,dieSpacing=1.65*diceScale;
@@ -1381,6 +1410,10 @@ function makeDie(i){
  }else{
   const poly=numberedMesh(sides,resinColor(settings),i);
   mesh=poly.mesh;solid=poly.solid;normals=poly.normals;faceNumbers=poly.values;
+ }
+ if(settings.markings==='blank'&&settings.form==='skeleton'){
+  mesh.geometry.dispose();for(const m of mesh.material){m.map?.dispose();m.dispose()}
+  mesh=skeletonMesh(solid,half,settings);
  }
  mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
  const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
