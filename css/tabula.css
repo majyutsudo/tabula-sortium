@@ -1985,7 +1985,7 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
 }
 
 /* v0.577: Presentation settings belong to I. Table Management. */
-#tableDisplaySettings{margin-top:14px;padding-top:11px;border-top:1px solid var(--ui-border,#514b3a)}
+#tableDisplaySettings{margin-top:8px;padding-top:0}
 #tableDisplaySettings .label-cycle-settings{width:100%;box-sizing:border-box;margin:8px 0 12px}
 #tableDisplaySettings .field{margin:8px 0 10px}
 #tableDisplaySettings .table-display-frame-control{display:flex;align-items:center;gap:10px;margin-top:12px}
