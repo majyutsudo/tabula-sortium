@@ -3,7 +3,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.m
 import RAPIER from 'https://esm.sh/@dimforge/rapier3d-compat@0.17.3';
 import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability,resolveDiceResults,normalizeDiceDefinition} from './dice-presets.js?v=1013';
 
-import {faceFigure, faceDetail, hexagramDetail, platonicDetail} from './dice-inspector.js?v=0876';
+import {faceFigure, faceDetail, hexagramDetail, platonicDetail} from './dice-inspector.js?v=0936';
 
 const diceDOM={
  getElementById(id){return window.document.getElementById('dice-'+id)},
@@ -268,6 +268,7 @@ function showResults(results=null){
   const result=results?.[i];
   if(latest&&(rolled.length?!Number.isInteger(result):d.enabled===false))return;
   const tile=document.createElement(result==null?'div':'button');tile.className='result-die';
+  if(positionOnly)tile.style.cssText='box-sizing:border-box;width:calc(52px + 14px);min-width:0;max-width:100%;flex-shrink:0';
   const kind=document.createElement('span');kind.className='result-kind';
   const dot=document.createElement('span');dot.className='result-swatch';dot.style.background=d.ink||resinColor(d);
   const label=document.createElement('span');
@@ -1978,7 +1979,18 @@ function pickTableDie(event) {
  diceRaycaster.setFromCamera({x:2*x-1,y:1-2*y},camera);
  const meshes=objects.filter(object=>object.mesh.visible).map(object=>object.mesh);
  const hit=diceRaycaster.intersectObjects(meshes,false)[0];
- return hit?objects.findIndex(object=>object.mesh===hit.object):-1;
+ if(hit)return objects.findIndex(object=>object.mesh===hit.object);
+ // Open skeletons have empty interiors: accept a click within their projected radius.
+ let best=-1,nearest=Infinity;
+ for(const [i,object] of objects.entries()){
+  if(!object.mesh.visible||diceSettings[i]?.form!=='skeleton')continue;
+  const centre=object.mesh.position.clone().project(camera);
+  const px=(centre.x+1)*rect.width/2,py=(1-centre.y)*rect.height/2;
+  const radius=object.radius*rect.width/(camera.right-camera.left);
+  const distance=Math.hypot(x*rect.width-px,y*rect.height-py);
+  if(distance<=radius&&distance<nearest){best=i;nearest=distance}
+ }
+ return best;
 }
 function local(event){const r=felt.getBoundingClientRect();return{x:event.clientX-r.left,y:event.clientY-r.top}}
 function drawGuide(x,y,dx,dy){
