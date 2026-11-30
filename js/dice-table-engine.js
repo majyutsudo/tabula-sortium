@@ -1175,7 +1175,7 @@ function tetraTexture(die,color,ids,coords){
  if(die.markings!=='blank')ids.forEach((id,i)=>{
   const x=(coords[i][0]-.5)*512,y=(.5-coords[i][1])*512;
   c.save();c.translate(256+x*.60,256+y*.60);c.rotate(Math.atan2(y,x)+Math.PI/2);
-  drawCarvedNumeral(c,die.faces?.[id]?.glyph??id+1,0,0,82,80,{ink});c.restore();
+  drawCarvedNumeral(c,die.faces?.[id]?.glyph??id+1,0,0,108,104,{ink});c.restore();
  });
  const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
 }
