@@ -3,7 +3,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.m
 import RAPIER from 'https://esm.sh/@dimforge/rapier3d-compat@0.17.3';
 import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability,resolveDiceResults,normalizeDiceDefinition} from './dice-presets.js?v=1013';
 
-import {faceFigure, faceDetail, hexagramDetail} from './dice-inspector.js?v=0876';
+import {faceFigure, faceDetail, hexagramDetail, platonicDetail} from './dice-inspector.js?v=0876';
 
 const diceDOM={
  getElementById(id){return window.document.getElementById('dice-'+id)},
@@ -209,6 +209,7 @@ function resultButton(node, label, open) {
 }
 function dieDetail(index) {
  const value=recordedResults[index];
+ if(current.id==='platonic')return platonicDetail(diceSettings[index],objects[index]?.body?dicePositionReading(objects[index].body.translation(),width,depth):null,current.method);
  const hexagram=current.id==='iching'?hexagramSummary(...recordedResults):null;
  const lines=hexagram?ichingLines(...recordedResults):null;
  return faceDetail(current.id,index,value,diceSettings[index],faceFigure(objects[index],value),hexagram?.primary,hexagram?.changed,lines);
@@ -266,7 +267,7 @@ function showResults(results=null){
  diceSettings.forEach((d,i)=>{
   const result=results?.[i];
   if(latest&&(rolled.length?!Number.isInteger(result):d.enabled===false))return;
-  const tile=document.createElement(result==null||positionOnly?'div':'button');tile.className='result-die';
+  const tile=document.createElement(result==null?'div':'button');tile.className='result-die';
   const kind=document.createElement('span');kind.className='result-kind';
   const dot=document.createElement('span');dot.className='result-swatch';dot.style.background=d.ink||resinColor(d);
   const label=document.createElement('span');
@@ -278,7 +279,7 @@ function showResults(results=null){
   symbol.textContent=positionOnly?(location?.direction||'—'):result!=null?(face?.glyph===undefined?String(result):current.id==='astro'&&i===1?face.glyph+'\uFE0E':face.glyph):'—';
   tile.append(kind,symbol);
   if(symbolic){const desc=document.createElement('span');desc.className='astro-name';desc.textContent=positionOnly?(location?.distance||'未投擲'):face?.name||'未投擲';tile.append(desc);}
-  if(result!=null&&!positionOnly)resultButton(tile,label.textContent+' '+(face?.name||result),()=>dieDetail(i));
+  if(result!=null)resultButton(tile,label.textContent+' '+(positionOnly?(location?.direction||''):face?.name||result),()=>dieDetail(i));
   values.append(tile);
  });
  total.hidden=symbolic||(latest&&(rolled.length||activeDiceIndices().length)<2);
