@@ -1,7 +1,7 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js';
 import RAPIER from 'https://esm.sh/@dimforge/rapier3d-compat@0.17.3';
-import {preset,TRIGRAMS,setIChingColors,ICHING_INKS} from './dice-presets.js?v=0813';
+import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability} from './dice-presets.js?v=1011';
 
 import {faceFigure, faceDetail, hexagramDetail} from './dice-inspector.js?v=0876';
 
@@ -277,6 +277,16 @@ function showResults(results=null){
   const sum=document.createElement('strong');
   sum.textContent=rolled.length?String(rolledSum):'—';
   total.append(title,sum);
+  if(current.id==='normal'&&rolled.length){
+   const participants=diceSettings.filter((d,i)=>Number.isInteger(results?.[i])).map(d=>({...d,enabled:true}));
+   const p=diceSumProbability(participants,rolledSum).probability*100;
+   const probability=document.createElement('span');
+   probability.textContent='P '+(p<0.01?p.toPrecision(3):p.toFixed(2))+'%';
+   probability.title='合計値の理論確率（公平・独立なダイスを仮定）';
+   probability.setAttribute('aria-label','合計値の理論確率 '+p.toPrecision(4)+'パーセント');
+   probability.style.cssText='font-size:.75em;white-space:nowrap;font-variant-numeric:tabular-nums';
+   total.append(probability);
+  }
  }
  const calendarReading=diceDOM.getElementById('calendar-reading');
  calendarReading.hidden=current.id!=='calendar';
