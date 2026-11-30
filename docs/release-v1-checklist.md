@@ -120,3 +120,11 @@ GitHub Actions の validation.yml は通知過多を避けるためコミット�
 - RC2 `6bb0c9e`: [静的テスト241件全合格](https://github.com/majyutsudo/tabula-sortium/actions/runs/46301762742)。ブラウザ7件は旧入口を開いたため本体操作前に失敗。
 - RC3 `91bba1a`: [静的テスト通過、ブラウザ検証](https://github.com/majyutsudo/tabula-sortium/actions/runs/46302230979)。卓への直接遷移にテストを修正。
 - RC4: 操作説明を総合占具卓の利用案内として新規執筆。Aboutの内容は維持しRC表記のみ対応。実機表示は未確認。
+
+## RC7–RC11 — 検証状況と残件
+
+- RC7 `e8f9a6f6`: [validation](https://github.com/majyutsudo/tabula-sortium/actions/runs/46304459218) の静的検証は成功。ブラウザのスモーク検証は独自スプレッド作成時のクリックでタイムアウト（1件失敗）。後続の総合ブラウザ検証は未実行。
+- RC8 `6c0562c8`: カードの可視寸法を使うよう回帰テストを修正。[検証実行](https://github.com/majyutsudo/tabula-sortium/actions/runs/46328588037) はキャンセル。合格扱いにしない。
+- RC9: 閉じた籤の束の寸法を修正。RC10: 開示モーダルの表示領域変化時の解除を追加。
+- RC11 `d6214d9`: 卓カメラの中断時の状態解除と全景復帰ボタンを追加。所有者によるスマートフォン実機での経過観察中。原因の確定・解消判定は保留。
+- 次回検証は最新候補SHAで静的・スモーク・総合ブラウザ検証を順に実行する。旧結果を流用しない。百籤第三十八番の現代語訳に開発用注記が残るとの画面報告あり。底本と訳文を照合してから修正する。
