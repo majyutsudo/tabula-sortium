@@ -233,6 +233,14 @@ function updateCornerResult(first='',last=''){
  }
  result.lastElementChild.textContent=show?last:'';
 }
+function dicePositionReading(p,w,d){
+ const x=p.x,z=p.z;
+ const angle=(Math.atan2(x,-z)*180/Math.PI+360)%360;
+ const distance=Math.hypot(x,z);
+ const edge=distance?Math.min(x===0?Infinity:w/2/Math.abs(x),z===0?Infinity:d/2/Math.abs(z)):Infinity;
+ const ratio=distance?1/edge:0;
+ return {direction:ratio<.12?'中心':['北','北東','東','南東','南','南西','西','北西'][Math.round(angle/45)%8],distance:ratio<.12?'中心':ratio<.4?'内周':ratio<.7?'中間':'外周'};
+}
 function showResults(results=null){
  recordedResults=Array.isArray(results)?results.slice():null;
  values.replaceChildren();
@@ -258,7 +266,7 @@ function showResults(results=null){
  diceSettings.forEach((d,i)=>{
   const result=results?.[i];
   if(latest&&(rolled.length?!Number.isInteger(result):d.enabled===false))return;
-  const tile=document.createElement(result==null?'div':'button');tile.className='result-die';
+  const tile=document.createElement(result==null||positionOnly?'div':'button');tile.className='result-die';
   const kind=document.createElement('span');kind.className='result-kind';
   const dot=document.createElement('span');dot.className='result-swatch';dot.style.background=d.ink||resinColor(d);
   const label=document.createElement('span');
@@ -266,9 +274,10 @@ function showResults(results=null){
   kind.append(dot,label);
   const symbol=document.createElement('span');symbol.className='result-number';
   const face=result==null?null:d.faces?.[result-1];
-  symbol.textContent=positionOnly?'':result!=null?(face?.glyph===undefined?String(result):current.id==='astro'&&i===1?face.glyph+'\uFE0E':face.glyph):'—';
+  const location=positionOnly&&Number.isInteger(result)&&objects[i]?.body?dicePositionReading(objects[i].body.translation(),width,depth):null;
+  symbol.textContent=positionOnly?(location?.direction||'—'):result!=null?(face?.glyph===undefined?String(result):current.id==='astro'&&i===1?face.glyph+'\uFE0E':face.glyph):'—';
   tile.append(kind,symbol);
-  if(symbolic){const desc=document.createElement('span');desc.className='astro-name';desc.textContent=positionOnly?(result==null?'未投擲':'配置済み'):face?.name||'未投擲';tile.append(desc);}
+  if(symbolic){const desc=document.createElement('span');desc.className='astro-name';desc.textContent=positionOnly?(location?.distance||'未投擲'):face?.name||'未投擲';tile.append(desc);}
   if(result!=null&&!positionOnly)resultButton(tile,label.textContent+' '+(face?.name||result),()=>dieDetail(i));
   values.append(tile);
  });
