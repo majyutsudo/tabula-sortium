@@ -3241,7 +3241,7 @@ function environmentDice(dice,id){
     (mode==='normal'?!dice.settings.length:![0,mode==='calendar'?6:mode==='platonic'?5:3].includes(dice.settings.length)))throw Error('ダイスの設定が不正です。');
  const settings=dice.settings.map(d=>{
   if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
-  return {sides:d.sides,color:d.color,surface:['ivory','brass','ring','glow','obsidian','gold'].includes(d.surface)?d.surface:'standard',
+  return {sides:d.sides,color:d.color,surface:['ivory','brass','ring','glow','obsidian','gold','silver'].includes(d.surface)?d.surface:'standard',
    ...(d.surface==='glow'&&['teal','blue','lilac','amber'].includes(d.glowColor)?{glowColor:d.glowColor}:{}),
    ...(d.enabled===false?{enabled:false}:{}),
    faceStyle:typeof d.faceStyle==='string'?d.faceStyle:undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
@@ -3642,6 +3642,7 @@ function diceSnapshotPanel(v){
  ];
  const iching=[['乾','兌','離','震','巽','坎','艮','坤'],['乾','兌','離','震','巽','坎','艮','坤'],['初','二','三','四','五','上']];
  const details=d.results.map((value,i)=>{
+  if(m==='platonic'){const side=d.settings[i].sides;return '<div class="snapshot-row"><b>'+({4:'火',6:'地',8:'風',12:'宇宙',20:'水'}[side]||'')+'</b><span>'+({4:'正四面体',6:'正六面体',8:'正八面体',12:'正十二面体',20:'正二十面体'}[side]||'')+'</span></div>';}
   const name=names[i]||(m==='calendar'?d.settings[i]?.label:d.settings[i]?.userLabel)||'ダイス'+(i+1),label=m==='astro'?astro[i]?.[value-1]:m==='iching'?iching[i]?.[value-1]:m==='calendar'?d.displayFaces?.[i]?.glyph:'D'+d.settings[i].sides+' · '+value;
   const face=d.definition?.dice?.[i]?.faces?.[value-1];
   const savedLabel=face?.glyph?(face.name&&face.name!==face.glyph?face.glyph+' '+face.name:face.glyph):label;
@@ -3659,7 +3660,7 @@ function diceSnapshotPanel(v){
  }
  const cloth=colors[Number.isInteger(v.settings?.color)?v.settings.color:0]?.[1]||'#171719';
  const heading=TabulaUiFormat.diceTitle(m,true);
- const faces=m==='calendar'?TabulaStorage.calendarResult(d.results,d.calendarYear)?.text:d.results.map(String).join(' · ');
+ const faces=m==='platonic'?'火 · 地 · 風 · 宇宙 · 水':m==='calendar'?TabulaStorage.calendarResult(d.results,d.calendarYear)?.text:d.results.map(String).join(' · ');
  return '<div class="snapshot-board dice-record-board" style="--record-cloth:'+escapeHTML(cloth)+'"><div class="dice-record-glyph">⚄</div><div class="dice-record-name">'+heading+'</div><div class="dice-record-faces">'+escapeHTML(faces||'')+'</div></div><div class="snapshot-details">'+details+total+hex+'</div>';
 }
 
@@ -6469,7 +6470,7 @@ const CASTING_LIBRARY_KEY='tabula_sortium_castings_v1',METHOD_PACK_KEY='tabula_s
 let castingArchiveTab='mine';
 function cleanCastingTool(v){
  if(!v||!['normal','astro','iching','calendar','platonic'].includes(v.mode)||!Array.isArray(v.settings)||v.settings.length<1||v.settings.length>8)throw Error('ダイス設定が不正です。');
- const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:mode==='platonic'?5:3;
+ const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:v.mode==='platonic'?5:3;
  if(v.settings.length!==count)throw Error('ダイスの個数が不正です。');
  const settings=v.settings.map(d=>{
   if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
