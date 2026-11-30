@@ -8,7 +8,7 @@ const roles={
 function labelFor(dice,index,mode='off'){
  if(mode==='off')return '';
  const item=dice?.settings?.[index]||{};
- const fallback=roles[dice?.mode]?.[index]||'ダイス'+(index+1);
+ const fallback=(dice?.mode==='platonic'?item.label||({4:'火',6:'地',8:'風',12:'宇宙',20:'水'}[item.sides]):null)||roles[dice?.mode]?.[index]||'ダイス'+(index+1);
  const name=dice?.mode==='normal'?(String(item.userLabel||'').trim()||fallback):fallback;
  if(mode==='number')return String(index+1);
  if(mode==='position')return (index+1)+' · '+name;
