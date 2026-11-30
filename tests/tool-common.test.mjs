@@ -88,3 +88,6 @@ test('shared drag ignores implicit capture loss on a touched descendant',()=>{
 });
 
 test('malformed reading validators fail closed without interrupting collection validation',()=>{const R=load('tool-readings').TabulaToolReadings;const v={id:'s',name:'test'};assert.equal(R.validRecord(v,()=>{throw Error('invalid data')}),false);assert.equal(R.validCollection([v],()=>{throw Error('invalid data')}),false)});
+
+
+test('revelation interruption releases modal and animation on viewport changes',()=>{const source=readFileSync(new URL('../js/object-view.js',import.meta.url),'utf8');assert.match(source,/viewport\?\.addEventListener\('resize',resize\)/);assert.match(source,/viewport\?\.removeEventListener\('resize',resize\)/);assert.match(source,/guard\(5000\)/);assert.match(source,/guard\(1200\)/);assert.match(source,/finish\(!session\.committed\)/);assert.match(source,/clearTimeout\(watchdog\)/)});

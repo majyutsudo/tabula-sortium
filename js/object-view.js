@@ -133,9 +133,13 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  // inside the visible portion of the actual tabletop.
  function layout(){
   const r=area?.getBoundingClientRect?.()||{left:0,top:0,right:innerWidth,bottom:innerHeight};
-  const left=Math.max(0,r.left),top=Math.max(0,r.top),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);
+  const viewport=window.visualViewport;
+  const vx=viewport?.offsetLeft||0,vy=viewport?.offsetTop||0;
+  const vw=viewport?.width||innerWidth,vh=viewport?.height||innerHeight;
+  const left=Math.max(vx,r.left),top=Math.max(vy,r.top),right=Math.min(vx+vw,r.right),bottom=Math.min(vy+vh,r.bottom);
   if(right<=left||bottom<=top)return false;
-  body.style.left=left+'px';body.style.top=top+'px';body.style.width=(right-left)+'px';body.style.height=(bottom-top)+'px';
+  const stage=dialog.getBoundingClientRect();
+  body.style.left=(left-stage.left)+'px';body.style.top=(top-stage.top)+'px';body.style.width=(right-left)+'px';body.style.height=(bottom-top)+'px';
   const ratio=face.classList.contains('object-paper-long')?3:230/150;
   const size=Math.min(340,(right-left)*.78,(bottom-top)*.88/ratio);
   object.style.aspectRatio='1 / '+ratio;
@@ -151,16 +155,31 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  if(!layout())return false;
  const previous=document.activeElement,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const session={dialog,closing:false,committed:false};revealSession=session;
- let hidden=false,flight=null,flip=null,effectTimer=null,cancelled=false,stopPaperSound=null;
+ let hidden=false,flight=null,flip=null,effectTimer=null,watchdog=null,cancelled=false,stopPaperSound=null;
+ const viewport=window.visualViewport;
+ let viewportPose=null;
+ const pose=()=>[viewport?.offsetLeft||0,viewport?.offsetTop||0,viewport?.width||innerWidth,viewport?.height||innerHeight,viewport?.scale||1];
  function showFront(){reverse.hidden=true;reverse.setAttribute('aria-hidden','true');front.hidden=false;front.removeAttribute('aria-hidden');object.classList.add('is-revealed')}
- const resize=()=>layout();
+ function interrupt(){
+  if(revealSession!==session)return;
+  cancelled=true;session.closing=true;
+  cleanup();
+ }
+ function resize(){
+  const next=pose(),changed=viewportPose&&next.some((value,i)=>Math.abs(value-viewportPose[i])>(i===4?.015:2));
+  if(changed||!layout()){interrupt();return}
+  viewportPose=next;
+ }
+ function visibility(){if(document.hidden)interrupt()}
+ function guard(delay){clearTimeout(watchdog);watchdog=setTimeout(interrupt,delay)}
  function commit(){if(session.committed)return;session.committed=true;onReveal()}
  function cleanup(){
   if(revealSession!==session)return;
   revealSession=null;
-  clearTimeout(effectTimer);stopPaperSound?.();flight?.cancel();flip?.cancel();window.removeEventListener('resize',resize);
+  clearTimeout(effectTimer);clearTimeout(watchdog);stopPaperSound?.();flight?.cancel();flip?.cancel();window.removeEventListener('resize',resize);
+  viewport?.removeEventListener('resize',resize);viewport?.removeEventListener('scroll',resize);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',interrupt);
   if(hidden&&origin.isConnected)origin.classList.remove('object-revelation-origin');
-  dialog.close();dialog.remove();
+  if(dialog.open)dialog.close();dialog.remove();
   try{onClose({cancelled})}finally{if(previous?.isConnected)previous.focus({preventScroll:true})}
  }
  function finish(cancel=false){if(session.closing)return;session.closing=true;cancelled=cancel;stopPaperSound?.();stopPaperSound=null;flight?.cancel();flip?.cancel();clearTimeout(effectTimer);if(cancel&&!session.committed){cleanup();return}showFront();commit();
@@ -168,14 +187,19 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
   const target=origin.isConnected?origin.getBoundingClientRect():rect,now=object.getBoundingClientRect();
   const dx=target.left+target.width/2-(now.left+now.width/2),dy=target.top+target.height/2-(now.top+now.height/2);
   const animation=object.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.max(.01,Math.min(target.width/now.width,target.height/now.height))+')',opacity:.3}],{duration:360,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
-  animation.finished.then(cleanup,cleanup);
+  guard(1200);animation.finished.then(cleanup,cleanup);
  }
  dialog.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();finish(true)});
- dialog.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(session.committed)finish()});
- dialog.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(e.key==='Escape')finish(true);else if(session.committed)finish()}});
+ dialog.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();finish(!session.committed)});
+ dialog.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(e.key==='Escape')finish(true);else finish(!session.committed)}});
  document.body.append(dialog);
  try{dialog.showModal()}catch(e){dialog.remove();revealSession=null;return false}
+ viewportPose=pose();
+ if(!layout()){interrupt();return true}
  window.addEventListener('resize',resize);
+ viewport?.addEventListener('resize',resize);viewport?.addEventListener('scroll',resize);
+ document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',interrupt);
+ guard(5000);
  // Measure the stable destination before starting the animation; the
  // flight uses the original physical bounds, not the face's rotated bounds.
  const target=object.getBoundingClientRect(),dx=rect.left+rect.width/2-(target.left+target.width/2),dy=rect.top+rect.height/2-(target.top+target.height/2);
@@ -224,10 +248,10 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
     flip.cancel();flip=null;
     }
    }else{showFront();commit()}
-   illuminate();
+   clearTimeout(watchdog);illuminate();
   }catch(err){
    if(revealSession!==session||session.closing)return;
-   stopPaperSound?.();stopPaperSound=null;object.style.removeProperty('transform');face.style.removeProperty('clip-path');showFront();commit();illuminate();
+   stopPaperSound?.();stopPaperSound=null;object.style.removeProperty('transform');face.style.removeProperty('clip-path');showFront();commit();clearTimeout(watchdog);illuminate();
   }
  }
  run();
