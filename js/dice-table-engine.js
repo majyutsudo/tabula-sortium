@@ -209,7 +209,7 @@ function resultButton(node, label, open) {
 }
 function dieDetail(index) {
  const value=recordedResults[index];
- if(current.id==='platonic')return platonicDetail(diceSettings[index],objects[index]?.body?dicePositionReading(objects[index].body.translation(),width,depth):null,current.method);
+ if(current.id==='platonic')return platonicDetail(diceSettings[index],objects[index]?.body?dicePositionReading(objects[index].body.translation(),width,depth):null);
  const hexagram=current.id==='iching'?hexagramSummary(...recordedResults):null;
  const lines=hexagram?ichingLines(...recordedResults):null;
  return faceDetail(current.id,index,value,diceSettings[index],faceFigure(objects[index],value),hexagram?.primary,hexagram?.changed,lines);
