@@ -427,7 +427,7 @@ function renderNormalEditor(host,settings,change){
   name.setAttribute('aria-label','ダイス'+(i+1)+'のラベル');
   name.addEventListener('change',()=>change(()=>{d.userLabel=name.value.trim().slice(0,36)},'label'));
   const sides=document.createElement('select');sides.setAttribute('aria-label','ダイス'+(i+1)+'の面数');
-  for(const n of [6,8,10,12,20])sides.add(new Option('D'+n,String(n)));sides.value=String(d.sides);
+  for(const n of [4,6,8,10,12,20])sides.add(new Option('D'+n,String(n)));sides.value=String(d.sides);
   const material=document.createElement('select');material.className='material';material.setAttribute('aria-label','ダイス'+(i+1)+'の素材');
   for(const [key,name] of [['standard','樹脂'],['ivory','象牙風'],['brass','古真鍮'],['glow','蓄光'],['obsidian','黒曜石'],['gold','磨き金']])material.add(new Option(name,key));material.value=normalSurface(d.surface);
   const faceStyle=document.createElement('select');faceStyle.setAttribute('aria-label','ダイス'+(i+1)+'の目の表記');
@@ -589,7 +589,7 @@ function restoreDice(saved,id,sizePercent){
  if(valid){
   if(id==='normal'&&saved.resultMode==='accumulate')normalResultMode='accumulate';
   if(id==='normal'&&saved.settings.length>=1&&saved.settings.length<=8){
-   diceSettings=saved.settings.map(d=>({sides:[6,8,10,12,20].includes(d.sides)?d.sides:6,
+   diceSettings=saved.settings.map(d=>({sides:[4,6,8,10,12,20].includes(d.sides)?d.sides:6,
     color:/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#c7b48d',
     surface:normalSurface(d.surface),glowColor:glowColorKey(d.glowColor),
     faceStyle:normalFaceStyle(d),
@@ -1166,11 +1166,24 @@ function astroTexture(face,dieIndex,color,ringRadius){
  c.fillStyle='#271f18';c.fillText(glyph,x,y,r*1.58);
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;return texture;
 }
+function tetraTexture(die,color,ids,coords){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+ const c=canvas.getContext('2d');c.fillStyle=color;c.fillRect(0,0,512,512);
+ if(die.surface==='ivory')drawIvoryGrain(c,512,ids[0]+1);
+ if(die.surface==='brass')drawBrassPatina(c,512,ids[0]+1);
+ const ink=isDarkDiceColor(color)?'#fff1d8':'#2c241f';
+ if(die.markings!=='blank')ids.forEach((id,i)=>{
+  const x=(coords[i][0]-.5)*512,y=(.5-coords[i][1])*512;
+  c.save();c.translate(256+x*.60,256+y*.60);c.rotate(Math.atan2(y,x)+Math.PI/2);
+  drawCarvedNumeral(c,die.faces?.[id]?.glyph??id+1,0,0,82,80,{ink});c.restore();
+ });
+ const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
 function numberedMesh(sides,color,dieIndex){
  const source=getSolid(sides),scale=polyScale(sides);
  const solid={vertices:source.vertices.map(v=>v.map(x=>x*scale)),faces:source.faces};
  const {vertices,faces}=solid;
- const positions=[],uvs=[],groups=[],faceNormals=[],rings=[];
+ const positions=[],uvs=[],groups=[],faceNormals=[],rings=[],corners=[];
  faces.forEach((faceIds,index)=>{
   // Keep the rendered front face winding outward, including the upper
   // five kites of D10, whose authored ordering is clockwise from outside.
@@ -1204,6 +1217,7 @@ function numberedMesh(sides,color,dieIndex){
    const d=vectorFrom(vertices[k]).sub(centre);
    return [.5+d.dot(a)/(maxR*2.2),.5+d.dot(b)/(maxR*2.2)];
   });
+  corners.push({ids,coords});
   const start=positions.length/3;
   for(let i=1;i<ids.length-1;i++){
    for(const j of [0,i,i+1]){
@@ -1220,8 +1234,9 @@ function numberedMesh(sides,color,dieIndex){
  geometry.computeVertexNormals();
  const die=diceSettings[dieIndex],mappedValues=die.opposites==='sum13'?complementaryFaceValues(faceNormals):faces.map((_,i)=>i+1);
  const isRing=normalFaceStyle(die).startsWith('ring-');
+ if(sides===4)faces.forEach((ids,i)=>{mappedValues[i]=vertices.findIndex((_,k)=>!ids.includes(k))+1});
  const materials=faces.map((_,i)=>makeFaceMaterial(die.surface,{
-  map:die.markings==='astro'?astroTexture(die.faces[mappedValues[i]-1],dieIndex,die.color,rings[i]):
+  map:sides===4?tetraTexture(die,color,corners[i].ids,corners[i].coords):die.markings==='astro'?astroTexture(die.faces[mappedValues[i]-1],dieIndex,die.color,rings[i]):
       die.markings==='engraved'?ichingTexture(die.faces[mappedValues[i]-1],dieIndex,die.ink,rings[i]):
       isRing?ringNumberTexture(mappedValues[i],color,sides,rings[i],i,die.surface):numberTexture(mappedValues[i],color,sides,die.surface,die.markings==='calendar'?die.faces[mappedValues[i]-1].glyph:undefined),
   roughness:die.markings==='engraved'?.42:die.markings==='astro'?.84:die.surface==='brass'?.34:die.surface==='ivory'?.31:isRing?.88:.49,metalness:die.surface==='brass'?.5:0,side:THREE.DoubleSide
@@ -1408,7 +1423,7 @@ function syncMeshes(){
 function topFaceIndex(object){
  const q=object.mesh.quaternion;let best=-Infinity,index=0;
  for(let i=0;i<object.normals.length;i++){
-  const score=object.normals[i].clone().applyQuaternion(q).dot(up);
+  const score=object.normals[i].clone().applyQuaternion(q).dot(up)*(object.sides===4?-1:1);
   if(score>best){best=score;index=i}
  }
  return index;
@@ -1441,7 +1456,7 @@ function startDiceFinale(dice){
  const color='rgb('+rgb+')';
  for(const die of dice){
   if(!die.mesh.visible)continue;
-  const material=die.mesh.material[topFaceIndex(die)];
+  const material=die.mesh.material[die.sides===4?(topFaceIndex(die)+1)%4:topFaceIndex(die)];
   const spill=createGlowHalo(die.radius,rgb);
   spill.material=spill.material.clone();
   spill.material.opacity=0;
