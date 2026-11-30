@@ -16,7 +16,7 @@
 
 /* Deck selector before card presentation settings: two distinct levels. */
 .deck-setting-group{display:grid;gap:8px;margin:4px 0 13px}
-.deck-setting-heading{font:600 11px/1.4 sans-serif;letter-spacing:.08em;color:#ceb788;border-bottom:1px solid #82725166;padding:2px 0 7px}
+.deck-setting-heading{font:600 11px/1.4 sans-serif;letter-spacing:.08em;color:#ceb788;padding:2px 0 3px}
 .deck-setting-subheading{margin:8px 0 0}
 .deck-setting-group>.field{margin:0}
 .deck-setting-group>.deck-edit-actions{margin:0}
