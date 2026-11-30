@@ -1,7 +1,7 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js';
 import RAPIER from 'https://esm.sh/@dimforge/rapier3d-compat@0.17.3';
-import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability} from './dice-presets.js?v=1011';
+import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability,resolveDiceResults} from './dice-presets.js?v=1012';
 
 import {faceFigure, faceDetail, hexagramDetail} from './dice-inspector.js?v=0876';
 
@@ -241,10 +241,11 @@ function showResults(results=null){
  const symbolic=current.result!=='sum';
  diceDOM.getElementById('result-tiles').classList.toggle('astro-results',symbolic);
  const rolled=results?.filter(Number.isInteger)??[];
- const rolledSum=rolled.reduce((a,b)=>a+b,0);
+ const resolved=resolveDiceResults(current,diceSettings,results);
+ const rolledSum=resolved.sum??0;
  let cornerFirst='',cornerLast='';
- if(current.id==='normal'&&rolled.length){
-  cornerFirst=rolled.length>1?rolled.join(' + ')+' =':'';
+ if(current.result==='sum'&&rolled.length){
+  cornerFirst=rolled.length>1?resolved.entries.map(e=>e.value).join(' + ')+' =':'';
   cornerLast=String(rolledSum);
  }
  if(current.id==='astro'&&rolled.length){
@@ -277,7 +278,7 @@ function showResults(results=null){
   const sum=document.createElement('strong');
   sum.textContent=rolled.length?String(rolledSum):'—';
   total.append(title,sum);
-  if(current.id==='normal'&&rolled.length){
+  if(current.result==='sum'&&rolled.length){
    const participants=diceSettings.filter((d,i)=>Number.isInteger(results?.[i])).map(d=>({...d,enabled:true}));
    const p=diceSumProbability(participants,rolledSum).probability*100;
    const probability=document.createElement('span');
