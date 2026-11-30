@@ -236,6 +236,7 @@ function updateCornerResult(first='',last=''){
 function showResults(results=null){
  recordedResults=Array.isArray(results)?results.slice():null;
  values.replaceChildren();
+ const positionOnly=current.result==='positions';
  const h=current.id==='iching'&&results?hexagramSummary(...results):null;
  const lines=h?ichingLines(...results):null;
  const symbolic=current.result!=='sum';
@@ -265,10 +266,10 @@ function showResults(results=null){
   kind.append(dot,label);
   const symbol=document.createElement('span');symbol.className='result-number';
   const face=result==null?null:d.faces?.[result-1];
-  symbol.textContent=result!=null?(face?.glyph===undefined?String(result):current.id==='astro'&&i===1?face.glyph+'\uFE0E':face.glyph):'—';
+  symbol.textContent=positionOnly?'':result!=null?(face?.glyph===undefined?String(result):current.id==='astro'&&i===1?face.glyph+'\uFE0E':face.glyph):'—';
   tile.append(kind,symbol);
-  if(symbolic){const desc=document.createElement('span');desc.className='astro-name';desc.textContent=face?.name||'未投擲';tile.append(desc);}
-  if(result!=null)resultButton(tile,label.textContent+' '+(face?.name||result),()=>dieDetail(i));
+  if(symbolic){const desc=document.createElement('span');desc.className='astro-name';desc.textContent=positionOnly?(result==null?'未投擲':'配置済み'):face?.name||'未投擲';tile.append(desc);}
+  if(result!=null&&!positionOnly)resultButton(tile,label.textContent+' '+(face?.name||result),()=>dieDetail(i));
   values.append(tile);
  });
  total.hidden=symbolic||(latest&&(rolled.length||activeDiceIndices().length)<2);
@@ -524,8 +525,8 @@ function switchPreset(id,definition=null){
  diceDOM.getElementById('iching-dice-panel').hidden=id!=='iching';
  diceDOM.getElementById('iching-color-scheme').value=ichingColorScheme;
  held=false;heldSelection=null;mixing=false;mixCount=0;
- diceDOM.getElementById('table-corner-top').textContent='TABULA · '+({normal:'DICE',astro:'ASTRO',iching:'I CHING',calendar:'CALENDAR'}[id])+(felt.dataset.diceRenderer==='2d'?' · 2D':'');
- diceDOM.getElementById('table-corner-bottom').textContent=({normal:'RIGID BODY EXPERIMENT',astro:'ASTROLOGICAL DICE',iching:'THE BOOK OF CHANGES',calendar:'THE CALENDAR · THE CLOCK'}[id]);
+ diceDOM.getElementById('table-corner-top').textContent='TABULA · '+({normal:'DICE',astro:'ASTRO',iching:'I CHING',calendar:'CALENDAR',platonic:'PLATONIC SOLIDS'}[id])+(felt.dataset.diceRenderer==='2d'?' · 2D':'');
+ diceDOM.getElementById('table-corner-bottom').textContent=({normal:'RIGID BODY EXPERIMENT',astro:'ASTROLOGICAL DICE',iching:'THE BOOK OF CHANGES',calendar:'THE CALENDAR · THE CLOCK',platonic:'THE FIVE REGULAR SOLIDS'}[id]);
  renderSettings();renderAstroColors();createDice();syncMeshes();showResults();
  collectButton.disabled=false;mixButton.disabled=true;button.disabled=true;status.textContent='READY TO COLLECT';
 }
@@ -664,7 +665,7 @@ window.TabulaDiceTable={
  },
  busy(){return rolling||mixing},
  setMode(id){
-  if(!['normal','astro','iching','calendar'].includes(id))return;
+  if(!['normal','astro','iching','calendar','platonic'].includes(id))return;
   pendingParentMode=id;
   if(ready&&!rolling&&!mixing&&current.id!==id){
    diceDOM.getElementById('preset').value=id;
@@ -678,7 +679,7 @@ window.TabulaDiceTable={
 window.addEventListener('message',event=>{
  if(event.source!==window.parent||event.origin!==location.origin)return;
  if(event.data?.type!=='tabula:dice:mode')return;
- const id=event.data.mode;if(!['normal','astro','iching','calendar'].includes(id))return;
+ const id=event.data.mode;if(!['normal','astro','iching','calendar','platonic'].includes(id))return;
  pendingParentMode=id;
  if(ready&&!rolling&&!mixing&&current.id!==id){diceDOM.getElementById('preset').value=id;switchPreset(id)}
 });
