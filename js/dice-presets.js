@@ -93,3 +93,20 @@ export function diceSumProbability(dice,sum){
  const {total,counts}=diceSumDistribution(dice);
  return {count:counts.get(sum)||0,total,probability:(counts.get(sum)||0)/total};
 }
+
+// Resolve physical face indices into the definition's numeric or symbolic values.
+export function resolveDiceResults(definition,dice,results){
+ const entries=[];
+ for(let i=0;i<dice.length;i++){
+  const die=dice[i],index=results?.[i];
+  if(!Number.isInteger(index)||index<1||index>die.sides)continue;
+  const face=die.faces?.[index-1];
+  const value=face?.value??index;
+  entries.push({dieIndex:i,index,value,glyph:face?.glyph??String(index),name:face?.name??String(index)});
+ }
+ if(definition.result==='sum'){
+  if(entries.some(e=>!Number.isSafeInteger(e.value)))throw Error('Numeric face values required');
+  return {strategy:'sum',entries,sum:entries.reduce((n,e)=>n+e.value,0)};
+ }
+ return {strategy:definition.result,entries};
+}
