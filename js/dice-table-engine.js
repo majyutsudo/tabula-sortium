@@ -1402,7 +1402,9 @@ function makeDie(i){
  const columns=Math.min(4,diceSettings.length),col=i%columns,row=Math.floor(i/columns),rows=Math.ceil(diceSettings.length/columns);
   body.setTranslation({x:(col-(columns-1)/2)*dieSpacing,y:-lowest+.02,z:(row-(rows-1)/2)*dieSpacing},true);
  const halo=settings.surface==='glow'?createGlowHalo(radius,glowPalette(settings).halo):null;
- return {mesh,body,normals,faceNumbers,sides,radius,halo,blank:settings.markings==='blank'};
+ const reflection=settings.surface==='silver'?new THREE.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}):null;
+ const reflectionCamera=reflection?new THREE.CubeCamera(.03,100,reflection):null;
+ return {mesh,body,normals,faceNumbers,sides,radius,halo,reflection,reflectionCamera,blank:settings.markings==='blank'};
 }
 function replaceDieAppearance(index,keepPose=true){
  const previous=objects[index];
@@ -1426,6 +1428,7 @@ function destroyDie(obj){
  world.removeRigidBody(obj.body);
  scene.remove(obj.mesh);
  if(obj.halo)scene.remove(obj.halo);
+ obj.reflection?.dispose();
  obj.mesh.geometry.dispose();
  const materials=Array.isArray(obj.mesh.material)?obj.mesh.material:[obj.mesh.material];
  for(const m of materials){m.map?.dispose();m.dispose()}
@@ -1706,6 +1709,18 @@ function stepDicePhysics(){
  }
  if(strongest)window.TabulaTableTools?.playDiceImpact?.(Math.min(1,Math.sqrt((strongest-.32)/5.5)));
 }
+let lastMirrorUpdate=-Infinity;
+function updateMirrorReflections(time){
+ if(!renderer.isWebGLRenderer||time-lastMirrorUpdate<(rolling||mixing?180:350))return;
+ lastMirrorUpdate=time;
+ for(const die of objects){
+  if(!die.reflectionCamera||!die.mesh.visible)continue;
+  die.reflectionCamera.position.copy(die.mesh.position);
+  die.mesh.visible=false;
+  try{die.reflectionCamera.update(renderer,scene)}finally{die.mesh.visible=true}
+  for(const material of die.mesh.material){material.envMap=die.reflection.texture;material.needsUpdate=true}
+ }
+}
 function render(time){
  requestAnimationFrame(render);
  if(!document.body.classList.contains('tabula-dice-mode'))return;
@@ -1747,6 +1762,7 @@ function render(time){
  }
  updateDiceFinale(time);
  syncDiceRenderResolution();
+ updateMirrorReflections(time);
  renderer.render(scene,camera);
 }
 function createCanvasDiceRenderer(){
