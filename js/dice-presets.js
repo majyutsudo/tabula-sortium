@@ -50,6 +50,7 @@ export function normalizeDiceDefinition(id,definition){
   if(d.faces!==undefined&&(!Array.isArray(d.faces)||d.faces.length!==d.sides))throw Error('Invalid dice face count');
   const faces=d.faces?.map(f=>{
    if(!f||typeof f.glyph!=='string'||typeof f.name!=='string')throw Error('Invalid dice face');
+   if(definition.result==='sum'&&(!Number.isSafeInteger(f.value)||Math.abs(f.value)>1000))throw Error('Numeric face values required');
    return {...f};
   });
   return {...d,...(faces?{faces}:{})};
