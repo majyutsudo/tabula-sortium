@@ -1177,8 +1177,8 @@ function tetraTexture(die,color,ids,coords){
   c.save();c.translate(256+x*.49,256+y*.49);c.rotate(Math.atan2(y,x)+Math.PI/2);
   const ring=normalFaceStyle(die).startsWith('ring-');
   if(ring){
-   c.beginPath();c.arc(0,0,56,0,Math.PI*2);c.strokeStyle=ringInk(color,-.69,.52);c.lineWidth=5;c.stroke();
-   c.beginPath();c.arc(0,0,59,Math.PI*.08,Math.PI*.92);c.strokeStyle=ringInk(color,.5,.68);c.lineWidth=2;c.stroke();
+   c.beginPath();c.arc(0,0,65,0,Math.PI*2);c.strokeStyle=ink;c.lineWidth=8;c.stroke();
+   c.beginPath();c.arc(0,0,69,Math.PI*.08,Math.PI*.92);c.strokeStyle=ringInk(color,.5,.68);c.lineWidth=2;c.stroke();
   }
   drawCarvedNumeral(c,die.faces?.[id]?.glyph??id+1,0,0,158,145,{ink});c.restore();
  });
