@@ -504,14 +504,40 @@ test('new custom spread is created from a free table and is selectable after rel
   await page.locator('#archiveCapture').click();
   await expect(page.locator('#spreadWorkbench')).toBeVisible();
   await page.locator('#spreadWorkbenchFields input').first().fill('実操作のスプレッド');
-  // Physically separate the initially overlapping free cards before numbering them.
-  const top=await page.locator('#zone .card').nth(1).boundingBox();
-  await page.mouse.move(top.x+top.width/2,top.y+top.height/2);
-  await page.mouse.down();
-  await page.mouse.move(top.x+top.width/2+180,top.y+top.height/2+35,{steps:8});
-  await page.mouse.up();
-  await page.locator('#zone .card').first().click();
-  await page.locator('#zone .card').nth(1).click();
+  // Wait for the workbench scroll and use actual visible, hit-testable card geometry.
+  const first=page.locator('#zone .card[data-index="0"]');
+  const second=page.locator('#zone .card[data-index="1"]');
+  await second.scrollIntoViewIfNeeded();
+  const points=async()=>page.evaluate(()=>{
+    const a=document.querySelector('#zone .card[data-index="0"]');
+    const b=document.querySelector('#zone .card[data-index="1"]');
+    const z=document.querySelector('#zone').getBoundingClientRect();
+    const rect=b.getBoundingClientRect(),other=a.getBoundingClientRect();
+    const hit=(el,x,y)=>document.elementFromPoint(x,y)?.closest('.card')===el;
+    const center=r=>({x:r.x+r.width/2,y:r.y+r.height/2});
+    const p=center(rect),q=center(other);
+    const source=[p,...[.2,.5,.8].flatMap(f=>[.2,.5,.8].map(g=>({x:rect.x+rect.width*f,y:rect.y+rect.height*g})))].find(v=>hit(b,v.x,v.y));
+    const candidates=[.22,.78,.35,.65].flatMap(f=>[.5,.35,.65].map(g=>({x:z.x+z.width*f,y:z.y+z.height*g})))
+      .filter(v=>v.x>rect.width/2&&v.x<innerWidth-rect.width/2&&v.y>rect.height/2&&v.y<innerHeight-rect.height/2)
+      .filter(v=>Math.abs(v.x-q.x)>Math.max(rect.width,other.width)*1.15||Math.abs(v.y-q.y)>Math.max(rect.height,other.height)*1.15)
+      .filter(v=>document.elementFromPoint(v.x,v.y)?.closest('#zone'));
+    return {source, target:candidates[0],ready:hit(a,q.x,q.y)&&hit(b,p.x,p.y)&&Math.abs(p.x-q.x)>Math.min(rect.width,other.width)*.85};
+  });
+  // Scrolling and deal animations can finish on different frames.
+  await expect.poll(async()=>Boolean((await points()).source)).toBe(true);
+  for(let attempt=0;attempt<3;attempt++){
+    const p=await points();
+    if(p.ready)break;
+    expect(p.source).toBeTruthy();
+    expect(p.target).toBeTruthy();
+    await page.mouse.move(p.source.x,p.source.y);
+    await page.mouse.down();
+    await page.mouse.move(p.target.x,p.target.y,{steps:16});
+    await page.mouse.up();
+    await expect.poll(async()=>{const v=await points();return v.ready;},{timeout:1500}).toBe(true).catch(e=>{if(attempt===2)throw e});
+  }
+  await first.click();
+  await second.click();
   await expect(page.locator('#spreadWorkbenchHint')).toContainText('番号付け完了');
   await page.locator('#spreadSave').click();
   await expect.poll(async()=> (await saved(page,SPREADS))?.length ?? 0).toBe(1);
