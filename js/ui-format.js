@@ -1,15 +1,16 @@
 /* TABULA SORTIUM — presentational formatting helpers.
    Pure functions; no live DOM or application-state dependency. */
 (function(root){'use strict';
-const diceTitles=Object.freeze({normal:['ダイス','DICE'],astro:['アストロダイス','ASTROLOGICAL DICE'],iching:['易占ダイス','I CHING DICE'],calendar:['カレンダーダイス','CALENDAR DICE']});
+const diceTitles=Object.freeze({normal:['ダイス','DICE'],astro:['アストロダイス','ASTROLOGICAL DICE'],iching:['易占ダイス','I CHING DICE'],calendar:['カレンダーダイス','CALENDAR DICE'],platonic:['プラトンセット','PLATONIC SOLIDS']});
 function diceTitle(mode,english=false){return (diceTitles[mode]||diceTitles.normal)[english?1:0]}
 function lotPositionLabel(index){return '第'+(index+1)+'札'}
 function lotResultFace(set,item){return set.catalogueRef?item.name:[item.number,item.fortune].filter(x=>x!=null).join(' ')}
-function diceFace(snapshot,index){const value=snapshot.results[index];return snapshot.mode==='normal'?String(value):snapshot.displayFaces?.[index]?.glyph||String(value)}
+function diceFace(snapshot,index){const value=snapshot.results[index];return snapshot.mode==='platonic'?({4:'△',6:'□',8:'◇',12:'⬠',20:'⬡'}[snapshot.settings[index]?.sides]||'') :snapshot.mode==='normal'?String(value):snapshot.displayFaces?.[index]?.glyph||String(value)}
 function snapshotSummary(v){
  if(v?.kind==='lot')return (v.lot?.state?.set?.name||'籤')+' ／ '+(v.lot?.state?.drawn?.length||0)+'本';
  if(v?.kind==='dice'){
   const label=diceTitle(v.dice?.mode);
+  if(v.dice?.mode==='platonic')return label+' ／ 五つの正多面体';
   return label+' ／ '+(Array.isArray(v.dice?.results)?v.dice.results.join('・'):'出目なし');
  }
  return `${v.placed.length}枚 ／ ${v.spread==='celtic'?'ケルト十字':v.spread==='three'?'3枚引き':v.spread==='one'?'1枚引き':'自由配置'}`}
