@@ -21,7 +21,7 @@ const facesFor=(count,label)=>Array.from({length:count},(_,i)=>{
  return {glyph,name:glyph};
 });
 export const PRESETS={
- platonic:{title:'PLATONIC SOLIDS',subtitle:'THE FIVE REGULAR SOLIDS',result:'positions',description:'五つの正多面体を投じ、その象意と位置関係を読む。数字や記号は用いない。',method:'占問を定め、必要に応じて投擲図形と領域の意味を決めてから五つの立体を投じる。中心に近い立体を事柄の核心、互いに近い立体を関連する作用、孤立する立体を独立した作用として読む。図形の内外や境界、全体の分布と偏りを併せて考察する。同心円は内円・外円との間・円外の三領域を読むのに適している。方位の象意は投擲前に定める。TABULAによる占法の一例。',dice:[[4,'火'],[6,'地'],[8,'風'],[12,'宇宙'],[20,'水']].map(([sides,label])=>({sides,label,color:'#e4e7eb',surface:'silver',markings:'blank'}))},
+ platonic:{title:'PLATONIC SOLIDS',subtitle:'THE FIVE REGULAR SOLIDS',result:'positions',description:'五つの正多面体を投じ、その象意と位置関係を読む。数字や記号は用いない。',method:'占問を定め、必要に応じて投擲図形と領域の意味を決めてから五つの立体を投じる。中心に近い立体を事柄の核心、互いに近い立体を関連する作用、孤立する立体を独立した作用として読む。図形の内外や境界、全体の分布と偏りを併せて考察する。同心円は内円・外円との間・円外の三領域を読むのに適している。方位の象意は投擲前に定める。TABULAによる占法の一例。',dice:[[4,'火'],[6,'地'],[8,'風'],[12,'宇宙'],[20,'水']].map(([sides,label])=>({sides,label,color:'#e4e7eb',surface:'silver',markings:'blank',form:'skeleton'}))},
  normal:{title:'DICE LAB',subtitle:'PHYSICS OF FORTUNE',result:'sum',description:'通常ダイス。種類・使用数・色を自由に設定できます。',dice:Array.from({length:3},()=>({sides:6,color:'#c7b48d',surface:'ring',markings:'number',label:'D6'}))},
  astro:{title:'ASTRO DICE',subtitle:'PLANETS · ZODIAC · HOUSES',result:'symbols',description:'3個の12面体。対向面の値は合計13。',dice:['天体','十二宮','ハウス'].map((label,i)=>({sides:12,color:['#c5a269','#6b81a1','#658c78'][i],surface:'ivory',markings:'astro',label,faces:astroFaces[i],opposites:'sum13'}))},
  calendar:{title:'CALENDAR DICE',subtitle:'THE CALENDAR · THE CLOCK',result:'calendar',
