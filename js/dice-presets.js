@@ -60,3 +60,25 @@ export function preset(id){
  if(!Object.hasOwn(PRESETS,id))throw Error('Unknown dice preset');
  return normalizeDiceDefinition(id,PRESETS[id]);
 }
+
+// Exact theoretical distribution for independent, fair physical faces.
+// Repeated numeric values retain their multiplicity; disabled dice are omitted.
+export function diceSumDistribution(dice){
+ if(!Array.isArray(dice)||dice.length>8)throw Error('Invalid dice count');
+ let counts=new Map([[0,1]]),total=1;
+ for(const die of dice){
+  if(die.enabled===false)continue;
+  if(![6,8,10,12,20].includes(die.sides))throw Error('Unsupported dice geometry');
+  if(die.faces&&die.faces.length!==die.sides)throw Error('Invalid dice face count');
+  const values=Array.from({length:die.sides},(_,i)=>die.faces?die.faces[i].value:i+1);
+  if(values.some(v=>!Number.isSafeInteger(v)||Math.abs(v)>1000))throw Error('Numeric face values required');
+  const next=new Map();
+  for(const [sum,count] of counts)for(const value of values)next.set(sum+value,(next.get(sum+value)||0)+count);
+  counts=next;total*=die.sides;
+ }
+ return {total,counts};
+}
+export function diceSumProbability(dice,sum){
+ const {total,counts}=diceSumDistribution(dice);
+ return {count:counts.get(sum)||0,total,probability:(counts.get(sum)||0)/total};
+}
