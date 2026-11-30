@@ -1457,10 +1457,12 @@ function removeFinaleHalo(spill){
  scene.remove(spill);spill.material.dispose();
 }
 function clearDiceFinale(){
- for(const [die,{material,base,intensity,spill}] of glowingFaces){
+ for(const [die,{materials,spill}] of glowingFaces){
   removeFinaleHalo(spill);
-  material.emissive.copy(base);
-  material.emissiveIntensity=die.halo?glowIntensity():intensity;
+  for(const {material,base,intensity} of materials){
+   material.emissive.copy(base);
+   material.emissiveIntensity=die.halo?glowIntensity():intensity;
+  }
  }
  glowingFaces.clear();diceFinale=null;
 }
@@ -1472,11 +1474,13 @@ function startDiceFinale(dice){
  const color='rgb('+rgb+')';
  for(const die of dice){
   if(!die.mesh.visible)continue;
-  const material=die.mesh.material[die.sides===4?(topFaceIndex(die)+1)%4:topFaceIndex(die)];
+  const face=topFaceIndex(die);
+  const selected=die.mesh.material.filter((_,i)=>die.sides===4?i!==face:i===face);
+  const materials=selected.map(material=>({material,base:material.emissive.clone(),intensity:material.emissiveIntensity}));
   const spill=createGlowHalo(die.radius,rgb);
   spill.material=spill.material.clone();
   spill.material.opacity=0;
-  glowingFaces.set(die,{material,base:material.emissive.clone(),intensity:material.emissiveIntensity,spill});
+  glowingFaces.set(die,{materials,spill});
  }
  if(glowingFaces.size)diceFinale={start:performance.now(),duration,color,rgb,tint:new THREE.Color(color),strength:0};
 }
@@ -1489,14 +1493,16 @@ function updateDiceFinale(time){
  const strength=level*level*(3-2*level);
  diceFinale.strength=strength;
  const {tint}=diceFinale;
- for(const [die,{material,base,intensity,spill}] of glowingFaces){
+ for(const [die,{materials,spill}] of glowingFaces){
   spill.position.set(die.mesh.position.x,.014,die.mesh.position.z);
   spill.visible=die.mesh.visible;
   spill.material.opacity=.85*strength;
+  for(const {material,base,intensity} of materials){
   const baseline=die.halo?glowIntensity():intensity;
   const amount=strength*(die.halo ? .46 : .42);
   material.emissive.setRGB(base.r*baseline+tint.r*amount,base.g*baseline+tint.g*amount,base.b*baseline+tint.b*amount);
   material.emissiveIntensity=1;
+  }
  }
 }
 function random(min,max){return min+Math.random()*(max-min)}
