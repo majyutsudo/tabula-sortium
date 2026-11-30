@@ -1252,7 +1252,8 @@ function numberedMesh(sides,color,dieIndex){
  const isRing=normalFaceStyle(die).startsWith('ring-');
  if(sides===4)faces.forEach((ids,i)=>{mappedValues[i]=vertices.findIndex((_,k)=>!ids.includes(k))+1});
  const materials=faces.map((_,i)=>makeFaceMaterial(die.surface,{
-  map:sides===4?tetraTexture(die,color,corners[i].ids,corners[i].coords):die.markings==='astro'?astroTexture(die.faces[mappedValues[i]-1],dieIndex,die.color,rings[i]):
+  color:die.markings==='blank'?color:0xffffff,
+  map:die.markings==='blank'?null:sides===4?tetraTexture(die,color,corners[i].ids,corners[i].coords):die.markings==='astro'?astroTexture(die.faces[mappedValues[i]-1],dieIndex,die.color,rings[i]):
       die.markings==='engraved'?ichingTexture(die.faces[mappedValues[i]-1],dieIndex,die.ink,rings[i]):
       isRing?ringNumberTexture(mappedValues[i],color,sides,rings[i],i,die.surface):numberTexture(mappedValues[i],color,sides,die.surface,die.markings==='calendar'?die.faces[mappedValues[i]-1].glyph:undefined),
   roughness:die.markings==='engraved'?.42:die.markings==='astro'?.84:die.surface==='brass'?.34:die.surface==='ivory'?.31:isRing?.88:.49,metalness:die.surface==='brass'?.5:0,side:THREE.DoubleSide
@@ -1369,9 +1370,10 @@ function makeDie(i){
  const half=cubeSize()/2,dieSpacing=1.65*diceScale;
  let mesh,solid=null,normals,faceNumbers;
  if(sides===6){
-  const geometry=wornCubeGeometry(settings.markings==='number'?'standard':settings.surface);
+  const geometry=settings.markings==='blank'?new THREE.BoxGeometry(cubeSize(),cubeSize(),cubeSize()):wornCubeGeometry(settings.markings==='number'?'standard':settings.surface);
   const materials=faceValues.map(n=>makeFaceMaterial(settings.surface,{
-   map:cubeFaceTexture(n,settings,i),
+   color:settings.markings==='blank'?resinColor(settings):0xffffff,
+   map:settings.markings==='blank'?null:cubeFaceTexture(n,settings,i),
    roughness:settings.markings==='engraved'?.42:settings.surface==='brass'?.34:settings.surface==='ivory'?.31:settings.surface==='standard'?.47:.88,metalness:settings.surface==='brass'?.5:0
   }));
   mesh=new THREE.Mesh(geometry,materials);normals=faceNormals;faceNumbers=faceValues;
@@ -1399,7 +1401,7 @@ function makeDie(i){
  const columns=Math.min(4,diceSettings.length),col=i%columns,row=Math.floor(i/columns),rows=Math.ceil(diceSettings.length/columns);
   body.setTranslation({x:(col-(columns-1)/2)*dieSpacing,y:-lowest+.02,z:(row-(rows-1)/2)*dieSpacing},true);
  const halo=settings.surface==='glow'?createGlowHalo(radius,glowPalette(settings).halo):null;
- return {mesh,body,normals,faceNumbers,sides,radius,halo};
+ return {mesh,body,normals,faceNumbers,sides,radius,halo,blank:settings.markings==='blank'};
 }
 function replaceDieAppearance(index,keepPose=true){
  const previous=objects[index];
@@ -1475,7 +1477,7 @@ function startDiceFinale(dice){
  for(const die of dice){
   if(!die.mesh.visible)continue;
   const face=topFaceIndex(die);
-  const selected=die.mesh.material.filter((_,i)=>die.sides===4?i!==face:i===face);
+  const selected=die.mesh.material.filter((_,i)=>die.blank||(die.sides===4?i!==face:i===face));
   const materials=selected.map(material=>({material,base:material.emissive.clone(),intensity:material.emissiveIntensity}));
   const spill=createGlowHalo(die.radius,rgb);
   spill.material=spill.material.clone();
