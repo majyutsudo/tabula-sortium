@@ -1717,7 +1717,11 @@ function updateMirrorReflections(time){
   if(!die.reflectionCamera||!die.mesh.visible)continue;
   die.reflectionCamera.position.copy(die.mesh.position);
   die.mesh.visible=false;
-  try{die.reflectionCamera.update(renderer,scene)}finally{die.mesh.visible=true}
+  const background=scene.background;
+  try{
+   scene.background=polishedReflection();
+   die.reflectionCamera.update(renderer,scene);
+  }finally{scene.background=background;die.mesh.visible=true}
   for(const material of die.mesh.material){material.envMap=die.reflection.texture;material.needsUpdate=true}
  }
 }
