@@ -134,11 +134,11 @@
  const spreadSelect=document.getElementById('spreadQuickSelect'),spreadInfo=document.getElementById('spreadInfoButton');
  const spreadCaption=spreadSelect.parentElement.querySelector('span');
  const castingSelect=document.createElement('select');castingSelect.id='castingQuickSelect';castingSelect.setAttribute('aria-label','投擲法を選択');castingSelect.hidden=true;
- const castingInfo=document.createElement('button');castingInfo.type='button';castingInfo.id='castingInfoButton';castingInfo.textContent='ⓘ';castingInfo.title='投擲法の解説';castingInfo.setAttribute('aria-label','投擲法の解説');castingInfo.hidden=true;
+ const castingInfo=document.createElement('button');castingInfo.type='button';castingInfo.id='castingInfoButton';castingInfo.textContent='ⓘ';castingInfo.title='占法の解説';castingInfo.setAttribute('aria-label','占法の解説');castingInfo.hidden=true;
  const castingSide=document.createElement('div');castingSide.className='casting-side';castingSide.hidden=true;
  const sideLabel=document.createElement('label');sideLabel.className='field';sideLabel.textContent='投擲法';
  const sideSelect=document.createElement('select');sideSelect.setAttribute('aria-label','投擲法を選択');sideLabel.append(sideSelect);
- const sideInfo=document.createElement('button');sideInfo.type='button';sideInfo.textContent='投擲法の解説';castingSide.append(sideLabel,sideInfo);
+ const sideInfo=document.createElement('button');sideInfo.type='button';sideInfo.textContent='占法の解説';castingSide.append(sideLabel,sideInfo);
  section.querySelector('.instrument-picker').after(castingSide);
  spreadSelect.after(castingSelect);spreadInfo.after(castingInfo);
  for(const select of [castingSelect,sideSelect]){
