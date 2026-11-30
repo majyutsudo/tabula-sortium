@@ -56,9 +56,20 @@ export function normalizeDiceDefinition(id,definition){
  });
  return {...definition,id,dice};
 }
+// Runtime catalogue. Built-ins and future user definitions share the same lookup.
+const customDefinitions=new Map();
+export function registerDiceDefinition(id,definition){
+ if(typeof id!=='string'||!/^custom_[a-zA-Z0-9_-]{1,100}$/.test(id))throw Error('Invalid custom dice ID');
+ const normalized=normalizeDiceDefinition(id,structuredClone(definition));
+ customDefinitions.set(id,normalized);
+ return preset(id);
+}
+export function unregisterDiceDefinition(id){return customDefinitions.delete(id)}
+export function diceDefinitionIds(){return [...Object.keys(PRESETS),...customDefinitions.keys()]}
 export function preset(id){
- if(!Object.hasOwn(PRESETS,id))throw Error('Unknown dice preset');
- return normalizeDiceDefinition(id,PRESETS[id]);
+ const definition=Object.hasOwn(PRESETS,id)?PRESETS[id]:customDefinitions.get(id);
+ if(!definition)throw Error('Unknown dice preset');
+ return normalizeDiceDefinition(id,structuredClone(definition));
 }
 
 // Exact theoretical distribution for independent, fair physical faces.
