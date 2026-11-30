@@ -3226,7 +3226,7 @@ function environmentSettings(source){
 function portableDiceDefinition(snapshot,mode){
  const v=snapshot.definition;
  if(v==null)return {};
- if(v.id!==mode||!['sum','symbols','calendar','hexagram'].includes(v.result)||!Array.isArray(v.dice)||v.dice.length!==snapshot.settings.length)throw Error('ダイス定義が不正です。');
+ if(v.id!==mode||!['sum','symbols','calendar','hexagram','positions'].includes(v.result)||!Array.isArray(v.dice)||v.dice.length!==snapshot.settings.length)throw Error('ダイス定義が不正です。');
  const dice=v.dice.map((d,i)=>{
   if(!d||d.sides!==snapshot.settings[i].sides||![4,6,8,10,12,20].includes(d.sides))throw Error('ダイス定義の面数が不正です。');
   if(d.faces!==undefined&&(!Array.isArray(d.faces)||d.faces.length!==d.sides||d.faces.some(f=>!f||typeof f.glyph!=='string'||typeof f.name!=='string')))throw Error('ダイスの面定義が不正です。');
@@ -3238,7 +3238,7 @@ function environmentDice(dice,id){
  if(!dice||!isDiceTool(id))return null;
  const mode=id.slice(5);
  if(dice.mode!==mode||!Array.isArray(dice.settings)||dice.settings.length>8||
-    (mode==='normal'?!dice.settings.length:![0,mode==='calendar'?6:3].includes(dice.settings.length)))throw Error('ダイスの設定が不正です。');
+    (mode==='normal'?!dice.settings.length:![0,mode==='calendar'?6:mode==='platonic'?5:3].includes(dice.settings.length)))throw Error('ダイスの設定が不正です。');
  const settings=dice.settings.map(d=>{
   if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
   return {sides:d.sides,color:d.color,surface:['ivory','brass','ring','glow','obsidian','gold'].includes(d.surface)?d.surface:'standard',
@@ -6439,7 +6439,7 @@ const DECK_CAPABILITY_DEFAULTS=Object.freeze({
 
 /* v0.727: the active TABLE owns one tool and its reading. */
 const TOOL_STORAGE_KEY='tabula_sortium_main_tool_v1';
-const DICE_TOOL_IDS=['dice:normal','dice:astro','dice:iching','dice:calendar'];
+const DICE_TOOL_IDS=['dice:normal','dice:astro','dice:iching','dice:calendar','dice:platonic'];
 const isDiceTool=id=>DICE_TOOL_IDS.includes(id);
 let mainToolState=(()=>{try{return JSON.parse(localStorage.getItem(TOOL_STORAGE_KEY))||{id:'card:'+settings.deckId,dice:null}}catch(e){return{id:'card:'+settings.deckId,dice:null}}})();
 const activeToolTable=()=>dualSession?.tables?.[dualSession.activeTable]||null;
@@ -6468,8 +6468,8 @@ const CASTING_MENU_KEY='tabula_casting_menu_v1';
 const CASTING_LIBRARY_KEY='tabula_sortium_castings_v1',METHOD_PACK_KEY='tabula_sortium_method_packs_v1';
 let castingArchiveTab='mine';
 function cleanCastingTool(v){
- if(!v||!['normal','astro','iching','calendar'].includes(v.mode)||!Array.isArray(v.settings)||v.settings.length<1||v.settings.length>8)throw Error('ダイス設定が不正です。');
- const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:3;
+ if(!v||!['normal','astro','iching','calendar','platonic'].includes(v.mode)||!Array.isArray(v.settings)||v.settings.length<1||v.settings.length>8)throw Error('ダイス設定が不正です。');
+ const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:mode==='platonic'?5:3;
  if(v.settings.length!==count)throw Error('ダイスの個数が不正です。');
  const settings=v.settings.map(d=>{
   if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
@@ -6579,7 +6579,7 @@ function useCasting(id){
 function castingGuide(item=activeCasting()){
  const id=castingConfig().clothFigure,guide=CASTING_GUIDES[id]||CASTING_GUIDES.none;
  const para=v=>escapeHTML(v||'').replace(/\\n/g,'<br>');
- const tool=item?.tool?'<p class="note">使用する占具：'+escapeHTML(({normal:'通常ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス'})[item.tool.mode])+' · '+item.tool.settings.length+'個（'+item.tool.settings.map(d=>'D'+d.sides).join('・')+'）</p>':'';
+ const tool=item?.tool?'<p class="note">使用する占具：'+escapeHTML(({normal:'通常ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス',platonic:'プラトンセット'})[item.tool.mode])+' · '+item.tool.settings.length+'個（'+item.tool.settings.map(d=>'D'+d.sides).join('・')+'）</p>':'';
  modal('<h2>'+escapeHTML(item?.name||guide[0])+'</h2>'+tool+(item?['overview','method','notes','author','source'].map((key,i)=>item[key]?'<h3>'+['概要','使用方法','解釈','著者','出典'][i]+'</h3><p>'+para(item[key])+'</p>':'').join(''):'<p>'+para(guide[1])+'</p><p class="note">TABULAによる汎用的な解釈例です。</p>')+'<div class="row"><button id="castingGuideClose">閉じる</button><button id="castingGuideCopy">この占法をもとに登録</button></div>');
  $('castingGuideClose').onclick=closeModal;$('castingGuideCopy').onclick=()=>editCasting(item?{...item,id:null,identity:null,name:item.name+'（複製）',derivedIdentity:item.identity}:{...castingConfig(),name:guide[0]+'（独自）',overview:guide[1]});
 }
@@ -7137,7 +7137,7 @@ function storedExtraWorkspace(){
 }
 function toolLabelForTable(table){
  const id=table?.toolId||'card:'+(table?.deckId||settings.deckId);
- const diceNames={'dice:normal':'ダイス','dice:astro':'アストロダイス','dice:iching':'易占ダイス','dice:calendar':'暦占ダイス'};
+ const diceNames={'dice:normal':'ダイス','dice:astro':'アストロダイス','dice:iching':'易占ダイス','dice:calendar':'暦占ダイス','dice:platonic':'プラトンセット'};
  if(diceNames[id])return diceNames[id];
  const deckId=id.startsWith('card:')?id.slice(5):'builtin';
  if(deckId==='builtin')return 'TABULA TAROT';
