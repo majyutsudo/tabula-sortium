@@ -21,7 +21,7 @@ let hemisphereLight,keyLight,glowGeometry;
 const glowMaterials=new Map();
 function glowColorKey(value){return Object.hasOwn(GLOW_COLORS,value)?value:'teal'}
 function glowPalette(die){return GLOW_COLORS[glowColorKey(die.glowColor)]}
-const POLISHED_COLORS={obsidian:'#24252b',gold:'#ebbe67'};
+const POLISHED_COLORS={obsidian:'#24252b',gold:'#ebbe67',silver:'#e4e7eb'};
 function resinColor(die){
  if(die.surface==='glow')return glowPalette(die).resin;
  return POLISHED_COLORS[die.surface]??die.color;
@@ -391,7 +391,7 @@ function renderSettings(){
   emitDice();
  });
 }
-function normalSurface(surface){return ['ivory','brass','glow','obsidian','gold'].includes(surface)?surface:'standard'}
+function normalSurface(surface){return ['ivory','brass','glow','obsidian','gold','silver'].includes(surface)?surface:'standard'}
 function normalFaceStyle(d){
  if(d.faceStyle==='ring-numerals'||d.faceStyle==='ring-pips')return d.sides===6?d.faceStyle:'ring-numerals';
  if(d.surface==='ring')return d.sides===6&&d.faceStyle!=='numerals'?'ring-pips':'ring-numerals';
@@ -430,7 +430,7 @@ function renderNormalEditor(host,settings,change){
   const sides=document.createElement('select');sides.setAttribute('aria-label','ダイス'+(i+1)+'の面数');
   for(const n of [4,6,8,10,12,20])sides.add(new Option('D'+n,String(n)));sides.value=String(d.sides);
   const material=document.createElement('select');material.className='material';material.setAttribute('aria-label','ダイス'+(i+1)+'の素材');
-  for(const [key,name] of [['standard','樹脂'],['ivory','象牙風'],['brass','古真鍮'],['glow','蓄光'],['obsidian','黒曜石'],['gold','磨き金']])material.add(new Option(name,key));material.value=normalSurface(d.surface);
+  for(const [key,name] of [['standard','樹脂'],['ivory','象牙風'],['brass','古真鍮'],['glow','蓄光'],['obsidian','黒曜石'],['gold','磨き金'],['silver','鏡面銀']])material.add(new Option(name,key));material.value=normalSurface(d.surface);
   const faceStyle=document.createElement('select');faceStyle.setAttribute('aria-label','ダイス'+(i+1)+'の目の表記');
   for(const [key,label] of [['numerals','数字（標準）'],['ring-numerals','数字（環状刻印）'],['pips','点'],['ring-pips','点（環状刻印）']])faceStyle.add(new Option(label,key));
   faceStyle.value=normalFaceStyle(d);
@@ -1322,8 +1322,8 @@ function makeFaceMaterial(surface,options){
  if(Object.hasOwn(POLISHED_COLORS,surface)){
   const gold=surface==='gold';
   return new THREE.MeshStandardMaterial({
-   ...options,roughness:gold?.19:.15,metalness:gold?.79:0,
-   envMap:polishedReflection(),envMapIntensity:gold?1.45:.95
+   ...options,roughness:surface==='silver'?.07:gold?.19:.15,metalness:surface==='silver'?1:gold?.79:0,
+   envMap:polishedReflection(),envMapIntensity:surface==='silver'?1.65:gold?1.45:.95
   });
  }
  if(surface!=='glow')return new THREE.MeshStandardMaterial(options);
