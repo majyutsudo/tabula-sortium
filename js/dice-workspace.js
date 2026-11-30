@@ -28,6 +28,7 @@
    {color:'#ebbe67',surface:'gold'}
   ].map(die=>({...normalDie(die.color),...die,faceStyle:'ring-numerals'}))},
   {name:'蓄光ダイス',darkRoom:true,description:'青緑に光る6面ダイス× 3',mode:'normal',dice:Array.from({length:3},()=>({...normalDie(),surface:'glow',faceStyle:'pips'}))},
+  {name:'プラトンセット',description:'五つの無刻印の正多面体 · 位置関係を読む',mode:'platonic'},
   {name:'暦占ダイス',description:'6個で月日と時刻を占う · TABULAオリジナル',mode:'calendar'},
   {name:'アストロダイス',description:'12面体× 3（天体、十二宮、ハウス）',mode:'astro'},
   {name:'易占ダイス',description:'8面× 2、6面× 1（上卦、下卦、動爻）',mode:'iching'}
@@ -119,7 +120,7 @@
  const toolbarToolName=document.getElementById('toolbarDeckName');
  function updateToolbarTool(id){
   if(!toolbarToolName)return;
-  const names={'dice:normal':'ダイス','dice:astro':'アストロダイス','dice:iching':'易占ダイス','dice:calendar':'暦占ダイス'};
+  const names={'dice:normal':'ダイス','dice:astro':'アストロダイス','dice:iching':'易占ダイス','dice:calendar':'暦占ダイス','dice:platonic':'プラトンセット'};
   const label=names[id]||source.selectedOptions[0]?.textContent||'カード';
   toolbarToolName.textContent=label.replace(/（.*?枚）/g,'').trim();
   const button=document.getElementById('toolbarDeckButton');if(button)button.title='使用する道具：'+label;
