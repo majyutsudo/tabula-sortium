@@ -54,10 +54,10 @@ function dicePrintable(){
   const fill=/^#[0-9a-f]{6}$/i.test(conf.color)?conf.color:'#c7b48d';
   const ink=diceInk(fill);
   const box=element('g',{transform:'translate('+x.toFixed(2)+' '+y.toFixed(2)+')'});
-  box.append(element('rect',{x:-half,y:-half,width:shapeSize,height:shapeSize,rx:2.4,fill,stroke:'#45382b','stroke-width':.48}));
+  box.append(element('rect',{x:-half,y:-half,width:shapeSize,height:shapeSize,rx:2.4,fill:mode==='platonic'?'none':fill,stroke:mode==='platonic'?'none':'#45382b','stroke-width':.48}));
   svg.append(box);
   const shown=globalThis.TabulaUiFormat.diceFace(saved,i);
-  const value=element('text',{x,y:y+2.2,'text-anchor':'middle','font-family':'Georgia, sans-serif','font-size':Math.min(8,shown.length>2?6:8),fill:ink},shown);
+  const value=element('text',{x,y:y+2.2,'text-anchor':'middle','font-family':'Georgia, sans-serif','font-size':mode==='platonic'?14:Math.min(8,shown.length>2?6:8),fill:mode==='platonic'?'#45382b':ink},shown);
   svg.append(value);
   const label=globalThis.TabulaDiceLabels.labelFor(saved,i,prefs.mode);
   if(label){
