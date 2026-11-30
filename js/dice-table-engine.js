@@ -1,7 +1,7 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js';
 import RAPIER from 'https://esm.sh/@dimforge/rapier3d-compat@0.17.3';
-import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability,resolveDiceResults} from './dice-presets.js?v=1012';
+import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability,resolveDiceResults,normalizeDiceDefinition} from './dice-presets.js?v=1013';
 
 import {faceFigure, faceDetail, hexagramDetail} from './dice-inspector.js?v=0876';
 
@@ -509,9 +509,10 @@ function updateIChingColors(scheme){
  syncMeshes();showResults(recordedResults);
  status.textContent=held?'IN HAND — 配色を変更しました':'READY TO COLLECT';emitDice();
 }
-function switchPreset(id){
+function switchPreset(id,definition=null){
  if(!ready||rolling||mixing){diceDOM.getElementById('preset').value=current.id;return;}
- objects.forEach(destroyDie);objects=[];current=preset(id);diceSettings=current.dice;
+ const next=definition?normalizeDiceDefinition(id,structuredClone(definition)):preset(id);
+ objects.forEach(destroyDie);objects=[];current=next;diceSettings=current.dice;
  if(id!=='normal'&&darkRoom.checked){darkRoom.checked=false;updateDarkRoom()}
  normalResultMode='latest';
  if(id==='iching')setIChingColors(diceSettings,ichingColorScheme);
@@ -575,7 +576,14 @@ function restoreDice(saved,id,sizePercent){
  calendarYear=valid&&id==='calendar'&&TabulaStorage.validCalendarYear(saved.calendarYear)?saved.calendarYear:new Date().getFullYear();
  calendarYearInput.value=calendarYear;
  darkRoom.checked=valid&&id==='normal'&&saved.darkRoom===true;
- switchPreset(id);
+ let snapshotDefinition=null;
+ if(valid&&saved.definition?.id===id){
+  try{
+   const candidate=normalizeDiceDefinition(id,structuredClone(saved.definition));
+   if(candidate.dice.length===saved.settings.length&&candidate.dice.every((d,i)=>d.sides===saved.settings[i].sides))snapshotDefinition=candidate;
+  }catch(e){console.warn('Invalid saved dice definition',e)}
+ }
+ switchPreset(id,snapshotDefinition);
  forceSlider.value=valid&&Number.isFinite(saved.force)?String(Math.max(0,Math.min(100,saved.force))):forceSlider.defaultValue;
  updateForceLabel();
  if(valid){
