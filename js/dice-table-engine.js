@@ -533,6 +533,7 @@ let pendingParentMode=null;
 function captureDice(){
  if(!ready)return null;
  return {schema:1,mode:current.id,scale:diceScale,
+  definition:{id:current.id,title:current.title,subtitle:current.subtitle,description:current.description,result:current.result,dice:structuredClone(diceSettings)},
   ...(current.id==='normal'?{resultMode:normalResultMode}:{}),
   ...(current.id==='calendar'?{calendarYear}:{}),darkRoom:darkRoom.checked,
   settings:diceSettings.map(d=>({sides:d.sides,color:d.color,surface:d.surface,label:d.label,
