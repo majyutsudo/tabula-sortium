@@ -41,4 +41,22 @@ export const PRESETS={
   {sides:6,color:'#e2d7af',surface:'ivory',markings:'engraved',label:'動爻',ink:'#29242a',faces:['初','二','三','四','五','上'].map((glyph,i)=>({glyph,name:i===0?'初爻':i===5?'上爻':'第'+(i+1)+'爻',ink:i===0?'#a0252b':'#29242a'}))}
  ]}
 };
-export function preset(id){if(!PRESETS[id])throw Error('Unknown dice preset');return {...PRESETS[id],id,dice:PRESETS[id].dice.map(d=>({...d,faces:d.faces?.map(f=>({...f}))}))};}
+// Definition boundary: physical face index is independent of symbolic value.
+export function normalizeDiceDefinition(id,definition){
+ if(typeof id!=='string'||!id||!definition||!Array.isArray(definition.dice)||definition.dice.length<1||definition.dice.length>8)throw Error('Invalid dice definition');
+ if(!['sum','symbols','calendar','hexagram'].includes(definition.result))throw Error('Invalid dice result strategy');
+ const dice=definition.dice.map(d=>{
+  if(!d||![6,8,10,12,20].includes(d.sides))throw Error('Unsupported dice geometry');
+  if(d.faces!==undefined&&(!Array.isArray(d.faces)||d.faces.length!==d.sides))throw Error('Invalid dice face count');
+  const faces=d.faces?.map(f=>{
+   if(!f||typeof f.glyph!=='string'||typeof f.name!=='string')throw Error('Invalid dice face');
+   return {...f};
+  });
+  return {...d,...(faces?{faces}:{})};
+ });
+ return {...definition,id,dice};
+}
+export function preset(id){
+ if(!Object.hasOwn(PRESETS,id))throw Error('Unknown dice preset');
+ return normalizeDiceDefinition(id,PRESETS[id]);
+}
