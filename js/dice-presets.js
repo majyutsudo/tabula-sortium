@@ -21,6 +21,7 @@ const facesFor=(count,label)=>Array.from({length:count},(_,i)=>{
  return {glyph,name:glyph};
 });
 export const PRESETS={
+ platonic:{title:'PLATONIC SOLIDS',subtitle:'THE FIVE REGULAR SOLIDS',result:'positions',description:'五つの正多面体を投じ、その象意と位置関係を読む。数字や記号は用いない。',dice:[[4,'火'],[6,'地'],[8,'風'],[12,'宇宙'],[20,'水']].map(([sides,label])=>({sides,label,color:'#e2d7af',surface:'ivory',markings:'blank'}))},
  normal:{title:'DICE LAB',subtitle:'PHYSICS OF FORTUNE',result:'sum',description:'通常ダイス。種類・使用数・色を自由に設定できます。',dice:Array.from({length:3},()=>({sides:6,color:'#c7b48d',surface:'ring',markings:'number',label:'D6'}))},
  astro:{title:'ASTRO DICE',subtitle:'PLANETS · ZODIAC · HOUSES',result:'symbols',description:'3個の12面体。対向面の値は合計13。',dice:['天体','十二宮','ハウス'].map((label,i)=>({sides:12,color:['#c5a269','#6b81a1','#658c78'][i],surface:'ivory',markings:'astro',label,faces:astroFaces[i],opposites:'sum13'}))},
  calendar:{title:'CALENDAR DICE',subtitle:'THE CALENDAR · THE CLOCK',result:'calendar',
@@ -44,7 +45,7 @@ export const PRESETS={
 // Definition boundary: physical face index is independent of symbolic value.
 export function normalizeDiceDefinition(id,definition){
  if(typeof id!=='string'||!id||!definition||!Array.isArray(definition.dice)||definition.dice.length<1||definition.dice.length>8)throw Error('Invalid dice definition');
- if(!['sum','symbols','calendar','hexagram'].includes(definition.result))throw Error('Invalid dice result strategy');
+ if(!['sum','symbols','calendar','hexagram','positions'].includes(definition.result))throw Error('Invalid dice result strategy');
  const dice=definition.dice.map(d=>{
   if(!d||![4,6,8,10,12,20].includes(d.sides))throw Error('Unsupported dice geometry');
   if(d.faces!==undefined&&(!Array.isArray(d.faces)||d.faces.length!==d.sides))throw Error('Invalid dice face count');
@@ -98,6 +99,7 @@ export function diceSumProbability(dice,sum){
 // Resolve physical face indices into the definition's numeric or symbolic values.
 export function resolveDiceResults(definition,dice,results){
  const entries=[];
+ if(definition.result==='positions')return {strategy:'positions',entries};
  for(let i=0;i<dice.length;i++){
   const die=dice[i],index=results?.[i];
   if(!Number.isInteger(index)||index<1||index>die.sides)continue;
