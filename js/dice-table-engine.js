@@ -1061,7 +1061,7 @@ function numberTexture(value,color,sides,surface,glyph=value){
 // circumscribed diameters. A many-sided die needs a larger body so
 // its smaller triangular faces can carry comparably legible numerals.
 // The D6's finished ring-and-dot design retains its established size.
-function polyScale(sides){return diceScale*(({8:1.17,10:1.24,12:1.14,20:1.50})[sides]||1)}
+function polyScale(sides){return diceScale*(({4:1.15,8:1.17,10:1.24,12:1.14,20:1.50})[sides]||1)}
 // For this twelve-sided set, opposing faces carry complementary
 // indices 1+12, 2+11, ... 6+7 = 13. This is checked geometrically.
 function complementaryFaceValues(normals){
@@ -1177,9 +1177,10 @@ function tetraTexture(die,color,ids,coords){
   c.save();c.translate(256+x*.49,256+y*.49);c.rotate(Math.atan2(y,x)+Math.PI/2);
   const ring=normalFaceStyle(die).startsWith('ring-');
   if(ring){
-   c.beginPath();c.arc(0,0,56,0,Math.PI*2);c.strokeStyle=ink;c.lineWidth=4;c.stroke();
+   c.beginPath();c.arc(0,0,56,0,Math.PI*2);c.strokeStyle=ringInk(color,-.69,.52);c.lineWidth=5;c.stroke();
+   c.beginPath();c.arc(0,0,59,Math.PI*.08,Math.PI*.92);c.strokeStyle=ringInk(color,.5,.68);c.lineWidth=2;c.stroke();
   }
-  drawCarvedNumeral(c,die.faces?.[id]?.glyph??id+1,0,0,ring?108:158,ring?96:145,{ink});c.restore();
+  drawCarvedNumeral(c,die.faces?.[id]?.glyph??id+1,0,0,158,145,{ink});c.restore();
  });
  const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
 }
