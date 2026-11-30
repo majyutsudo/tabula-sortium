@@ -534,6 +534,7 @@ function updateIChingColors(scheme){
 function switchPreset(id,definition=null){
  if(!ready||rolling||mixing){diceDOM.getElementById('preset').value=current.id;return;}
  const next=definition?normalizeDiceDefinition(id,structuredClone(definition)):preset(id);
+ if(id==='platonic'&&next.method==null)next.method=preset(id).method;
  objects.forEach(destroyDie);objects=[];current=next;diceSettings=current.dice;
  if(id!=='normal'&&darkRoom.checked){darkRoom.checked=false;updateDarkRoom()}
  normalResultMode='latest';
@@ -556,7 +557,7 @@ let pendingParentMode=null;
 function captureDice(){
  if(!ready)return null;
  return {schema:1,mode:current.id,scale:diceScale,
-  definition:{id:current.id,title:current.title,subtitle:current.subtitle,description:current.description,result:current.result,dice:structuredClone(diceSettings)},
+  definition:{id:current.id,title:current.title,subtitle:current.subtitle,description:current.description,method:current.method,result:current.result,dice:structuredClone(diceSettings)},
   ...(current.id==='normal'?{resultMode:normalResultMode}:{}),
   ...(current.id==='calendar'?{calendarYear}:{}),darkRoom:darkRoom.checked,
   settings:diceSettings.map(d=>({sides:d.sides,color:d.color,surface:d.surface,label:d.label,
