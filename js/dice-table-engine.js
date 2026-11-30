@@ -869,6 +869,16 @@ function finishTexture(value,color,material,dieIndex,numbered=false,surface=mate
  texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
  return texture;
 }
+let diceRenderRatio=0;
+function syncDiceRenderResolution(){
+ const surface=document.getElementById('surface');
+ const zoom=surface&&surface.offsetWidth?Math.max(1,surface.getBoundingClientRect().width/surface.offsetWidth):1;
+ const w=felt.clientWidth,h=felt.clientHeight;
+ if(w<80||h<80)return;
+ const ratio=Math.min(4,Math.min(2,window.devicePixelRatio||1)*zoom,Math.sqrt(8000000/(w*h)),4096/Math.max(w,h));
+ const next=Math.max(.5,Math.floor(ratio*4)/4);
+ if(next!==diceRenderRatio){diceRenderRatio=next;renderer.setPixelRatio(next)}
+}
 function updateDimensions(){
  const w=felt.clientWidth,h=felt.clientHeight;
   // The card tool hides the dice overlay. Never rebuild physics walls with
@@ -878,7 +888,7 @@ function updateDimensions(){
  // Avoid a tall, narrow table causing dice to be too small on mobile.
  if(depth>14){width=8;depth=8*h/w}
  renderer.setSize(w,h,false);
- renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+ syncDiceRenderResolution();
  camera.left=-width*.53;camera.right=width*.53;
  camera.top=depth*.53;camera.bottom=-depth*.53;
  camera.position.set(0,13,3.3);
@@ -1174,8 +1184,9 @@ function tetraTexture(die,color,ids,coords){
  const ink=isDarkDiceColor(color)?'#fff1d8':'#2c241f';
  if(die.markings!=='blank')ids.forEach((id,i)=>{
   const x=(coords[i][0]-.5)*512,y=(.5-coords[i][1])*512;
-  c.save();c.translate(256+x*.49,256+y*.49);c.rotate(Math.atan2(y,x)+Math.PI/2);
   const ring=normalFaceStyle(die).startsWith('ring-');
+  const inset=ring?.38:.49;
+  c.save();c.translate(256+x*inset,256+y*inset);c.rotate(Math.atan2(y,x)+Math.PI/2);
   if(ring){
    c.beginPath();c.arc(0,0,65,0,Math.PI*2);c.strokeStyle=ink;c.lineWidth=8;c.stroke();
    c.beginPath();c.arc(0,0,69,Math.PI*.08,Math.PI*.92);c.strokeStyle=ringInk(color,.5,.68);c.lineWidth=2;c.stroke();
@@ -1726,6 +1737,7 @@ function render(time){
   if(halo.visible)halo.position.set(mesh.position.x,.012,mesh.position.z);
  }
  updateDiceFinale(time);
+ syncDiceRenderResolution();
  renderer.render(scene,camera);
 }
 function createCanvasDiceRenderer(){
