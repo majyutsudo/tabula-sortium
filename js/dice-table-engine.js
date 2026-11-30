@@ -1072,7 +1072,7 @@ function numberTexture(value,color,sides,surface,glyph=value){
 // circumscribed diameters. A many-sided die needs a larger body so
 // its smaller triangular faces can carry comparably legible numerals.
 // The D6's finished ring-and-dot design retains its established size.
-function polyScale(sides){return diceScale*(({4:1.15,8:1.35,10:1.24,12:1.14,20:1.50})[sides]||1)}
+function polyScale(sides){return diceScale*(({4:1.15,8:1.26,10:1.24,12:1.14,20:1.50})[sides]||1)}
 // For this twelve-sided set, opposing faces carry complementary
 // indices 1+12, 2+11, ... 6+7 = 13. This is checked geometrically.
 function complementaryFaceValues(normals){
