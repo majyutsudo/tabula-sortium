@@ -3228,7 +3228,7 @@ function portableDiceDefinition(snapshot,mode){
  if(v==null)return {};
  if(v.id!==mode||!['sum','symbols','calendar','hexagram'].includes(v.result)||!Array.isArray(v.dice)||v.dice.length!==snapshot.settings.length)throw Error('ダイス定義が不正です。');
  const dice=v.dice.map((d,i)=>{
-  if(!d||d.sides!==snapshot.settings[i].sides||![6,8,10,12,20].includes(d.sides))throw Error('ダイス定義の面数が不正です。');
+  if(!d||d.sides!==snapshot.settings[i].sides||![4,6,8,10,12,20].includes(d.sides))throw Error('ダイス定義の面数が不正です。');
   if(d.faces!==undefined&&(!Array.isArray(d.faces)||d.faces.length!==d.sides||d.faces.some(f=>!f||typeof f.glyph!=='string'||typeof f.name!=='string')))throw Error('ダイスの面定義が不正です。');
   return d;
  });
@@ -3240,7 +3240,7 @@ function environmentDice(dice,id){
  if(dice.mode!==mode||!Array.isArray(dice.settings)||dice.settings.length>8||
     (mode==='normal'?!dice.settings.length:![0,mode==='calendar'?6:3].includes(dice.settings.length)))throw Error('ダイスの設定が不正です。');
  const settings=dice.settings.map(d=>{
-  if(!d||![6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
+  if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
   return {sides:d.sides,color:d.color,surface:['ivory','brass','ring','glow','obsidian','gold'].includes(d.surface)?d.surface:'standard',
    ...(d.surface==='glow'&&['teal','blue','lilac','amber'].includes(d.glowColor)?{glowColor:d.glowColor}:{}),
    ...(d.enabled===false?{enabled:false}:{}),
@@ -6472,7 +6472,7 @@ function cleanCastingTool(v){
  const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:3;
  if(v.settings.length!==count)throw Error('ダイスの個数が不正です。');
  const settings=v.settings.map(d=>{
-  if(!d||![6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
+  if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
   return {sides:d.sides,color:d.color,surface:typeof d.surface==='string'?d.surface.slice(0,24):'standard',faceStyle:typeof d.faceStyle==='string'?d.faceStyle.slice(0,24):'ring-pips',glowColor:typeof d.glowColor==='string'?d.glowColor.slice(0,24):undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):'',...(d.enabled===false?{enabled:false}:{})};
  });
  return {schema:1,mode:v.mode,settings,...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
