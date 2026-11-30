@@ -1174,8 +1174,12 @@ function tetraTexture(die,color,ids,coords){
  const ink=isDarkDiceColor(color)?'#fff1d8':'#2c241f';
  if(die.markings!=='blank')ids.forEach((id,i)=>{
   const x=(coords[i][0]-.5)*512,y=(.5-coords[i][1])*512;
-  c.save();c.translate(256+x*.60,256+y*.60);c.rotate(Math.atan2(y,x)+Math.PI/2);
-  drawCarvedNumeral(c,die.faces?.[id]?.glyph??id+1,0,0,108,104,{ink});c.restore();
+  c.save();c.translate(256+x*.49,256+y*.49);c.rotate(Math.atan2(y,x)+Math.PI/2);
+  const ring=normalFaceStyle(die).startsWith('ring-');
+  if(ring){
+   c.beginPath();c.arc(0,0,56,0,Math.PI*2);c.strokeStyle=ink;c.lineWidth=4;c.stroke();
+  }
+  drawCarvedNumeral(c,die.faces?.[id]?.glyph??id+1,0,0,ring?108:158,ring?96:145,{ink});c.restore();
  });
  const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
 }
