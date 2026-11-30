@@ -3223,6 +3223,17 @@ function environmentSettings(source){
  }
  return out;
 }
+function portableDiceDefinition(snapshot,mode){
+ const v=snapshot.definition;
+ if(v==null)return {};
+ if(v.id!==mode||!['sum','symbols','calendar','hexagram'].includes(v.result)||!Array.isArray(v.dice)||v.dice.length!==snapshot.settings.length)throw Error('ダイス定義が不正です。');
+ const dice=v.dice.map((d,i)=>{
+  if(!d||d.sides!==snapshot.settings[i].sides||![6,8,10,12,20].includes(d.sides))throw Error('ダイス定義の面数が不正です。');
+  if(d.faces!==undefined&&(!Array.isArray(d.faces)||d.faces.length!==d.sides||d.faces.some(f=>!f||typeof f.glyph!=='string'||typeof f.name!=='string')))throw Error('ダイスの面定義が不正です。');
+  return d;
+ });
+ return {definition:JSON.parse(JSON.stringify({...v,dice}))};
+}
 function environmentDice(dice,id){
  if(!dice||!isDiceTool(id))return null;
  const mode=id.slice(5);
@@ -3235,7 +3246,7 @@ function environmentDice(dice,id){
    ...(d.enabled===false?{enabled:false}:{}),
    faceStyle:typeof d.faceStyle==='string'?d.faceStyle:undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
  });
- return {schema:1,mode,settings,darkRoom:dice.darkRoom===true,
+ return {schema:1,mode,settings,...portableDiceDefinition(dice,mode),darkRoom:dice.darkRoom===true,
   ...(mode==='calendar'&&TabulaStorage.validCalendarYear(dice.calendarYear)?{calendarYear:dice.calendarYear}:{}),
   ...(mode==='normal'&&dice.resultMode==='accumulate'?{resultMode:'accumulate'}:{}),scheme:dice.scheme==='redUpper'?'redUpper':'blackUpper',
   colors:Array.isArray(dice.colors)&&dice.colors.length===3&&dice.colors.every(color=>/^#[0-9a-f]{6}$/i.test(color))?dice.colors.slice():null,
@@ -6462,7 +6473,7 @@ function cleanCastingTool(v){
   if(!d||![6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
   return {sides:d.sides,color:d.color,surface:typeof d.surface==='string'?d.surface.slice(0,24):'standard',faceStyle:typeof d.faceStyle==='string'?d.faceStyle.slice(0,24):'ring-pips',glowColor:typeof d.glowColor==='string'?d.glowColor.slice(0,24):undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):'',...(d.enabled===false?{enabled:false}:{})};
  });
- return {schema:1,mode:v.mode,settings,resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
+ return {schema:1,mode:v.mode,settings,...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
 }
 function cleanCasting(v){
  if(!v||!TabulaContentIdentity.validId(v.id)||typeof v.name!=='string'||!v.name.trim()||v.name.length>100)throw Error('投擲法の名称またはIDが不正です。');
