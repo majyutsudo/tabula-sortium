@@ -21,7 +21,8 @@
  const normalDie=(color='#c7b48d')=>({sides:6,color,surface:'standard',faceStyle:'ring-pips'});
  const cloneDice=dice=>dice.map(die=>({...die}));
  const builtInSets=[
-  ...[1,2,3].map(count=>({name:count+'ダイス',description:'6面ダイス× '+count,mode:'normal',dice:Array.from({length:count},()=>normalDie())})),
+  {name:'1ダイス',description:'6面ダイス× 1',mode:'normal',dice:[normalDie()]},
+  {name:'2ダイス',description:'色違いの6面ダイス× 2',mode:'normal',dice:[normalDie('#c7b48d'),normalDie('#a0252b')]},
   {name:'アルケミーダイス',description:'6面ダイス× 3（黒曜石・赤い象牙風・磨き金）',mode:'normal',dice:[
    {color:'#24252b',surface:'obsidian'},
    {color:'#a0252b',surface:'ivory'},
