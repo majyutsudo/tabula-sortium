@@ -3632,6 +3632,32 @@ function diceReadingSnapshot(id,name){
   placed:[],deck:[],removed:[],tablePiles:[],slots:[],spread:'free'};
  return v;
 }
+function diceRecordPlacement(v,cloth){
+ const d=v.dice,w=Number(d.bounds?.width),h=Number(d.bounds?.depth);
+ if(!(w>0&&h>0)||!d.results.every((_,i)=>Number.isFinite(d.poses?.[i]?.p?.x)&&Number.isFinite(d.poses?.[i]?.p?.z)))return '';
+ const unit=84/Math.max(w,h),size=Math.min(11,Math.max(6,32/Math.sqrt(d.results.length)));
+ const config=TabulaClothFigures.normalize(v.settings?.clothFigure??v.settings?.castingFigure?.clothFigure??'none',v.settings?.clothFigureSize??v.settings?.castingFigure?.clothFigureSize);
+ const fs=Math.min(w,h)*unit*config.clothFigureSize/100;
+ const art=TabulaClothFigures.artwork(config.clothFigure);
+ const figure=art?'<svg x="'+(50-fs/2)+'" y="'+(50-fs/2)+'" width="'+fs+'" height="'+fs+'">'+art+'</svg>':'';
+ const marks=d.results.map((_,i)=>{
+  const die=d.settings[i],p=d.poses[i].p,x=50+p.x*unit,y=50+p.z*unit;
+  const color=/^#[0-9a-f]{6}$/i.test(die.color)?die.color:'#c7b48d';
+  const label=TabulaUiFormat.diceFace(d,i);
+  const name=d.mode==='platonic'?({4:'火',6:'地',8:'風',12:'宇宙',20:'水'}[die.sides]||''):die.userLabel||'';
+  let shape;
+  if(d.mode==='platonic'){
+   const n=({4:3,6:4,8:4,12:5,20:6})[die.sides]||4,angle=die.sides===6?-Math.PI/4:-Math.PI/2;
+   const pts=Array.from({length:n},(_,j)=>[Math.cos(angle+j*2*Math.PI/n),Math.sin(angle+j*2*Math.PI/n)]);
+   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),e=Math.max(...ys),k=size/Math.max(b-a,e-c);
+   shape='<polygon points="'+pts.map(([u,t])=>[(u-(a+b)/2)*k,(t-(c+e)/2)*k].join(',')).join(' ')+'" fill="none" stroke="#e4e7eb" stroke-width=".65"/>';
+  }else{
+   shape='<rect x="'+(-size/2)+'" y="'+(-size/2)+'" width="'+size+'" height="'+size+'" rx="1" fill="'+color+'" stroke="#a99b7c" stroke-width=".4"/><text y="1.5" text-anchor="middle" font-size="4" fill="#fff" stroke="#222" stroke-width=".25" paint-order="stroke">'+escapeHTML(String(label??''))+'</text>';
+  }
+  return '<g transform="translate('+x+' '+y+')">'+shape+(name?'<text y="'+(size/2+3.4)+'" text-anchor="middle" font-size="3" fill="#eee0bc">'+escapeHTML(name)+'</text>':'')+'</g>';
+ }).join('');
+ return '<div class="snapshot-board" style="--record-cloth:'+escapeHTML(cloth)+'"><svg viewBox="0 0 100 100" style="display:block;width:100%;height:100%;position:absolute;inset:0" aria-label="保存されたダイスの配置">'+figure+marks+'</svg></div>';
+}
 function diceSnapshotPanel(v){
  const d=v.dice,m=d.mode;
  const names=m==='astro'?['天体','十二宮','ハウス']:m==='iching'?['上卦','下卦','動爻']:[];
@@ -3661,7 +3687,7 @@ function diceSnapshotPanel(v){
  const cloth=colors[Number.isInteger(v.settings?.color)?v.settings.color:0]?.[1]||'#171719';
  const heading=TabulaUiFormat.diceTitle(m,true);
  const faces=m==='platonic'?'火 · 地 · 風 · 宇宙 · 水':m==='calendar'?TabulaStorage.calendarResult(d.results,d.calendarYear)?.text:d.results.map(String).join(' · ');
- return '<div class="snapshot-board dice-record-board" style="--record-cloth:'+escapeHTML(cloth)+'"><div class="dice-record-glyph">⚄</div><div class="dice-record-name">'+heading+'</div><div class="dice-record-faces">'+escapeHTML(faces||'')+'</div></div><div class="snapshot-details">'+details+total+hex+'</div>';
+ return (diceRecordPlacement(v,cloth)||'<div class="snapshot-board dice-record-board" style="--record-cloth:'+escapeHTML(cloth)+'"><div class="dice-record-glyph">⚄</div><div class="dice-record-name">'+heading+'</div><div class="dice-record-faces">'+escapeHTML(faces||'')+'</div></div>')+'<div class="snapshot-details">'+details+total+hex+'</div>';
 }
 
 function currentReadingSnapshot(id,name){
