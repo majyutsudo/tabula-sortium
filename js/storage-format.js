@@ -32,6 +32,35 @@ function validDiceDefinition(snapshot,mode=snapshot?.mode){
 function validDiceSetting(d,result='sum'){
  return !!(d&&diceSides.includes(d.sides)&&typeof d.color==='string'&&/^#[0-9a-f]{6}$/i.test(d.color)&&validDiceFaces(d,result)&&(d.faceStyle!=='custom'||Array.isArray(d.faces)));
 }
+// Portable settings contain only a die's configuration, never its pose or result.
+// Normal dice use a forgiving runtime restore; imported portable data is strict.
+function normalDiceFaceStyle(d){
+ if(d.faceStyle==='custom')return 'custom';
+ if(d.faceStyle==='ring-numerals'||d.faceStyle==='ring-pips')return d.sides===6?d.faceStyle:'ring-numerals';
+ return d.faceStyle==='numerals'||d.sides!==6?'numerals':'pips';
+}
+function diceGlowColor(value){return ['teal','blue','lilac','amber'].includes(value)?value:'teal'}
+function portableDieSetting(d,result='sum'){
+ if(!validDiceSetting(d,result))throw Error('ダイスの設定が不正です。');
+ return {sides:d.sides,color:d.color,surface:diceSurfaces.includes(d.surface)?d.surface:'standard',
+  ...(typeof d.label==='string'?{label:d.label}:{}),
+  ...(['solid','skeleton'].includes(d.form)?{form:d.form}:{}),
+  ...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),
+  ...(typeof d.faceStyle==='string'?{faceStyle:d.faceStyle.slice(0,24)}:{}),
+  ...(d.faces!==undefined?{faces:JSON.parse(JSON.stringify(d.faces))}:{}),
+  ...(d.surface==='glow'?{glowColor:diceGlowColor(d.glowColor)}:{}),
+  ...(d.enabled===false?{enabled:false}:{}),
+  userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
+}
+function restoreNormalDie(input){
+ const d=input&&typeof input==='object'?input:{};
+ const sides=diceSides.includes(d.sides)?d.sides:6;
+ const faceStyle=normalDiceFaceStyle({...d,sides});
+ const faces=faceStyle==='custom'?(d.sides===sides&&Array.isArray(d.faces)&&validDiceFaces(d,'sum')?JSON.parse(JSON.stringify(d.faces)):Array.from({length:sides},(_,i)=>({glyph:String(i+1),name:String(i+1),value:i+1}))):undefined;
+ return {sides,color:typeof d.color==='string'&&/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#c7b48d',
+  surface:diceSurfaces.includes(d.surface)?d.surface:'standard',glowColor:diceGlowColor(d.glowColor),faceStyle,markings:'number',
+  ...(faces?{faces}:{}),label:'D'+sides,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):'',...(d.enabled===false?{enabled:false}:{})};
+}
 function validDiceSnapshot(v){
  if(!v||v.kind!=='dice'||!['normal','astro','iching','calendar','platonic'].includes(v.dice?.mode))return false;
  const d=v.dice,number=n=>typeof n==='number'&&Number.isFinite(n);
@@ -85,5 +114,5 @@ function matchesDeck(reading,cards){
 }
 
 function supportsSchema(version){return version==null||version===schemaVersion}
-root.TabulaStorage=Object.freeze({schemaVersion,diceSides,diceSurfaces,validDiceFaces,validDiceSetting,validDiceDefinition,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
+root.TabulaStorage=Object.freeze({schemaVersion,diceSides,diceSurfaces,validDiceFaces,validDiceSetting,validDiceDefinition,normalDiceFaceStyle,diceGlowColor,portableDieSetting,restoreNormalDie,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
 })(globalThis);
