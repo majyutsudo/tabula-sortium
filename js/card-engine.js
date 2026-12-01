@@ -143,6 +143,12 @@ function fanVector(dx=0,dy=0){
  if(![dx,dy].every(Number.isFinite))fail('invalid fan');
  return {dx:Math.max(-.85,Math.min(.85,dx)),dy:Math.max(-.85,Math.min(.85,dy))};
 }
+// Fan geometry is top-first and independent of object artwork or DOM anchors.
+function fanExpanded(fan,count){return count>1&&Math.hypot(fan.dx,fan.dy)>.012}
+function fanOffset(fan,count,index,{w,h}){
+ const depth=count-1-index;
+ return {x:depth*fan.dx*w,y:depth*fan.dy*h};
+}
 function setFan(w,containerId,fan){
  const value=fanVector(fan.dx,fan.dy);
  return change(w,n=>{const c=n.containers[containerId];if(!c||c.kind!=='pile')fail('invalid fan location');c.fan=value});
@@ -166,7 +172,7 @@ function splitLocation(w,{from,id,count,x,y,angle=0}){
  const next=addPile(w,{id,tableId:source.tableId,x,y,angle});
  return move(next,{from,to:'pile:'+id,count});
 }
-const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation,fanVector,setFan});
+const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation,fanVector,fanExpanded,fanOffset,setFan});
 root.TabulaObjectEngine=api;
 root.TabulaCardEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
