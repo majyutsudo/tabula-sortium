@@ -366,3 +366,15 @@ body.tabula-dice-mode #operations .section-toggle:disabled{opacity:1;cursor:defa
  font-family:Georgia,"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;
  font-size:clamp(12px,2.1vw,16px);
 }
+
+/* Four controls: label, fixed release selector, flexible strength, numeric value. */
+.dice-workspace .force-control,body.tabula-dice-mode #diceStrengthHolder .force-control{
+ grid-template-columns:max-content minmax(0,10em) minmax(0,1fr) max-content;
+}
+.force-control select[aria-label="投擲方式"]{width:100%;min-width:0;box-sizing:border-box;font-size:inherit;padding-inline:5px;}
+.force-control input[type="range"]{width:100%;min-width:0;box-sizing:border-box;}
+.force-control output{white-space:nowrap;font-variant-numeric:tabular-nums;}
+@media(max-width:420px){
+ .dice-workspace .force-control,body.tabula-dice-mode #diceStrengthHolder .force-control{grid-template-columns:minmax(0,10em) minmax(0,1fr) max-content;gap:5px;}
+ .force-control label{grid-column:1/-1;}
+}
