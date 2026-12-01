@@ -1591,27 +1591,15 @@ function startBodyRotation(e,element,target){
  if(activeBodyRotation||!rotationDragMode||e.button!==0||!target)return;
  cancelCardLongPress();
  e.preventDefault();e.stopImmediatePropagation();
- const rect=element.getBoundingClientRect();
- const cx=(rect.left+rect.right)/2,cy=(rect.top+rect.bottom)/2;
  const beforeRotate=captureTableUndo();
- const initial=Number(target.angle)||0,startX=e.clientX;
- const nearCenter=Math.hypot(startX-cx,e.clientY-cy)<18;
- let previous=Math.atan2(e.clientY-cy,e.clientX-cx),total=0;
+ const initial=Number(target.angle)||0;
+ const angleAt=TabulaObjectDrag.rotationGesture(element.getBoundingClientRect(),e,initial);
  const pointerId=e.pointerId;
  const stop=ev=>{ev.preventDefault();ev.stopImmediatePropagation()};
  const update=ev=>{
   if(ev.pointerId!==pointerId)return;
   stop(ev);
-  if(nearCenter){
-   // Avoid the singularity when a card is grabbed near its exact centre.
-   total=(ev.clientX-startX)*.75;
-  }else{
-   const angle=Math.atan2(ev.clientY-cy,ev.clientX-cx);
-   const step=Math.atan2(Math.sin(angle-previous),Math.cos(angle-previous));
-   total+=step*180/Math.PI;previous=angle;
-  }
-  const normalized=((initial+total)%360+360)%360;
-  target.angle=Math.round(normalized*10)/10;
+  target.angle=angleAt(ev);
   if(element.classList.contains('table-pile'))element.style.transform='translate(-50%,-50%) rotate('+target.angle+'deg)';
   else element.style.setProperty('--rotation',cardDisplayRotation(target)+'deg');
   $('cardAngle').textContent=target.angle+'°';
@@ -1636,8 +1624,12 @@ function startBodyRotation(e,element,target){
  for(const [name,listener] of [['pointermove',update],['pointerup',finish],['pointercancel',cancel],['lostpointercapture',cancel]])element.addEventListener(name,listener,true);
  element.setPointerCapture(pointerId);
 }
+TabulaObjectDrag.bindSelection($('zone'),{enabled:()=>!rotationDragMode&&!pilePlacementArmed&&!spreadWorkbench&&!inspectionEnabled(),accept:e=>!!e.target.closest('.card,.table-pile')&&!e.target.closest('button,select,input,textarea'),onSelect:e=>{
+ const card=e.target.closest('.card'),pile=e.target.closest('.table-pile');
+ if(card)selectCard(Number(card.dataset.index));else if(pile)selectPile(pile.dataset.pileId);
+}});
 $('zone').addEventListener('pointerdown',e=>{
- if(!rotationDragMode||pilePlacementArmed||spreadWorkbench||inspectionEnabled()||e.button!==0)return;
+ if(!rotationDragMode||pilePlacementArmed||inspectionEnabled()||e.button!==0)return;
  if(e.target.closest('button,select,input,textarea,.table-pile-fan-grip,.table-pile-role-select'))return;
  const card=e.target.closest('.card');
  const pile=e.target.closest('.table-pile');
