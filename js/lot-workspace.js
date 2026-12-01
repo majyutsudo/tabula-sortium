@@ -269,7 +269,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
   const faces=bundle.items.map((id,i)=>{const sheet=face(id,state.drawn.indexOf(id));sheet.classList.add('lot-bundle-sheet');sheet.style.zIndex=String(bundle.items.length-i);a.append(sheet);return sheet});
   let fan=bundle.fan||{dx:0,dy:0};
   function showFan(next){
-   fan=next;const expanded=Math.hypot(fan.dx,fan.dy)>.012;
+   fan=next;const expanded=root.TabulaObjectEngine.fanExpanded(fan,bundle.items.length);
    const sealed=faces.every(sheet=>sheet.classList.contains('sealed'));
    const long=faces.some(sheet=>sheet.classList.contains('object-paper-long'));
    const card=faces.some(sheet=>sheet.classList.contains('lot-card-result'));
@@ -281,8 +281,9 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
    const width=sealed?unit*.32:long?longUnit:unit,height=sealed?unit*1.0333333333:long?longUnit*3:card?unit*1.5:unit*1.5333333333;
    faces.forEach((sheet,i)=>{
     sheet.hidden=false;
-    sheet.style.left='calc(50% + '+((bundle.items.length-1-i)*fan.dx*width)+'px)';
-    sheet.style.top='calc(50% + '+((bundle.items.length-1-i)*fan.dy*height)+'px)';
+    const offset=root.TabulaObjectEngine.fanOffset(fan,bundle.items.length,i,{w:width,h:height});
+    sheet.style.left='calc(50% + '+offset.x+'px)';
+    sheet.style.top='calc(50% + '+offset.y+'px)';
    });
   }
   showFan(fan);
