@@ -5,7 +5,8 @@
  const section=document.getElementById('instrumentChoiceSection');
  const workspace=document.getElementById('diceWorkspace');
  if(!picker||!source||!section||!workspace)return;
- let loadPromise=null,activationToken=0;
+ let loadPromise=null,activationToken=0,appliedToken=-1;
+ const isContextReady=()=>appliedToken===activationToken&&window.TabulaDiceTable?.isReady()===true&&document.body.classList.contains('tabula-dice-mode');
  const diceSelect=document.getElementById('dice-preset');
  const settingsDialog=document.getElementById('diceSettingsDialog');
  const setDialog=document.getElementById('diceSetDialog');
@@ -205,7 +206,7 @@
  strengthHolder.append(workspace.querySelector('.force-control'));
  resultsHolder.append(workspace.querySelector('.iching-outcome'));
  document.getElementById('status').after(document.getElementById('dice-status'));
- const engineState=()=>window.TabulaDiceTable?.actionState?.()||{};
+ const engineState=()=>isContextReady()?window.TabulaDiceTable?.actionState?.()||{}:{};
  const diceActionsBindings=['collect','mix','roll'].map((key,i)=>TabulaToolActions.bind(document.getElementById(['diceQuickCollect','diceQuickMix','diceQuickRoll'][i]),{enabled:()=>!!engineState()[key],...(key==='mix'?{pressed:()=>engineState().mixing}:{run:()=>window.TabulaDiceTable?.[key]?.()})}));
  const newReading=document.getElementById('newSessionStandalone');
  const sizeUI=window.TabulaToolSize;
@@ -213,7 +214,7 @@
  function syncDiceSize(){
   if(!document.body.classList.contains('tabula-dice-mode'))return;
   const engine=window.TabulaDiceTable;
-  const ready=engine?.isReady()&&engine.getMode()===diceSelect.value;
+  const ready=isContextReady()&&engine.getMode()===diceSelect.value;
   const blocked=!ready||engine.busy()||engine.inspectionActive();
   const size=ready?engine.sizePercent():null;
   sizeUI.paint({percent:size,blocked,minReached:ready&&size<=engine.sizeLimits.min,maxReached:ready&&size>=engine.sizeLimits.max,resetReached:ready&&size===engine.sizeLimits.standard});
@@ -223,7 +224,7 @@
   syncDiceSize();
   window.TabulaTableTools?.refreshUndo();
   const inspecting=window.TabulaDiceTable?.inspectionActive()===true;
-  if(document.body.classList.contains('tabula-dice-mode'))newReading.disabled=inspecting||!window.TabulaDiceTable?.isReady()||window.TabulaDiceTable.busy();
+  if(document.body.classList.contains('tabula-dice-mode'))newReading.disabled=inspecting||!isContextReady()||window.TabulaDiceTable.busy();
   diceActionsBindings.forEach(binding=>binding.sync());
   document.getElementById('diceQuickSettings').disabled=inspecting;
   changeSet.disabled=inspecting;
@@ -275,7 +276,8 @@
   inspector.dataset.toolLabel=dice?'ダイスの出目を見る':'カードを見る';
  }
  function leaveDice(){
-  activationToken++;
+  activationToken++;appliedToken=-1;
+  window.TabulaDiceTable?.cancelPendingRestore?.();
   if(document.body.classList.contains('tabula-dice-mode'))configureInspector(false);
   if(document.body.classList.contains('tabula-dice-mode'))newReading.disabled=false;
   const wasDice=document.body.classList.contains('tabula-dice-mode');
@@ -315,11 +317,12 @@
   loadEngine().then(()=>{
    if(token!==activationToken||!document.body.classList.contains('tabula-dice-mode'))return;
    window.TabulaDiceTable?.restore(snapshot,id);
-   requestAnimationFrame(()=>window.TabulaDiceTable?.resize());
+   appliedToken=token;
+   requestAnimationFrame(()=>{if(token===activationToken)window.TabulaDiceTable?.resize()});
    syncActionStates();
   }).catch(()=>{if(token===activationToken&&document.body.classList.contains('tabula-dice-mode'))syncActionStates()});
  }
- window.TabulaDiceWorkspace=Object.freeze({validPreset,leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
+ window.TabulaDiceWorkspace=Object.freeze({validPreset,isContextReady,leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
  window.addEventListener('resize',()=>{
   if(document.body.classList.contains('tabula-dice-mode'))window.TabulaDiceTable?.resize();
  });
