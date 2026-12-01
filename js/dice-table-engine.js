@@ -1,7 +1,7 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js';
 import RAPIER from 'https://esm.sh/@dimforge/rapier3d-compat@0.17.3';
-import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability,resolveDiceResults,normalizeDiceDefinition} from './dice-presets.js?v=1014';
+import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability,resolveDiceResults,normalizeDiceDefinition} from './dice-presets.js?v=1015';
 
 import {faceFigure, faceDetail, hexagramDetail, platonicDetail} from './dice-inspector.js?v=0936';
 
