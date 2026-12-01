@@ -765,18 +765,17 @@ test('pile-only reading saves and restores its physical cards after reload',asyn
  expect(restored.placed).toHaveLength(0);
  expect(restored.deck).toHaveLength(76);
 });
-test('desktop status moves below controls only when toolbar width is constrained',async({page})=>{
- await page.setViewportSize({width:1920,height:900});
- await expect(page.locator('.toolbar')).not.toHaveClass(/status-on-second-row/);
- await page.setViewportSize({width:1100,height:850});
- await expect(page.locator('.toolbar')).toHaveClass(/status-on-second-row/);
- const status=await page.locator('#status').boundingBox();
- const controls=await page.locator('#newSessionStandalone').boundingBox();
- expect(status).toBeTruthy();
- expect(controls).toBeTruthy();
- expect(status.y).toBeGreaterThan(controls.y);
- await page.setViewportSize({width:1920,height:900});
- await expect(page.locator('.toolbar')).not.toHaveClass(/status-on-second-row/);
+test('desktop status stays below the tabletop at wide and constrained widths',async({page})=>{
+ for(const width of [1920,1100,1920]){
+  await page.setViewportSize({width,height:900});
+  const status=page.locator('.stage-shell #status');
+  await expect(status).toBeVisible();
+  await expect(status).toHaveAttribute('role','status');
+  await expect(page.locator('.toolbar #status')).toHaveCount(0);
+  const r=await status.boundingBox(),stage=await page.locator('#stage').boundingBox();
+  expect(r&&stage).toBeTruthy();
+  expect(r.y).toBeGreaterThanOrEqual(stage.y+stage.height-1);
+ }
 });
 
 test('rotation mode drags the physical card without relocating or flipping it',async({page})=>{
@@ -785,9 +784,12 @@ test('rotation mode drags the physical card without relocating or flipping it',a
  await page.locator('#quickDeal').click();
  await expect(page.locator('#zone .card')).toHaveCount(1);
  const node=page.locator('#zone .card').first();
+ await node.scrollIntoViewIfNeeded();
  const box=await node.boundingBox();
- await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.down();
  await expect(page.locator('#rotateDragMode')).toBeVisible();
+ await page.mouse.up();
  await page.locator('#rotateDragMode').click();
  const start=(await saved(page,WORKSPACE)).state.placed[0];
  const rect=await node.boundingBox();
@@ -1100,27 +1102,34 @@ test('non-Tarot inspection and enlargement show the same explanatory text as the
   await page.locator('#spreadQuickSelect').selectOption('three');
   await page.locator('#quickDeal').click();
   await expect.poll(async()=> (await saved(page,WORKSPACE)).state.placed.length).toBe(3);
+  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
   await page.locator('#quickRevealAll').click();
   await expect.poll(async()=> (await saved(page,WORKSPACE)).state.placed.filter(c=>c.faceUp).length).toBe(3);
   await page.locator('#inspectCards').click();
   await page.locator('#zone .card').first().click();
-  await expect(page.locator('#modalBg')).toHaveClass(/card-viewer-active/);
+  await expect(page.getByRole('dialog',{name:'カードのクローズアップ'})).toBeVisible();
   await expect(page.locator('#tableCardArtFrame .blueprint-card-view')).toBeVisible();
   await expect(page.locator('#tableCardText .card-prose')).toBeVisible();
   const explanation=await page.locator('#tableCardText .card-prose').innerText();
   expect(explanation.trim().length).toBeGreaterThan(10);
-  await page.locator('#modalBg #modalClose').click();
-  await page.locator('#inspectCards').click();
-  await page.locator('#zone .card').first().click();
-  await page.locator('#enlargeSelected').evaluate(button=>button.click());
+  await page.getByRole('button',{name:'卓へ戻る',exact:true}).click();
+  if(await page.locator('#inspectCards').getAttribute('aria-pressed')==='true')await page.locator('#inspectCards').click();
+  const card=page.locator('#zone .card').first();
+  await card.scrollIntoViewIfNeeded();
+  const box=await card.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();
+  await expect(page.locator('#enlargeSelected')).toBeVisible();
+  await page.mouse.up();
+  await page.locator('#enlargeSelected').click();
   await expect(page.locator('#tableCardText .card-prose')).toContainText(explanation.trim().slice(0,18));
-  await page.locator('#modalBg #modalClose').click();
+  await page.getByRole('button',{name:'卓へ戻る',exact:true}).click();
  }
 });
 
 test('deal action editor omits direct execute button',async ({page})=>{
  await page.locator('#dealAnimation').selectOption('__deal_edit__');
- await expect(page.getByRole('heading',{name:'ディール・アクション'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'ディール手順の登録'})).toBeVisible();
  await expect(page.getByRole('button',{name:/卓上に実行/})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'閉じる'}).last()).toBeVisible();
 });
