@@ -3250,7 +3250,7 @@ function environmentDice(dice,id){
   ...(mode==='calendar'&&TabulaStorage.validCalendarYear(dice.calendarYear)?{calendarYear:dice.calendarYear}:{}),
   ...(mode==='normal'&&dice.resultMode==='accumulate'?{resultMode:'accumulate'}:{}),scheme:dice.scheme==='redUpper'?'redUpper':'blackUpper',
   colors:Array.isArray(dice.colors)&&dice.colors.length===3&&dice.colors.every(color=>/^#[0-9a-f]{6}$/i.test(color))?dice.colors.slice():null,
-  force:Number.isFinite(dice.force)?dice.force:undefined,scale:Number.isFinite(dice.scale)?dice.scale:undefined};
+  releaseMode:dice.releaseMode==='drop'?'drop':'throw',force:Number.isFinite(dice.force)?dice.force:undefined,scale:Number.isFinite(dice.scale)?dice.scale:undefined};
 }
 function environmentTool(id,dice,deckId){
  if(isDiceTool(id))return {id,dice:environmentDice(dice,id)};
@@ -6502,7 +6502,7 @@ function cleanCastingTool(v){
   if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
   return {sides:d.sides,color:d.color,surface:typeof d.surface==='string'?d.surface.slice(0,24):'standard',faceStyle:typeof d.faceStyle==='string'?d.faceStyle.slice(0,24):'ring-pips',glowColor:typeof d.glowColor==='string'?d.glowColor.slice(0,24):undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):'',...(d.enabled===false?{enabled:false}:{})};
  });
- return {schema:1,mode:v.mode,settings,...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
+ return {schema:1,mode:v.mode,settings,...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),releaseMode:v.releaseMode==='drop'?'drop':'throw',...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
 }
 function cleanCasting(v){
  if(!v||!TabulaContentIdentity.validId(v.id)||typeof v.name!=='string'||!v.name.trim()||v.name.length>100)throw Error('投擲法の名称またはIDが不正です。');
