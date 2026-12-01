@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script src="js/tool-effects.js?v=0943" defer></script>
 <script src="js/tool-readings.js?v=998" defer></script>
 <script src="js/undo-history.js?v=0926" defer></script>
-<script src="js/tabula.js?v=1053" defer></script>
+<script src="js/tabula.js?v=1054" defer></script>
 <script src="js/dice-labels.js?v=0812" defer></script>
 <script src="js/placement-print.js?v=0991" defer></script>
 <script src="js/sidebar-notice.js?v=10" defer></script>
@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  </div>
 <div class="deck-setting-group table-display-settings" id="tableDisplaySettings">
  <div class="deck-setting-heading">卓の表示</div>
- <button type="button" id="quickLabels" aria-pressed="true" hidden>位置名：ON</button>
+ <span id="tableLabelSettingsMount" hidden></span>
  <label class="field" id="crossLabelLayerField" data-tool-requires="labelPlacement">カードとラベルの表示順<select id="crossLabelLayer"><option value="behind">カードが手前</option><option value="front">文字が手前（標準）</option></select></label>
  <div class="table-display-frame-control" data-tool-requires="placement"><span>配置枠</span><button type="button" id="quickFrames" aria-pressed="false" title="配置枠の表示を切り替える">配置枠：OFF</button><button type="button" id="presetSnapToggle" aria-pressed="true" title="通常画面でカードを移動したときの配置枠への吸着を切り替える">配置枠への吸着：ON</button></div>
 
