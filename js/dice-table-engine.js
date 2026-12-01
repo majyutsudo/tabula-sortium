@@ -1260,6 +1260,7 @@ function numberedMesh(sides,color,dieIndex){
  const solid={vertices:source.vertices.map(v=>v.map(x=>x*scale)),faces:source.faces};
  const {vertices,faces}=solid;
  const positions=[],uvs=[],groups=[],faceNormals=[],rings=[],corners=[];
+ const customTetra=sides===4&&diceSettings[dieIndex].faceStyle==='custom';
  faces.forEach((faceIds,index)=>{
   // Keep the rendered front face winding outward, including the upper
   // five kites of D10, whose authored ordering is clockwise from outside.
@@ -1272,7 +1273,9 @@ function numberedMesh(sides,color,dieIndex){
   if(raw.dot(centroid)<0)ids.reverse();
   const {normal,centre}=facePlane(vertices,ids);
   faceNormals.push(normal);
-  const a=vectorFrom(vertices[ids[0]]).sub(centre).normalize();
+  const missing=customTetra?vertices.findIndex((_,k)=>!ids.includes(k)):-1;
+  const upright=customTetra?(missing+1)%4:ids[0];
+  const a=vectorFrom(vertices[upright]).sub(centre).normalize();
   const b=normal.clone().cross(a).normalize();
   const maxR=Math.max(...ids.map(k=>vectorFrom(vertices[k]).sub(centre).length()));
   // Estimate the radius of the largest circle wholly inside each face.
@@ -1291,7 +1294,7 @@ function numberedMesh(sides,color,dieIndex){
   rings.push(Math.max(0,inRadius/(maxR*2.2)*512*(sides===20?.90:.78)));
   const coords=ids.map(k=>{
    const d=vectorFrom(vertices[k]).sub(centre);
-   return [.5+d.dot(a)/(maxR*2.2),.5+d.dot(b)/(maxR*2.2)];
+   return customTetra?[.5-d.dot(b)/(maxR*2.2),.5+d.dot(a)/(maxR*2.2)]:[.5+d.dot(a)/(maxR*2.2),.5+d.dot(b)/(maxR*2.2)];
   });
   corners.push({ids,coords});
   const start=positions.length/3;
@@ -1310,7 +1313,7 @@ function numberedMesh(sides,color,dieIndex){
  geometry.computeVertexNormals();
  const die=diceSettings[dieIndex],mappedValues=die.opposites==='sum13'?complementaryFaceValues(faceNormals):faces.map((_,i)=>i+1);
  const isRing=normalFaceStyle(die).startsWith('ring-');
- if(sides===4)faces.forEach((ids,i)=>{mappedValues[i]=vertices.findIndex((_,k)=>!ids.includes(k))+1});
+ if(sides===4)faces.forEach((ids,i)=>{const missing=vertices.findIndex((_,k)=>!ids.includes(k));mappedValues[i]=(customTetra?(missing+1)%4:missing)+1});
  const materials=faces.map((_,i)=>makeFaceMaterial(die.surface,{
   color:die.markings==='blank'?color:0xffffff,
   map:die.markings==='blank'?null:sides===4&&die.faceStyle!=='custom'?tetraTexture(die,color,corners[i].ids,corners[i].coords):die.markings==='astro'?astroTexture(die.faces[mappedValues[i]-1],dieIndex,die.color,rings[i]):
@@ -1534,7 +1537,8 @@ function topFaceIndex(object){
  }
  return index;
 }
-function topFace(object){return object.faceNumbers[topFaceIndex(object)]}
+function resultFaceIndex(object){const bottom=topFaceIndex(object);if(object.sides!==4||diceSettings[objects.indexOf(object)]?.faceStyle!=='custom')return bottom;const value=(object.faceNumbers[bottom]+2)%4+1;return object.faceNumbers.indexOf(value)}
+function topFace(object){return object.faceNumbers[resultFaceIndex(object)]}
 const diceFinalePresets={
  ritual:{rgb:'255,202,131',duration:2450},
  mystic:{rgb:'165,216,255',duration:2450},
@@ -1564,7 +1568,7 @@ function startDiceFinale(dice){
  const color='rgb('+rgb+')';
  for(const die of dice){
   if(!die.mesh.visible)continue;
-  const face=topFaceIndex(die);
+  const face=resultFaceIndex(die);
   const selected=die.mesh.material.filter((_,i)=>die.blank||(die.sides===4&&diceSettings[objects.indexOf(die)]?.faceStyle!=='custom'?i!==face:i===face));
   const materials=selected.map(material=>({material,base:material.emissive.clone(),intensity:material.emissiveIntensity}));
   const spill=createGlowHalo(die.radius,rgb);
