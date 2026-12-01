@@ -1526,18 +1526,7 @@ function createPlacedSlotLabel(item,slot,slotIndex,m){
   t.style.zIndex=settings.crossLabelLayer==='front'?'310':'2';
   return t;
 }
-const CARD_LONG_PRESS_MS=500,CARD_LONG_PRESS_SLOP=8;
-let longPressTimer=null;
-function cancelCardLongPress(){if(longPressTimer!==null){clearTimeout(longPressTimer);longPressTimer=null}}
-function armCardLongPress(e,onSelect){
- cancelCardLongPress();
- const hold={pointerId:e.pointerId,x:e.clientX,y:e.clientY,triggered:false};
- longPressTimer=setTimeout(()=>{longPressTimer=null;hold.triggered=true;onSelect()},CARD_LONG_PRESS_MS);
- return hold;
-}
-function moveCardLongPress(hold,e){
- if(hold&&e.pointerId===hold.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>CARD_LONG_PRESS_SLOP)cancelCardLongPress();
-}
+const {arm:armCardLongPress,move:moveCardLongPress,cancel:cancelCardLongPress}=TabulaObjectDrag.createLongPress();
 let selectedPileId=null,rotationDragMode=false;
 function selectedRotationTarget(){
  if(selectedPileId)return(state.tablePiles||[]).find(p=>p.id===selectedPileId)||null;
