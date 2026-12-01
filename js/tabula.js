@@ -3253,6 +3253,7 @@ function portableDiceSettings(v,{allowEmptyPreset=false}={}){
    ...(['solid','skeleton'].includes(d.form)?{form:d.form}:{}),
    ...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),
    ...(typeof d.faceStyle==='string'?{faceStyle:d.faceStyle.slice(0,24)}:{}),
+   ...(d.faceStyle==='custom'&&d.faces&&TabulaStorage.validDiceFaces(d,'sum')?{faces:structuredClone(d.faces)}:{}),
    ...(d.surface==='glow'&&['teal','blue','lilac','amber'].includes(d.glowColor)?{glowColor:d.glowColor}:{}),
    ...(d.enabled===false?{enabled:false}:{}),userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
  });
