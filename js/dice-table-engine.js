@@ -1106,7 +1106,7 @@ function numberTexture(value,color,sides,surface,glyph=value){
  const text=String(glyph);
  if(typeof glyph==='string'&&glyph!==String(value)){
   let size=fontSize,lines=[];
-  const limit=sides===6?158:112;
+  const limit=sides===6?204:132;
   for(;size>=3;size--){
    c.font='700 '+size+'px serif';lines=[];
    for(const paragraph of text.split('\n')){
