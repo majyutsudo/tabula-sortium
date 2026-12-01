@@ -6608,7 +6608,7 @@ function castingGuide(item=activeCasting(),includeLiveMethod=false){
  const para=v=>escapeHTML(v||'').replace(/\\n/g,'<br>');
  const method=includeLiveMethod?window.TabulaDiceTable?.snapshot()?.definition?.method:item?.tool?.definition?.method;
  const methodHTML=method?'<h3>占具の占法</h3><p>'+para(method)+'</p>':'';
- const tool=item?.tool?'<p class="note">使用する占具：'+escapeHTML(({normal:'通常ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス',platonic:'プラトンセット'})[item.tool.mode])+' · '+item.tool.settings.length+'個（'+item.tool.settings.map(d=>'D'+d.sides).join('・')+'）</p>':'';
+ const tool=item?.tool?'<p class="note">使用する占具：'+escapeHTML(({normal:'通常ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス',platonic:'プラトンダイス'})[item.tool.mode])+' · '+item.tool.settings.length+'個（'+item.tool.settings.map(d=>'D'+d.sides).join('・')+'）</p>':'';
  modal('<h2>'+escapeHTML(item?.name||guide[0])+'</h2>'+tool+methodHTML+(item?['overview','method','notes','author','source'].map((key,i)=>item[key]?'<h3>'+['概要','使用方法','解釈','著者','出典'][i]+'</h3><p>'+para(item[key])+'</p>':'').join(''):(methodHTML?'<h3>投擲図形</h3>':'')+'<p>'+para(guide[1])+'</p><p class="note">TABULAによる汎用的な解釈例です。</p>')+'<div class="row"><button id="castingGuideClose">閉じる</button><button id="castingGuideCopy">この占法をもとに登録</button></div>');
  $('castingGuideClose').onclick=closeModal;$('castingGuideCopy').onclick=()=>editCasting(item?{...item,id:null,identity:null,name:item.name+'（複製）',derivedIdentity:item.identity}:{...castingConfig(),name:guide[0]+'（独自）',overview:guide[1]});
 }
@@ -7166,7 +7166,7 @@ function storedExtraWorkspace(){
 }
 function toolLabelForTable(table){
  const id=table?.toolId||'card:'+(table?.deckId||settings.deckId);
- const diceNames={'dice:normal':'ダイス','dice:astro':'アストロダイス','dice:iching':'易占ダイス','dice:calendar':'暦占ダイス','dice:platonic':'プラトンセット'};
+ const diceNames={'dice:normal':'ダイス','dice:astro':'アストロダイス','dice:iching':'易占ダイス','dice:calendar':'暦占ダイス','dice:platonic':'プラトンダイス'};
  if(diceNames[id])return diceNames[id];
  const deckId=id.startsWith('card:')?id.slice(5):'builtin';
  if(deckId==='builtin')return 'TABULA TAROT';
