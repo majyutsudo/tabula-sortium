@@ -244,7 +244,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
   if(position)showPosition(position);
   const entry={el:a,ref,position:current,commit,label};displayed.set(id,entry);
   const intent=root.TabulaObjectDrag.stackIntent(a,()=>[...displayed.values()].filter(e=>e!==entry));
-  a.addEventListener('click',e=>{if(!busy&&!inspecting&&e.shiftKey){e.preventDefault();e.stopImmediatePropagation();choose(id)}},true);
+  root.TabulaObjectDrag.bindSelection(a,{enabled:()=>active&&!busy&&!rotating&&!inspecting,accept:e=>!e.target.closest('.table-pile-fan-grip,.table-pile-handle'),onSelect:()=>choose(id),longPress:true});
   a.addEventListener('keydown',e=>{if(!busy&&!inspecting&&e.shiftKey&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();choose(id)}},true);
   root.TabulaObjectDrag.bind(a,{area:()=>wrap,enabled:()=>active&&!busy&&!rotating&&!inspecting,accept:e=>ref.kind!=='bundle'||!!e.target.closest('.table-pile-handle'),onStart:()=>choose(id),preview:p=>{showPosition(p);intent.update()},commit:p=>{
    const target=intent.finish();
