@@ -688,6 +688,7 @@ window.TabulaDiceTable={
  editNormalDraft(host,settings){renderNormalEditor(host,settings,apply=>apply())},
  defaultNormalDie,
  restore:enterDice,
+ cancelPendingRestore(){pendingRestore=null;},
  reset(id){
   if(!ready||rolling||mixing||current.id!==id)return false;
   const saved=captureDice();
