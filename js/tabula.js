@@ -3445,10 +3445,12 @@ function writeRestoredStorage(values){
  const old=new Map(Array.from(values.keys(),key=>[key,localStorage.getItem(key)]));
  try{for(const [key,value] of values)value===null?localStorage.removeItem(key):localStorage.setItem(key,value)}
  catch(e){
-  for(const [key,value] of old){
-   try{value===null?localStorage.removeItem(key):localStorage.setItem(key,value)}catch(_){}
-  }
-  throw Error('保存領域に書き込めませんでした。');
+  // Free space occupied by partially imported values before restoring originals.
+  const changed=[...old].filter(([key,value])=>localStorage.getItem(key)!==value);
+  for(const [key] of changed){try{localStorage.removeItem(key)}catch(_){}}
+  for(const [key,value] of changed){try{if(value!==null)localStorage.setItem(key,value)}catch(_){}}
+  const rollbackFailed=[...old].some(([key,value])=>localStorage.getItem(key)!==value);
+  throw Error(rollbackFailed?'復元に失敗し、元の保存データの一部も戻せませんでした。バックアップファイルを保管してください。':'保存領域に書き込めませんでした。元の保存データは維持されています。');
  }
 }
 /* A full backup contains the ordinary table plus an optional saved physical
@@ -3617,7 +3619,7 @@ function readExternalFile(file){
    restored.set(TabulaInstrumentStore.LOT_KEY,data.lotWorkspace?JSON.stringify(TabulaInstrumentStore.lotSnapshot(data.lotWorkspace)):null);
    writeRestoredStorage(restored);
   }catch(e){
-   alert('保存領域への復元に失敗しました。空き容量を確認してください。');return;
+   alert('保存領域への復元に失敗しました。\n'+e.message+'\n空き容量を確認してください。');return;
   }
   // Reload through the usual startup path; a one-time marker also restores
   // an active double-deck mode without altering the ordinary main table.
