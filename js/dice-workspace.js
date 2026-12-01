@@ -19,7 +19,7 @@
  const PRESET_STORAGE='tabula_normal_dice_presets_v1';
  let draft=[],chooseFor=null,draftRequest=0,onChoose=null;
  const normalDie=(color='#c7b48d')=>({sides:6,color,surface:'standard',faceStyle:'ring-pips'});
- const cloneDice=dice=>dice.map(die=>({...die}));
+ const cloneDice=dice=>structuredClone(dice);
  const builtInSets=[
   {name:'1ダイス',description:'6面ダイス× 1',mode:'normal',dice:[normalDie()]},
   {name:'2ダイス',description:'色違いの6面ダイス× 2',mode:'normal',dice:[normalDie('#c7b48d'),normalDie('#a0252b')]},
@@ -36,7 +36,7 @@
  ];
  const commonDiceMetadata=()=>window.TabulaInstrumentData;
  let draftMetadata={};let draftMetadataForm=null;
- function validPreset(set){return (set=>typeof set?.name==='string'&&Array.isArray(set.dice)&&set.dice.length>=1&&set.dice.length<=8&&set.dice.every(d=>d&&window.TabulaStorage.diceSides.includes(d.sides)&&/^#[0-9a-f]{6}$/i.test(d.color)&&window.TabulaStorage.diceSurfaces.includes(d.surface)))(set)}
+ function validPreset(set){return (set=>typeof set?.name==='string'&&Array.isArray(set.dice)&&set.dice.length>=1&&set.dice.length<=8&&set.dice.every(d=>d&&window.TabulaStorage.diceSides.includes(d.sides)&&/^#[0-9a-f]{6}$/i.test(d.color)&&window.TabulaStorage.diceSurfaces.includes(d.surface)&&window.TabulaStorage.validDiceFaces(d,'sum')))(set)}
  function savedSets(){
   try {
    const sets=JSON.parse(localStorage.getItem(PRESET_STORAGE));
@@ -240,7 +240,7 @@
   felt.addEventListener(type,event=>event.stopPropagation());
  }
  function loadEngine(){
-  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=0939').catch(err=>{
+  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=0940').catch(err=>{
    loadPromise=null;
    document.getElementById('dice-status').textContent='ダイスの読み込みに失敗しました：'+err.message;
    throw err;
