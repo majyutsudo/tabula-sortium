@@ -1,7 +1,7 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js';
 import RAPIER from 'https://esm.sh/@dimforge/rapier3d-compat@0.17.3';
-import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability,resolveDiceResults,normalizeDiceDefinition} from './dice-presets.js?v=1013';
+import {preset,TRIGRAMS,setIChingColors,ICHING_INKS,diceSumProbability,resolveDiceResults,normalizeDiceDefinition} from './dice-presets.js?v=1014';
 
 import {faceFigure, faceDetail, hexagramDetail, platonicDetail} from './dice-inspector.js?v=0936';
 
@@ -591,7 +591,18 @@ function physicalChange(before){if(!before)return;historyEntry()?.push(before,ca
 function canUndoDice(){return !!(ready&&!rolling&&!mixing&&!inspectingDice&&historyKey()===historyContext&&historyEntry()?.length)}
 function undoDice(){if(!canUndoDice())return false;const before=historyEntry().pop();clearDiceFinale();restoreDice(before,current.id);emitDice();return true}
 function enterDice(saved,id){const ctx=window.TabulaTableTools?.context?.(),key=ctx?.tableId+'|dice:'+id;pendingThrow=null;if(!saved)diceHistories.delete(key);else if(historyContext===key&&JSON.stringify(saved)!==JSON.stringify(captureDice()))diceHistories.delete(key);historyContext=key;restoreDice(saved,id)}
+function alignBuiltinDiceOrder(saved,id){
+ if(id!=='platonic'||saved?.mode!==id||!Array.isArray(saved.settings))return saved;
+ const order=preset(id).dice.map(d=>saved.settings.findIndex(x=>x?.sides===d.sides));
+ if(saved.settings.length!==order.length||order.some(i=>i<0)||new Set(order).size!==order.length||order.every((i,j)=>i===j))return saved;
+ const next={...saved};
+ for(const key of ['settings','poses','results','displayFaces'])if(Array.isArray(saved[key])&&saved[key].length===order.length)next[key]=order.map(i=>saved[key][i]);
+ if(Array.isArray(saved.definition?.dice)&&saved.definition.dice.length===order.length&&saved.definition.dice.every((d,i)=>d.sides===saved.settings[i].sides))next.definition={...saved.definition,dice:order.map(i=>saved.definition.dice[i])};
+ if(Array.isArray(saved.heldIndices))next.heldIndices=saved.heldIndices.map(i=>order.indexOf(i)).filter(i=>i>=0);
+ return next;
+}
 function restoreDice(saved,id,sizePercent){
+ saved=alignBuiltinDiceOrder(saved,id);
  if(!ready){pendingRestore={saved,id};return}
  if(rolling||mixing)return;
  const valid=saved&&saved.schema===1&&saved.mode===id&&Array.isArray(saved.settings);
