@@ -422,7 +422,6 @@ function renderSettings(){
 function normalSurface(surface){return window.TabulaStorage.diceSurfaces.includes(surface)?surface:'standard'}
 function normalFaceStyle(d){
  if(d.faceStyle==='ring-numerals'||d.faceStyle==='ring-pips')return d.sides===6?d.faceStyle:'ring-numerals';
- if(d.surface==='ring')return d.sides===6&&d.faceStyle!=='numerals'?'ring-pips':'ring-numerals';
  return d.faceStyle==='numerals'||d.sides!==6?'numerals':'pips';
 }
 function dieUseControl(die,name,change){
