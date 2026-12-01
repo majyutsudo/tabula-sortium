@@ -40,10 +40,10 @@ test('free tabletop frames compact ordered stacks then refill vacancies from sto
  await page.reload();
  state=(await saved(page,WORKSPACE)).state;
  expect(state.tablePiles.map(p=>p.cards.length)).toEqual([2,1,1]);
- await expect(page.locator('.table-shortcuts > button:visible')).toHaveCount(5);
+ await expect(page.locator('.table-shortcuts button:visible')).toHaveCount(5);
 });
 test('advanced placement popup groups controls and preserves five basic shortcuts',async ({page})=>{
- await expect(page.locator('.table-shortcuts > button:visible')).toHaveCount(5);
+ await expect(page.locator('.table-shortcuts button:visible')).toHaveCount(5);
  await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
  const popup=page.locator('#placementToolsContent');
  await expect(popup.locator('[data-group="placement"] .placement-tools-heading')).toHaveText('配置');
@@ -87,7 +87,7 @@ test('zoomed desktop pile card drag is not stolen by background pan',async ({pag
 });
 test('primary shortcuts stay at five while pile creation is in placement popover',async ({page})=>{
  await expect(page.locator('.table-shortcuts button#addTablePile')).toHaveCount(0);
- await expect(page.locator('.table-shortcuts > button:visible')).toHaveCount(5);
+ await expect(page.locator('.table-shortcuts button:visible')).toHaveCount(5);
  const popup=page.locator('#placementToolsContent');
  const add=popup.locator('#addTablePile');
  await expect(add).toBeHidden();
@@ -156,7 +156,7 @@ test('stacking cards at a registered position keeps that slot assigned',async ({
 });
 test('deliberately hovering a dropped card turns exactly two cards into a pile',async ({page})=>{
  await page.locator('#spreadQuickSelect').selectOption('free');
- await expect(page.locator('.table-shortcuts > button:visible')).toHaveCount(5);
+ await expect(page.locator('.table-shortcuts button:visible')).toHaveCount(5);
  await page.locator('#quickDeal').click();
  await page.locator('#quickDeal').click();
  await page.evaluate(key=>{
@@ -601,7 +601,7 @@ test('About opens from settings, credits and legal details navigate correctly',a
   await expect(about.locator('h2')).toHaveText('TABULA SORTIUM');
   await expect(about.locator('.about-subtitle')).toHaveText('THE VIRTUAL DIVINATION TABLE');
   await expect(about.locator('.about-credits')).toContainText('Created by Majyutsudo');
-  await expect(about.locator('.about-meta').first()).toHaveText('Version '+(await page.title()).match(/TABULA SORTIUM v([0-9.]+)/)[1]);
+  await expect(about.locator('.about-meta').first()).toHaveText('Version '+(await page.title()).match(/TABULA SORTIUM v([0-9.]+(?: RC\d+)?)/)[1]);
   await expect(about.locator('.about-icon')).toHaveJSProperty('complete',true);
   await page.locator('#aboutLegal').click();
   await expect(page.locator('.about-legal')).toContainText('License & Disclaimer');
@@ -1005,27 +1005,35 @@ test('selectable deal animation uses spin and petal trajectories without spread 
  }
 });
 
-test('table display settings live in management and frames default to hidden',async ({page})=>{
+test('table display settings and placement controls have separate homes',async ({page})=>{
  const pane=page.locator('#tableDisplaySettings');
  await expect(pane.locator('.label-cycle-settings')).toBeVisible();
  await expect(pane.locator('#crossLabelLayer')).toBeVisible();
- await expect(pane.locator('#quickFrames')).toHaveAttribute('aria-pressed','false');
+ const frames=page.locator('#placementToolsContent #quickFrames');
+ await expect(frames).toHaveAttribute('aria-pressed','false');
  await expect(page.locator('#zone')).toHaveClass(/frames-hidden/);
- await expect(page.locator('.table-utility-actions #quickFrames')).toHaveCount(0);
+ await expect(pane.locator('#quickFrames')).toHaveCount(0);
  await expect(page.locator('.table-utility-actions .label-cycle-settings')).toHaveCount(0);
- await pane.locator('#quickFrames').click();
+ await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+ await frames.click();
  await expect(page.locator('#zone')).not.toHaveClass(/frames-hidden/);
  await page.reload();
- await expect(pane.locator('#quickFrames')).toHaveAttribute('aria-pressed','true');
+ await expect(frames).toHaveAttribute('aria-pressed','true');
+ const toggle=page.locator('#tableManagement .section-toggle');
+ if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
  await pane.locator('#crossLabelLayer').selectOption('front');
  await expect.poll(async()=>(await saved(page,WORKSPACE)).settings.crossLabelLayer).toBe('front');
 });
 test('a new reading preserves the chosen frame setting',async ({page})=>{
  await page.locator('#spreadQuickSelect').selectOption('three');
+ const frames=page.locator('#placementToolsContent #quickFrames');
  await expect(page.locator('#zone')).toHaveClass(/frames-hidden/);
+ await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+ await frames.click();
+ await expect(page.locator('#zone')).not.toHaveClass(/frames-hidden/);
  await page.locator('#newSessionStandalone').click();
- await expect(page.locator('#zone')).toHaveClass(/frames-hidden/);
- await expect(page.locator('#tableDisplaySettings #quickFrames')).toHaveAttribute('aria-pressed','false');
+ await expect(page.locator('#zone')).not.toHaveClass(/frames-hidden/);
+ await expect(frames).toHaveAttribute('aria-pressed','true');
 });
 
 test('table deal mode and open mode controls persist without changing animation choices',async ({page})=>{
