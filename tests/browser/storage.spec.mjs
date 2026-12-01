@@ -166,7 +166,7 @@ test('invalid JSON does not replace the current workspace', async ({ page }) => 
 test('settings reset preserves the current reading', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('tabula-deal-actions-v1', JSON.stringify([{name:'初期化テスト用ディール',steps:[{type:'skip-deal',skip:1,times:2}],autoDeal:true}])));
   await page.reload();
-  await expect(page.locator('#quickDealChoice option')).toContainText(['番号順（裏配り）','番号順（表配り）','初期化テスト用ディール','手順を編集・登録…']);
+  await expect(page.locator('#quickDealChoice option')).toHaveText(['番号順','初期化テスト用ディール','手順を編集・登録…']);
   await page.locator('.label-cycle-settings summary').click();
   await page.locator('.label-cycle-options input[value="number"]').check();
   await page.locator('#toolbarLabelToggle').click();
@@ -174,6 +174,7 @@ test('settings reset preserves the current reading', async ({ page }) => {
   await expect(page.locator('#toolbarLabelToggle')).toHaveText('番号のみ');
   await page.locator('#quickDeal').click();
   await expect.poll(async () => (await saved(page, WORKSPACE)).state.placed.length).toBe(10);
+  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
   const before = await saved(page, WORKSPACE);
   const confirm = page.waitForEvent('dialog').then(d => d.accept());
   await page.locator('#resetSettings').click();
@@ -183,14 +184,14 @@ test('settings reset preserves the current reading', async ({ page }) => {
   expect(after.settings.spread).toBe('celtic');
   expect(after.settings.shuffleMethod).toBe('overhand');
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('tabula-deal-actions-v1')))).toHaveLength(1);
-  await expect(page.locator('#quickDealChoice option')).toHaveCount(4);
+  await expect(page.locator('#quickDealChoice option')).toHaveCount(3);
   await expect(page.locator('#tableLabelMode')).toHaveValue('card');
 });
 
 test('all-data reset discards readings and returns card size to its default', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('tabula-deal-actions-v1', JSON.stringify([{name:'初期化テスト用ディール',steps:[{type:'skip-deal',skip:1,times:2}],autoDeal:true}])));
   await page.reload();
-  await expect(page.locator('#quickDealChoice option')).toContainText(['番号順（裏配り）','番号順（表配り）','初期化テスト用ディール','手順を編集・登録…']);
+  await expect(page.locator('#quickDealChoice option')).toHaveText(['番号順','初期化テスト用ディール','手順を編集・登録…']);
   await page.locator('.label-cycle-settings summary').click();
   await page.locator('.label-cycle-options input[value="number"]').check();
   await page.locator('#toolbarLabelToggle').click();
@@ -198,6 +199,7 @@ test('all-data reset discards readings and returns card size to its default', as
   await expect(page.locator('#toolbarLabelToggle')).toHaveText('番号のみ');
   await page.locator('#quickDeal').click();
   await expect.poll(async () => (await saved(page, WORKSPACE)).state.placed.length).toBe(10);
+  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
   const originalSize = await page.evaluate(() => JSON.parse(localStorage.getItem('tabula_sortium_v01')).settings.cardSize);
   await page.locator('#zoomIn').click();
   const changedSize = await page.evaluate(() => JSON.parse(localStorage.getItem('tabula_sortium_v01')).settings.cardSize);
@@ -219,10 +221,10 @@ test('all-data reset discards readings and returns card size to its default', as
     expect(rightColumn[i - 1].bottom).toBeLessThanOrEqual(rightColumn[i].top + 1);
 
   expect(await page.evaluate(() => localStorage.getItem('tabula-deal-actions-v1'))).toBeNull();
-  await expect(page.locator('#quickDealChoice option')).toHaveCount(3);
+  await expect(page.locator('#quickDealChoice option')).toHaveCount(2);
   await expect(page.locator('#quickDealChoice')).toHaveValue('');
   expect(await saved(page, HISTORY)).toBeNull();
-  expect(await saved(page, SPREADS)).toBeNull();
+  expect((await saved(page, SPREADS))||[]).toEqual([]);
   expect(Number(await page.evaluate(() => localStorage.getItem('tabula_card_size_v2')))).toBe(originalSize);
   await expect(page.locator('#tableLabelMode')).toHaveValue('card');
   expect(fresh.settings.spread).toBe('celtic');
@@ -233,6 +235,7 @@ test('saved readings can be reopened and restored after page reload', async ({ p
   await page.locator('#spreadQuickSelect').selectOption('three');
   await page.locator('#quickDeal').click();
   await expect.poll(async () => (await saved(page, WORKSPACE)).state.placed.length).toBe(3);
+  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
   const before = await saved(page, WORKSPACE);
 
   await page.locator('#quickSnapshotSave').click();
