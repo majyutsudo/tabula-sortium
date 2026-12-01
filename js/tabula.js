@@ -3921,6 +3921,20 @@ function compareModal(){
  document.querySelectorAll('[data-register-spread]').forEach(b=>b.onclick=()=>registerSpreadFromReading(snapshots.find(x=>x.id===b.dataset.registerSpread)));
  document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>{let v=snapshots.find(x=>x.id===b.dataset.rename);if(!v)return;const name=prompt('記録の名前',v.name);if(name===null)return;v.name=name.trim()||v.name;storeSnapshots();compareModal()});
 }
+function resetDeviceViewPreferences(){
+ mobileTableCamera={scale:1,x:0,y:0};tableCamera={...mobileTableCamera};
+ desktopTableView='full';desktopTablePan={x:0,y:0};desktopZoomStep=1;
+ let persisted=true;
+ try{
+  for(const key of [TABLE_CAMERA_KEY,'tabula_desktop_table_pan_v1','tabula_desktop_table_view_v1','tabula_desktop_zoom_step_v1'])localStorage.removeItem(key);
+ }catch(e){persisted=false}
+ document.querySelectorAll('.shell>aside .section').forEach((section,i)=>{
+  section.classList.add('is-collapsed');section.querySelector('.section-toggle')?.setAttribute('aria-expanded','false');
+  try{localStorage.removeItem('tabula_sortium_section_'+i)}catch(e){persisted=false}
+ });
+ applyDesktopTableView();applyTableCamera();
+ return persisted;
+}
 function resetSettingsAction(){
  if(dualBusy()||window.TabulaDiceTable?.busy?.()||window.TabulaLotWorkspace?.preferencesBusy?.()||TabulaObjectView.revealActive()){setStatus('操作が完了してから設定を初期化してください。');return}
  if(!confirm('クロスや操作の設定を初期値に戻しますか？ 使用中の占具・配置・占例・登録した手順は残ります。'))return;
@@ -3932,7 +3946,8 @@ function resetSettingsAction(){
  setCardSize(spreadCardSize(settings.spread));sync();render();notifyTool();
  const lotSaved=window.TabulaLotWorkspace?.resetPreferences?.()??true;
  const diceSaved=!isDiceTool(activeToolId())||window.TabulaDiceTable?.resetPreferences?.()===true;
- const persisted=saveLocal()&&lotSaved&&diceSaved;
+ const viewSaved=resetDeviceViewPreferences();
+ const persisted=saveLocal()&&lotSaved&&diceSaved&&viewSaved;
  setStatus(persisted?'設定を初期化しました。配札と記録は残ります。':'設定を初期化しましたが、自動保存に失敗しました。');
 }
 function resetEverythingAction(){
