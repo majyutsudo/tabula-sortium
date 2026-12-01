@@ -466,3 +466,10 @@ test('dice size changes retain the current snapshot and respect limits and lock 
  change(160,-20,false,true);
  assert.deepEqual(calls,[['normal',180],['normal',100],['normal',160]]);
 });
+
+test('native dice transitions do not retain the retired iframe messaging path',()=>{
+ const engine=file('js/dice-table-engine.js'),workspace=file('js/dice-workspace.js');
+ assert.doesNotMatch(engine,/pendingParentMode|tabula:dice:mode|setMode\(id\)/);
+ assert.match(engine,/restore:enterDice/);
+ assert.match(workspace,/\.restore\(snapshot,id\)/);
+});
