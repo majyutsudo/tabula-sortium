@@ -40,7 +40,7 @@ test('new menu is collapsed with readable hints, can be opened and remembers its
   await expect(sections).toHaveCount(5);
   const expected=[
     ['Ⅰ. 卓の管理','卓の追加・切り替え・管理'],
-    ['Ⅱ. 使用するカード','デッキ・カード表示・展開法'],
+    ['Ⅱ. 使用する道具','カード・ダイス・展開法'],
     ['Ⅲ. カード操作','シャッフル・カット・配札の設定'],
     ['Ⅳ. アルター設定','テーブルの色彩・演出・装飾の設定'],
     ['Ⅴ. 保存・管理','データの保存・読み込み・初期化']
@@ -105,10 +105,10 @@ test('toolbar label cycle respects selected modes and deck handle is print-hidde
   await expect(toggle).toHaveText('カード名');
   await page.locator('.label-cycle-settings summary').click();
   const options=page.locator('.label-cycle-options input');
-  await expect(options).toHaveCount(4);
+  await expect(options).toHaveCount(5);
   await options.nth(0).uncheck(); // Exclude card name.
   await expect(toggle).toHaveText('ポジション名');
-  await options.nth(2).check(); // Enable number-only in the fixed cycle.
+  await page.locator('.label-cycle-options input[value="number"]').check();
   await toggle.click();
   await expect(toggle).toHaveText('番号のみ');
   await toggle.click();
@@ -138,7 +138,7 @@ test('label settings disclosure matches the neighboring utility button', async (
   expect(Math.abs(style.rectA.y-style.rectB.y)).toBeLessThan(2);
   await summary.click();
   await expect(page.locator('.label-cycle-settings')).toHaveAttribute('open','');
-  await expect(page.locator('.label-cycle-options input')).toHaveCount(4);
+  await expect(page.locator('.label-cycle-options input')).toHaveCount(5);
 });
 
 test('TABULA TAROT back color is theme-independent, persistent, and limited to its own deck',async ({page})=>{
@@ -157,12 +157,8 @@ test('TABULA TAROT back color is theme-independent, persistent, and limited to i
  await page.reload();
  if(!await page.locator('#deckLibrarySelect').isVisible())await page.locator('aside .section > h2 .section-toggle').nth(1).click();
  await expect(page.locator('#cardBackColor')).toHaveValue('burgundy');
- expect(await page.locator('#deckLibrarySelect option').allTextContents()).toContain('SIMPLE TAROT');
- await page.locator('#deckLibrarySelect').selectOption('simple');
- await expect(page.locator('#cardBackColorField')).toBeHidden();
- await expect(page.locator('body')).toHaveAttribute('data-tabula-back','off');
- await expect(page.locator('#cardDesign')).toHaveValue('simple');
- await page.locator('#deckLibrarySelect').selectOption('builtin');
+ await expect(page.locator('#deckLibrarySelect option[value="simple"]')).toHaveCount(0);
+ await expect(page.locator('#deckLibrarySelect')).toHaveValue('builtin');
  await expect(page.locator('#cardDesign')).toHaveValue('standard');
  await expect(page.locator('#cardBackColor')).toHaveValue('burgundy');
  await expect(page.locator('body')).toHaveAttribute('data-tabula-back','on');
@@ -185,19 +181,14 @@ test('TABULA TAROT back color is theme-independent, persistent, and limited to i
  expect(deckAfter).toContain('/backs/ivory.webp');
 });
 
-test('mobile Use Deck lists built-in Simple and restores its selection',async({page})=>{
+test('mobile deck selector excludes retired Simple and preserves standard selection',async({page})=>{
  await page.goto('/table.html');
- const first=page.locator('aside .section > h2 .section-toggle').nth(1);
- if(!await page.locator('#deckLibrarySelect').isVisible())await first.click();
- await expect(page.locator('#deckLibrarySelect option[value="simple"]')).toHaveText('SIMPLE TAROT');
- await page.locator('#deckLibrarySelect').selectOption('simple');
- await expect(page.locator('#cardDesign')).toHaveValue('simple');
- await expect(page.locator('#deckLibrarySelect')).toHaveValue('simple');
+ const section=page.locator('aside .section > h2 .section-toggle').nth(1);
+ if(!await page.locator('#deckLibrarySelect').isVisible())await section.click();
+ await expect(page.locator('#deckLibrarySelect option[value="simple"]')).toHaveCount(0);
+ await expect(page.locator('#deckLibrarySelect')).toHaveValue('builtin');
  await page.reload();
- if(!await page.locator('#deckLibrarySelect').isVisible())await first.click();
- await expect(page.locator('#deckLibrarySelect')).toHaveValue('simple');
- await page.locator('#deckLibrarySelect').selectOption('builtin');
- await expect(page.locator('#cardDesign')).toHaveValue('standard');
+ await expect(page.locator('#deckLibrarySelect')).toHaveValue('builtin');
 });
 
 test('mobile toolbar finishes initialization with visible, non-overlapping controls and a full deck',async({page})=>{
