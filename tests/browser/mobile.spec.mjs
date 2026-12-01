@@ -224,7 +224,8 @@ test('pinch hands off to single-finger pan and full-view recovery clears the cam
  await send('touchStart',[point(1,x-25,y),point(2,x+25,y)]);
  await send('touchMove',[point(1,x-55,y),point(2,x+55,y)]);
  await expect.poll(async()=> (await transform()).a).toBeGreaterThan(1.5);
- await send('touchEnd',[point(1,x-55,y)]);
+ // Chromium's default CDP path releases the listed contact, not the remaining contact.
+ await send('touchEnd',[point(2,x+55,y)]);
  const before=await transform();
  await send('touchMove',[point(1,x-85,y+20)]);
  await expect.poll(async()=>{const m=await transform();return Math.hypot(m.e-before.e,m.f-before.f)}).toBeGreaterThan(5);
