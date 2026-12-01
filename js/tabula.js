@@ -3853,8 +3853,8 @@ function restoreCardSnapshot(v){
  Object.assign(settings,layout);
  state=TabulaPhysicalIdentity.ensureSingle({...snapshotStockForTable(v,null),cutStage:null,selected:null,completionShown:false});
  setCardSize(validCardSize(v.settings?.cardSize)?v.settings.cardSize:spreadCardSize(settings.spread));
- sync();render();saveLocal();closeModal();
- setStatus('「'+v.name+'」を復元しました。');
+ sync();render();const persisted=saveLocal();closeModal();
+ setStatus(persisted?'「'+v.name+'」を復元しました。':'卓には復元しましたが、自動保存に失敗しました。');
  window.scrollTo({top:0,behavior:'instant'});
 }
 
