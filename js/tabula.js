@@ -1595,7 +1595,7 @@ function startBodyRotation(e,element,target){
   $('cardAngle').textContent=target.angle+'°';
  };
  const cleanup=()=>{
-  for(const [name,listener] of [['pointermove',update],['pointerup',finish],['pointercancel',cancel],['lostpointercapture',cancel]])element.removeEventListener(name,listener,true);
+  untrack();
   if(element.hasPointerCapture(pointerId))element.releasePointerCapture(pointerId);
   element.classList.remove('body-rotating');
   activeBodyRotation=null;
@@ -1611,7 +1611,7 @@ function startBodyRotation(e,element,target){
  };
  activeBodyRotation={pointerId,element,cancel};
  element.classList.add('body-rotating');
- for(const [name,listener] of [['pointermove',update],['pointerup',finish],['pointercancel',cancel],['lostpointercapture',cancel]])element.addEventListener(name,listener,true);
+ const untrack=TabulaObjectDrag.trackPointer(element,pointerId,{move:update,finish,cancel,capture:true});
  element.setPointerCapture(pointerId);
 }
 TabulaObjectDrag.bindSelection($('zone'),{enabled:()=>!rotationDragMode&&!pilePlacementArmed&&!spreadWorkbench&&!inspectionEnabled(),accept:e=>!!e.target.closest('.card,.table-pile')&&!e.target.closest('button,select,input,textarea'),onSelect:e=>{
@@ -2352,9 +2352,7 @@ function renderTablePiles(zone,m){
      cancelCardLongPress();
      clearPileDropTarget();
      clearPileStack();
-     face.removeEventListener('pointermove',move);
-     face.removeEventListener('pointerup',finish);
-     face.removeEventListener('pointercancel',cancel);
+     untrack();
      window.removeEventListener('keydown',onKeyDown,true);
     };
     const cancel=()=>{clear();render()};
@@ -2363,8 +2361,7 @@ function renderTablePiles(zone,m){
      ev.preventDefault();ev.stopPropagation();
      clear();render();setStatus('カードの移動を取り消しました。');
     };
-    face.addEventListener('pointermove',move);face.addEventListener('pointerup',finish);
-    face.addEventListener('pointercancel',cancel);
+    const untrack=TabulaObjectDrag.trackPointer(face,e.pointerId,{move,finish,cancel});
     window.addEventListener('keydown',onKeyDown,true);
    });
 
@@ -2401,7 +2398,7 @@ function renderTablePiles(zone,m){
     const pt=position(ev);el.style.left=pt.x+'%';el.style.top=pt.y+'%';
     showPileDropTarget(pile.cards.length?pileOverlapDestination(zone,el):null);
    };
-   const clear=()=>{clearPileDropTarget();title.removeEventListener('pointermove',move);title.removeEventListener('pointerup',end);title.removeEventListener('pointercancel',cancel)};
+   const clear=()=>{clearPileDropTarget();untrack()};
    const end=ev=>{
     clear();
     if(!moved){
@@ -2439,7 +2436,7 @@ function renderTablePiles(zone,m){
     commitTableChange();
    };
    const cancel=()=>{clear();render()};
-   title.addEventListener('pointermove',move);title.addEventListener('pointerup',end);title.addEventListener('pointercancel',cancel);
+   const untrack=TabulaObjectDrag.trackPointer(title,e.pointerId,{move,finish:end,cancel});
    title.addEventListener('click',e=>{
     if(e.detail!==0)return;
     selectPile(pile.id);
