@@ -54,9 +54,13 @@ function screenPoint(point,rect,{min=0,max=100}={}){
  if(![point.x,point.y,rect.left,rect.top,rect.width,rect.height].every(Number.isFinite)||rect.width<=0||rect.height<=0)throw Error('Invalid tabletop geometry');
  return clampPoint({x:(point.x-rect.left)/rect.width*100,y:(point.y-rect.top)/rect.height*100},min,max);
 }
-function dragPoint(origin,delta,rect,{min=0,max=100}={}){
+function percentDelta(delta,rect){
  if(![rect.width,rect.height,delta.x,delta.y].every(Number.isFinite)||rect.width<=0||rect.height<=0)throw Error('Invalid tabletop geometry');
- return clampPoint({x:origin.x+delta.x/rect.width*100,y:origin.y+delta.y/rect.height*100},min,max);
+ return {x:delta.x/rect.width*100,y:delta.y/rect.height*100};
+}
+function dragPoint(origin,delta,rect,{min=0,max=100}={}){
+ const d=percentDelta(delta,rect);
+ return clampPoint({x:origin.x+d.x,y:origin.y+d.y},min,max);
 }
 function nearestFrame(point,frames,{scaleX=1,scaleY=1,maxScore=Infinity,inclusive=true}={}){
  if(![point.x,point.y,scaleX,scaleY].every(Number.isFinite)||scaleX<=0||scaleY<=0||!(maxScore>=0))throw Error('Invalid frame geometry');
@@ -68,7 +72,7 @@ function nearestFrame(point,frames,{scaleX=1,scaleY=1,maxScore=Infinity,inclusiv
  }
  return best;
 }
-const api=Object.freeze({snap,align,clampPoint,screenPoint,dragPoint,nearestFrame});
+const api=Object.freeze({snap,align,clampPoint,screenPoint,percentDelta,dragPoint,nearestFrame});
 root.TabulaObjectSnap=api;
 root.TabulaCardSnap=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
