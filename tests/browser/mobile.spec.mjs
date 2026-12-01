@@ -209,7 +209,8 @@ for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
   }
 });
 
-test('pinch hands off to single-finger pan and full-view recovery clears the camera',async({page})=>{
+test('pinch hands off to single-finger pan and full-view recovery clears the camera',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','Multi-touch injection requires Chromium CDP; verify on physical Safari separately.');
  await page.goto('/table.html');
  await expect(page.locator('#stage')).toHaveClass(/mobile-camera-enabled/);
  const stage=page.locator('#stage');
@@ -237,7 +238,8 @@ test('pinch hands off to single-finger pan and full-view recovery clears the cam
  await cdp.detach();
 });
 
-for(const opening of ['flip','unfold'])test('floating '+opening+' has an independent reading camera',async({page})=>{
+for(const opening of ['flip','unfold'])test('floating '+opening+' has an independent reading camera',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','Multi-touch injection requires Chromium CDP; verify on physical Safari separately.');
  await page.goto('/table.html');
  await expect(page.locator('html')).toHaveAttribute('data-table-tools-ready','');
  const before=await page.locator('#surface').evaluate(el=>el.style.transform);
