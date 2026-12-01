@@ -4305,7 +4305,7 @@ function openPlayingDeckEditor(source=BUILTIN_PLAYING,createCopy=false){
 
  $('playingEditorName').oninput=e=>{draft.name=e.target.value;dirtyMark()};
  $('playingEditorDescription').oninput=e=>{draft.description=e.target.value;dirtyMark()};
- const metadataHost=document.createElement('details');const metadataSummary=document.createElement('summary');metadataSummary.textContent='共通情報項目';const metadataFields=document.createElement('div');metadataHost.append(metadataSummary,metadataFields);$('playingEditorDescription').closest('label').after(metadataHost);const metadataForm=TabulaInstrumentData.metadataEditor(metadataFields,()=>draft,dirtyMark,['description']);
+ const metadataForm=TabulaInstrumentData.metadataDetails($('playingEditorDescription').closest('label'),()=>draft,dirtyMark,['description']);
  $('playingEditorLanguage').onchange=e=>{language=e.target.value;renderCards()};
  $('playingEditorStandard').onclick=()=>{if(dirty&&!confirm('未保存の変更を破棄して標準54枚から始めますか？'))return;draft=makeDraft();saved=false;dirty=false;group='all';render();status('標準54枚から新しいデッキを作成します。')};
  $('playingEditorCopy').onclick=()=>{draft=makeDraft(draft);saved=false;dirty=true;render();status('現在の内容を複製しました。')};
@@ -4392,7 +4392,7 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
 
  $('lenormandEditorName').oninput=e=>{draft.name=e.target.value;dirtyMark()};
  $('lenormandEditorDescription').oninput=e=>{draft.description=e.target.value;dirtyMark()};
- const metadataHost=document.createElement('details');const metadataSummary=document.createElement('summary');metadataSummary.textContent='共通情報項目';const metadataFields=document.createElement('div');metadataHost.append(metadataSummary,metadataFields);$('lenormandEditorDescription').closest('label').after(metadataHost);const metadataForm=TabulaInstrumentData.metadataEditor(metadataFields,()=>draft,dirtyMark,['description']);
+ const metadataForm=TabulaInstrumentData.metadataDetails($('lenormandEditorDescription').closest('label'),()=>draft,dirtyMark,['description']);
  $('lenormandEditorLanguage').onchange=e=>{language=e.target.value;renderCards()};
  $('lenormandEditorStandard').onclick=()=>{
   if(dirty&&!confirm('未保存の変更を破棄して標準36枚から始めますか？'))return;
@@ -4464,7 +4464,7 @@ function openDeckEditor(createCopy=false,fromStandard=false,targetId=settings.de
  $('deckEditorReturn').onclick=closeModal;
 
  $('deckEditorDescription').value=draft.description||'';
- const metadataHost=document.createElement('details'),metadataSummary=document.createElement('summary'),metadataFields=document.createElement('div');metadataSummary.textContent='共通情報項目';metadataHost.append(metadataSummary,metadataFields);$('deckEditorDescription').closest('label').after(metadataHost);TabulaInstrumentData.metadataEditor(metadataFields,()=>draft,()=>{},['description']);
+ TabulaInstrumentData.metadataDetails($('deckEditorDescription').closest('label'),()=>draft,()=>{},['description']);
  $('deckEditorFaceStyle').value=draft.faceStyle||'standard';
  $('deckEditorLanguage').value=draft.language||'original';
  $('deckEditorPip').value=draft.pipBackground;
