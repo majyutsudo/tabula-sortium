@@ -555,7 +555,17 @@ test('standalone JSON reading import adds history without replacing the current 
   await page.locator('#spreadQuickSelect').selectOption('three');
   await page.locator('#quickDeal').click();
   await expect.poll(async()=>(await saved(page,WORKSPACE)).state.placed.length).toBe(3);
-  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#exportCurrent').click()]);
+  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
+  await page.locator('#quickSnapshotSave').click();
+  await page.locator('#snapshotName').fill('書き出し試験');
+  await page.locator('#snapConfirm').click();
+  await expect.poll(async()=> (await saved(page,'tabula_sortium_history_v034'))?.length??0).toBe(1);
+  await page.locator('#quickSnapshotList').click();
+  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#exportA').click()]);
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('[data-delete]').click();
+  await expect.poll(async()=> (await saved(page,'tabula_sortium_history_v034'))?.length??0).toBe(0);
+  await page.locator('#modalClose').click();
   const stream=await download.createReadStream();
   let raw='';
   for await(const chunk of stream)raw+=chunk.toString();
@@ -1011,32 +1021,22 @@ test('a new reading preserves the chosen frame setting',async ({page})=>{
 });
 
 test('table deal mode and open mode controls persist without changing animation choices',async ({page})=>{
- const deal=page.locator('.table-action-settings #dealAnimation');
- const open=page.locator('.table-action-settings #tableOpenMode');
- await expect(page.locator('#tableDealOptionsButton')).toBeVisible();
- await expect(deal).toBeHidden();
+ const deal=page.locator('#dealAnimation'),open=page.locator('#tableOpenMode'),face=page.locator('#tableDealFace');
+ await expect(deal).toBeVisible();
  await expect(open).toBeVisible();
- await page.locator('#tableDealOptionsButton').click();
- await expect(page.locator('#tableDealChoiceSlot #quickDealChoice')).toBeVisible();
- const dealFace=page.locator('#quickDealChoice');
- expect((await dealFace.locator('option').allTextContents()).join(' ')).not.toContain('裏配り');
- expect((await dealFace.locator('option').allTextContents()).join(' ')).not.toContain('表配り');
- const colors=await page.evaluate(()=>{
-  const numbered=getComputedStyle(document.querySelector('#quickDealChoice'));
-  const animation=getComputedStyle(document.querySelector('#dealAnimation'));
-  return {numbered:[numbered.backgroundColor,numbered.color,numbered.borderTopColor],animation:[animation.backgroundColor,animation.color,animation.borderTopColor]};
- });
- expect(colors.animation).toEqual(colors.numbered);
+ await expect(face).toBeVisible();
  await deal.selectOption('serpent');
  await open.selectOption('quick');
+ await face.selectOption('up');
  let workspace=await saved(page,WORKSPACE);
  expect(workspace.settings.dealAnimation).toBe('serpent');
  expect(workspace.settings.openMode).toBe('quick');
+ expect(workspace.settings.dealFaceUp).toBe(true);
+ await face.selectOption('down');
  await page.reload();
- await expect(page.locator('#tableDealOptionsButton')).toContainText('PETAL');
- await page.locator('#tableDealOptionsButton').click();
  await expect(deal).toHaveValue('serpent');
  await expect(open).toHaveValue('quick');
+ await expect(face).toHaveValue('down');
  await expect(page.locator('#quickRevealAll')).toBeVisible();
 });
 
@@ -1044,11 +1044,12 @@ test('quick opens sequentially, and simultaneous open lifts and flips all cards 
  await page.locator('#spreadQuickSelect').selectOption('three');
  await page.locator('#quickDeal').click();
  await expect.poll(async()=> (await saved(page,WORKSPACE)).state.placed.length).toBe(3);
- await page.waitForTimeout(1300);
+ await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
  const mode=page.locator('#tableOpenMode');
  await mode.selectOption('quick');
  await page.locator('#quickOpen').click();
  await expect.poll(async()=> (await saved(page,WORKSPACE)).state.placed.filter(c=>c.faceUp).length,{timeout:4000}).toBe(3);
+ await expect(page.locator('#quickRevealAll')).toBeEnabled();
  await page.locator('#quickFaceDown').click();
  await mode.selectOption('all');
  await page.evaluate(()=>{
@@ -1102,7 +1103,7 @@ test('non-Tarot inspection and enlargement show the same explanatory text as the
 });
 
 test('deal action editor omits direct execute button',async ({page})=>{
- await page.getByRole('button',{name:'手順を編集'}).click();
+ await page.locator('#dealAnimation').selectOption('__deal_edit__');
  await expect(page.getByRole('heading',{name:'ディール・アクション'})).toBeVisible();
  await expect(page.getByRole('button',{name:/卓上に実行/})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'閉じる'}).last()).toBeVisible();
