@@ -3725,13 +3725,13 @@ const readingAdapters={
   capture(id,name){return {kind:'lot',id,name,time:new Date().toISOString(),settings:{...settings},lot:window.TabulaLotWorkspace.snapshot(),placed:[],spread:'free'}},
   success:'籤の占例を保存しました。',
   restore:restoreLotSnapshot,
-  restart(){window.TabulaLotWorkspace.newReading()}
+  restart(){return window.TabulaLotWorkspace.newReading()}
  },
  dice:{
   ready(stage){if(stage==='capture')return true;if(window.TabulaDiceTable?.busy?.()){setStatus('投擲が完了してから保存してください。');return false}if(!window.TabulaDiceTable?.snapshot?.()?.results&&!activeDiceSnapshot()?.results){setStatus('保存する出目がありません。まずダイスを振ってください。');return false}return true},
   capture:diceReadingSnapshot,success:'ダイスの占例を保存しました。',
   restore:restoreDiceSnapshot,
-  restart(saved){const engine=window.TabulaDiceTable;if(!saved&&(!engine?.isReady()||engine.busy()||engine.inspectionActive()))return false;engine?.reset?.(activeToolId().slice(5));if(saved)setStatus('ダイスの占例を保存し、新しい投擲の準備ができました。')}
+  restart(saved){const engine=window.TabulaDiceTable;if(!saved&&(!engine?.isReady()||engine.busy()||engine.inspectionActive()))return false;if(engine?.reset?.(activeToolId().slice(5))!==true)return false;if(saved)setStatus('ダイスの占例を保存し、新しい投擲の準備ができました。')}
  },
  card:{
   ready(stage){if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus(stage==='capture'?'結果がありません。まずカードを配ってください。':'保存する占例がありません。');return false}return stage!=='capture'||!dualBusy()},
@@ -3906,9 +3906,9 @@ function compareModal(){
   $('snapViewB').innerHTML=comparing?snapshotPanel(b):'';
  };
  $('registerSpreadA').onclick=()=>registerSpreadFromReading(snapshots.find(v=>v.id===$('compareA').value));$('exportA').onclick=()=>exportOne(snapshots.find(v=>v.id===$('compareA').value));$('restoreA').onclick=()=>restoreSnapshot(snapshots.find(v=>v.id===$('compareA').value));$('restoreB').onclick=()=>restoreSnapshot(snapshots.find(v=>v.id===$('compareB').value));$('compareA').onchange=repaint;$('compareB').onchange=repaint;$('compareEnabled').onchange=repaint;repaint();
- document.querySelectorAll('[data-export]').forEach(b=>b.onclick=()=>exportOne(snapshots.find(x=>x.id===b.dataset.export)));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{if(!confirm('この結果を削除しますか？'))return;snapshots=snapshots.filter(x=>x.id!==b.dataset.delete);storeSnapshots();compareModal()});
+ document.querySelectorAll('[data-export]').forEach(b=>b.onclick=()=>exportOne(snapshots.find(x=>x.id===b.dataset.export)));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{if(!confirm('この結果を削除しますか？'))return;const previous=snapshots;snapshots=snapshots.filter(x=>x.id!==b.dataset.delete);if(!storeSnapshots()){snapshots=previous;return}compareModal()});
  document.querySelectorAll('[data-register-spread]').forEach(b=>b.onclick=()=>registerSpreadFromReading(snapshots.find(x=>x.id===b.dataset.registerSpread)));
- document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>{let v=snapshots.find(x=>x.id===b.dataset.rename);if(!v)return;const name=prompt('記録の名前',v.name);if(name===null)return;v.name=name.trim()||v.name;storeSnapshots();compareModal()});
+ document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>{let v=snapshots.find(x=>x.id===b.dataset.rename);if(!v)return;const name=prompt('記録の名前',v.name);if(name===null)return;const previous=v.name;v.name=name.trim().slice(0,100)||v.name;if(!storeSnapshots()){v.name=previous;return}compareModal()});
 }
 function resetDeviceViewPreferences(){
  mobileTableCamera={scale:1,x:0,y:0};tableCamera={...mobileTableCamera};
