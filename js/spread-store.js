@@ -1,6 +1,8 @@
 /* TABULA SORTIUM — custom spread storage rules. */
 (function(root){'use strict';
 const MAX_SPREAD_SLOTS=100,MAX_LIBRARY=500;
+const OPEN_MODES=Object.freeze(['normal','quick','all','float','bloom','revelation']);
+function resolveOpenMode(preference,spreadId,definition){return spreadId==='one'?'revelation':OPEN_MODES.includes(definition?.openMode)?definition.openMode:OPEN_MODES.includes(preference)?preference:'normal'}
 const identityModule=()=>root.TabulaContentIdentity;
 function validSlotGeometry(q){return !!q&&root.TabulaStorage.validTableCoordinate(q.x)&&root.TabulaStorage.validTableCoordinate(q.y)&&root.TabulaStorage.validTableAngle(q.angle)}
 function groups(v){if(!Array.isArray(v)||v.length>100)throw Error('グループ情報が不正です。');const seen=new Set();return v.map(g=>{if(!g||!identityModule().validId(g.id)||typeof g.name!=='string'||!g.name.trim()||g.name.length>100||seen.has(g.id))throw Error('グループ情報が不正です。');seen.add(g.id);const result={id:g.id,name:g.name};if(g.origin!==undefined){const o=g.origin;if(!o||!identityModule().validId(o.creatorId)||!identityModule().validId(o.packId))throw Error('グループの配布元が不正です。');result.origin={creatorId:o.creatorId,packId:o.packId}}return result})}
@@ -18,7 +20,7 @@ function normalizeFramePolicy(v={}){
 }
 function validFramePolicy(v){try{normalizeFramePolicy(v);return true}catch(e){return false}}
 function validSpread(v){
-  return !!(v&&typeof v.id==='string'&&validMetadata(v)&&Array.isArray(v.slots)
+  return !!(v&&typeof v.id==='string'&&validMetadata(v)&&Array.isArray(v.slots)&&(v.openMode===undefined||OPEN_MODES.includes(v.openMode))
     &&(v.framePolicy===undefined||validFramePolicy(v.framePolicy))&&(v.figure===undefined||validFigure(v.figure))&&v.slots.length<=MAX_SPREAD_SLOTS&&(v.deckPosition===undefined||validDeckPosition(v.deckPosition))&&(v.deal===undefined||validDeal(v.deal,v.slots.length))&&v.slots.every(q=>validSlotGeometry(q)&&(!q.frameRole||['card','pile','tableau','foundation','waste','discard'].includes(q.frameRole))));
 }
 function fromReading(reading,id,name){
@@ -62,6 +64,7 @@ function portableSpread(v){
    ...(q.frameRole&&q.frameRole!=='card'?{frameRole:q.frameRole}:{})};
  });
  const meta={};
+ if(v.openMode!==undefined){if(!OPEN_MODES.includes(v.openMode))throw Error('オープン方式が不正です。');meta.openMode=v.openMode}
  if(v.framePolicy!==undefined)meta.framePolicy=normalizeFramePolicy(v.framePolicy);
  for(const field of ['alternate','author','source','overview','method','notes']){
   if(v[field]!==undefined){
@@ -145,7 +148,7 @@ function newPack(name,creator,items){
 }
 function content(v){
  try{const {identity,packSources,...rest}=portableSpread(v);return JSON.stringify(rest)}
- catch(e){const fields=['name','slots','alternate','author','source','overview','method','notes','deal','cardSize','deckPosition','figure','framePolicy'];return JSON.stringify(Object.fromEntries(fields.filter(k=>v[k]!==undefined).map(k=>[k,v[k]])))}
+ catch(e){const fields=['name','slots','alternate','author','source','overview','method','notes','deal','cardSize','deckPosition','figure','framePolicy','openMode'];return JSON.stringify(Object.fromEntries(fields.filter(k=>v[k]!==undefined).map(k=>[k,v[k]])))}
 }
 function sameContent(a,b){return content(a)===content(b)}
 function validLibrary(items){
@@ -181,5 +184,5 @@ function read(storage,key){
 function write(storage,key,items){
   storage.setItem(key,JSON.stringify(items));
 }
-root.TabulaSpreadStore=Object.freeze({MAX_SPREAD_SLOTS,MAX_LIBRARY,normalizeFramePolicy,validSpread,fromReading,read,write,portableSpread,exportPortable,importPortable,exportPack,importBundle,prepareLibrary,groups,packInfo,sameContent,validLibrary,PACK_LIBRARY_KEY,MAX_PACKS,packKey,normalizePack,normalizePackLibrary,readPacks,stagePacks,newPack});
+root.TabulaSpreadStore=Object.freeze({MAX_SPREAD_SLOTS,MAX_LIBRARY,OPEN_MODES,resolveOpenMode,normalizeFramePolicy,validSpread,fromReading,read,write,portableSpread,exportPortable,importPortable,exportPack,importBundle,prepareLibrary,groups,packInfo,sameContent,validLibrary,PACK_LIBRARY_KEY,MAX_PACKS,packKey,normalizePack,normalizePackLibrary,readPacks,stagePacks,newPack});
 })(globalThis);
