@@ -2,6 +2,8 @@
    This is loaded before tabula.js and does not read or write browser storage. */
 (function(root){'use strict';
 const schemaVersion=1;
+const diceSides=Object.freeze([4,6,8,10,12,20]);
+const diceSurfaces=Object.freeze(['standard','ivory','brass','glow','obsidian','gold','silver']);
 function fileNamePart(s){return String(s||'reading').normalize('NFKC').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/\s+/g,'_').slice(0,65)||'reading'}
 function validCardSize(v){return typeof v==='number'&&Number.isFinite(v)&&v>=.8&&v<=2.3}
 const TABLE_COORD_MIN=-200,TABLE_COORD_MAX=300;
@@ -24,7 +26,7 @@ function validDiceSnapshot(v){
  const d=v.dice,number=n=>typeof n==='number'&&Number.isFinite(n);
  const count=d.mode==='normal'?d.settings?.length:d.mode==='calendar'?calendarSides.length:d.mode==='platonic'?5:3;
  if(!Array.isArray(d.settings)||count<1||count>8||d.settings.length!==count)return false;
- if(d.settings.some(x=>!x||![4,6,8,10,12,20].includes(x.sides)||typeof x.color!=='string'||!/^#[0-9a-f]{6}$/i.test(x.color)))return false;
+ if(d.settings.some(x=>!x||!diceSides.includes(x.sides)||typeof x.color!=='string'||!/^#[0-9a-f]{6}$/i.test(x.color)))return false;
  if(!Array.isArray(d.results)||d.results.length!==count||d.results.some((r,i)=>!Number.isInteger(r)||r<1||r>d.settings[i].sides))return false;
  if(d.mode==='platonic'&&d.settings.map(die=>die.sides).sort((a,b)=>a-b).join(',')!=='4,6,8,12,20')return false;
  if(d.mode==='calendar'&&(!d.settings.every((die,i)=>die.sides===calendarSides[i])||!calendarResult(d.results,d.calendarYear)?.valid))return false;
@@ -71,5 +73,5 @@ function matchesDeck(reading,cards){
 }
 
 function supportsSchema(version){return version==null||version===schemaVersion}
-root.TabulaStorage=Object.freeze({schemaVersion,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
+root.TabulaStorage=Object.freeze({schemaVersion,diceSides,diceSurfaces,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
 })(globalThis);
