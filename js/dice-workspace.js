@@ -55,28 +55,41 @@
   if(accepted)setDialog.close();
   else setMessage('セットを変更できませんでした。');
  }
- function addChoice(name,description,choose,className=''){
+ function addChoice(name,description,choose,className='',parent=setChoices){
   const button=document.createElement('button');button.type='button';button.className=className;
   const title=document.createElement('strong');title.textContent=name;
   const detail=document.createElement('small');detail.textContent=description;
-  button.append(title,detail);button.addEventListener('click',choose);setChoices.append(button);
+  button.append(title,detail);button.addEventListener('click',choose);parent.append(button);return button;
  }
  function renderSetChoices(){
   setChoices.replaceChildren();
   addChoice('新しく組む','個数・面数・素材・目の意匠・色・ラベルを指定',openDraft,'dice-set-custom');
   for(const set of builtInSets)addChoice(set.name,set.description,()=>applySet(set.mode,set.dice,undefined,set.darkRoom));
-  for(const set of savedSets())addChoice(set.name,set.dice.map(die=>'D'+die.sides).join('・'),()=>applySet('normal',set.dice,set.resultMode));
+  for(const set of savedSets()){
+   const row=document.createElement('div');row.className='dice-saved-set-row';
+   row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch;grid-column:1/-1';
+   const choice=addChoice(set.name,set.dice.map(die=>'D'+die.sides).join('・'),()=>applySet('normal',set.dice,set.resultMode),'',row);
+   choice.style.minWidth='0';
+   const remove=document.createElement('button');remove.type='button';remove.textContent='削除';remove.title='「'+set.name+'」を削除';remove.setAttribute('aria-label',remove.title);
+   remove.addEventListener('click',()=>{
+    if(!window.confirm('「'+set.name+'」を削除しますか？'))return;
+    try{localStorage.setItem(PRESET_STORAGE,JSON.stringify(savedSets().filter(item=>item.name!==set.name)));}
+    catch{setMessage('プリセットを削除できませんでした。');return}
+    renderSetChoices();setMessage('「'+set.name+'」を削除しました。');
+   });
+   row.append(remove);setChoices.append(row);
+  }
  }
  async function openDraft(){
   const request=++draftRequest;
   try{
    await loadEngine();
    if(!setDialog.open||request!==draftRequest)return;
-   if(draftPanel.hidden){
+   {
     const engine=window.TabulaDiceTable;
-    const previous=!onChoose&&chooseFor?.id==='dice:normal'?chooseFor.dice?.settings:null;
-    draft=previous?.length?cloneDice(previous):[engine.defaultNormalDie()];
-    draftResultMode.value=previous?.length&&chooseFor.dice?.resultMode==='accumulate'?'accumulate':'latest';
+    draft=[engine.defaultNormalDie()];
+    draftResultMode.value='latest';
+    presetName.value='';draftMetadata={};setMessage('');
     engine.editNormalDraft(draftRows,draft);
     draftPanel.hidden=false;
     if(!draftMetadataForm&&commonDiceMetadata()){const details=document.createElement('details'),summary=document.createElement('summary'),host=document.createElement('div');summary.textContent='共通情報項目';details.append(summary,host);presetName.closest('label')?.after(details);if(!details.isConnected)presetName.after(details);draftMetadataForm=commonDiceMetadata().metadataEditor(host,()=>draftMetadata);}
