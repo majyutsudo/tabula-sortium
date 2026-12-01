@@ -558,7 +558,6 @@ function switchPreset(id,definition=null){
  renderSettings();renderAstroColors();createDice();syncMeshes();showResults();
  collectButton.disabled=false;mixButton.disabled=true;button.disabled=true;status.textContent='READY TO COLLECT';
 }
-let pendingParentMode=null;
 
 function captureDice(){
  if(!ready)return null;
@@ -698,25 +697,10 @@ window.TabulaDiceTable={
   return true;
  },
  busy(){return rolling||mixing},
- setMode(id){
-  if(!['normal','astro','iching','calendar','platonic'].includes(id))return;
-  pendingParentMode=id;
-  if(ready&&!rolling&&!mixing&&current.id!==id){
-   diceDOM.getElementById('preset').value=id;
-   switchPreset(id);
-  }
- },
  resize(){if(renderer&&felt.clientWidth>0&&felt.clientHeight>0)updateDimensions()},
  isReady(){return ready},
  getMode(){return current.id}
 };
-window.addEventListener('message',event=>{
- if(event.source!==window.parent||event.origin!==location.origin)return;
- if(event.data?.type!=='tabula:dice:mode')return;
- const id=event.data.mode;if(!['normal','astro','iching','calendar','platonic'].includes(id))return;
- pendingParentMode=id;
- if(ready&&!rolling&&!mixing&&current.id!==id){diceDOM.getElementById('preset').value=id;switchPreset(id)}
-});
 diceDOM.getElementById('preset').addEventListener('change',e=>switchPreset(e.target.value));
 diceDOM.getElementById('iching-color-scheme').addEventListener('change',event=>updateIChingColors(event.target.value));
 renderSettings();renderAstroColors();showResults();
@@ -2012,7 +1996,6 @@ async function init(){
   createDice();syncMeshes();
   ready=true;collectButton.disabled=false;mixButton.disabled=true;button.disabled=true;status.textContent='READY TO COLLECT';
   requestAnimationFrame(render);
-  if(pendingParentMode&&current.id!==pendingParentMode){diceDOM.getElementById('preset').value=pendingParentMode;switchPreset(pendingParentMode)}
   new ResizeObserver(updateDimensions).observe(felt);
   if(pendingRestore){const request=pendingRestore;pendingRestore=null;restoreDice(request.saved,request.id)}
  }catch(error){
