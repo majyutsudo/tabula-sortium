@@ -12,7 +12,8 @@ async function closePlacementMenu(page){
 async function dragStockToPile(page,pile){
  await closePlacementMenu(page);
  const stock=page.locator('#deck');
- await stock.scrollIntoViewIfNeeded();
+ // Keep both drag endpoints in the same viewport; scrolling to stock can hide the target.
+ await page.evaluate(()=>window.scrollTo(0,0));
  await expect(pile).toBeVisible();
  const from=await stock.boundingBox(),to=await pile.boundingBox();
  expect(from&&to).toBeTruthy();
@@ -84,7 +85,7 @@ test('advanced placement popup groups controls and preserves five basic shortcut
  await expect(popup.locator('[data-group="placement"] #freeSnapButton')).toBeVisible();
 });
 test('zoomed desktop pile card drag is not stolen by background pan',async ({page})=>{
- await page.setViewportSize({width:1280,height:850});
+ await page.setViewportSize({width:1440,height:1100});
  await page.locator('#spreadQuickSelect').selectOption('free');
  await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
  await page.locator('#placementToolsContent #addTablePile').click();
@@ -155,12 +156,13 @@ test('an emptied registered pile can be refilled in place without losing its ide
  expect((await saved(page,WORKSPACE)).state.tablePiles[0].cards).toHaveLength(1);
 });
 test('stacking cards at a registered position keeps that slot assigned',async ({page})=>{
+ await page.setViewportSize({width:1440,height:1100});
  await page.locator('#spreadQuickSelect').selectOption('three');
  await page.locator('#quickDeal').click();
  await expect.poll(async ()=>((await saved(page,WORKSPACE)).state.placed.length)).toBe(3);
  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
  const cards=page.locator('#zone .card');
- await cards.nth(0).scrollIntoViewIfNeeded();
+ await page.evaluate(()=>window.scrollTo(0,0));
  const source=await cards.nth(0).boundingBox();
  const target=await cards.nth(1).boundingBox();
  await page.mouse.move(source.x+source.width/2,source.y+source.height/2);
@@ -180,6 +182,7 @@ test('stacking cards at a registered position keeps that slot assigned',async ({
  expect((await saved(page,WORKSPACE)).state.tablePiles[0].slot).toBe(1);
 });
 test('deliberately hovering a dropped card turns exactly two cards into a pile',async ({page})=>{
+ await page.setViewportSize({width:1440,height:1100});
  await page.locator('#spreadQuickSelect').selectOption('free');
  await expect(page.locator('.table-shortcuts button:visible')).toHaveCount(5);
  await page.locator('#quickDeal').click();
@@ -208,6 +211,7 @@ test('deliberately hovering a dropped card turns exactly two cards into a pile',
 });
 
 test('Open reveals only the top card in each pile, including expanded piles',async ({page})=>{
+ await page.setViewportSize({width:1440,height:1100});
  await page.locator('#spreadQuickSelect').selectOption('free');
  await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
  await page.locator('#placementToolsContent #addTablePile').click();
@@ -284,6 +288,7 @@ test('dragging a pile top onto a single card creates a new pile after dwell',asy
  expect((await saved(page,WORKSPACE)).state.tablePiles[1].cards).toHaveLength(2);
 });
 test('tapping the top card of a pile flips it without removing it',async ({page})=>{
+ await page.setViewportSize({width:1440,height:1100});
  await page.locator('#spreadQuickSelect').selectOption('free');
  await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
  await page.locator('#placementToolsContent #addTablePile').click();
@@ -343,6 +348,7 @@ test('pile count is informational and fanning exposes physical card depth',async
 });
 
 test('first pile fan gesture renders lower cards immediately and lifted stack is foregrounded',async ({page})=>{
+ await page.setViewportSize({width:1440,height:1100});
  await page.locator('#spreadQuickSelect').selectOption('free');
  await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
  await page.locator('#placementToolsContent #addTablePile').click();
@@ -372,6 +378,7 @@ test('first pile fan gesture renders lower cards immediately and lifted stack is
 });
 
 test('returning an accidentally lifted sequence to its origin does not split the pile',async ({page})=>{
+ await page.setViewportSize({width:1440,height:1100});
  await page.locator('#spreadQuickSelect').selectOption('free');
  await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
  await page.locator('#placementToolsContent #addTablePile').click();
@@ -400,6 +407,7 @@ test('returning an accidentally lifted sequence to its origin does not split the
 });
 
 test('pile spreads diagonally and retains its fan after reload',async ({page})=>{
+ await page.setViewportSize({width:1440,height:1100});
   await page.locator('#spreadQuickSelect').selectOption('free');
   await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
  await page.locator('#placementToolsContent #addTablePile').click();
@@ -784,12 +792,12 @@ test('desktop status stays below the tabletop at wide and constrained widths',as
 });
 
 test('rotation mode drags the physical card without relocating or flipping it',async({page})=>{
- await page.setViewportSize({width:1440,height:900});
+ await page.setViewportSize({width:1440,height:1100});
  await page.locator('#spreadQuickSelect').selectOption('free');
  await page.locator('#quickDeal').click();
  await expect(page.locator('#zone .card')).toHaveCount(1);
  const node=page.locator('#zone .card').first();
- await node.scrollIntoViewIfNeeded();
+ await page.evaluate(()=>window.scrollTo(0,0));
  const box=await node.boundingBox();
  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
  await page.mouse.down();
