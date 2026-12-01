@@ -2213,7 +2213,7 @@ function renderTablePiles(zone,m){
   el.append(title,roleSelect);
   if(pile.cards.length){
    const fan=TabulaTablePiles.fanOf(pile);
-   const expanded=Math.hypot(fan.dx,fan.dy)>.012&&pile.cards.length>1;
+   const expanded=TabulaObjectEngine.fanExpanded(fan,pile.cards.length);
    // Decorative paper edges sit behind the real card and never capture events.
    // Do not build layers when the pile is fanned: those physical cards are
    // already visible and remain directly draggable.
@@ -2239,8 +2239,9 @@ function renderTablePiles(zone,m){
     face.dataset.cardId=item.id;
     face.dataset.pileIndex=String(i);
     face.title=expanded?'タップでこの札を裏返す／ドラッグでこの札から上の'+(i+1)+'枚を移動':'タップで一番上の札を裏返す／ドラッグして取り出す';
-    face.style.left=(expanded?(pile.cards.length-1-i)*fan.dx*pileSize.w:0)+'px';
-    face.style.top=(expanded?(pile.cards.length-1-i)*fan.dy*pileSize.h:0)+'px';
+    const offset=expanded?TabulaObjectEngine.fanOffset(fan,pile.cards.length,i,pileSize):{x:0,y:0};
+    face.style.left=offset.x+'px';
+    face.style.top=offset.y+'px';
     face.style.zIndex=String(10+pile.cards.length-1-i);
     face.style.setProperty('--rotation',((item.angle||0)+(item.reversed&&item.faceUp?180:0))+'deg');
     if(item.faceUp&&card){
@@ -2267,9 +2268,9 @@ function renderTablePiles(zone,m){
     materializePileFaces();
     TabulaTablePiles.setFan(state,pile.id,next.dx,next.dy);
     faces.forEach(face=>{
-     const index=Number(face.dataset.pileIndex),offset=pile.cards.length-1-index;
-     face.style.left=(offset*next.dx*pileSize.w)+'px';
-     face.style.top=(offset*next.dy*pileSize.h)+'px';
+     const index=Number(face.dataset.pileIndex),offset=TabulaObjectEngine.fanOffset(next,pile.cards.length,index,pileSize);
+     face.style.left=offset.x+'px';
+     face.style.top=offset.y+'px';
     });
    };
    TabulaObjectDrag.bindFan(fanGrip,{read:()=>TabulaTablePiles.fanOf(pile),dimensions:()=>({w:pileSize.w*(tableCamera.scale||1),h:pileSize.h*(tableCamera.scale||1),count:pile.cards.length}),preview:applyFan,commit:next=>{TabulaTablePiles.setFan(state,pile.id,next.dx,next.dy);render();saveLocal()},cancel:initial=>{TabulaTablePiles.setFan(state,pile.id,initial.dx,initial.dy);render()}});
