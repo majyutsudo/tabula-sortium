@@ -147,3 +147,25 @@ test('frame policies persist in portable spread and reject malformed values',()=
  assert.equal(store.validSpread({...spread,framePolicy:{pileSnap:'false'}}),false);
  assert.throws(()=>store.exportPortable({...spread,framePolicy:{pileSnap:'false'}}));
 });
+
+test('spread opening override never replaces the ordinary preference',()=>{
+ for(const mode of store.OPEN_MODES){
+  assert.equal(store.resolveOpenMode(mode,'three'),mode);
+  assert.equal(store.resolveOpenMode(mode,'one'),'revelation');
+  assert.equal(store.resolveOpenMode(mode,'custom_x',{openMode:'quick'}),'quick');
+  assert.equal(store.resolveOpenMode(mode,'free'),mode);
+ }
+ assert.equal(store.resolveOpenMode('auto','three'),'normal');
+ assert.equal(store.resolveOpenMode('auto','one'),'revelation');
+});
+test('explicit opening policy survives portable spread serialization',()=>{
+ const spread={id:'custom_open',name:'開示試験',slots:[{x:50,y:50,angle:0,name:'答え'}]};
+ for(const mode of store.OPEN_MODES){
+  const value={...spread,openMode:mode};
+  assert.equal(store.validSpread(value),true);
+  assert.equal(store.importPortable(store.exportPortable(value)).openMode,mode);
+ }
+ assert.equal(store.importPortable(store.exportPortable(spread)).openMode,undefined);
+ assert.equal(store.validSpread({...spread,openMode:'auto'}),false);
+ assert.throws(()=>store.exportPortable({...spread,openMode:'unknown'}));
+});
