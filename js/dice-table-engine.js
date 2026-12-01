@@ -770,15 +770,18 @@ function ringInk(color,lightness,alpha=1){
  const channels=[rgb>>16&255,rgb>>8&255,rgb&255].map(value=>Math.round(value+(target-value)*amount));
  return 'rgba('+channels.join(',')+','+alpha+')';
 }
+function inscriptionFont(size,japanese=false){
+ return japanese?'500 '+size+'px "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP","MS PMincho",serif':'900 '+size+'px Georgia,serif';
+}
 function drawCarvedNumeral(c,value,x,y,size,maxWidth,{
- ink='#2c241f',highlight='rgba(251,216,153,.7)',shadow='rgba(43,27,22,.72)',tilt=0
+ ink='#2c241f',highlight='rgba(251,216,153,.7)',shadow='rgba(43,27,22,.72)',tilt=0,japanese=false
 }={}){
  const scale=size/205,text=String(value);
  c.save();
  c.translate(x,y);
  c.rotate(tilt);
  c.textAlign='center';c.textBaseline='middle';
- c.font='900 '+size+'px Georgia,serif';
+ c.font=inscriptionFont(size,japanese);
  c.lineJoin='round';
  c.strokeStyle=highlight;c.lineWidth=16*scale;
  c.strokeText(text,5*scale,10*scale,maxWidth);
@@ -1104,11 +1107,12 @@ function numberTexture(value,color,sides,surface,glyph=value){
  const ink=isDarkDiceColor(color)?'#fff1d8':'#2c241f';
  const fontSize=sides===4?81:sides===10?(value>=10?72:86):sides===20?(value>=10?76:98):(value>=10?86:112);
  const text=String(glyph);
+ const japanese=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text);
  if(typeof glyph==='string'&&(sides===4||sides===10||glyph!==String(value))){
   let size=fontSize,lines=[];
   const limit=sides===6?204:sides===12?132:sides===4?85:sides===10?80:112;
   for(;size>=3;size--){
-   c.font='900 '+size+'px Georgia,serif';lines=[];
+   c.font=inscriptionFont(size,japanese);lines=[];
    for(const paragraph of text.split(/\r?\n/)){
     let line='',space='';
     const tokens=paragraph.match(/[\p{Script=Latin}\p{N}]+(?:['’\-][\p{Script=Latin}\p{N}]+)*|[^\S\r\n]+|./gu)||[];
@@ -1122,8 +1126,8 @@ function numberTexture(value,color,sides,surface,glyph=value){
    if(lines.length*size*1.12<=limit&&lines.every(line=>c.measureText(line).width<=limit))break;
   }
   size=Math.max(3,size);
-  lines.forEach((line,i)=>drawCarvedNumeral(c,line,128,128+(i-(lines.length-1)/2)*size*1.12,size,limit,{ink}));
- }else drawCarvedNumeral(c,glyph,128,128,fontSize,112,{ink});
+  lines.forEach((line,i)=>drawCarvedNumeral(c,line,128,128+(i-(lines.length-1)/2)*size*1.12,size,limit,{ink,japanese}));
+ }else drawCarvedNumeral(c,glyph,128,128,fontSize,112,{ink,japanese});
  c.fillStyle=ink;
  if(glyph===6||glyph===9||glyph==='6'||glyph==='9'){
   const w=Math.min(42,fontSize*.33);
