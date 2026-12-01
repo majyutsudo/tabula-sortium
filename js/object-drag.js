@@ -32,21 +32,48 @@ function bind(element,{area,enabled=()=>true,accept=()=>true,preview,commit,canc
  element.addEventListener('pointerleave',e=>{if(drag&&!drag.moved)finish(e,true)});
  element.addEventListener('click',e=>{if(suppress&&e.detail!==0){suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 }
+// Shared rotation geometry, including the stable centre-grab fallback.
+function rotationGesture(rect,e,initial){
+ const cx=(rect.left+rect.right)/2,cy=(rect.top+rect.bottom)/2,startX=e.clientX;
+ let previous=Math.atan2(e.clientY-cy,e.clientX-cx),total=0;
+ const near=Math.hypot(e.clientX-cx,e.clientY-cy)<18;
+ return ev=>{
+  if(near)total=(ev.clientX-startX)*.75;
+  else{const next=Math.atan2(ev.clientY-cy,ev.clientX-cx);total+=Math.atan2(Math.sin(next-previous),Math.cos(next-previous))*180/Math.PI;previous=next}
+  return Math.round(((initial+total)%360+360)%360*10)/10;
+ };
+}
+// Selection without activating or moving the object. Long press remains
+// independent from the existing drag threshold and cancels on movement.
+function bindSelection(element,{enabled=()=>true,accept=()=>true,onSelect,longPress=false}){
+ let hold=null,suppress=false;
+ function clear(){if(hold)clearTimeout(hold.timer);hold=null}
+ element.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!enabled()||!accept(e))return;
+  clear();suppress=false;
+  if(e.shiftKey){e.preventDefault();e.stopImmediatePropagation();suppress=true;onSelect(e);return}
+  if(!longPress)return;
+  const start={id:e.pointerId,x:e.clientX,y:e.clientY,event:e};
+  start.timer=setTimeout(()=>{if(hold!==start||!enabled())return;suppress=true;onSelect(start.event)},500);
+  hold=start;
+ },true);
+ element.addEventListener('pointermove',e=>{if(hold&&e.pointerId===hold.id&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>8)clear()},true);
+ for(const type of ['pointerup','pointercancel','pointerleave','lostpointercapture'])element.addEventListener(type,e=>{if(hold&&hold.id===e.pointerId)clear()},true);
+ element.addEventListener('click',e=>{if(suppress&&e.detail!==0){suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
+}
 // Generic rotation gesture. The owner supplies angle rendering and persistence.
 function bindRotation(element,{enabled,angle,onStart,preview,commit,cancel}){
  let drag=null,suppress=false;
  element.addEventListener('pointerdown',e=>{
   if(e.button!==0||drag||!enabled())return;
   e.preventDefault();e.stopImmediatePropagation();onStart?.();
-  const r=element.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  drag={id:e.pointerId,cx,cy,startX:e.clientX,initial:angle(),previous:Math.atan2(e.clientY-cy,e.clientX-cx),total:0,near:Math.hypot(e.clientX-cx,e.clientY-cy)<18,last:angle()};
+  const initial=angle();
+  drag={id:e.pointerId,initial,last:initial,update:rotationGesture(element.getBoundingClientRect(),e,initial)};
   suppress=true;element.setPointerCapture(e.pointerId);
  },true);
  element.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id)return;e.preventDefault();e.stopImmediatePropagation();
-  if(drag.near)drag.total=(e.clientX-drag.startX)*.75;
-  else{const next=Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx);drag.total+=Math.atan2(Math.sin(next-drag.previous),Math.cos(next-drag.previous))*180/Math.PI;drag.previous=next}
-  drag.last=Math.round(((drag.initial+drag.total)%360+360)%360*10)/10;preview(drag.last);
+  drag.last=drag.update(e);preview(drag.last);
  },true);
  function finish(e,aborted){if(!drag||e.pointerId!==drag.id)return;e.stopImmediatePropagation();const old=drag;drag=null;if(aborted)cancel?.(old.initial);else commit(old.last)}
  element.addEventListener('pointerup',e=>finish(e,false),true);
@@ -103,5 +130,5 @@ function bindFan(grip,{enabled=()=>true,read,dimensions,onStart,preview,commit,c
   grip.addEventListener('pointermove',update);grip.addEventListener('pointerup',finish);grip.addEventListener('pointercancel',abort);grip.addEventListener('lostpointercapture',abort);
  });
 }
-root.TabulaObjectDrag=Object.freeze({bind,bindRotation,overlapTarget,stackIntent,pileTool,bindFan});
+root.TabulaObjectDrag=Object.freeze({bind,bindRotation,rotationGesture,bindSelection,overlapTarget,stackIntent,pileTool,bindFan});
 })(globalThis);
