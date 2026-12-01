@@ -3244,7 +3244,7 @@ function environmentDice(dice,id){
   return {sides:d.sides,color:d.color,surface:['ivory','brass','ring','glow','obsidian','gold','silver'].includes(d.surface)?d.surface:'standard',
    ...(d.surface==='glow'&&['teal','blue','lilac','amber'].includes(d.glowColor)?{glowColor:d.glowColor}:{}),
    ...(d.enabled===false?{enabled:false}:{}),
-   faceStyle:typeof d.faceStyle==='string'?d.faceStyle:undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
+   ...(d.form==='skeleton'?{form:'skeleton'}:d.form==='solid'?{form:'solid'}:{}),...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),faceStyle:typeof d.faceStyle==='string'?d.faceStyle:undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
  });
  return {schema:1,mode,settings,...portableDiceDefinition(dice,mode),darkRoom:dice.darkRoom===true,
   ...(mode==='calendar'&&TabulaStorage.validCalendarYear(dice.calendarYear)?{calendarYear:dice.calendarYear}:{}),
@@ -3492,18 +3492,18 @@ function exportAllData(){
 }
 const validateReading=v=>TabulaStorage.validateReading(v);
 function isLotStockId(id){return typeof id==='string'&&id.startsWith('instrument:')}
-function lotStockSets(){return [...TabulaStandardInstrumentSets.map(TabulaInstrumentStore.normalize),...TabulaInstrumentStore.read(localStorage)].filter(v=>v.type==='lot'&&v.alternateExtraction===true)}
-function lotStockBlueprint(id){const set=lotStockSets().find(v=>'instrument:'+TabulaContentIdentity.key(v.identity)===id);if(!set)return null;return {id,name:set.name,description:set.description,lotStock:true,suits:[],ranks:[],nameSets:[{id:'primary',label:'基本名称'}],cards:set.items.map(item=>({...item,id:id+'/'+item.id,name:item.name||'第'+item.number+'番'+(item.fortune?'　'+item.fortune:''),lotItem:item,kind:'oracle'}))}}
+function lotStockSets(instruments=TabulaInstrumentStore.read(localStorage)){return [...TabulaStandardInstrumentSets.map(TabulaInstrumentStore.normalize),...instruments].filter(v=>v.type==='lot'&&v.alternateExtraction===true)}
+function lotStockBlueprint(id,instruments){const set=lotStockSets(instruments).find(v=>'instrument:'+TabulaContentIdentity.key(v.identity)===id);if(!set)return null;return {id,name:set.name,description:set.description,lotStock:true,suits:[],ranks:[],nameSets:[{id:'primary',label:'基本名称'}],cards:set.items.map(item=>({...item,id:id+'/'+item.id,name:item.name||'第'+item.number+'番'+(item.fortune?'　'+item.fortune:''),lotItem:item,kind:'oracle'}))}}
 function isBlueprintId(deckId){return isLotStockId(deckId)|| deckId===BUILTIN_LENORMAND.id||deckId===BUILTIN_PLAYING.id||typeof deckId==='string'&&deckId.startsWith('blueprint_')}
-function blueprintFor(deckId,library){
- if(isLotStockId(deckId))return lotStockBlueprint(deckId);
+function blueprintFor(deckId,library,instruments){
+ if(isLotStockId(deckId))return lotStockBlueprint(deckId,instruments);
  if(deckId===BUILTIN_PLAYING.id)return BUILTIN_PLAYING;
  if(deckId===BUILTIN_LENORMAND.id)return BUILTIN_LENORMAND;
  return isBlueprintId(deckId)?(library??TabulaDeckBlueprint.load()).find(d=>d.id===deckId)||null:null;
 }
-function catalogueFor(deckId,library){
+function catalogueFor(deckId,library,instruments){
  if(!isBlueprintId(deckId))return cards;
- const blueprint=blueprintFor(deckId,library);
+ const blueprint=blueprintFor(deckId,library,instruments);
  return blueprint?TabulaDeckBlueprint.generate(blueprint):null;
 }
 function validBlueprintLibrary(library){
@@ -3513,16 +3513,16 @@ function validBlueprintLibrary(library){
    &&library.every(d=>typeof d.id==='string'&&d.id.startsWith('blueprint_')&&TabulaDeckBlueprint.validate(d));
  }catch(e){return false}
 }
-function validBackupWorkspace(w,blueprints){
+function validBackupWorkspace(w,blueprints,instruments){
  if(!w||!TabulaStorage.supportsSchema(w.schemaVersion)||!w.settings||!Array.isArray(w.state?.deck))return false;
- const catalogue=catalogueFor(w.settings.deckId,blueprints);
+ const catalogue=catalogueFor(w.settings.deckId,blueprints,instruments);
  if(!catalogue||!TabulaStorage.validateReading(w.state,catalogue))return false;
  try{TabulaPhysicalIdentity.ensureSingle(JSON.parse(JSON.stringify(w.state)))}catch{return false}
  const knownIds=new Set([...cards,...catalogue].map(c=>c.id));
  return Array.isArray(w.customIds)&&w.customIds.every(id=>knownIds.has(id))
   &&Array.isArray(w.recipes)&&w.recipes.length<=100;
 }
-function validBackupMultiWorkspace(workspace,settings,blueprints){
+function validBackupMultiWorkspace(workspace,settings,blueprints,instruments){
  if(workspace===null)return true;
  try{
   if(workspace.schemaVersion!==1||!['single-shared','independent',undefined].includes(workspace.workspaceKind))return false;
@@ -3530,7 +3530,7 @@ function validBackupMultiWorkspace(workspace,settings,blueprints){
   const independent=workspace.workspaceKind==='independent';
   const known=Object.fromEntries(['A','B'].map(source=>{
    const deckId=independent?workspace.tables[source==='A'?'table1':'table2']?.deckId:settings.deckId;
-   return [source,new Set((catalogueFor(deckId,blueprints)||[]).map(c=>c.id))];
+   return [source,new Set((catalogueFor(deckId,blueprints,instruments)||[]).map(c=>c.id))];
   }));
   return workspace.instances.every(c=>known[c.sourceDeck]?.has(c.id))
    &&Object.values(workspace.tables).every(t=>validateReading(t))
@@ -3571,14 +3571,14 @@ function readExternalFile(file){
   const validTool=data.mainToolState===undefined||(data.mainToolState&&typeof data.mainToolState==='object'&&!Array.isArray(data.mainToolState)
    &&typeof data.mainToolState.id==='string'&&(data.mainToolState.id.startsWith('card:')||DICE_TOOL_IDS.includes(data.mainToolState.id))
    &&(data.mainToolState.dice==null||data.mainToolState.dice.schema===1));
-  let validCreator=true;try{if(data.creatorProfile!==undefined)TabulaContentIdentity.profile(data.creatorProfile);if(data.spreadPacks!==undefined)TabulaSpreadStore.normalizePackLibrary(data.spreadPacks);if(data.castingLibrary!==undefined)normalizeCastings(data.castingLibrary);if(data.methodPacks!==undefined)normalizeMethodPacks(data.methodPacks);if(data.instrumentSets!==undefined)TabulaInstrumentStore.library(data.instrumentSets);if(data.lotWorkspace!=null)TabulaInstrumentStore.lotSnapshot(data.lotWorkspace)}catch(e){validCreator=false}
+  let validCreator=true,backupInstruments=[];try{if(data.creatorProfile!==undefined)TabulaContentIdentity.profile(data.creatorProfile);if(data.spreadPacks!==undefined)TabulaSpreadStore.normalizePackLibrary(data.spreadPacks);if(data.castingLibrary!==undefined)normalizeCastings(data.castingLibrary);if(data.methodPacks!==undefined)normalizeMethodPacks(data.methodPacks);if(data.instrumentSets!==undefined)backupInstruments=TabulaInstrumentStore.library(data.instrumentSets);if(data.lotWorkspace!=null)TabulaInstrumentStore.lotSnapshot(data.lotWorkspace)}catch(e){validCreator=false}
    const valid=validCreator&&(data.environmentLibrary===undefined||validEnvironmentLibrary(data.environmentLibrary))&&validTool&&validIntros&&(data.cardTextOverrides===undefined||validTextMap(data.cardTextOverrides))
-   &&validBlueprintLibrary(blueprints)&&validBackupWorkspace(w,blueprints)
+   &&validBlueprintLibrary(blueprints)&&validBackupWorkspace(w,blueprints,backupInstruments)
    &&TabulaToolReadings.validCollection(data.snapshots,validateReading)
    &&TabulaSpreadStore.validLibrary(data.spreadLibrary)
    &&Array.isArray(data.deckLibrary)&&data.deckLibrary.length<=50
    &&data.deckLibrary.every(d=>TabulaDeckStore.validate(d,cards))
-   &&validBackupMultiWorkspace(extra,w.settings,blueprints);
+   &&validBackupMultiWorkspace(extra,w.settings,blueprints,backupInstruments);
   if(!valid){alert('バックアップの内容が不正です。');return}
   if(!confirm('全データを復元すると、通常の卓・追加卓・デッキ・保存記録・作業環境・設定を置き換えます。よろしいですか？'))return;
   // Stage all serialized values before touching storage. If any write fails,
@@ -6500,7 +6500,7 @@ function cleanCastingTool(v){
  if(v.settings.length!==count)throw Error('ダイスの個数が不正です。');
  const settings=v.settings.map(d=>{
   if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
-  return {sides:d.sides,color:d.color,surface:typeof d.surface==='string'?d.surface.slice(0,24):'standard',faceStyle:typeof d.faceStyle==='string'?d.faceStyle.slice(0,24):'ring-pips',glowColor:typeof d.glowColor==='string'?d.glowColor.slice(0,24):undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):'',...(d.enabled===false?{enabled:false}:{})};
+  return {sides:d.sides,color:d.color,surface:typeof d.surface==='string'?d.surface.slice(0,24):'standard',...(d.form==='skeleton'?{form:'skeleton'}:d.form==='solid'?{form:'solid'}:{}),...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),faceStyle:typeof d.faceStyle==='string'?d.faceStyle.slice(0,24):'ring-pips',glowColor:typeof d.glowColor==='string'?d.glowColor.slice(0,24):undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):'',...(d.enabled===false?{enabled:false}:{})};
  });
  return {schema:1,mode:v.mode,settings,...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),releaseMode:v.releaseMode==='drop'?'drop':'throw',...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
 }
