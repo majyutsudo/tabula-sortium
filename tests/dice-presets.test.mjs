@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import '../js/storage-format.js';
 import {PRESETS,preset,TRIGRAMS,ICHING_INKS,setIChingColors} from '../js/dice-presets.js';
 
 test('all unified dice presets have complete symbolic face definitions',()=>{
  for(const [id,setting] of Object.entries(PRESETS)){
-  assert.equal(setting.dice.length,id==='calendar'?6:3);
+  assert.equal(setting.dice.length,id==='calendar'?6:id==='platonic'?5:3);
   for(const die of setting.dice){
-   assert.ok([6,8,10,12,20].includes(die.sides));
-   if(die.markings==='number')continue;
+   assert.ok([4,6,8,10,12,20].includes(die.sides));
+   if(die.markings==='number'||die.markings==='blank'){assert.equal(die.faces,undefined);continue;}
    assert.equal(die.faces.length,die.sides);
    if(id!=='calendar')assert.equal(new Set(die.faces.map(f=>f.glyph)).size,die.sides);
   }
@@ -61,4 +62,11 @@ test('calendar preset preserves repeated symbolic values and six distinct roles'
  const dice=preset('calendar').dice;
  assert.deepEqual(dice.map(d=>d.sides),[12,8,10,6,12,12]);
  assert.deepEqual(dice[1].faces.map(f=>f.glyph),['0','0','1','1','2','2','3','3']);
+});
+
+test('Platonic dice preserve elemental order and unmarked skeleton geometry',()=>{
+ const dice=preset('platonic').dice;
+ assert.deepEqual(dice.map(d=>d.sides),[4,6,8,20,12]);
+ assert.deepEqual(dice.map(d=>d.label),['火','地','風','水','宇宙']);
+ assert.ok(dice.every(d=>d.markings==='blank'&&d.form==='skeleton'&&d.faces===undefined));
 });
