@@ -95,27 +95,30 @@ function bindRotation(element,{enabled,angle,onStart,preview,commit,cancel}){
  element.addEventListener('click',e=>{if(suppress&&e.detail!==0){suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
  element.addEventListener('pointerdown',e=>{if(!enabled())suppress=false},true);
 }
-function overlapTarget(element,entries,{threshold=.60}={}){
+function overlapTarget(element,entries,{threshold=.60,basis='minimum',rank='fraction',strict=false}={}){
  const a=element.getBoundingClientRect();let best=null,score=0;
  for(const entry of entries){
   if(entry.el===element||!entry.el.isConnected)continue;
   const b=entry.el.getBoundingClientRect(),area=Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
-  const fraction=area/Math.max(1,Math.min(a.width*a.height,b.width*b.height));
-  if(fraction>=threshold&&fraction>score){best=entry;score=fraction}
+  const denominator=basis==='source'?a.width*a.height:Math.min(a.width*a.height,b.width*b.height);
+  if(!denominator)continue;
+  const fraction=area/Math.max(1,denominator),value=rank==='area'?area:fraction;
+  if((strict?fraction>threshold:fraction>=threshold)&&value>score){best=entry;score=value}
  }
  return best;
 }
 const STACK_DWELL_MS=400;
-function stackIntent(element,entries,{dwell=STACK_DWELL_MS}={}){
- let candidate=null,since=0,timer=null;
- function clear(){if(timer!==null)clearTimeout(timer);timer=null;candidate?.el.classList.remove('stack-hover-target');candidate=null}
+function stackIntent(element,entries,{dwell=STACK_DWELL_MS,enabled=()=>true,requireGlow=false,...overlap}={}){
+ let candidate=null,since=0,timer=null,armed=false;
+ const find=()=>enabled()&&element.isConnected?overlapTarget(element,entries(),overlap):null;
+ function clear(){if(timer!==null)clearTimeout(timer);timer=null;candidate?.el.classList.remove('stack-hover-target');candidate=null;armed=false}
  function update(){
-  const next=overlapTarget(element,entries());
-  if(next===candidate)return;
+  const next=find();
+  if(next?.el===candidate?.el)return;
   clear();candidate=next;
-  if(next){since=performance.now();timer=setTimeout(()=>{if(candidate===next&&overlapTarget(element,entries())===next)next.el.classList.add('stack-hover-target')},dwell)}
+  if(next){since=performance.now();timer=setTimeout(()=>{if(candidate===next&&find()?.el===next.el){armed=true;next.el.classList.add('stack-hover-target')}},dwell)}
  }
- function finish(){const next=candidate&&performance.now()-since>=dwell&&overlapTarget(element,entries())===candidate?candidate:null;clear();return next}
+ function finish(){const next=candidate&&(requireGlow?armed:performance.now()-since>=dwell)&&find()?.el===candidate.el?candidate:null;clear();return next}
  return {update,finish,clear};
 }
 function pileTool(kind){
