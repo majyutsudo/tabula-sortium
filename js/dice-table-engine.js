@@ -287,7 +287,6 @@ function showResults(results=null){
   tile.append(kind,symbol);
   if(symbolic){const desc=document.createElement('span');desc.className='astro-name';desc.textContent=positionOnly?(location?.distance||'未投擲'):face?.name||'未投擲';tile.append(desc);}
   if(result!=null)resultButton(tile,label.textContent+' '+(positionOnly?(location?.direction||''):face?.name||result),()=>dieDetail(i));
-  if(current.id==='platonic'&&d.sides===12)tile.style.order='1';
   values.append(tile);
  });
  total.hidden=symbolic||(latest&&(rolled.length||activeDiceIndices().length)<2);
