@@ -232,7 +232,7 @@ test('all-data reset discards readings and returns card size to its default', as
   expect(fresh.settings.cardSize).toBe(originalSize);
   expect(fresh.settings.cardSize).toBe(1.0);
   // The Celtic cross uses a tighter preset; slots 7–10 must not overlap after reset.
-  const rightColumn = await page.locator('#zone .slot').evaluateAll(nodes => nodes.slice(6, 10).map(node => {
+  const rightColumn = await page.locator('#zone .slot:is([data-slot-index="6"],[data-slot-index="7"],[data-slot-index="8"],[data-slot-index="9"])').evaluateAll(nodes => nodes.map(node => {
     const r = node.getBoundingClientRect();
     return { top: r.top, bottom: r.bottom };
   }).sort((a, b) => a.top - b.top));
