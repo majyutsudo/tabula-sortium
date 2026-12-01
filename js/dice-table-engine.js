@@ -94,6 +94,7 @@ function updateForceLabel(){
 }
 forceSlider.addEventListener('input',updateForceLabel);
 forceSlider.addEventListener('change',()=>emitDice());
+releaseMode.addEventListener('change',()=>emitDice());
 updateForceLabel();
 let world,contactEvents,scene,camera,renderer,ground,objects=[],rolling=false;
 let width=10,depth=6.6,lastTime=0,accumulator=0,rollTime=0,stableTime=0,ready=false,held=false,mixing=false,mixCount=0,mixTime=0;
@@ -579,7 +580,7 @@ function captureDice(){
    p:{x:p.x,y:p.y,z:p.z},q:{x:q.x,y:q.y,z:q.z,w:q.w},visible:mesh.visible
   }}),held,...(heldSelection?{heldIndices:[...heldSelection]}:{}),results:recordedResults?.slice()||null,
   hexagram:current.id==='iching'&&recordedResults?hexagramSummary(...recordedResults):null,
-  force:Number(forceSlider.value)};
+  force:Number(forceSlider.value),releaseMode:releaseMode.value==='drop'?'drop':'throw'};
 }
 let pendingRestore=null;
 // History belongs to a physical table and preset, not to the shared renderer.
@@ -624,6 +625,7 @@ function restoreDice(saved,id,sizePercent){
   }catch(e){console.warn('Invalid saved dice definition',e)}
  }
  switchPreset(id,snapshotDefinition);
+ releaseMode.value=valid&&saved.releaseMode==='drop'?'drop':'throw';
  forceSlider.value=valid&&Number.isFinite(saved.force)?String(Math.max(0,Math.min(100,saved.force))):forceSlider.defaultValue;
  updateForceLabel();
  if(valid){
