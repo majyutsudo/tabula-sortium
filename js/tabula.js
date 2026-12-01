@@ -3238,7 +3238,7 @@ function portableDiceDefinition(snapshot,mode){
  if(v.id!==mode||!['sum','symbols','calendar','hexagram','positions'].includes(v.result)||!Array.isArray(v.dice)||v.dice.length!==snapshot.settings.length)throw Error('ダイス定義が不正です。');
  const dice=v.dice.map((d,i)=>{
   if(!d||d.sides!==snapshot.settings[i].sides||!TabulaStorage.diceSides.includes(d.sides))throw Error('ダイス定義の面数が不正です。');
-  if(d.faces!==undefined&&(!Array.isArray(d.faces)||d.faces.length!==d.sides||d.faces.some(f=>!f||typeof f.glyph!=='string'||typeof f.name!=='string')))throw Error('ダイスの面定義が不正です。');
+  if(!TabulaStorage.validDiceFaces(d,v.result))throw Error('ダイスの面定義が不正です。');
   return d;
  });
  return {definition:JSON.parse(JSON.stringify({...v,dice}))};
