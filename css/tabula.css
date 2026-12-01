@@ -706,12 +706,9 @@ body.gallery-open{overflow:hidden}
 #stage.mobile-camera-enabled{touch-action:none;overflow:hidden;overscroll-behavior:contain}
 #surface{transform-origin:50% 50%;will-change:transform}
 #stage.camera-moving,#stage.camera-moving *{cursor:grabbing!important}
-#stage.camera-pan-mode,#stage.camera-pan-mode *{cursor:grab!important}
-#stage.camera-pan-mode .card{touch-action:none!important}
 #tableZoomLabel{font:11px sans-serif;min-width:40px;text-align:center;color:#d8c496}
 .toolbar #zoomReset{width:auto;min-width:50px;flex:0 0 auto;font-size:11px;white-space:nowrap}
-#tablePanToggle[hidden],.camera-help[hidden],#tableZoomLabel[hidden],.camera-card-size[hidden]{display:none!important}
-#tablePanToggle[aria-pressed="true"]{background:#80683d;color:#fff0cc;border-color:#e0c48b}
+.camera-help[hidden],#tableZoomLabel[hidden],.camera-card-size[hidden]{display:none!important}
 .camera-help{font:11px/1.5 sans-serif;color:#c0b299;padding:6px 14px;background:#202a25}
 @media(max-width:780px){.camera-help{order:2}}
 
