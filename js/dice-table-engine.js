@@ -638,7 +638,7 @@ function restoreDice(saved,id,sizePercent){
     color:/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#c7b48d',
     surface:normalSurface(d.surface),glowColor:glowColorKey(d.glowColor),
     faceStyle:normalFaceStyle(d),
-    markings:'number',...(d.faceStyle==='custom'&&window.TabulaStorage.validDiceFaces(d,'sum')&&d.faces?{faces:structuredClone(d.faces)}:{}),label:'D'+d.sides,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''}));
+    markings:'number',...(d.faceStyle==='custom'?{faces:window.TabulaStorage.validDiceFaces(d,'sum')&&d.faces&&window.TabulaStorage.diceSides.includes(d.sides)?structuredClone(d.faces):Array.from({length:window.TabulaStorage.diceSides.includes(d.sides)?d.sides:6},(_,i)=>({glyph:String(i+1),name:String(i+1),value:i+1}))}:{}),label:'D'+d.sides,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''}));
   }
   if(id==='astro'&&Array.isArray(saved.colors)&&saved.colors.length===3){
    astroDiceColors=saved.colors.slice();diceSettings.forEach((d,i)=>{if(/^#[0-9a-f]{6}$/i.test(astroDiceColors[i]))d.color=astroDiceColors[i]});
@@ -1126,7 +1126,14 @@ function numberTexture(value,color,sides,surface,glyph=value){
    if(lines.length*size*1.12<=limit&&lines.every(line=>c.measureText(line).width<=limit))break;
   }
   size=Math.max(3,size);
-  lines.forEach((line,i)=>drawCarvedNumeral(c,line,128,128+(i-(lines.length-1)/2)*size*1.12,size,limit,{ink,japanese}));
+  c.font=inscriptionFont(size,japanese);
+  // Extremely long inscriptions can exceed the minimum-size layout.
+  // Scale the whole block rather than clipping lines or changing stored text.
+  const blockWidth=lines.reduce((max,line)=>Math.max(max,c.measureText(line).width),0);
+  const fit=Math.min(1,limit/Math.max(1,blockWidth,lines.length*size*1.12));
+  c.save();c.translate(128,128);c.scale(fit,fit);
+  lines.forEach((line,i)=>drawCarvedNumeral(c,line,0,(i-(lines.length-1)/2)*size*1.12,size,Math.max(limit,blockWidth),{ink,japanese}));
+  c.restore();
  }else drawCarvedNumeral(c,glyph,128,128,fontSize,112,{ink,japanese});
  c.fillStyle=ink;
  if(glyph===6||glyph===9||glyph==='6'||glyph==='9'){
@@ -1948,9 +1955,17 @@ function createCanvasDiceRenderer(){
      const rgb=parseInt(baseColor.slice(1),16);
      const luminance=(rgb>>16)*.299+(rgb>>8&255)*.587+(rgb&255)*.114;
      ctx.fillStyle=die.ink||(luminance<140?'#fff1d8':'#241d17');
-     ctx.font='bold '+Math.max(10,size*.42)+'px Georgia, serif';
+     const glyph=die.faces?.[value-1]?.glyph??String(value);
+     const fontSize=Math.max(10,size*.42);
+     const japanese=die.faceStyle==='custom'&&/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(glyph);
+     ctx.font=die.faceStyle==='custom'?inscriptionFont(fontSize,japanese):'bold '+fontSize+'px Georgia, serif';
      ctx.textAlign='center';ctx.textBaseline='middle';
-     ctx.fillText(die.faces?.[value-1]?.glyph??String(value),0,sides===8||sides===20?size*.12:0);
+     if(die.faceStyle==='custom'){
+      const lines=glyph.split(/\r?\n/),limit=size*.55;
+      const fit=Math.min(1,limit/Math.max(1,lines.length*fontSize*1.12,...lines.map(line=>ctx.measureText(line).width)));
+      ctx.save();ctx.translate(0,sides===8||sides===20?size*.12:0);ctx.scale(fit,fit);
+      lines.forEach((line,i)=>ctx.fillText(line,0,(i-(lines.length-1)/2)*fontSize*1.12));ctx.restore();
+     }else ctx.fillText(glyph,0,sides===8||sides===20?size*.12:0);
     }
     if(diceFinale&&glowingFaces.has(object)){
      ctx.filter='none';ctx.globalAlpha=.34*diceFinale.strength;
