@@ -155,7 +155,9 @@ test('full backup includes main tool identity and saved dice snapshots',()=>{
  assert.match(js,/mainToolState,activeMultiWorkspace/);
  assert.match(js,/TOOL_STORAGE_KEY\]/);
  assert.match(js,/JSON\.stringify\(data\.mainToolState/);
- assert.match(js,/localStorage\.removeItem\(TOOL_STORAGE_KEY\)/);
+ assert.match(js,/DECK_INTRO_OVERRIDES_KEY,TOOL_STORAGE_KEY\]/);
+ assert.match(js,/JSON\.stringify\(data\.mainToolState\|\|\{id:'card:'/);
+ assert.match(js,/new Map\(keys\.map\(\(key,i\)=>\[key,values\[i\]\]\)\)/);
 });
 
 test('main and additional table selectors identify each table tool explicitly',()=>{
@@ -299,7 +301,9 @@ test('custom die labels are editable and retained in results, snapshots, and 2D 
  const engine=file('js/dice-table-engine.js'),printer=file('js/placement-print.js'),model=file('js/tabula.js');
  assert.match(engine,/name\.className='dice-custom-label'/);
  assert.match(engine,/maxLength=36/);
- assert.match(engine,/userLabel:typeof d\.userLabel==='string'/);
+ assert.match(file('js/storage-format.js'),/userLabel:typeof d\.userLabel==='string'/);
+ assert.match(engine,/TabulaStorage\.portableDieSetting\(/);
+ assert.match(engine,/TabulaStorage\.restoreNormalDie\(/);
  assert.match(engine,/function refreshFloatingLabels\(/);
  assert.match(engine,/function positionFloatingLabels\(/);
  assert.match(engine,/positionFloatingLabels\(\);/);
