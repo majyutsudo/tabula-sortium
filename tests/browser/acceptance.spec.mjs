@@ -103,6 +103,7 @@ test('an emptied registered pile can be refilled in place without losing its ide
  await page.locator('#spreadQuickSelect').selectOption('three');
  await page.locator('#quickDeal').click();
  await expect.poll(async ()=>((await saved(page,WORKSPACE)).state.placed.length)).toBe(3);
+ await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
  await page.evaluate(key=>{
   const data=JSON.parse(localStorage.getItem(key));
   const previous=data.state.placed.find(card=>card.slot===1);
@@ -114,7 +115,8 @@ test('an emptied registered pile can be refilled in place without losing its ide
  await page.reload();
  const empty=page.locator('#zone .table-pile-empty.refill-ready');
  await expect(empty).toBeVisible();
- await expect(page.locator('#zone .slot')).toHaveCount(0);
+ await expect(page.locator('#zone .slot.registered-pile-frame[data-slot-index="1"]')).toHaveCount(1);
+ await expect(page.locator('#zone .slot:not(.registered-pile-frame)')).toHaveCount(0);
  const before=(await saved(page,WORKSPACE)).state;
  await empty.click();
  const after=(await saved(page,WORKSPACE)).state;
@@ -132,6 +134,7 @@ test('stacking cards at a registered position keeps that slot assigned',async ({
  await page.locator('#spreadQuickSelect').selectOption('three');
  await page.locator('#quickDeal').click();
  await expect.poll(async ()=>((await saved(page,WORKSPACE)).state.placed.length)).toBe(3);
+ await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
  const cards=page.locator('#zone .card');
  const source=await cards.nth(0).boundingBox();
  const target=await cards.nth(1).boundingBox();
@@ -146,7 +149,8 @@ test('stacking cards at a registered position keeps that slot assigned',async ({
  expect(state.tablePiles[0].cards).toHaveLength(2);
  expect(state.placed).toHaveLength(1);
  // The new pile owns position 2, so the vacant-slot marker must not reappear.
- await expect(page.locator('#zone .slot')).toHaveCount(1);
+ await expect(page.locator('#zone .slot.registered-pile-frame[data-slot-index="1"]')).toHaveCount(1);
+ await expect(page.locator('#zone .slot:not(.registered-pile-frame)')).toHaveCount(1);
  await page.reload();
  expect((await saved(page,WORKSPACE)).state.tablePiles[0].slot).toBe(1);
 });
@@ -286,7 +290,8 @@ test('tapping the top card of a pile flips it without removing it',async ({page}
 });
 test('pile handle assigns a waste role without adding permanent table controls',async ({page})=>{
  await page.locator('#spreadQuickSelect').selectOption('free');
- await page.locator('#addTablePile').click();
+ await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+ await page.locator('#placementToolsContent #addTablePile').click();
  await page.locator('#zone').click({position:{x:230,y:210}});
  const pile=page.locator('#zone .table-pile').first();
  const role=pile.locator('.table-pile-role-select');
@@ -294,38 +299,38 @@ test('pile handle assigns a waste role without adding permanent table controls',
  await pile.locator('.table-pile-handle').click();
  await expect(role).toBeVisible();
  await role.selectOption('waste');
- await expect(pile.locator('.table-pile-handle')).toContainText('タロン');
+ await expect(pile.locator('.table-pile-handle')).toHaveAttribute('title',/タロン/);
  const savedRole=(await saved(page,WORKSPACE)).state.tablePiles[0].role;
  expect(savedRole).toBe('waste');
  await page.reload();
- await expect(page.locator('#zone .table-pile .table-pile-handle').first()).toContainText('タロン');
+ await expect(page.locator('#zone .table-pile .table-pile-handle').first()).toHaveAttribute('title',/タロン/);
  await expect(page.locator('#zone .table-pile-role-select').first()).toBeHidden();
 });
 
-test('pile count selector is hidden until requested',async ({page})=>{
-  await page.locator('#spreadQuickSelect').selectOption('free');
-  await page.locator('#addTablePile').click();
-  await page.locator('#zone').click({position:{x:240,y:220}});
-  const pile=page.locator('#zone .table-pile').first();
-  // Deposit one dealt card into the empty pile so that count selection exists.
-  await page.locator('#quickDeal').click();
-  const card=page.locator('#zone .card').first();
-  const p=await pile.boundingBox();
-  const c=await card.boundingBox();
-  await page.mouse.move(c.x+c.width/2,c.y+c.height/2);
-  await page.mouse.down();
-  await page.mouse.move(p.x+p.width/2,p.y+p.height/2,{steps:12});
-  await page.mouse.up();
-  await expect(pile.locator('.table-pile-take-count')).toBeHidden();
-  await pile.locator('.table-pile-take-toggle').click();
-  await expect(pile.locator('.table-pile-take-count')).toBeVisible();
-  await pile.locator('.table-pile-take-toggle').click();
-  await expect(pile.locator('.table-pile-take-count')).toBeHidden();
+test('pile count is informational and fanning exposes physical card depth',async ({page})=>{
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.evaluate(key=>{
+  const data=JSON.parse(localStorage.getItem(key));
+  data.state.tablePiles=[{id:'pile-1',x:45,y:50,role:'tableau',cards:data.state.deck.splice(0,3)}];
+  localStorage.setItem(key,JSON.stringify(data));
+ },WORKSPACE);
+ await page.reload();
+ const pile=page.locator('#zone .table-pile').first();
+ await expect(pile.locator('.table-pile-top')).toHaveCount(1);
+ await expect(pile.getByText('3枚',{exact:true})).toBeVisible();
+ await expect(pile.locator('.table-pile-take-count,.table-pile-take-toggle')).toHaveCount(0);
+ const grip=await pile.locator('.table-pile-fan-grip').boundingBox();
+ const x=grip.x+grip.width/2,y=grip.y+grip.height/2;
+ await page.mouse.move(x,y);await page.mouse.down();
+ await page.mouse.move(x+65,y+30,{steps:10});await page.mouse.up();
+ await expect(pile.locator('.table-pile-top')).toHaveCount(3);
+ expect((await saved(page,WORKSPACE)).state.tablePiles[0].cards).toHaveLength(3);
 });
 
 test('first pile fan gesture renders lower cards immediately and lifted stack is foregrounded',async ({page})=>{
  await page.locator('#spreadQuickSelect').selectOption('free');
- await page.locator('#addTablePile').click();
+ await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+ await page.locator('#placementToolsContent #addTablePile').click();
  await page.locator('#zone').click({position:{x:230,y:210}});
  const pile=page.locator('#zone .table-pile').first();
  for(let i=0;i<3;i++){
@@ -358,7 +363,8 @@ test('first pile fan gesture renders lower cards immediately and lifted stack is
 
 test('returning an accidentally lifted sequence to its origin does not split the pile',async ({page})=>{
  await page.locator('#spreadQuickSelect').selectOption('free');
- await page.locator('#addTablePile').click();
+ await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+ await page.locator('#placementToolsContent #addTablePile').click();
  await page.locator('#zone').click({position:{x:240,y:240}});
  const pile=page.locator('#zone .table-pile').first();
  for(let i=0;i<3;i++){
@@ -390,7 +396,8 @@ test('returning an accidentally lifted sequence to its origin does not split the
 
 test('pile spreads diagonally and retains its fan after reload',async ({page})=>{
   await page.locator('#spreadQuickSelect').selectOption('free');
-  await page.locator('#addTablePile').click();
+  await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+ await page.locator('#placementToolsContent #addTablePile').click();
   await page.locator('#zone').click({position:{x:250,y:240}});
   const pile=page.locator('#zone .table-pile').first();
   for(let i=0;i<3;i++){
@@ -419,7 +426,8 @@ test('pile spreads diagonally and retains its fan after reload',async ({page})=>
 
 test('pile handle click does not jump and drag retains the grabbed offset',async ({page})=>{
   await page.locator('#spreadQuickSelect').selectOption('free');
-  await page.locator('#addTablePile').click();
+  await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+ await page.locator('#placementToolsContent #addTablePile').click();
   await page.locator('#zone').click({position:{x:240,y:220}});
   const pile=page.locator('#zone .table-pile').first();
   await expect(pile).toBeVisible();
