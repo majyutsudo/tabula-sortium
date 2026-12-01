@@ -3494,7 +3494,7 @@ function exportAllData(){
 }
 const validateReading=v=>TabulaStorage.validateReading(v);
 function isLotStockId(id){return typeof id==='string'&&id.startsWith('instrument:')}
-function lotStockSets(instruments=TabulaInstrumentStore.read(localStorage)){return [...TabulaStandardInstrumentSets.map(TabulaInstrumentStore.normalize),...instruments].filter(v=>v.type==='lot'&&TabulaInstrumentData.extractionMethods(v.type,v).includes('stock'))}
+function lotStockSets(instruments=TabulaInstrumentStore.read(localStorage)){return TabulaInstrumentStore.allSets(localStorage,instruments).filter(v=>v.type==='lot'&&TabulaInstrumentData.extractionMethods(v.type,v).includes('stock'))}
 function lotStockBlueprint(id,instruments){const set=lotStockSets(instruments).find(v=>'instrument:'+TabulaContentIdentity.key(v.identity)===id);if(!set)return null;return {id,name:set.name,description:set.description,lotStock:true,suits:[],ranks:[],nameSets:[{id:'primary',label:'基本名称'}],cards:set.items.map(item=>({...item,id:id+'/'+item.id,name:item.name||'第'+item.number+'番'+(item.fortune?'　'+item.fortune:''),lotItem:item,kind:'oracle'}))}}
 function isBlueprintId(deckId){return isLotStockId(deckId)|| deckId===BUILTIN_LENORMAND.id||deckId===BUILTIN_PLAYING.id||typeof deckId==='string'&&deckId.startsWith('blueprint_')}
 function blueprintFor(deckId,library,instruments){
@@ -4010,7 +4010,7 @@ TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').opt
   return {id:c.id,...TabulaInstrumentData.cardInfo(named,cardTextRecord(c))};
  })};
 }));
-TabulaInstrumentData.registerCatalogue('instrument',()=>[...TabulaStandardInstrumentSets.map(TabulaInstrumentStore.normalize),...TabulaInstrumentStore.read(localStorage)].filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:TabulaInstrumentData.extractionMethods(v.type,v),identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
+TabulaInstrumentData.registerCatalogue('instrument',()=>TabulaInstrumentStore.allSets(localStorage).filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:TabulaInstrumentData.extractionMethods(v.type,v),identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
 const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>openDeckEditor(copy,false,id),refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
 function closeModal(){$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}let workspaceRestoreFailed=false;
 function saveStandaloneWorkspace(config,persistedState){
