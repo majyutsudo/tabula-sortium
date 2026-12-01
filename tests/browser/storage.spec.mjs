@@ -51,14 +51,16 @@ test('fresh default configuration uses Celtic cross, overhand and card labels', 
   expect(workspace.settings.cardSize).toBe(1.0); // Celtic-cross desktop preset
   await expect(page.locator('#spread')).toHaveValue('celtic');
   await expect(page.locator('#shuffleMethod')).toHaveValue('overhand');
-  await expect(page.locator('#tableLabelMode')).toHaveValue('card');
+  await expect(page.locator('#toolbarLabelToggle')).toHaveAttribute('data-label-mode', 'card');
+  await expect(page.locator('#toolbarLabelToggle')).toHaveText('カード名');
   await expect(page.locator('#numberCardStyle')).toHaveCount(0);
   const pools = await page.locator('#pool option').evaluateAll(options => options.map(x => x.value));
   expect(pools).toEqual(['all', 'major', 'minor', 'court', 'custom']);
   await page.locator('#quickDeal').click();
   await expect.poll(async () => (await saved(page, WORKSPACE)).state.placed.length).toBe(10);
   await page.reload();
-  await expect(page.locator('#tableLabelMode')).toHaveValue('card');
+  await expect(page.locator('#toolbarLabelToggle')).toHaveAttribute('data-label-mode', 'card');
+  await expect(page.locator('#toolbarLabelToggle')).toHaveText('カード名');
 });
 
 test('new session is saved in schema v1 and restores its deck across reload', async ({ page }) => {
@@ -205,7 +207,8 @@ test('settings reset preserves the current reading', async ({ page }) => {
   expect(after.settings.shuffleMethod).toBe('overhand');
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('tabula-deal-actions-v1')))).toHaveLength(1);
   await expect(page.locator('#quickDealChoice option')).toHaveCount(3);
-  await expect(page.locator('#tableLabelMode')).toHaveValue('card');
+  await expect(page.locator('#toolbarLabelToggle')).toHaveAttribute('data-label-mode', 'card');
+  await expect(page.locator('#toolbarLabelToggle')).toHaveText('カード名');
 });
 
 test('all-data reset discards readings and returns card size to its default', async ({ page }) => {
@@ -246,7 +249,8 @@ test('all-data reset discards readings and returns card size to its default', as
   expect(await saved(page, HISTORY)).toBeNull();
   expect((await saved(page, SPREADS))||[]).toEqual([]);
   expect(Number(await page.evaluate(() => localStorage.getItem('tabula_card_size_v2')))).toBe(originalSize);
-  await expect(page.locator('#tableLabelMode')).toHaveValue('card');
+  await expect(page.locator('#toolbarLabelToggle')).toHaveAttribute('data-label-mode', 'card');
+  await expect(page.locator('#toolbarLabelToggle')).toHaveText('カード名');
   expect(fresh.settings.spread).toBe('celtic');
   expect(fresh.settings.shuffleMethod).toBe('overhand');
 });
