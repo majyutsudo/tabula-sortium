@@ -3941,9 +3941,9 @@ function resetSettingsAction(){
  if(!confirm('クロスや操作の設定を初期値に戻しますか？ 使用中の占具・配置・占例・登録した手順は残ります。'))return;
  const {deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders}=settings;
  settings=createDefaultSettings({deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders});
- resetFramesForSpread();recipeId='single';labelMode='off';
- try{localStorage.setItem('tabula_label_mode','off')}catch(e){}
- $('tableLabelMode').value='off';resetLabelCyclePreferences();syncRecipes();
+ resetFramesForSpread();recipeId='single';labelMode='card';
+ try{localStorage.setItem('tabula_label_mode','card')}catch(e){}
+ $('tableLabelMode').value='card';resetLabelCyclePreferences();syncRecipes();
  setCardSize(spreadCardSize(settings.spread));sync();render();notifyTool();
  const lotSaved=window.TabulaLotWorkspace?.resetPreferences?.()??true;
  const diceSaved=!isDiceTool(activeToolId())||window.TabulaDiceTable?.resetPreferences?.()===true;
@@ -5722,15 +5722,15 @@ function editCardText(c){
  $('cardTextSave').onclick=()=>{try{const next={...cardTexts,[c.id]:D.textRecord(form.read())};localStorage.setItem('tabula_card_texts_v1',JSON.stringify(next));cardTexts=next;closeModal();if(GALLERY.visible&&!$('cardGalleryLightbox').hidden)galleryShowLarge(GALLERY.index)}catch(e){alert('保存できませんでした：'+e.message)}};
 }
 // One shared label per position; preferences are independent of the reading.
-let labelMode='off',galleryHideIdentifiers=true,labelPlacement='below';
+let labelMode='card',galleryHideIdentifiers=true,labelPlacement='below';
 try{labelPlacement=localStorage.getItem('tabula_label_placement')||'below'}catch(e){}
 try{galleryHideIdentifiers=localStorage.getItem('tabula_detail_symbols')!=='show'}catch(e){}
-try{labelMode=localStorage.getItem('tabula_label_mode')||'off'}catch(e){}
+try{labelMode=localStorage.getItem('tabula_label_mode')||'card'}catch(e){}
 const labelChoices=[['card','カード名'],['position','番号＋位置名'],['positionPlain','位置名'],['number','番号のみ'],['off','非表示']];
 const labelCycleKey='tabula_label_cycle_v1';
 let labelCycleModes=['card','position','off'];
 try{const saved=JSON.parse(localStorage.getItem(labelCycleKey)||'null');if(Array.isArray(saved)){const valid=labelChoices.map(x=>x[0]).filter(id=>saved.includes(id));if(valid.length)labelCycleModes=valid;}}catch(e){}
-if(!labelChoices.some(c=>c[0]===labelMode))labelMode='off';
+if(!labelChoices.some(c=>c[0]===labelMode))labelMode='card';
 if(!labelCycleModes.includes(labelMode))labelCycleModes=labelChoices.map(x=>x[0]).filter(id=>labelCycleModes.includes(id)||id===labelMode);
 const labelSelect=document.createElement('select');labelSelect.id='tableLabelMode';labelSelect.setAttribute('aria-label','現在の卓上ラベル');labelSelect.hidden=true;
 for(const [value,name] of labelChoices){const o=document.createElement('option');o.value=value;o.textContent=name;labelSelect.append(o)}
