@@ -30,6 +30,8 @@ function vesselProjection(c){
  return normalize({type:'lot',catalogueRef:c.ref,name:c.name+'（御籤）',identity:{id:projectionId(c.ref),creator:{id:'1f080fa5-5fa3-4c7d-8e3a-050c67d3f830',name:'TABULA',website:''},revision:1,revisionId:projectionId(JSON.stringify([items,D.setMetadata(c),c.vessel]))},...D.setMetadata(c),vessel:c.vessel||{style:'lacquer',name:'魔術堂',suffix:'御籤筒',right:''},instructions:c.instructions||'籤筒を振り、番号に対応するカードを開示する。',items});
 }
 function library(rows){if(!Array.isArray(rows)||rows.length>100)throw Error('占具ライブラリが不正です。');const out=rows.map(normalize);if(new Set(out.map(v=>I.key(v.identity))).size!==out.length)throw Error('占具IDが重複しています。');return out}
+function standardSets(){return root.TabulaStandardInstrumentSets.map(normalize)}
+function allSets(storage,registered=read(storage)){return [...standardSets(),...registered]}
 function read(storage){return library(JSON.parse(storage.getItem(KEY)||'[]'))}
 function write(storage,rows){storage.setItem(KEY,JSON.stringify(library(rows)))}
 function portable(set){return {format:FORMAT,version:1,set:normalize(set)}}
@@ -209,5 +211,5 @@ function lotSnapshot(v){
  return {version:1,active:v.active,openMode:v.openMode==='normal'?'normal':'revelation',paperScale:Number.isFinite(v.paperScale)?Math.max(.8,Math.min(2.3,v.paperScale)):1,count:v.count,state,opened:opened.slice()};
 }
 function readLot(storage){const raw=storage.getItem(LOT_KEY);return raw?lotSnapshot(JSON.parse(raw)):null}
-root.TabulaInstrumentStore=Object.freeze({KEY,vesselAppearance,vesselProjection,normalize,library,read,write,portable,parse,session,take,deal,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
+root.TabulaInstrumentStore=Object.freeze({KEY,vesselAppearance,vesselProjection,normalize,library,standardSets,allSets,read,write,portable,parse,session,take,deal,placePending,DEAL_ORIGIN,openItems,returnItems,moveObject,restorePositions,moveBundle,setBundleFan,stackObjects,withdrawBundle,LOT_KEY,lotSnapshot,readLot});
 })(globalThis);
