@@ -240,3 +240,45 @@ test('pinch hands off to single-finger pan and full-view recovery clears the cam
  await expect(stage).not.toHaveClass(/camera-moving/);
  await cdp.detach();
 });
+
+for(const opening of ['flip','unfold'])test('floating '+opening+' has an independent reading camera',async({page})=>{
+ await page.goto('/table.html');
+ await expect(page.locator('html')).toHaveAttribute('data-table-tools-ready','');
+ const before=await page.locator('#surface').evaluate(el=>el.style.transform);
+ const pageScale=await page.evaluate(()=>visualViewport.scale);
+ // Exercise the shared presentation engine with representative card/paper
+ // fixtures, independently of deck selection and randomized dealing.
+ await page.evaluate(opening=>{
+  const origin=document.querySelector('#deck'),face=document.createElement('div');
+  face.className=opening==='unfold'?'object-paper-long':'card-revelation-face';
+  face.textContent='開示結果';
+  window.TabulaObjectView.revealObject({origin,area:document.querySelector('#stage'),face,opening,effects:false});
+ },opening);
+ const dialog=page.locator('.object-revelation-stage');
+ await expect(dialog).toHaveAttribute('data-reading-ready','true');
+ const object=dialog.locator('.object-revelation-object');
+ const box=await object.boundingBox();
+ expect(box).toBeTruthy();
+ const x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2);
+ const cdp=await page.context().newCDPSession(page);
+ const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+ const p=(id,x,y)=>({id,x,y});
+ const matrix=()=>object.evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).toJSON());
+ await send('touchStart',[p(1,x-20,y),p(2,x+20,y)]);
+ await send('touchMove',[p(1,x-70,y),p(2,x+70,y)]);
+ await expect.poll(async()=> (await matrix()).a).toBeGreaterThan(2);
+ await send('touchEnd',[]);
+ await expect(dialog).toBeVisible();
+ const initial=await matrix();
+ await send('touchStart',[p(1,x,y)]);
+ await send('touchMove',[p(1,x,y+45)]);
+ await send('touchEnd',[]);
+ await expect.poll(async()=>Math.abs((await matrix()).f-initial.f)).toBeGreaterThan(5);
+ await expect(dialog).toBeVisible();
+ expect(await page.evaluate(()=>visualViewport.scale)).toBe(pageScale);
+ expect(await page.locator('#surface').evaluate(el=>el.style.transform)).toBe(before);
+ await page.keyboard.press('Escape');
+ await expect(dialog).toHaveCount(0);
+ expect(await page.locator('#surface').evaluate(el=>el.style.transform)).toBe(before);
+ await cdp.detach();
+});
