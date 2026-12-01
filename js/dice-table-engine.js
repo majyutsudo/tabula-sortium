@@ -1103,7 +1103,21 @@ function numberTexture(value,color,sides,surface,glyph=value){
  if(surface==='brass')drawBrassPatina(c,256,value);
  const ink=isDarkDiceColor(color)?'#fff1d8':'#2c241f';
  const fontSize=sides===10?(value>=10?59:72):sides===20?(value>=10?76:98):(value>=10?86:112);
- const text=String(glyph);if(text.length>2||text.includes('\n')){let size=Math.min(fontSize,38),lines=[];for(;size>=5;size--){c.font='700 '+size+'px serif';lines=[];for(const paragraph of text.split('\n')){let line='';for(const ch of paragraph){if(line&&c.measureText(line+ch).width>112){lines.push(line);line=''}line+=ch}lines.push(line)}if(lines.length*size*1.2<=112)break}c.textAlign='center';c.textBaseline='middle';c.fillStyle=ink;lines.forEach((line,i)=>c.fillText(line,128,128+(i-(lines.length-1)/2)*size*1.2,112));}else drawCarvedNumeral(c,glyph,128,128,fontSize,112,{ink});
+ const text=String(glyph);
+ if(typeof glyph==='string'&&glyph!==String(value)){
+  let size=fontSize,lines=[];
+  const limit=sides===6?158:112;
+  for(;size>=3;size--){
+   c.font='700 '+size+'px serif';lines=[];
+   for(const paragraph of text.split('\n')){
+    let line='';
+    for(const ch of paragraph){if(line&&c.measureText(line+ch).width>limit){lines.push(line);line=''}line+=ch}
+    lines.push(line);
+   }
+   if(lines.length*size*1.12<=limit&&lines.every(line=>c.measureText(line).width<=limit))break;
+  }
+  lines.forEach((line,i)=>drawCarvedNumeral(c,line,128,128+(i-(lines.length-1)/2)*size*1.12,size,limit,{ink}));
+ }else drawCarvedNumeral(c,glyph,128,128,fontSize,112,{ink});
  c.fillStyle=ink;
  if(glyph===6||glyph===9||glyph==='6'||glyph==='9'){
   const w=Math.min(42,fontSize*.33);
