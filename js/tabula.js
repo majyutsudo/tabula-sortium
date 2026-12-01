@@ -3235,25 +3235,20 @@ function environmentSettings(source){
 function portableDiceDefinition(snapshot,mode){
  const v=snapshot.definition;
  if(v==null)return {};
- if(v.id!==mode||!['sum','symbols','calendar','hexagram','positions'].includes(v.result)||!Array.isArray(v.dice)||v.dice.length!==snapshot.settings.length)throw Error('ダイス定義が不正です。');
- const dice=v.dice.map((d,i)=>{
-  if(!d||d.sides!==snapshot.settings[i].sides||!TabulaStorage.diceSides.includes(d.sides))throw Error('ダイス定義の面数が不正です。');
-  if(!TabulaStorage.validDiceFaces(d,v.result))throw Error('ダイスの面定義が不正です。');
-  return d;
- });
- return {definition:JSON.parse(JSON.stringify({...v,dice}))};
+ if(!TabulaStorage.validDiceDefinition(snapshot,mode))throw Error('ダイス定義が不正です。');
+ return {definition:structuredClone(v)};
 }
 function portableDiceSettings(v,{allowEmptyPreset=false}={}){
  if(!v||!['normal','astro','iching','calendar','platonic'].includes(v.mode)||!Array.isArray(v.settings)||v.settings.length>8)throw Error('ダイス設定が不正です。');
  const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:v.mode==='platonic'?5:3;
  if(!v.settings.length?!(allowEmptyPreset&&v.mode!=='normal'):v.settings.length!==count)throw Error('ダイスの個数が不正です。');
  const settings=v.settings.map(d=>{
-  if(!d||!TabulaStorage.diceSides.includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
+  if(!TabulaStorage.validDiceSetting(d,v.mode==='normal'?'sum':'symbols'))throw Error('ダイスの設定が不正です。');
   return {sides:d.sides,color:d.color,surface:TabulaStorage.diceSurfaces.includes(d.surface)?d.surface:'standard',
    ...(['solid','skeleton'].includes(d.form)?{form:d.form}:{}),
    ...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),
    ...(typeof d.faceStyle==='string'?{faceStyle:d.faceStyle.slice(0,24)}:{}),
-   ...(d.faceStyle==='custom'&&d.faces&&TabulaStorage.validDiceFaces(d,'sum')?{faces:structuredClone(d.faces)}:{}),
+   ...(d.faceStyle==='custom'?{faces:structuredClone(d.faces)}:{}),
    ...(d.surface==='glow'&&['teal','blue','lilac','amber'].includes(d.glowColor)?{glowColor:d.glowColor}:{}),
    ...(d.enabled===false?{enabled:false}:{}),userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
  });
