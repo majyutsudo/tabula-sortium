@@ -3237,7 +3237,7 @@ function portableDiceDefinition(snapshot,mode){
  if(v==null)return {};
  if(v.id!==mode||!['sum','symbols','calendar','hexagram','positions'].includes(v.result)||!Array.isArray(v.dice)||v.dice.length!==snapshot.settings.length)throw Error('ダイス定義が不正です。');
  const dice=v.dice.map((d,i)=>{
-  if(!d||d.sides!==snapshot.settings[i].sides||![4,6,8,10,12,20].includes(d.sides))throw Error('ダイス定義の面数が不正です。');
+  if(!d||d.sides!==snapshot.settings[i].sides||!TabulaStorage.diceSides.includes(d.sides))throw Error('ダイス定義の面数が不正です。');
   if(d.faces!==undefined&&(!Array.isArray(d.faces)||d.faces.length!==d.sides||d.faces.some(f=>!f||typeof f.glyph!=='string'||typeof f.name!=='string')))throw Error('ダイスの面定義が不正です。');
   return d;
  });
@@ -3248,7 +3248,7 @@ function portableDiceSettings(v,{allowEmptyPreset=false}={}){
  const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:v.mode==='platonic'?5:3;
  if(!v.settings.length?!(allowEmptyPreset&&v.mode!=='normal'):v.settings.length!==count)throw Error('ダイスの個数が不正です。');
  const settings=v.settings.map(d=>{
-  if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
+  if(!d||!TabulaStorage.diceSides.includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
   return {sides:d.sides,color:d.color,surface:['ivory','brass','ring','glow','obsidian','gold','silver'].includes(d.surface)?d.surface:'standard',
    ...(['solid','skeleton'].includes(d.form)?{form:d.form}:{}),
    ...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),
