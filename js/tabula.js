@@ -3922,7 +3922,7 @@ function compareModal(){
  document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>{let v=snapshots.find(x=>x.id===b.dataset.rename);if(!v)return;const name=prompt('記録の名前',v.name);if(name===null)return;v.name=name.trim()||v.name;storeSnapshots();compareModal()});
 }
 function resetSettingsAction(){
- if(dualBusy()||window.TabulaDiceTable?.busy?.()||TabulaObjectView.revealActive()){setStatus('操作が完了してから設定を初期化してください。');return}
+ if(dualBusy()||window.TabulaDiceTable?.busy?.()||window.TabulaLotWorkspace?.preferencesBusy?.()||TabulaObjectView.revealActive()){setStatus('操作が完了してから設定を初期化してください。');return}
  if(!confirm('クロスや操作の設定を初期値に戻しますか？ 使用中の占具・配置・占例・登録した手順は残ります。'))return;
  const {deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders}=settings;
  settings=createDefaultSettings({deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders});
@@ -3930,7 +3930,8 @@ function resetSettingsAction(){
  try{localStorage.setItem('tabula_label_mode','off')}catch(e){}
  $('tableLabelMode').value='off';resetLabelCyclePreferences();syncRecipes();
  setCardSize(spreadCardSize(settings.spread));sync();render();notifyTool();
- const persisted=saveLocal();
+ const lotSaved=window.TabulaLotWorkspace?.resetPreferences?.()??true;
+ const persisted=saveLocal()&&lotSaved;
  setStatus(persisted?'設定を初期化しました。配札と記録は残ります。':'設定を初期化しましたが、自動保存に失敗しました。');
 }
 function resetEverythingAction(){
