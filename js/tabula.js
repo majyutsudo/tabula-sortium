@@ -4424,7 +4424,7 @@ function openDeckEditor(createCopy=false,fromStandard=false,targetId=settings.de
  const b=blueprintFor(targetId);
  if(isPlayingBlueprint(b)){openPlayingDeckEditor(b,createCopy);return;}
  if(isLenormandBlueprint(b)){openLenormandDeckEditor(b,createCopy);return;}
- setStatus('このデッキ体系の編集は試作中です。');return;
+ setStatus('このデッキはこの編集画面では編集できません。');return;
 }
  const source=fromStandard?null:deckLibrary.find(d=>d.id===targetId)||null;
  const existing=createCopy||fromStandard?null:source;
