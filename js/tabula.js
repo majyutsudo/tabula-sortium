@@ -799,6 +799,12 @@ function installTableCamera(){
  recovery.onclick=()=>{resetCameraGesture();resetTableCamera();syncRecovery()};
  // Modal dialogs can interrupt a captured touch before its final event reaches the stage.
  document.addEventListener('close',e=>{if(e.target instanceof HTMLDialogElement)resetCameraGesture()},true);
+ // Custom overlays and tool/table transitions can also interrupt a gesture.
+ const modalBg=$('modalBg');
+ let modalWasOpen=modalBg.classList.contains('open');
+ new MutationObserver(()=>{const open=modalBg.classList.contains('open');if(open!==modalWasOpen){modalWasOpen=open;resetCameraGesture()}}).observe(modalBg,{attributes:true,attributeFilter:['class']});
+ let cameraContextKey=null;
+ window.addEventListener('tabula:tool-context',e=>{const next=JSON.stringify([e.detail?.id,e.detail?.tableId]);if(next!==cameraContextKey){cameraContextKey=next;resetCameraGesture()}});
  window.addEventListener('blur',resetCameraGesture);
  window.addEventListener('pagehide',resetCameraGesture);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)resetCameraGesture()});
