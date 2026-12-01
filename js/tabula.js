@@ -3242,16 +3242,7 @@ function portableDiceSettings(v,{allowEmptyPreset=false}={}){
  if(!v||!['normal','astro','iching','calendar','platonic'].includes(v.mode)||!Array.isArray(v.settings)||v.settings.length>8)throw Error('ダイス設定が不正です。');
  const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:v.mode==='platonic'?5:3;
  if(!v.settings.length?!(allowEmptyPreset&&v.mode!=='normal'):v.settings.length!==count)throw Error('ダイスの個数が不正です。');
- const settings=v.settings.map(d=>{
-  if(!TabulaStorage.validDiceSetting(d,v.mode==='normal'?'sum':'symbols'))throw Error('ダイスの設定が不正です。');
-  return {sides:d.sides,color:d.color,surface:TabulaStorage.diceSurfaces.includes(d.surface)?d.surface:'standard',
-   ...(['solid','skeleton'].includes(d.form)?{form:d.form}:{}),
-   ...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),
-   ...(typeof d.faceStyle==='string'?{faceStyle:d.faceStyle.slice(0,24)}:{}),
-   ...(d.faceStyle==='custom'?{faces:structuredClone(d.faces)}:{}),
-   ...(d.surface==='glow'&&['teal','blue','lilac','amber'].includes(d.glowColor)?{glowColor:d.glowColor}:{}),
-   ...(d.enabled===false?{enabled:false}:{}),userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
- });
+ const settings=v.settings.map(d=>TabulaStorage.portableDieSetting(d,v.mode==='normal'?'sum':'symbols'));
  return {schema:1,mode:v.mode,settings,...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),releaseMode:v.releaseMode==='drop'?'drop':'throw',...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
 }
 function environmentDice(dice,id){
