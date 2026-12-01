@@ -3497,7 +3497,7 @@ function exportAllData(){
    workspace:base,multiWorkspace,
    mainToolState,activeMultiWorkspace:!!dualSession,
    snapshots,spreadLibrary,castingLibrary:castingLibrary(),methodPacks:methodPacks(),spreadMenu:readSpreadMenu(),castingMenu:readCastingMenu(),creatorProfile:currentCreator(),spreadPacks:packLibrary(),deckLibrary,blueprintLibrary:TabulaDeckBlueprint.load(),
-   cardTextOverrides:cardTexts,deckIntroOverrides,environmentLibrary:readEnvironmentLibrary(),instrumentSets:TabulaInstrumentStore.read(localStorage),lotWorkspace:TabulaLotWorkspace.snapshot(),lotVesselPreferences:JSON.parse(localStorage.getItem('tabula_lot_vessel_preferences_v1')||'{}'),normalDicePresets:JSON.parse(localStorage.getItem('tabula_normal_dice_presets_v1')||'[]')
+   cardTextOverrides:cardTexts,deckIntroOverrides,environmentLibrary:readEnvironmentLibrary(),instrumentSets:TabulaInstrumentStore.read(localStorage),lotWorkspace:TabulaLotWorkspace.snapshot(),lotVesselPreferences:JSON.parse(localStorage.getItem('tabula_lot_vessel_preferences_v1')||'{}'),normalDicePresets:JSON.parse(localStorage.getItem('tabula_normal_dice_presets_v1')||'[]'),dealActions:JSON.parse(localStorage.getItem('tabula-deal-actions-v1')||'[]')
   },'TABULA_BACKUP_'+new Date().toISOString().slice(0,10)+'.json');
   setStatus('全データのバックアップを書き出しました。');
  }catch(e){setStatus('バックアップを作成できませんでした：'+e.message)}
@@ -3619,6 +3619,7 @@ function readExternalFile(file){
    restored.set(TabulaInstrumentStore.LOT_KEY,data.lotWorkspace?JSON.stringify(TabulaInstrumentStore.lotSnapshot(data.lotWorkspace)):null);
    if(data.lotVesselPreferences!==undefined){if(!data.lotVesselPreferences||typeof data.lotVesselPreferences!=='object'||Array.isArray(data.lotVesselPreferences))throw Error('籤筒の設定が不正です。');restored.set('tabula_lot_vessel_preferences_v1',JSON.stringify(Object.fromEntries(Object.entries(data.lotVesselPreferences).map(([key,value])=>[key,TabulaInstrumentStore.vesselAppearance(value)]))))}
    if(data.normalDicePresets!==undefined){if(!Array.isArray(data.normalDicePresets)||!data.normalDicePresets.every(v=>v&&typeof v.name==='string'&&Array.isArray(v.dice)))throw Error('ダイスプリセットが不正です。');restored.set('tabula_normal_dice_presets_v1',JSON.stringify(data.normalDicePresets))}
+   if(data.dealActions!==undefined){if(!Array.isArray(data.dealActions)||!data.dealActions.every(v=>v&&typeof v.name==='string'))throw Error('ディール手順が不正です。');restored.set('tabula-deal-actions-v1',JSON.stringify(data.dealActions))}
    writeRestoredStorage(restored);
   }catch(e){
    alert('保存領域への復元に失敗しました。\n'+e.message+'\n空き容量を確認してください。');return;
