@@ -36,10 +36,11 @@
  ];
  const commonDiceMetadata=()=>window.TabulaInstrumentData;
  let draftMetadata={};let draftMetadataForm=null;
+ function validPreset(set){return (set=>typeof set?.name==='string'&&Array.isArray(set.dice)&&set.dice.length>=1&&set.dice.length<=8&&set.dice.every(d=>d&&[4,6,8,10,12,20].includes(d.sides)&&/^#[0-9a-f]{6}$/i.test(d.color)&&['standard','ring','ivory','brass','glow','obsidian','gold'].includes(d.surface)))(set)}
  function savedSets(){
   try {
    const sets=JSON.parse(localStorage.getItem(PRESET_STORAGE));
-   return Array.isArray(sets)?sets.filter(set=>typeof set?.name==='string'&&Array.isArray(set.dice)&&set.dice.length>=1&&set.dice.length<=8&&set.dice.every(d=>d&&[6,8,10,12,20].includes(d.sides)&&/^#[0-9a-f]{6}$/i.test(d.color)&&['standard','ring','ivory','brass','glow','obsidian','gold'].includes(d.surface))):[];
+   return Array.isArray(sets)?sets.filter(validPreset):[];
   }catch{return []}
  }
  function setMessage(text){
@@ -305,7 +306,7 @@
    syncActionStates();
   }).catch(()=>{if(token===activationToken&&document.body.classList.contains('tabula-dice-mode'))syncActionStates()});
  }
- window.TabulaDiceWorkspace=Object.freeze({leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
+ window.TabulaDiceWorkspace=Object.freeze({validPreset,leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
  window.addEventListener('resize',()=>{
   if(document.body.classList.contains('tabula-dice-mode'))window.TabulaDiceTable?.resize();
  });
