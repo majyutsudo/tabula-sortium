@@ -1,7 +1,7 @@
 /* TABULA SORTIUM — presentational formatting helpers.
    Pure functions; no live DOM or application-state dependency. */
 (function(root){'use strict';
-const diceTitles=Object.freeze({normal:['ダイス','DICE'],astro:['アストロダイス','ASTROLOGICAL DICE'],iching:['易占ダイス','I CHING DICE'],calendar:['カレンダーダイス','CALENDAR DICE'],platonic:['プラトンセット','PLATONIC SOLIDS']});
+const diceTitles=Object.freeze({normal:['ダイス','DICE'],astro:['アストロダイス','ASTROLOGICAL DICE'],iching:['易占ダイス','I CHING DICE'],calendar:['カレンダーダイス','CALENDAR DICE'],platonic:['プラトンダイス','PLATONIC SOLIDS']});
 function diceTitle(mode,english=false){return (diceTitles[mode]||diceTitles.normal)[english?1:0]}
 function lotPositionLabel(index){return '第'+(index+1)+'札'}
 function lotResultFace(set,item){return set.catalogueRef?item.name:[item.number,item.fortune].filter(x=>x!=null).join(' ')}
