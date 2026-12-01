@@ -82,3 +82,26 @@ test('custom dice readings retain inscriptions and reject malformed face data',(
   v=>v.dice.displayFaces[0].name=null
  ]){const v=clone();corrupt(v);assert.equal(storage.validateReading(v),false);}
 });
+
+test('portable dice settings preserve configuration without physical state',()=>{
+ const faces=Array.from({length:4},(_,i)=>({glyph:i===0?'瞳':String(i+1),name:'面'+(i+1),value:i+1}));
+ const die={sides:4,color:'#a0252b',surface:'glow',glowColor:'amber',faceStyle:'custom',faces,userLabel:'未来',enabled:false,pose:{x:1},result:2};
+ const saved=storage.portableDieSetting(die);
+ assert.equal(saved.faces[0].glyph,'瞳');
+ assert.equal(saved.glowColor,'amber');
+ assert.equal(saved.enabled,false);
+ assert.equal(saved.userLabel,'未来');
+ assert.equal(saved.pose,undefined);
+ assert.equal(saved.result,undefined);
+ saved.faces[0].glyph='魔';
+ assert.equal(die.faces[0].glyph,'瞳');
+ const restored=storage.restoreNormalDie(saved);
+ assert.equal(restored.faces[0].glyph,'魔');
+ assert.equal(restored.label,'D4');
+ assert.equal(restored.enabled,false);
+ assert.throws(()=>storage.portableDieSetting({...die,faces:[]}));
+ const repaired=storage.restoreNormalDie({...die,sides:5,faces:[]});
+ assert.equal(repaired.sides,6);
+ assert.equal(repaired.label,'D6');
+ assert.equal(repaired.faces.length,6);
+});
