@@ -3816,15 +3816,15 @@ function restoreIndependentTableSnapshot(v){
  try{TabulaMultiWorkspace.validate(candidate)}
  catch(e){alert('復元前の確認に失敗しました。卓は変更していません：'+e.message);return}
  if(!confirm('記録「'+v.name+'」を、使用中のデッキで「'+target.name+'」へ復元しますか？'))return;
- dualSession=candidate;dualRestoreView();dualSave();closeModal();
- setStatus('「'+v.name+'」を「'+target.name+'」に復元しました。');
+ dualSession=candidate;dualRestoreView();const persisted=dualSave();closeModal();
+ setStatus(persisted?'「'+v.name+'」を「'+target.name+'」に復元しました。':'卓には復元しましたが、自動保存に失敗しました。');
  window.scrollTo({top:0,behavior:'instant'});
 }
 function restoreSnapshot(v){
  if(!v||dualBusy())return;
  return TabulaToolReadings.restore(v,readingAdapters);
 }
-function restoreLotSnapshot(v){if(dualSession){alert('籤の占例は通常卓で復元してください。');return}if(!confirm('記録「'+v.name+'」を復元しますか？'))return;if(!window.TabulaLotWorkspace?.isActive()&&!window.TabulaTableTools.switchTool('lot:draw'))return;if(window.TabulaLotWorkspace.restoreReading(v.lot)){closeModal();setStatus('籤の占例を復元しました。')}return}
+function restoreLotSnapshot(v){if(dualSession){alert('籤の占例は通常卓で復元してください。');return}if(!confirm('記録「'+v.name+'」を復元しますか？'))return;if(!window.TabulaLotWorkspace?.isActive()&&!window.TabulaTableTools.switchTool('lot:draw'))return;const result=window.TabulaLotWorkspace.restoreReading(v.lot);if(result){closeModal();setStatus(result.persisted?'籤の占例を復元しました。':'卓には復元しましたが、自動保存に失敗しました。')}return}
 function restoreDiceSnapshot(v){
   if(dualSession&&!isIndependentTables()){alert('ダイス占例はメイン卓か独立追加卓に復元してください。');return}
   const target='dice:'+v.dice.mode;
@@ -3833,9 +3833,9 @@ function restoreDiceSnapshot(v){
   if(activeToolId()!==target&&!window.TabulaTableTools?.switchTool(target))return;
   settings.castingId=v.settings?.castingId;
   settings.castingFigure=TabulaClothFigures.normalize(v.settings?.castingFigure?.clothFigure??v.settings?.clothFigure,v.settings?.castingFigure?.clothFigureSize??v.settings?.clothFigureSize);
-  saveLocal();
-  window.TabulaTableTools?.saveDice(dualClone(v.dice));
-  notifyTool();closeModal();setStatus('「'+v.name+'」のダイス占例を復元しました。');
+  const settingsSaved=saveLocal();
+  const diceSaved=window.TabulaTableTools?.saveDice(dualClone(v.dice));
+  notifyTool();closeModal();setStatus(settingsSaved&&diceSaved?'「'+v.name+'」のダイス占例を復元しました。':'卓には復元しましたが、自動保存に失敗しました。');
   window.scrollTo({top:0,behavior:'instant'});return;
 }
 function restoreCardSnapshot(v){
@@ -6483,7 +6483,7 @@ const activeToolTable=()=>dualSession?.tables?.[dualSession.activeTable]||null;
 let transientLotTool=false;
 const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':null)||(!dualSession&&isDiceTool(mainToolState.id)?mainToolState.id:'card:'+settings.deckId);
 const activeDiceSnapshot=()=>activeToolTable()?.diceSnapshot||(!dualSession?mainToolState.dice:null);
-function storeMainTool(){try{localStorage.setItem(TOOL_STORAGE_KEY,JSON.stringify(mainToolState))}catch(e){setStatus('占具設定を保存できませんでした。')}}
+function storeMainTool(){try{localStorage.setItem(TOOL_STORAGE_KEY,JSON.stringify(mainToolState));return true}catch(e){setStatus('占具設定を保存できませんでした。');return false}}
 function notifyTool(){renderActiveClothFigure();window.dispatchEvent(new CustomEvent('tabula:tool-context',{detail:{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}}))}
 function replaceIndependentTool(target,snapshot=null){
  const candidate=dualClone(dualSession);
@@ -6756,7 +6756,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   }catch(e){}
  },
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
- saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;dualSave()}else{mainToolState.dice=snapshot;storeMainTool()}},
+ saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;return dualSave()}else{mainToolState.dice=snapshot;return storeMainTool()}},
  updateCard(id){if(transientLotTool||isDiceTool(activeToolId()))return;const t=activeToolTable();if(t)t.toolId='card:'+id;else{mainToolState.id='card:'+id;storeMainTool()}},
  switchTool(target,{replaceDice=false,snapshot=null}={}){
   if(target==='lot:draw'){
