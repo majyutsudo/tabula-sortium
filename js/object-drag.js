@@ -92,7 +92,7 @@ function overlapTarget(element,entries,{threshold=.60}={}){
  }
  return best;
 }
-function stackIntent(element,entries,{dwell=450}={}){
+function stackIntent(element,entries,{dwell=400}={}){
  let candidate=null,since=0,timer=null;
  function clear(){if(timer!==null)clearTimeout(timer);timer=null;candidate?.el.classList.remove('stack-hover-target');candidate=null}
  function update(){
