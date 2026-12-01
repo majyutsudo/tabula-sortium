@@ -255,13 +255,13 @@ function showResults(results=null){
  const positionOnly=current.result==='positions';
  const h=current.id==='iching'&&results?hexagramSummary(...results):null;
  const lines=h?ichingLines(...results):null;
- const symbolic=current.result!=='sum';
+ const symbolic=current.result!=='sum'||diceSettings.some(d=>d.enabled!==false&&d.faceStyle==='custom');
  diceDOM.getElementById('result-tiles').classList.toggle('astro-results',symbolic);
  const rolled=results?.filter(Number.isInteger)??[];
  const resolved=resolveDiceResults(current,diceSettings,results);
  const rolledSum=resolved.sum??0;
  let cornerFirst='',cornerLast='';
- if(current.result==='sum'&&rolled.length){
+ if(!symbolic&&current.result==='sum'&&rolled.length){
   cornerFirst=rolled.length>1?resolved.entries.map(e=>e.value).join(' + ')+' =':'';
   cornerLast=String(rolledSum);
  }
@@ -285,6 +285,7 @@ function showResults(results=null){
   const face=result==null?null:d.faces?.[result-1];
   const location=positionOnly&&Number.isInteger(result)&&objects[i]?.body?dicePositionReading(objects[i].body.translation(),width,depth):null;
   symbol.textContent=positionOnly?(location?.direction||'—'):result!=null?(face?.glyph===undefined?String(result):current.id==='astro'&&i===1?face.glyph+'\uFE0E':face.glyph):'—';
+  if(d.faceStyle==='custom'){symbol.style.cssText='font-size:1em;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%';symbol.title=face?.glyph??'';}
   tile.append(kind,symbol);
   if(symbolic){const desc=document.createElement('span');desc.className='astro-name';desc.textContent=positionOnly?(location?.distance||'未投擲'):face?.name||'未投擲';tile.append(desc);}
   if(result!=null)resultButton(tile,label.textContent+' '+(positionOnly?(location?.direction||''):face?.name||result),()=>dieDetail(i));
@@ -421,6 +422,7 @@ function renderSettings(){
 }
 function normalSurface(surface){return window.TabulaStorage.diceSurfaces.includes(surface)?surface:'standard'}
 function normalFaceStyle(d){
+ if(d.faceStyle==='custom')return 'custom';
  if(d.faceStyle==='ring-numerals'||d.faceStyle==='ring-pips')return d.sides===6?d.faceStyle:'ring-numerals';
  return d.faceStyle==='numerals'||d.sides!==6?'numerals':'pips';
 }
@@ -459,7 +461,7 @@ function renderNormalEditor(host,settings,change){
   const material=document.createElement('select');material.className='material';material.setAttribute('aria-label','ダイス'+(i+1)+'の素材');
   for(const [key,name] of [['standard','樹脂'],['ivory','象牙風'],['brass','古真鍮'],['glow','蓄光'],['obsidian','黒曜石'],['gold','磨き金'],['silver','鏡面銀']])material.add(new Option(name,key));material.value=normalSurface(d.surface);
   const faceStyle=document.createElement('select');faceStyle.setAttribute('aria-label','ダイス'+(i+1)+'の目の表記');
-  for(const [key,label] of [['numerals','数字（標準）'],['ring-numerals','数字（環状刻印）'],['pips','点'],['ring-pips','点（環状刻印）']])faceStyle.add(new Option(label,key));
+  for(const [key,label] of [['numerals','数字（標準）'],['ring-numerals','数字（環状刻印）'],['pips','点'],['ring-pips','点（環状刻印）'],['custom','自由刻印']])faceStyle.add(new Option(label,key));
   faceStyle.value=normalFaceStyle(d);
   const color=document.createElement('input');color.type='color';color.value=d.color;color.setAttribute('aria-label','ダイス'+(i+1)+'の色');
   const glowColor=document.createElement('select');
@@ -485,13 +487,14 @@ function renderNormalEditor(host,settings,change){
    change(()=>{
     if(!color.hidden&&material.value!=='glow')d.color=color.value;
     if(material.value==='glow')d.glowColor=glowColor.value;
+    if(faceStyle.value==='custom')d.faces=Array.from({length:nextSides},(_,j)=>d.faces?.[j]||{glyph:String(j+1),name:String(j+1),value:j+1});else delete d.faces;
     d.sides=nextSides;d.surface=material.value;d.label='D'+nextSides;d.faceStyle=faceStyle.value;
    },nextSides!==d.sides?'shape':'appearance',i);
    syncColor();
   }
-  sides.addEventListener('change',()=>{refresh();update();});
+  sides.addEventListener('change',()=>{refresh();update();redraw();});
   material.addEventListener('change',update);
-  faceStyle.addEventListener('change',update);
+  faceStyle.addEventListener('change',()=>{update();redraw()});
   color.addEventListener('change',update);
   glowColor.addEventListener('change',update);
   remove.addEventListener('click',()=>{
@@ -504,7 +507,8 @@ function renderNormalEditor(host,settings,change){
   top.append(label,use,remove);
   const fields=document.createElement('div');fields.className='dice-setting-fields';
   fields.append(name,sides,faceStyle,material,color,glowColor);
-  refresh();syncColor();row.append(top,fields);host.append(row);
+  refresh();syncColor();row.append(top,fields);
+  if(d.faceStyle==='custom'){const detail=document.createElement('details');const summary=document.createElement('summary');summary.textContent='各面の刻印を編集';detail.append(summary);for(let j=0;j<d.sides;j++){const label=document.createElement('label');label.textContent=(j+1)+'面';const input=document.createElement('textarea');input.rows=2;input.value=d.faces?.[j]?.glyph??String(j+1);input.style.cssText='width:100%;box-sizing:border-box';input.addEventListener('change',()=>change(()=>{d.faces=Array.from({length:d.sides},(_,k)=>k===j?{glyph:input.value,name:input.value,value:k+1}:d.faces?.[k]||{glyph:String(k+1),name:String(k+1),value:k+1})},'appearance',i));label.append(input);detail.append(label)}row.append(detail)}host.append(row);
  });
 }
 function renderAstroColors(){
@@ -568,7 +572,7 @@ function captureDice(){
   ...(current.id==='calendar'?{calendarYear}:{}),darkRoom:darkRoom.checked,
   settings:diceSettings.map(d=>({sides:d.sides,color:d.color,surface:d.surface,label:d.label,
    ...(d.enabled===false?{enabled:false}:{}),
-   ...(current.id==='normal'?{faceStyle:normalFaceStyle(d)}:{}),
+   ...(current.id==='normal'?{faceStyle:normalFaceStyle(d),...(d.faces?{faces:structuredClone(d.faces)}:{})}:{}),
    ...(d.surface==='glow'?{glowColor:glowColorKey(d.glowColor)}:{}),
    userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''})),
   bounds:{width,depth},displayFaces:recordedResults?diceSettings.map((d,i)=>{
@@ -634,7 +638,7 @@ function restoreDice(saved,id,sizePercent){
     color:/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#c7b48d',
     surface:normalSurface(d.surface),glowColor:glowColorKey(d.glowColor),
     faceStyle:normalFaceStyle(d),
-    markings:'number',label:'D'+d.sides,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''}));
+    markings:'number',...(d.faceStyle==='custom'&&window.TabulaStorage.validDiceFaces(d,'sum')&&d.faces?{faces:structuredClone(d.faces)}:{}),label:'D'+d.sides,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''}));
   }
   if(id==='astro'&&Array.isArray(saved.colors)&&saved.colors.length===3){
    astroDiceColors=saved.colors.slice();diceSettings.forEach((d,i)=>{if(/^#[0-9a-f]{6}$/i.test(astroDiceColors[i]))d.color=astroDiceColors[i]});
@@ -1297,7 +1301,7 @@ function numberedMesh(sides,color,dieIndex){
   color:die.markings==='blank'?color:0xffffff,
   map:die.markings==='blank'?null:sides===4?tetraTexture(die,color,corners[i].ids,corners[i].coords):die.markings==='astro'?astroTexture(die.faces[mappedValues[i]-1],dieIndex,die.color,rings[i]):
       die.markings==='engraved'?ichingTexture(die.faces[mappedValues[i]-1],dieIndex,die.ink,rings[i]):
-      isRing?ringNumberTexture(mappedValues[i],color,sides,rings[i],i,die.surface):numberTexture(mappedValues[i],color,sides,die.surface,die.markings==='calendar'?die.faces[mappedValues[i]-1].glyph:undefined),
+      isRing?ringNumberTexture(mappedValues[i],color,sides,rings[i],i,die.surface):numberTexture(mappedValues[i],color,sides,die.surface,(die.markings==='calendar'||die.faceStyle==='custom')?die.faces?.[mappedValues[i]-1]?.glyph:undefined),
   roughness:die.markings==='engraved'?.42:die.markings==='astro'?.84:die.surface==='brass'?.34:die.surface==='ivory'?.31:isRing?.88:.49,metalness:die.surface==='brass'?.5:0,side:THREE.DoubleSide
  }));
  const mesh=new THREE.Mesh(geometry,materials);
@@ -1331,6 +1335,7 @@ function wornCubeGeometry(material){
 function cubeFaceTexture(value,settings,dieIndex){
  const {surface,markings,faces,ink}=settings;
  const color=resinColor(settings);
+ if(settings.faceStyle==='custom')return numberTexture(value,color,6,surface,faces?.[value-1]?.glyph??String(value));
  if(markings==='engraved')return ichingTexture(faces[value-1],dieIndex,ink);
  if(markings==='astro')return astroTexture(faces[value-1],dieIndex,color,160);
  if(markings==='calendar')return faceTexture(value,color,surface);
