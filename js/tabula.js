@@ -3234,23 +3234,25 @@ function portableDiceDefinition(snapshot,mode){
  });
  return {definition:JSON.parse(JSON.stringify({...v,dice}))};
 }
-function environmentDice(dice,id){
- if(!dice||!isDiceTool(id))return null;
- const mode=id.slice(5);
- if(dice.mode!==mode||!Array.isArray(dice.settings)||dice.settings.length>8||
-    (mode==='normal'?!dice.settings.length:![0,mode==='calendar'?6:mode==='platonic'?5:3].includes(dice.settings.length)))throw Error('ダイスの設定が不正です。');
- const settings=dice.settings.map(d=>{
+function portableDiceSettings(v,{allowEmptyPreset=false}={}){
+ if(!v||!['normal','astro','iching','calendar','platonic'].includes(v.mode)||!Array.isArray(v.settings)||v.settings.length>8)throw Error('ダイス設定が不正です。');
+ const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:v.mode==='platonic'?5:3;
+ if(!v.settings.length?!(allowEmptyPreset&&v.mode!=='normal'):v.settings.length!==count)throw Error('ダイスの個数が不正です。');
+ const settings=v.settings.map(d=>{
   if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
   return {sides:d.sides,color:d.color,surface:['ivory','brass','ring','glow','obsidian','gold','silver'].includes(d.surface)?d.surface:'standard',
+   ...(['solid','skeleton'].includes(d.form)?{form:d.form}:{}),
+   ...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),
+   ...(typeof d.faceStyle==='string'?{faceStyle:d.faceStyle.slice(0,24)}:{}),
    ...(d.surface==='glow'&&['teal','blue','lilac','amber'].includes(d.glowColor)?{glowColor:d.glowColor}:{}),
-   ...(d.enabled===false?{enabled:false}:{}),
-   ...(d.form==='skeleton'?{form:'skeleton'}:d.form==='solid'?{form:'solid'}:{}),...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),faceStyle:typeof d.faceStyle==='string'?d.faceStyle:undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
+   ...(d.enabled===false?{enabled:false}:{}),userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''};
  });
- return {schema:1,mode,settings,...portableDiceDefinition(dice,mode),darkRoom:dice.darkRoom===true,
-  ...(mode==='calendar'&&TabulaStorage.validCalendarYear(dice.calendarYear)?{calendarYear:dice.calendarYear}:{}),
-  ...(mode==='normal'&&dice.resultMode==='accumulate'?{resultMode:'accumulate'}:{}),scheme:dice.scheme==='redUpper'?'redUpper':'blackUpper',
-  colors:Array.isArray(dice.colors)&&dice.colors.length===3&&dice.colors.every(color=>/^#[0-9a-f]{6}$/i.test(color))?dice.colors.slice():null,
-  releaseMode:dice.releaseMode==='drop'?'drop':'throw',force:Number.isFinite(dice.force)?dice.force:undefined,scale:Number.isFinite(dice.scale)?dice.scale:undefined};
+ return {schema:1,mode:v.mode,settings,...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),releaseMode:v.releaseMode==='drop'?'drop':'throw',...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
+}
+function environmentDice(dice,id){
+ if(!dice||!isDiceTool(id))return null;
+ if(dice.mode!==id.slice(5))throw Error('ダイスの設定が不正です。');
+ return portableDiceSettings(dice,{allowEmptyPreset:true});
 }
 function environmentTool(id,dice,deckId){
  if(isDiceTool(id))return {id,dice:environmentDice(dice,id)};
@@ -6494,16 +6496,7 @@ const CASTING_GUIDES=Object.freeze({"none":["自由投擲","出目や記号に�
 const CASTING_MENU_KEY='tabula_casting_menu_v1';
 const CASTING_LIBRARY_KEY='tabula_sortium_castings_v1',METHOD_PACK_KEY='tabula_sortium_method_packs_v1';
 let castingArchiveTab='mine';
-function cleanCastingTool(v){
- if(!v||!['normal','astro','iching','calendar','platonic'].includes(v.mode)||!Array.isArray(v.settings)||v.settings.length<1||v.settings.length>8)throw Error('ダイス設定が不正です。');
- const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:v.mode==='platonic'?5:3;
- if(v.settings.length!==count)throw Error('ダイスの個数が不正です。');
- const settings=v.settings.map(d=>{
-  if(!d||![4,6,8,10,12,20].includes(d.sides)||!/^#[0-9a-f]{6}$/i.test(d.color))throw Error('ダイスの設定が不正です。');
-  return {sides:d.sides,color:d.color,surface:typeof d.surface==='string'?d.surface.slice(0,24):'standard',...(d.form==='skeleton'?{form:'skeleton'}:d.form==='solid'?{form:'solid'}:{}),...(typeof d.markings==='string'?{markings:d.markings.slice(0,24)}:{}),faceStyle:typeof d.faceStyle==='string'?d.faceStyle.slice(0,24):'ring-pips',glowColor:typeof d.glowColor==='string'?d.glowColor.slice(0,24):undefined,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):'',...(d.enabled===false?{enabled:false}:{})};
- });
- return {schema:1,mode:v.mode,settings,...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),releaseMode:v.releaseMode==='drop'?'drop':'throw',...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
-}
+function cleanCastingTool(v){return portableDiceSettings(v)}
 function cleanCasting(v){
  if(!v||!TabulaContentIdentity.validId(v.id)||typeof v.name!=='string'||!v.name.trim()||v.name.length>100)throw Error('投擲法の名称またはIDが不正です。');
  const fig=TabulaClothFigures.normalize(v.clothFigure,v.clothFigureSize);
