@@ -52,11 +52,12 @@ function itemEditor(host,{record={},primary=[],only=null,onChange=()=>{}}={}){
 }
 // Set-level metadata is independent of the presentation and extraction method.
 const setFields=Object.freeze([['description','由来・解説'],['instructions','使用方法'],['source','出典'],['note','資料注記'],['vesselDescription','籤筒の解説'],['bagDescription','抽出袋の解説'],['stockDescription','山札の解説'],['castDescription','投擲の解説']].map(([id,label])=>Object.freeze({id,label})));
-function setMetadata(input={}){return Object.fromEntries(setFields.filter(f=>typeof input[f.id]==='string'&&input[f.id].trim()).map(f=>[f.id,input[f.id].trim().slice(0,10000)]))}
+function setMetadata(input={}){return {...Object.fromEntries(setFields.filter(f=>typeof input[f.id]==='string'&&input[f.id].trim()).map(f=>[f.id,input[f.id].trim().slice(0,10000)])),...(input.alternateExtraction===true?{alternateExtraction:true}:{})}}
 function metadataEditor(host,read,changed=()=>{},omit=[]){
  host.replaceChildren();const fields=setFields.filter(f=>!omit.includes(f.id));const controls=new Map();
  for(const f of fields){const label=document.createElement('label');label.className='field';label.textContent=f.label;const input=document.createElement('textarea');input.rows=f.id==='source'?2:3;input.maxLength=10000;input.value=read()?.[f.id]||'';input.oninput=()=>{const target=read();if(target)target[f.id]=input.value;changed()};label.append(input);host.append(label);controls.set(f.id,input)}
- return {refresh(){for(const [id,input] of controls)input.value=read()?.[id]||''},read(){return Object.fromEntries([...controls].map(([id,input])=>[id,input.value]))}};
+ const alternate=document.createElement('input');alternate.type='checkbox';alternate.checked=read()?.alternateExtraction===true;const choice=document.createElement('label');choice.className='choice';choice.append(alternate,document.createTextNode('別の抽出方法でも使用する（山札・籤筒）'));host.prepend(choice);alternate.onchange=()=>{const target=read();if(target)target.alternateExtraction=alternate.checked;changed()};
+ return {refresh(){for(const [id,input] of controls)input.value=read()?.[id]||'';alternate.checked=read()?.alternateExtraction===true},read(){return {...Object.fromEntries([...controls].map(([id,input])=>[id,input.value])),alternateExtraction:alternate.checked}}};
 }
 // Read-only catalogue adapters: content identity and extraction mode are independent.
 const providers=new Map();
