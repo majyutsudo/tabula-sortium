@@ -7377,12 +7377,21 @@ function dualSwitchPile(id){
 function dualSwitchTable(id){
  if(!dualSession||dualBusy()||id===dualSession.activeTable)return;
  if(isDiceTool(activeToolId())&&window.TabulaDiceTable?.busy?.()){setStatus('ダイスの投擲・混合が終わってから卓を切り替えてください。');return}
- if(isDiceTool(activeToolId()))window.TabulaTableTools?.saveDice(window.TabulaDiceTable?.snapshot?.());
- dualSave();
+ if(isDiceTool(activeToolId())){
+  const engine=window.TabulaDiceTable;
+  // During asynchronous initialization the saved table is authoritative.
+  if(engine?.isReady()&&engine.getMode()===activeToolId().slice(5)&&window.TabulaDiceWorkspace?.isContextReady?.()){
+   if(window.TabulaTableTools.saveDice(engine.snapshot())!==true){dualRefreshControls();return}
+  }
+ }
+ if(!dualSave()){dualRefreshControls();return}
+ const previous=dualClone(dualSession);
  try{dualSession=TabulaMultiWorkspace.selectTable(dualSession,id);
   if(isIndependentTables())dualSession.activePile=id==='table2'?'B':'A';}
  catch(e){setStatus(e.message);dualRefreshControls();return}
- dualRestoreView();dualSave();notifyTool();setStatus((id==='table1'?'メイン卓':'追加卓Ⅰ')+'へ切り替えました。');
+ dualRestoreView();
+ if(!dualSave()){dualSession=previous;dualRestoreView();notifyTool();setStatus('卓の切り替えを保存できなかったため、元の卓に戻しました。');return}
+ notifyTool();setStatus((id==='table1'?'メイン卓':'追加卓Ⅰ')+'へ切り替えました。');
 }
 function dualMixOrSeparate(separate){
  if(!dualSession||dualBusy())return;
