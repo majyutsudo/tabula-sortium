@@ -95,7 +95,7 @@ test('toolbar label cycle respects selected modes and deck handle is print-hidde
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveText('カード名');
   await toggle.click();
-  await expect(toggle).toHaveText('ポジション名');
+  await expect(toggle).toHaveText('番号＋位置名');
   await toggle.click();
   await expect(toggle).toHaveText('非表示');
   await expect(page.locator('#zone .unified-label')).toHaveCount(0);
@@ -103,11 +103,12 @@ test('toolbar label cycle respects selected modes and deck handle is print-hidde
   await expect(toggle).toHaveText('非表示');
   await toggle.click();
   await expect(toggle).toHaveText('カード名');
+  await page.locator('#tableManagement .section-toggle').click();
   await page.locator('.label-cycle-settings summary').click();
   const options=page.locator('.label-cycle-options input');
   await expect(options).toHaveCount(5);
   await options.nth(0).uncheck(); // Exclude card name.
-  await expect(toggle).toHaveText('ポジション名');
+  await expect(toggle).toHaveText('番号＋位置名');
   await page.locator('.label-cycle-options input[value="number"]').check();
   await toggle.click();
   await expect(toggle).toHaveText('番号のみ');
@@ -116,29 +117,21 @@ test('toolbar label cycle respects selected modes and deck handle is print-hidde
   await page.reload();
   await expect(toggle).toHaveText('非表示');
   await toggle.click();
-  await expect(toggle).toHaveText('ポジション名');
+  await expect(toggle).toHaveText('番号＋位置名');
   await page.emulateMedia({media:'print'});
   await expect(page.locator('#deck .deck-move-handle')).toBeHidden();
 });
 
-test('label settings disclosure matches the neighboring utility button', async ({page}) => {
+test('label settings disclosure belongs to table management', async ({page}) => {
   await page.goto('/table.html');
-  const summary=page.locator('.table-utility-actions .label-cycle-settings > summary');
-  const neighbor=page.locator('#quickPositions');
+  await page.locator('#tableManagement .section-toggle').click();
+  const summary=page.locator('#tableDisplaySettings .label-cycle-settings > summary');
   await expect(summary).toBeVisible();
-  const style=await page.evaluate(() => {
-    const summary=document.querySelector('.table-utility-actions .label-cycle-settings > summary');
-    const neighbor=document.querySelector('#quickPositions');
-    const a=getComputedStyle(summary),b=getComputedStyle(neighbor);
-    return {backgroundA:a.backgroundColor,backgroundB:b.backgroundColor,borderA:a.borderTopColor,borderB:b.borderTopColor,rectA:summary.getBoundingClientRect().toJSON(),rectB:neighbor.getBoundingClientRect().toJSON()};
-  });
-  expect(style.backgroundA).toBe(style.backgroundB);
-  expect(style.borderA).toBe(style.borderB);
-  expect(Math.abs(style.rectA.height-style.rectB.height)).toBeLessThan(2);
-  expect(Math.abs(style.rectA.y-style.rectB.y)).toBeLessThan(2);
+  await expect(page.locator('.table-utility-actions .label-cycle-settings')).toHaveCount(0);
   await summary.click();
   await expect(page.locator('.label-cycle-settings')).toHaveAttribute('open','');
   await expect(page.locator('.label-cycle-options input')).toHaveCount(5);
+  await expect(page.locator('#labelPlacement')).toBeVisible();
 });
 
 test('TABULA TAROT back color is theme-independent, persistent, and limited to its own deck',async ({page})=>{
@@ -146,6 +139,7 @@ test('TABULA TAROT back color is theme-independent, persistent, and limited to i
  await expect(page.locator('body')).toHaveAttribute('data-tabula-back-tone','sepia');
  expect(await page.locator('#cardBackColor option').allTextContents()).toEqual(['セピア','緑','深紅','紺','紫','黒','象牙色']);
  await page.locator('aside .section > h2 .section-toggle').nth(1).click();
+ await page.locator('#instrumentChoiceSection .instrument-display > summary').click();
  await expect(page.locator('#cardBackColorField')).toBeVisible();
  await page.locator('#cardBackColor').selectOption('burgundy');
  await expect(page.locator('body')).toHaveAttribute('data-tabula-back-tone','burgundy');
@@ -156,6 +150,7 @@ test('TABULA TAROT back color is theme-independent, persistent, and limited to i
  await expect(page.locator('body')).toHaveAttribute('data-tabula-back-tone','burgundy');
  await page.reload();
  if(!await page.locator('#deckLibrarySelect').isVisible())await page.locator('aside .section > h2 .section-toggle').nth(1).click();
+ if(!await page.locator('#cardBackColor').isVisible())await page.locator('#instrumentChoiceSection .instrument-display > summary').click();
  await expect(page.locator('#cardBackColor')).toHaveValue('burgundy');
  await expect(page.locator('#deckLibrarySelect option[value="simple"]')).toHaveCount(0);
  await expect(page.locator('#deckLibrarySelect')).toHaveValue('builtin');
