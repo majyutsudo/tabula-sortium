@@ -421,11 +421,7 @@ function renderSettings(){
  });
 }
 function normalSurface(surface){return window.TabulaStorage.diceSurfaces.includes(surface)?surface:'standard'}
-function normalFaceStyle(d){
- if(d.faceStyle==='custom')return 'custom';
- if(d.faceStyle==='ring-numerals'||d.faceStyle==='ring-pips')return d.sides===6?d.faceStyle:'ring-numerals';
- return d.faceStyle==='numerals'||d.sides!==6?'numerals':'pips';
-}
+function normalFaceStyle(d){return window.TabulaStorage.normalDiceFaceStyle(d)}
 function dieUseControl(die,name,change){
  const label=document.createElement('label');
  label.className='dice-use-control';
@@ -570,11 +566,7 @@ function captureDice(){
   definition:{id:current.id,title:current.title,subtitle:current.subtitle,description:current.description,method:current.method,result:current.result,dice:structuredClone(diceSettings)},
   ...(current.id==='normal'?{resultMode:normalResultMode}:{}),
   ...(current.id==='calendar'?{calendarYear}:{}),darkRoom:darkRoom.checked,
-  settings:diceSettings.map(d=>({sides:d.sides,color:d.color,surface:d.surface,label:d.label,
-   ...(d.enabled===false?{enabled:false}:{}),
-   ...(current.id==='normal'?{faceStyle:normalFaceStyle(d),...(d.faces?{faces:structuredClone(d.faces)}:{})}:{}),
-   ...(d.surface==='glow'?{glowColor:glowColorKey(d.glowColor)}:{}),
-   userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''})),
+  settings:diceSettings.map(d=>window.TabulaStorage.portableDieSetting(current.id==='normal'?{...d,faceStyle:normalFaceStyle(d)}:d,current.result)),
   bounds:{width,depth},displayFaces:recordedResults?diceSettings.map((d,i)=>{
    const face=d.faces?.[recordedResults[i]-1];return face?{glyph:face.glyph,name:face.name}:null;
   }):null,
@@ -634,11 +626,7 @@ function restoreDice(saved,id,sizePercent){
  if(valid){
   if(id==='normal'&&saved.resultMode==='accumulate')normalResultMode='accumulate';
   if(id==='normal'&&saved.settings.length>=1&&saved.settings.length<=8){
-   diceSettings=saved.settings.map(d=>({sides:window.TabulaStorage.diceSides.includes(d.sides)?d.sides:6,
-    color:/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#c7b48d',
-    surface:normalSurface(d.surface),glowColor:glowColorKey(d.glowColor),
-    faceStyle:normalFaceStyle(d),
-    markings:'number',...(d.faceStyle==='custom'?{faces:window.TabulaStorage.validDiceFaces(d,'sum')&&d.faces&&window.TabulaStorage.diceSides.includes(d.sides)?structuredClone(d.faces):Array.from({length:window.TabulaStorage.diceSides.includes(d.sides)?d.sides:6},(_,i)=>({glyph:String(i+1),name:String(i+1),value:i+1}))}:{}),label:'D'+d.sides,userLabel:typeof d.userLabel==='string'?d.userLabel.slice(0,36):''}));
+   diceSettings=saved.settings.map(d=>window.TabulaStorage.restoreNormalDie(d));
   }
   if(id==='astro'&&Array.isArray(saved.colors)&&saved.colors.length===3){
    astroDiceColors=saved.colors.slice();diceSettings.forEach((d,i)=>{if(/^#[0-9a-f]{6}$/i.test(astroDiceColors[i]))d.color=astroDiceColors[i]});
