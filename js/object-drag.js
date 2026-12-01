@@ -43,22 +43,35 @@ function rotationGesture(rect,e,initial){
   return Math.round(((initial+total)%360+360)%360*10)/10;
  };
 }
+// A cancellable long-press recognizer shared by cards, piles and lots.
+function createLongPress({delay=500,slop=8}={}){
+ let timer=null,active=null;
+ function cancel(){if(timer!==null)clearTimeout(timer);timer=null;active=null}
+ function arm(e,onSelect){
+  cancel();
+  const hold={pointerId:e.pointerId,x:e.clientX,y:e.clientY,triggered:false};
+  active=hold;
+  timer=setTimeout(()=>{timer=null;hold.triggered=true;onSelect()},delay);
+  return hold;
+ }
+ function move(hold,e){if(hold&&hold===active&&e.pointerId===hold.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>slop)cancel()}
+ return {arm,move,cancel};
+}
 // Selection without activating or moving the object. Long press remains
 // independent from the existing drag threshold and cancels on movement.
 function bindSelection(element,{enabled=()=>true,accept=()=>true,onSelect,longPress=false}){
  let hold=null,suppress=false;
- function clear(){if(hold)clearTimeout(hold.timer);hold=null}
+ const press=createLongPress();
+ function clear(){press.cancel();hold=null}
  element.addEventListener('pointerdown',e=>{
   if(e.button!==0||!enabled()||!accept(e))return;
   clear();suppress=false;
   if(e.shiftKey){e.preventDefault();e.stopImmediatePropagation();suppress=true;onSelect(e);return}
   if(!longPress)return;
-  const start={id:e.pointerId,x:e.clientX,y:e.clientY,event:e};
-  start.timer=setTimeout(()=>{if(hold!==start||!enabled())return;suppress=true;onSelect(start.event)},500);
-  hold=start;
+  hold=press.arm(e,()=>{if(!enabled()||!element.isConnected)return;suppress=true;onSelect(e)});
  },true);
- element.addEventListener('pointermove',e=>{if(hold&&e.pointerId===hold.id&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>8)clear()},true);
- for(const type of ['pointerup','pointercancel','pointerleave','lostpointercapture'])element.addEventListener(type,e=>{if(hold&&hold.id===e.pointerId)clear()},true);
+ element.addEventListener('pointermove',e=>press.move(hold,e),true);
+ for(const type of ['pointerup','pointercancel','pointerleave','lostpointercapture'])element.addEventListener(type,e=>{if(hold&&hold.pointerId===e.pointerId)clear()},true);
  element.addEventListener('click',e=>{if(suppress&&e.detail!==0){suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 }
 // Generic rotation gesture. The owner supplies angle rendering and persistence.
@@ -131,5 +144,5 @@ function bindFan(grip,{enabled=()=>true,read,dimensions,onStart,preview,commit,c
   grip.addEventListener('pointermove',update);grip.addEventListener('pointerup',finish);grip.addEventListener('pointercancel',abort);grip.addEventListener('lostpointercapture',abort);
  });
 }
-root.TabulaObjectDrag=Object.freeze({bind,bindRotation,rotationGesture,bindSelection,overlapTarget,stackIntent,pileTool,bindFan,STACK_DWELL_MS});
+root.TabulaObjectDrag=Object.freeze({bind,bindRotation,rotationGesture,createLongPress,bindSelection,overlapTarget,stackIntent,pileTool,bindFan,STACK_DWELL_MS});
 })(globalThis);
