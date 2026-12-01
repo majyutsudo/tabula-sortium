@@ -798,6 +798,10 @@ test('rotation mode drags the physical card without relocating or flipping it',a
  await expect(page.locator('#zone .card')).toHaveCount(1);
  const node=page.locator('#zone .card').first();
  await page.evaluate(()=>window.scrollTo(0,0));
+ // Shift-click selects without opening or moving the card.
+ await node.click({modifiers:['Shift']});
+ await expect(page.locator('#rotateDragMode')).toBeVisible();
+ const selected=(await saved(page,WORKSPACE)).state.placed[0];
  // Select by an ordinary deliberate drag, as in the current tabletop UI.
  // Playwright's trial click waits for the dealt card to be stable and hit-testable.
  await node.click({trial:true});
@@ -811,6 +815,7 @@ test('rotation mode drags the physical card without relocating or flipping it',a
  await page.locator('#rotateDragMode').click();
  await node.click({trial:true});
  const start=(await saved(page,WORKSPACE)).state.placed[0];
+ expect(start.faceUp).toBe(selected.faceUp);
  const rect=await node.boundingBox();
  await page.mouse.move(rect.x+rect.width*.85,rect.y+rect.height*.35);
  await page.mouse.down();
@@ -825,6 +830,30 @@ test('rotation mode drags the physical card without relocating or flipping it',a
  expect((await saved(page,WORKSPACE)).state.placed[0].angle).toBeCloseTo(result.angle,1);
 });
 
+test('rotation mode also rotates a position in the spread editor',async({page})=>{
+ await page.setViewportSize({width:1440,height:1100});
+ const fixture={id:'custom_rotation_fixture',name:'回転検証',cardSize:1,slots:[{x:45,y:45,angle:0,name:'位置',detail:''}]};
+ await page.evaluate(({key,item})=>localStorage.setItem(key,JSON.stringify([item])),{key:SPREADS,item:fixture});
+ await page.reload();
+ const before=await saved(page,WORKSPACE);
+ await page.locator('#spreadNotebook').click();
+ await page.locator('#archiveItems').getByRole('button',{name:'編集'}).click();
+ const card=page.locator('#zone .card').first();
+ await card.click();
+ await expect(page.locator('#rotateDragMode')).toBeVisible();
+ await page.locator('#rotateDragMode').click();
+ await card.click({trial:true});
+ const r=await card.boundingBox();
+ await page.mouse.move(r.x+r.width*.85,r.y+r.height*.35);
+ await page.mouse.down();
+ await page.mouse.move(r.x+r.width*.65,r.y+r.height*.85,{steps:12});
+ await page.mouse.up();
+ await page.locator('#spreadSave').click();
+ const result=(await saved(page,SPREADS)).find(p=>p.id===fixture.id).slots[0];
+ expect(result.angle).not.toBe(0);
+ expect(result.x).toBeCloseTo(45,4);expect(result.y).toBeCloseTo(45,4);
+ expect((await saved(page,WORKSPACE)).state.placed).toEqual(before.state.placed);
+});
 test('editing a registered spread removes chosen positions without moving others',async({page})=>{
  const fixture={
   id:'custom_remove_positions',name:'削除検証',cardSize:1.35,
