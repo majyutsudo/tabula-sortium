@@ -513,6 +513,8 @@ function openSpreadGuideEditor(id){
   html+='<label class="field">'+label+(type==='textarea'?'<textarea data-spread-guide-field="'+key+'" rows="4" maxlength="4000">'+value+'</textarea>':'<input data-spread-guide-field="'+key+'" maxlength="'+(key==='source'?500:120)+'" value="'+value+'">')+'</label>';
  }
  const policy=original.framePolicy||{};
+ const modeLabels=['STANDARD — 通常','QUICK — 高速','SIMULTANEOUS — 一斉','FLOAT — 浮遊反転','BLOOM — 開花','REVELATION — 浮上開示'];
+ html+='<label class="field">オープン方式<select id="spreadOpenMode"><option value="">通常の設定に従う</option>'+TabulaSpreadStore.OPEN_MODES.map((mode,i)=>'<option value="'+mode+'"'+(original.openMode===mode?' selected':'')+'>'+modeLabels[i]+'</option>').join('')+'</select></label>';
  html+='<h3>配置枠の操作設定</h3><label><input type="checkbox" id="spreadPileSnap" '+(policy.pileSnap!==false?'checked':'')+'> 束を通常の配置枠へ吸着・登録する</label><label><input type="checkbox" id="spreadKeepEmptyFrames" '+(policy.keepEmptyFrames!==false?'checked':'')+'> 定義済みの空の束を保持する</label><label><input type="checkbox" id="spreadInitialFrames" '+(policy.initialVisible===true?'checked':'')+'> 初期状態で配置枠を表示する</label>';
  html+='<div class="row"><button type="button" id="spreadGuideEditCancel">キャンセル</button><button type="button" class="primary" id="spreadGuideEditSave">解説を保存</button></div></div>';
  modal(html);
@@ -522,8 +524,10 @@ function openSpreadGuideEditor(id){
   const idx=spreadLibrary.findIndex(v=>v.id===id);if(idx<0)return;
   const backup=spreadLibrary[idx];
   spreadLibrary[idx]={...backup,...SpreadGuide.details(values),framePolicy:{pileSnap:$('spreadPileSnap').checked,keepEmptyFrames:$('spreadKeepEmptyFrames').checked,initialVisible:$('spreadInitialFrames').checked}};
+  const mode=$('spreadOpenMode').value;
+  if(TabulaSpreadStore.OPEN_MODES.includes(mode))spreadLibrary[idx].openMode=mode;else delete spreadLibrary[idx].openMode;
   try{storeSpreadLibrary()}catch(e){spreadLibrary[idx]=backup;alert('解説を保存できませんでした。');return}
-  openSpreadGuide(id);setStatus('「'+backup.name+'」の解説を保存しました。');
+  syncOpenMode();openSpreadGuide(id);setStatus('「'+backup.name+'」の解説を保存しました。');
  };
 }
 
@@ -4713,7 +4717,7 @@ function openSequentially(){
  startOpening();
  sequentialOpening=true;
  const basePace={silent:330,ritual:760,mystic:470,psychic:430}[settings.effectPreset]||500;
- const pace=settings.openMode==='quick'?Math.max(110,Math.round(basePace/2)):basePace;
+ const pace=effectiveOpenMode()==='quick'?Math.max(110,Math.round(basePace/2)):basePace;
  let index=0;
  function step(){
   if(openingStopRequested){
@@ -4748,7 +4752,7 @@ function changeActiveSpread(nextSpread){
  }else if(occupied&&!restoreDealWithoutPrompt())return false;
  // Do not discard cards if a future pile type cannot be recovered.
  if((state.tablePiles||[]).some(p=>p.cards.length)){setStatus('束にカードが残っています。展開法を変更できません。');return false}
- settings.spread=nextSpread;settings.openMode='auto';delete settings.spreadFigureOverride;
+ settings.spread=nextSpread;delete settings.spreadFigureOverride;
  delete state.waiteFacing;delete state.spreadDealProgress;
  resetFramesForSpread(nextSpread);
  state.tablePiles=[];
@@ -4931,8 +4935,9 @@ async function openCeremonially(mode){
   finishOpening();
  }
 }
-function effectiveOpenMode(){return ['normal','quick','all','float','bloom','revelation'].includes(settings.openMode)?settings.openMode:(settings.spread==='one'?'revelation':'normal')}
-function syncOpenMode(){const el=$('tableOpenMode');if(el)el.value=effectiveOpenMode()}
+function spreadOpenMode(){return settings.spread==='one'?'revelation':spreadLibrary.find(v=>v.id===settings.spread)?.openMode}
+function effectiveOpenMode(){return TabulaSpreadStore.resolveOpenMode(settings.openMode,settings.spread,spreadLibrary.find(v=>v.id===settings.spread))}
+function syncOpenMode(){const el=$('tableOpenMode');if(el){el.value=effectiveOpenMode();el.disabled=TabulaSpreadStore.OPEN_MODES.includes(spreadOpenMode());el.title=el.disabled?'このスプレッドで指定されたオープン方式':'通常使用するオープン方式'}}
 function singleRevelationEligible(card){return !spreadWorkbench&&!inspectionEnabled()&&!card.faceUp&&effectiveOpenMode()==='revelation'}
 function revealSingleCard(card,node,beforeUndo,onDone=null){
  if(!singleRevelationEligible(card)||!node||TabulaObjectView.revealActive())return false;
@@ -4966,9 +4971,10 @@ function openWithSelectedMode(){
  if(document.getElementById('physicalCutOverlay')){setStatus('カット中はカードを開けません。');return;}
  if(openingBusy){stopOpening();return;}
  if(TabulaObjectView.revealActive())return;
- if(effectiveOpenMode()==='revelation')return openByRevelation();
- if(settings.openMode==='all')return revealAllFloating();
- if(settings.openMode==='float'||settings.openMode==='bloom')return openCeremonially(settings.openMode);
+ const mode=effectiveOpenMode();
+ if(mode==='revelation')return openByRevelation();
+ if(mode==='all')return revealAllFloating();
+ if(mode==='float'||mode==='bloom')return openCeremonially(mode);
  return openSequentially();
 }
 $('quickRevealAll').onclick=revealAllAtOnce;
@@ -6489,7 +6495,7 @@ function installTableActionSettings(){
   setStatus('以降のカードを'+(settings.dealFaceUp?'表':'裏')+'向きで配札します。');
  };
  const openMode=$('tableOpenMode');
- openMode.onchange=()=>{settings.openMode=['auto','normal','quick','all','float','bloom','revelation'].includes(openMode.value)?openMode.value:'auto';syncOpenMode();saveLocal();setStatus('オープン方式を変更しました。')};
+ openMode.onchange=()=>{if(TabulaSpreadStore.OPEN_MODES.includes(spreadOpenMode())){syncOpenMode();return}settings.openMode=TabulaSpreadStore.OPEN_MODES.includes(openMode.value)?openMode.value:'auto';syncOpenMode();saveLocal();setStatus('オープン方式を変更しました。')};
  const washDirection=$('tableWashDirection'),washRounds=$('tableWashRounds'),cutCount=$('tableCutCount');
  const update=()=>{washDirection.value=settings.quickWashDirection||'random';washRounds.value=String(settings.quickWashRounds||1);cutCount.value=String(settings.cutCount??3);syncOpenMode();syncDealMenu()};
  washDirection.onchange=()=>{settings.quickWashDirection=washDirection.value;$('quickWashDirection').value=washDirection.value;updateStandaloneAvailability();saveLocal()};
