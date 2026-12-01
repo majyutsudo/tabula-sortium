@@ -3594,6 +3594,7 @@ function readExternalFile(file){
    &&data.deckLibrary.every(d=>TabulaDeckStore.validate(d,cards))
    &&validBackupMultiWorkspace(extra,w.settings,blueprints,backupInstruments);
   if(!valid){alert('バックアップの内容が不正です。');return}
+  if(storageOperationBusy()){alert('占具の操作が完了してから復元してください。');return}
   if(!confirm('全データを復元すると、通常の卓・追加卓・デッキ・保存記録・作業環境・設定を置き換えます。よろしいですか？'))return;
   // Stage all serialized values before touching storage. If any write fails,
   // roll back every affected key rather than keeping half an import.
@@ -3628,7 +3629,7 @@ function readExternalFile(file){
   }
   // Reload through the usual startup path; a one-time marker also restores
   // an active double-deck mode without altering the ordinary main table.
-  alert('バックアップを復元しました。画面を再読み込みして保存時の卓へ戻ります。');
+  resettingAllData=true;
   location.reload();
  };
  reader.readAsText(file);
