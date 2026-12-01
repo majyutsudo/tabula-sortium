@@ -783,9 +783,9 @@ function drawCarvedNumeral(c,value,x,y,size,maxWidth,{
  c.textAlign='center';c.textBaseline='middle';
  c.font=inscriptionFont(size,japanese);
  c.lineJoin='round';
- c.strokeStyle=highlight;c.lineWidth=16*scale;
+ c.strokeStyle=highlight;c.lineWidth=(japanese?11.2:16)*scale;
  c.strokeText(text,5*scale,10*scale,maxWidth);
- c.strokeStyle=shadow;c.lineWidth=9*scale;
+ c.strokeStyle=shadow;c.lineWidth=(japanese?5.4:9)*scale;
  c.strokeText(text,-2*scale,-2*scale,maxWidth);
  c.fillStyle=ink;c.fillText(text,0,2*scale,maxWidth);
  c.restore();
