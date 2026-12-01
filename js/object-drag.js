@@ -92,7 +92,8 @@ function overlapTarget(element,entries,{threshold=.60}={}){
  }
  return best;
 }
-function stackIntent(element,entries,{dwell=400}={}){
+const STACK_DWELL_MS=400;
+function stackIntent(element,entries,{dwell=STACK_DWELL_MS}={}){
  let candidate=null,since=0,timer=null;
  function clear(){if(timer!==null)clearTimeout(timer);timer=null;candidate?.el.classList.remove('stack-hover-target');candidate=null}
  function update(){
@@ -130,5 +131,5 @@ function bindFan(grip,{enabled=()=>true,read,dimensions,onStart,preview,commit,c
   grip.addEventListener('pointermove',update);grip.addEventListener('pointerup',finish);grip.addEventListener('pointercancel',abort);grip.addEventListener('lostpointercapture',abort);
  });
 }
-root.TabulaObjectDrag=Object.freeze({bind,bindRotation,rotationGesture,bindSelection,overlapTarget,stackIntent,pileTool,bindFan});
+root.TabulaObjectDrag=Object.freeze({bind,bindRotation,rotationGesture,bindSelection,overlapTarget,stackIntent,pileTool,bindFan,STACK_DWELL_MS});
 })(globalThis);
