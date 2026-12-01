@@ -78,13 +78,17 @@ test('shared drag ignores implicit capture loss on a touched descendant',()=>{
  const root={TabulaObjectSnap:{screenPoint:()=>({x:50,y:50}),dragPoint:()=>({x:60,y:60})}};
  runInNewContext(readFileSync(new URL('../js/object-drag.js',import.meta.url),'utf8'),root);
  const handlers={},rect={left:0,top:0,width:100,height:100};
- const el={addEventListener:(name,fn)=>{handlers[name]=fn},getBoundingClientRect:()=>rect,setPointerCapture(){},classList:{add(){},remove(){}}};
+ const el={addEventListener:(name,fn)=>{handlers[name]=fn},removeEventListener:(name,fn)=>{if(handlers[name]===fn)delete handlers[name]},getBoundingClientRect:()=>rect,setPointerCapture(){},classList:{add(){},remove(){}}};
  let committed=0,cancelled=0;root.TabulaObjectDrag.bind(el,{area:()=>el,preview(){},commit(){committed++},cancel(){cancelled++}});
  const event={button:0,pointerId:1,clientX:10,clientY:10,preventDefault(){}};
  handlers.pointerdown(event);handlers.pointermove({...event,clientX:30});
  handlers.lostpointercapture({...event,target:{}});handlers.pointerup(event);
  assert.equal(committed,1);assert.equal(cancelled,0);
- handlers.pointerdown(event);handlers.pointermove({...event,clientX:30});handlers.lostpointercapture({...event,target:el});assert.equal(cancelled,1);
+ for(const name of ['pointermove','pointerup','pointercancel','lostpointercapture'])assert.equal(handlers[name],undefined);
+ handlers.pointerdown(event);handlers.pointermove({...event,clientX:30});
+ handlers.pointerup({...event,pointerId:2});assert.equal(committed,1);
+ handlers.lostpointercapture({...event,target:el});assert.equal(cancelled,1);
+ for(const name of ['pointermove','pointerup','pointercancel','lostpointercapture'])assert.equal(handlers[name],undefined);
 });
 
 test('malformed reading validators fail closed without interrupting collection validation',()=>{const R=load('tool-readings').TabulaToolReadings;const v={id:'s',name:'test',time:'2026-12-02T00:00:00Z'};assert.equal(R.validRecord(v,()=>{throw Error('invalid data')}),false);assert.equal(R.validCollection([v],()=>{throw Error('invalid data')}),false)});
