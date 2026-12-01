@@ -668,11 +668,10 @@ function translateWorkbench(direction){
 for(const direction of ['Left','Up','Down','Right']){
  $('spreadTranslate'+direction).addEventListener('click',()=>translateWorkbench(direction.toLowerCase()));
 }
-function workbenchAlign(kind){const w=spreadWorkbench;if(!w)return;const arr=state.placed,chosen=workbenchTargets();if(!chosen.length)return;if(kind==='circle'){applyWorkbenchCircle({auto:true});return}TabulaSpreadGeometry.alignPositions(chosen.map(i=>arr[i]),kind);if(w.circle)w.circle.active=false;updateSpreadCircleUi();render()}
 function spreadEnd(restore=true){if(!spreadWorkbench)return;const previousCardSize=spreadWorkbench.previousCardSize;if(spreadWorkbench.savedSession)state=spreadWorkbench.savedSession;else if(restore)state.placed=spreadWorkbench.original;spreadWorkbench=null;setCardSize(previousCardSize);document.body.classList.remove('spread-workbench-active');$('spreadWorkbench').hidden=true;$('zone').classList.remove('spread-grid');updateSpreadCircleUi();render();saveLocal()}
 $('spreadUndoNumber').onclick=()=>{if(spreadWorkbench){spreadWorkbench.chosen.pop();refreshWorkbench();render()}};
 $('spreadNumberReset').onclick=()=>{if(spreadWorkbench){spreadWorkbench.chosen=[];refreshWorkbench();render()}};
-$('spreadAlignX').onclick=()=>workbenchAlign('x');$('spreadAlignY').onclick=()=>workbenchAlign('y');$('spreadSpaceX').onclick=()=>workbenchAlign('spaceX');$('spreadSpaceY').onclick=()=>workbenchAlign('spaceY');$('spreadCircle').onclick=()=>workbenchAlign('circle');$('spreadCircleWider').onclick=()=>applyWorkbenchCircle({radiusDelta:24});$('spreadCircleTighter').onclick=()=>applyWorkbenchCircle({radiusDelta:-24});$('spreadCircleRotateLeft').onclick=()=>applyWorkbenchCircle({rotationDelta:-15});$('spreadCircleRotateRight').onclick=()=>applyWorkbenchCircle({rotationDelta:15});$('spreadCircleFacing').onchange=()=>{if(!spreadWorkbench)return;if(!spreadWorkbench.circle)spreadWorkbench.circle={active:false,radiusPx:null,rotation:0,facing:'radial'};spreadWorkbench.circle.facing=$('spreadCircleFacing').value;if(spreadWorkbench.circle.active)applyWorkbenchCircle({facing:spreadWorkbench.circle.facing});else updateSpreadCircleUi()};$('spreadGridSize').onchange=()=>$('zone').style.setProperty('--workgrid',$('spreadGridSize').value+'px');$('spreadSnapToggle').onclick=()=>{spreadSnap=!spreadSnap;$('spreadSnapToggle').textContent='グリッド吸着：'+(spreadSnap?'ON':'OFF');$('zone').classList.toggle('spread-grid',spreadSnap)};
+$('spreadCircle').onclick=()=>{if(spreadWorkbench&&workbenchTargets().length)applyWorkbenchCircle({auto:true})};$('spreadCircleWider').onclick=()=>applyWorkbenchCircle({radiusDelta:24});$('spreadCircleTighter').onclick=()=>applyWorkbenchCircle({radiusDelta:-24});$('spreadCircleRotateLeft').onclick=()=>applyWorkbenchCircle({rotationDelta:-15});$('spreadCircleRotateRight').onclick=()=>applyWorkbenchCircle({rotationDelta:15});$('spreadCircleFacing').onchange=()=>{if(!spreadWorkbench)return;if(!spreadWorkbench.circle)spreadWorkbench.circle={active:false,radiusPx:null,rotation:0,facing:'radial'};spreadWorkbench.circle.facing=$('spreadCircleFacing').value;if(spreadWorkbench.circle.active)applyWorkbenchCircle({facing:spreadWorkbench.circle.facing});else updateSpreadCircleUi()};$('spreadGridSize').onchange=()=>$('zone').style.setProperty('--workgrid',$('spreadGridSize').value+'px');$('spreadSnapToggle').onclick=()=>{spreadSnap=!spreadSnap;$('spreadSnapToggle').textContent='グリッド吸着：'+(spreadSnap?'ON':'OFF');$('zone').classList.toggle('spread-grid',spreadSnap)};
 $('spreadRestoreLayout').onclick=()=>{if(spreadWorkbench){
  const w=spreadWorkbench;
  state.placed=state.placed.map((p,i)=>{
@@ -718,7 +717,7 @@ $('saveRecipe').onclick=()=>storeRecipe(false);if(editing){$('saveRecipeAs').onc
 function escapeHTML(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}function runRecipe(manual=false,workflowOptions=null){if(document.getElementById('physicalCutOverlay')){setStatus('カット中はウォッシュ・シャッフルできません。');workflowOptions?.onComplete?.(false);return;}if(shuffleBusy){workflowOptions?.onComplete?.(false);return}if(state.deck.length<2){setStatus('シャッフルには2枚以上必要です。');workflowOptions?.onComplete?.(false);return}const recipe=workflowOptions?.recipeId?recipes.find(r=>r.id===workflowOptions.recipeId):selectedRecipe();if(!recipe){setStatus('指定されたシャッフル手順が見つかりません。');workflowOptions?.onComplete?.(false);return false}shuffleBusy=true;$('shuffle').disabled=true;$('manualShuffle').disabled=true;let i=0;const next=()=>{if(i>=recipe.steps.length){shuffleBusy=false;$('shuffle').disabled=false;$('manualShuffle').disabled=false;render();saveLocal();play('shuffle');setStatus('「'+recipe.name+'」の手順を完了しました。');workflowOptions?.onComplete?.(true);return}const st=normStep(recipe.steps[i++]),reps=st.reps;let round=0;const perform=()=>{if(round>=reps){next();return}const current=round++;const direction=st.washDirection==='alternate'?(current%2===0?'cw':'ccw'):st.washDirection;setStatus('工程 '+i+'/'+recipe.steps.length+'：'+methods[st.method]+' '+round+'/'+reps+(st.method==='wash'?'巡 · '+({random:'ランダム',cw:'右回転',ccw:'左回転',alternate:'交互回転'})[direction]:st.method==='pile'?'回 · '+st.groups+'分割':st.method==='hindu'||st.method==='overhand'?'巡 · '+st.groups+'回取り分け':'回'));animateShuffle(st.method,()=>{state.deck=applyShuffleMethod(state.deck.slice(),st,manual,current);if(settings.reversals&&st.method==='wash')state.deck.forEach(c=>{if(Math.random()<.45)c.reversed=Math.random()<.5});perform()},manual,{direction,piles:st.groups})};perform()};next()}
 // View state is independent of a reading, card sizes, and future deck instances.
 const TABLE_CAMERA_KEY='tabula_table_camera_v1';
-let tableCamera={scale:1,x:0,y:0},cameraPanMode=false;
+let tableCamera={scale:1,x:0,y:0};
 try{const v=JSON.parse(localStorage.getItem(TABLE_CAMERA_KEY)||'null');if(v&&[v.scale,v.x,v.y].every(Number.isFinite))tableCamera={scale:Math.max(1,Math.min(4,v.scale)),x:v.x,y:v.y}}catch(e){}
 function mobileCameraEnabled(){return window.matchMedia('(pointer:coarse)').matches&&Math.min(window.screen.width||window.innerWidth,window.screen.height||window.innerHeight)<=780}
 let mobileTableCamera={...tableCamera},cameraWasEnabled=null;
@@ -734,17 +733,15 @@ function applyTableCamera(){
  const enabled=mobileCameraEnabled();
  if(enabled!==cameraWasEnabled){
   if(enabled)tableCamera={...mobileTableCamera};
-  else{if(cameraWasEnabled!==false)mobileTableCamera={...tableCamera};tableCamera={scale:1,x:0,y:0};cameraPanMode=false;}
+  else{if(cameraWasEnabled!==false)mobileTableCamera={...tableCamera};tableCamera={scale:1,x:0,y:0};}
   cameraWasEnabled=enabled;
  }
  if(!enabled&&desktopTableEnabled()){tableCamera={scale:desktopTableScale(),x:desktopTablePan.x,y:desktopTablePan.y};}
- const pan=$('tablePanToggle');if(pan){pan.hidden=true;pan.setAttribute('aria-pressed','false')}
  const help=document.querySelector('.camera-help');if(help)help.hidden=!enabled;
  const output=$('tableZoomLabel');if(output)output.hidden=!enabled;
  $('zoomReset').textContent='標準';$('zoomReset').title='カードサイズを標準に戻す';
  $('zoomIn').title='カードサイズを大きくする';$('zoomOut').title='カードサイズを小さくする';
  $('stage').classList.toggle('mobile-camera-enabled',enabled);
- $('stage').classList.remove('camera-pan-mode');
  clampTableCamera();if(!enabled&&desktopTableEnabled()){desktopTablePan={x:tableCamera.x,y:tableCamera.y};}
  $('surface').style.transform=`translate(${tableCamera.x}px,${tableCamera.y}px) scale(${tableCamera.scale})`;
  const label=$('tableZoomLabel');if(label)label.textContent=Math.round(tableCamera.scale*100)+'%';
@@ -778,8 +775,6 @@ function installTableCamera(){
  stage.closest('.stage-shell').append(landscapeEscape);
  $('zoomReset').textContent='全体';$('zoomReset').title='卓全体を表示';$('zoomIn').title='卓を拡大';$('zoomOut').title='卓を縮小';
  const label=document.createElement('output');label.id='tableZoomLabel';label.setAttribute('aria-label','卓の表示倍率');$('zoomReset').after(label);
- const pan=document.createElement('button');pan.id='tablePanToggle';pan.type='button';pan.textContent='卓を移動';pan.setAttribute('aria-pressed','false');pan.title='ONにしてドラッグすると卓全体を移動';label.after(pan);
- pan.onclick=()=>{cameraPanMode=!cameraPanMode;pan.setAttribute('aria-pressed',String(cameraPanMode));stage.classList.toggle('camera-pan-mode',cameraPanMode)};
  const help=document.createElement('div');help.className='camera-help';help.textContent='2本指で拡大 ／ 拡大後は卓の余白を1本指で移動 ／ 全景で戻る';stage.closest('.stage-shell').after(help);
  const host=$('cardDesign').closest('section');const field=document.createElement('label');field.className='field camera-card-size';field.textContent='カードサイズ';const size=document.createElement('input');size.type='range';size.id='cardSizeScale';size.min='0.8';size.max='2.3';size.step='0.05';
  try{const saved=localStorage.getItem('tabula_card_size_v2');const v=saved===null?NaN:Number(saved);if(v>=.8&&v<=2.3)zoom=v}catch(e){}size.value=zoom;size.setAttribute('aria-label','カードサイズ');size.oninput=()=>{setCardSize(Number(size.value));render();applyTableCamera();if(!spreadWorkbench)saveLocal()};field.append(size);host.append(field);
@@ -833,7 +828,7 @@ function installTableCamera(){
    if(touches.size===1){blocked=false;const card=e.target.closest('.card');const index=card?Number(card.dataset.index):-1;const p=state.placed[index];firstCard=p?{index,x:p.x,y:p.y,manualMoved:p.manualMoved}:null;}
    if(touches.size===1&&tableCamera.scale>1&&!e.target.closest('.card,.table-pile,#deck,.slot,.altar-object,.instrument-lot-paper,.lot-bundle,button,input,select,textarea,a')){oneFingerPan={id:e.pointerId,x:e.clientX,y:e.clientY,viewX:tableCamera.x,viewY:tableCamera.y,moved:false};stage.setPointerCapture(e.pointerId);stopEvent(e);}
    if(touches.size>=2){oneFingerPan=null;blocked=true;cancelCardGesture();startPair();stage.classList.add('camera-moving');for(const id of touches.keys()){try{stage.setPointerCapture(id)}catch(e){}}stopEvent(e)}
-  }else if((cameraPanMode&&e.button===0)||e.button===1){cancelCardGesture();mousePan={id:e.pointerId,x:e.clientX,y:e.clientY,viewX:tableCamera.x,viewY:tableCamera.y};stage.setPointerCapture(e.pointerId);stage.classList.add('camera-moving');stopEvent(e)}
+  }else if(e.button===1){cancelCardGesture();mousePan={id:e.pointerId,x:e.clientX,y:e.clientY,viewX:tableCamera.x,viewY:tableCamera.y};stage.setPointerCapture(e.pointerId);stage.classList.add('camera-moving');stopEvent(e)}
  },true);
  stage.addEventListener('pointermove',e=>{
   if(!mobileCameraEnabled()||pilePlacementArmed)return;
@@ -5973,7 +5968,7 @@ function inspectionEnabled(){return inspectMode&&!spreadWorkbench;}
 function setInspectionMode(enabled){
  if(enabled&&spreadWorkbench){setStatus('スプレッド編集を終了してください。');return;}
  cancelCardLongPress();
- if(enabled){cameraPanMode=false;$('stage').classList.remove('camera-pan-mode','camera-moving');const pan=$('tablePanToggle');if(pan)pan.setAttribute('aria-pressed','false');drag?.untrack?.();clearStackIntent(drag);drag=null;clearDeckPreview();}
+ if(enabled){$('stage').classList.remove('camera-moving');drag?.untrack?.();clearStackIntent(drag);drag=null;clearDeckPreview();}
  inspectMode=!!enabled;
  if(!inspectMode){inspectSelectionMode='single';inspectSelection=[];}
  refreshInspectionTray();
