@@ -52,6 +52,13 @@ function itemEditor(host,{record={},primary=[],only=null,onChange=()=>{}}={}){
 }
 // Set-level metadata is independent of the presentation and extraction method.
 const setFields=Object.freeze([['description','由来・解説'],['instructions','使用方法'],['source','出典'],['note','資料注記'],['vesselDescription','籤筒の解説'],['bagDescription','抽出袋の解説'],['stockDescription','山札の解説'],['castDescription','投擲の解説']].map(([id,label])=>Object.freeze({id,label})));
+function extractionMethods(type,input={}){
+ if(type==='card')return input.alternateExtraction===true?['stock','vessel']:['stock'];
+ if(type==='lot')return input.alternateExtraction===true?['vessel','stock']:['vessel'];
+ if(type==='rune')return ['stock','bag'];
+ if(type==='dice')return ['cast'];
+ return [];
+}
 function setMetadata(input={}){return {...Object.fromEntries(setFields.filter(f=>typeof input[f.id]==='string'&&input[f.id].trim()).map(f=>[f.id,input[f.id].trim().slice(0,10000)])),...(input.alternateExtraction===true?{alternateExtraction:true}:{})}}
 function metadataEditor(host,read,changed=()=>{},omit=[]){
  host.replaceChildren();const fields=setFields.filter(f=>!omit.includes(f.id));const controls=new Map();
@@ -65,5 +72,5 @@ function registerCatalogue(kind,provider){if(typeof provider!=='function'||provi
 function catalogues(){return [...providers].flatMap(([kind,provider])=>provider().map(set=>({...set,kind,ref:kind+':'+set.id})))}
 function catalogue(ref){return catalogues().find(set=>set.ref===ref)||null}
 const draw=(...args)=>root.TabulaPool.draw(...args);
-root.TabulaInstrumentData=Object.freeze({fields,profiles,textFields,itemEditor,setFields,setMetadata,metadataEditor,textRecord,information,cardInfo,dieFaceInfo,visibleFields,registerCatalogue,catalogues,catalogue,draw});
+root.TabulaInstrumentData=Object.freeze({fields,profiles,textFields,itemEditor,setFields,setMetadata,extractionMethods,metadataEditor,textRecord,information,cardInfo,dieFaceInfo,visibleFields,registerCatalogue,catalogues,catalogue,draw});
 })(globalThis);
