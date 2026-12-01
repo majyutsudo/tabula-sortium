@@ -71,6 +71,7 @@ function syncSelection(){
  if(selectedId){const entry=displayed.get(selectedId);$('cardSelectionName').textContent=entry.label;$('cardAngle').textContent=(entry.position().angle??0)+'°'}
 }
 function choose(id){selectedId=id;syncSelection()}
+function clearSelectionForMove(){if(!rotating&&selectedId){selectedId=null;syncSelection()}}
 function rotateSelected(delta,reset=false){if(busy||!selectedId)return;const entry=displayed.get(selectedId);if(!entry)return;const p=entry.position();entry.commit({...p,angle:root.TabulaCardRules.rotateAngle(p.angle??0,delta,reset)});syncSelection()}
 function toggleRotation(){rotating=!rotating;syncSelection();root.TabulaTableTools.lotStatus(rotating?'回転モード：籤をドラッグして回転します。':'回転モードを終了しました。')}
 layer.addEventListener('pointerdown',e=>{if(!e.target.closest('.instrument-lot-paper,.lot-vessel,.lot-bundle')){selectedId=null;rotating=false;syncSelection()}});
@@ -246,10 +247,10 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
   const intent=root.TabulaObjectDrag.stackIntent(a,()=>[...displayed.values()].filter(e=>e!==entry));
   root.TabulaObjectDrag.bindSelection(a,{enabled:()=>active&&!busy&&!rotating&&!inspecting,accept:e=>!e.target.closest('.table-pile-fan-grip,.table-pile-handle'),onSelect:()=>choose(id),longPress:true});
   a.addEventListener('keydown',e=>{if(!busy&&!inspecting&&e.shiftKey&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();choose(id)}},true);
-  root.TabulaObjectDrag.bind(a,{area:()=>wrap,enabled:()=>active&&!busy&&!rotating&&!inspecting,accept:e=>ref.kind!=='bundle'||!!e.target.closest('.table-pile-handle'),onStart:()=>choose(id),preview:p=>{showPosition(p);intent.update()},commit:p=>{
+  root.TabulaObjectDrag.bind(a,{area:()=>wrap,enabled:()=>active&&!busy&&!rotating&&!inspecting,accept:e=>ref.kind!=='bundle'||!!e.target.closest('.table-pile-handle'),onStart:clearSelectionForMove,preview:p=>{showPosition(p);intent.update()},commit:p=>{
    const target=intent.finish();
    if(target){
-    try{const result=S.stackObjects(state,ref,target.ref,target.position());state=result.state;selectedId='bundle:'+result.id;paint();root.TabulaTableTools.lotStatus('籤を重ねて束にしました。')}
+    try{const result=S.stackObjects(state,ref,target.ref,target.position());state=result.state;selectedId=null;paint();root.TabulaTableTools.lotStatus('籤を重ねて束にしました。')}
     catch(e){restorePosition();root.TabulaTableTools.lotStatus('束を作れませんでした：'+e.message)}
    }else commit(p);
   },cancel:()=>{intent.clear();restorePosition()},min:4,max:96});
@@ -286,7 +287,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
   }
   showFan(fan);
   const grip=root.TabulaObjectDrag.pileTool('fan');
-  root.TabulaObjectDrag.bindFan(grip,{enabled:()=>!busy&&!rotating&&!inspecting,read:()=>({...fan}),dimensions:()=>({w:a.offsetWidth||150,h:a.offsetHeight||230,count:bundle.items.length,angle:displayed.get('bundle:'+bundle.id).position().angle}),onStart:()=>choose('bundle:'+bundle.id),preview:showFan,commit:next=>{showFan(next);state=S.setBundleFan(state,bundle.id,next.dx,next.dy);persist()},cancel:showFan});
+  root.TabulaObjectDrag.bindFan(grip,{enabled:()=>!busy&&!rotating&&!inspecting,read:()=>({...fan}),dimensions:()=>({w:a.offsetWidth||150,h:a.offsetHeight||230,count:bundle.items.length,angle:displayed.get('bundle:'+bundle.id).position().angle}),onStart:clearSelectionForMove,preview:showFan,commit:next=>{showFan(next);state=S.setBundleFan(state,bundle.id,next.dx,next.dy);persist()},cancel:showFan});
   const handle=root.TabulaObjectDrag.pileTool('handle');handle.title='束をドラッグで移動・クリックで選択';handle.onclick=()=>choose('bundle:'+bundle.id);
   const badge=root.TabulaObjectDrag.pileTool('count');badge.textContent=bundle.items.length+'枚';
   a.append(handle,badge,grip);const cell=node('div',null,'lot-bundle-cell');cell.append(a);papers.append(cell);
@@ -304,7 +305,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
     if(!start||ev.pointerId!==start.id)return;ev.stopPropagation();
     const dx=ev.clientX-start.x,dy=ev.clientY-start.y;
     if(!start.moved&&Math.hypot(dx,dy)<7)return;
-    if(!start.moved){start.moved=true;sheet.setPointerCapture(ev.pointerId);a.classList.add('object-dragging')}
+    if(!start.moved){start.moved=true;clearSelectionForMove();sheet.setPointerCapture(ev.pointerId);a.classList.add('object-dragging')}
     ev.preventDefault();const angle=displayed.get('bundle:'+bundle.id).position().angle*Math.PI/180;
     const lx=dx*Math.cos(angle)+dy*Math.sin(angle),ly=-dx*Math.sin(angle)+dy*Math.cos(angle);
     for(let i=0;i<=index;i++)faces[i].style.transform='translate('+lx+'px,'+ly+'px)';
@@ -319,8 +320,8 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
     try{
      const pose=displayed.get('bundle:'+bundle.id).position();
      const result=S.withdrawBundle(state,bundle.id,{...old.last,angle:pose.angle},index+1);
-     if(target){const merged=S.stackObjects(result.state,{kind:result.kind,id:result.id},target.ref,target.position());state=merged.state;selectedId='bundle:'+merged.id}
-     else{state=result.state;selectedId=result.kind+':'+result.id}
+     if(target){const merged=S.stackObjects(result.state,{kind:result.kind,id:result.id},target.ref,target.position());state=merged.state;selectedId=null}
+     else{state=result.state;selectedId=null}
      paint();
     }catch(err){root.TabulaTableTools.lotStatus(err.message);paint()}
    });
