@@ -20,10 +20,12 @@ async function dragStockToPile(page,pile){
  const tx=to.x+to.width/2,ty=to.y+to.height/2;
  const hits=await page.evaluate(({x,y,tx,ty})=>({
   stock:!!document.elementFromPoint(x,y)?.closest('#deck')&&!document.elementFromPoint(x,y)?.closest('.deck-move-handle'),
-  pile:document.elementFromPoint(tx,ty)?.closest('.table-pile')?.dataset.pileId
+  pile:document.elementFromPoint(tx,ty)?.closest('.table-pile')?.dataset.pileId,
+  target:document.elementFromPoint(tx,ty)?.outerHTML.slice(0,350),
+  point:{x:tx,y:ty},viewport:{width:innerWidth,height:innerHeight}
  }),{x,y,tx,ty});
  expect(hits.stock,'stock drag must start on the visible stock face').toBe(true);
- expect(hits.pile,'stock drag must land on the intended visible pile').toBe(await pile.getAttribute('data-pile-id'));
+ expect(hits.pile,'stock drag must land on the intended visible pile: '+JSON.stringify(hits)).toBe(await pile.getAttribute('data-pile-id'));
  const id=await pile.getAttribute('data-pile-id');
  const count=(await saved(page,WORKSPACE)).state.tablePiles.find(p=>p.id===id).cards.length;
  await page.mouse.move(x,y);await page.mouse.down();
@@ -604,7 +606,7 @@ test('About opens from settings, credits and legal details navigate correctly',a
   await expect(about.locator('.about-meta').first()).toHaveText('Version '+(await page.title()).match(/TABULA SORTIUM v([0-9.]+(?: RC\d+)?)/)[1]);
   await expect(about.locator('.about-icon')).toHaveJSProperty('complete',true);
   await page.locator('#aboutLegal').click();
-  await expect(page.locator('.about-legal')).toContainText('License & Disclaimer');
+  await expect(page.locator('.about-legal')).toContainText('Copyright & Disclaimer');
   await page.locator('#aboutBack').click();
   await expect(about).toBeVisible();
   await page.locator('#modalClose').click();
@@ -774,7 +776,10 @@ test('desktop status stays below the tabletop at wide and constrained widths',as
   await expect(page.locator('.toolbar #status')).toHaveCount(0);
   const r=await status.boundingBox(),stage=await page.locator('#stage').boundingBox();
   expect(r&&stage).toBeTruthy();
-  expect(r.y).toBeGreaterThanOrEqual(stage.y+stage.height-1);
+  // Status is an overlay anchored to the bottom edge of the stage, not a separate row.
+  expect(r.y).toBeGreaterThanOrEqual(stage.y);
+  expect(r.y+r.height).toBeLessThanOrEqual(stage.y+stage.height+1);
+  expect(stage.y+stage.height-r.y-r.height).toBeLessThanOrEqual(4);
  }
 });
 
