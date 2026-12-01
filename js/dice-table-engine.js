@@ -19,7 +19,7 @@ const GLOW_COLORS={
 };
 let hemisphereLight,keyLight,glowGeometry;
 const glowMaterials=new Map();
-function glowColorKey(value){return Object.hasOwn(GLOW_COLORS,value)?value:'teal'}
+function glowColorKey(value){return window.TabulaStorage.diceGlowColor(value)}
 function glowPalette(die){return GLOW_COLORS[glowColorKey(die.glowColor)]}
 const POLISHED_COLORS={obsidian:'#24252b',gold:'#ebbe67',silver:'#e4e7eb'};
 function resinColor(die){
