@@ -3686,7 +3686,7 @@ function diceSnapshotPanel(v){
  }
  const cloth=colors[Number.isInteger(v.settings?.color)?v.settings.color:0]?.[1]||'#171719';
  const heading=TabulaUiFormat.diceTitle(m,true);
- const faces=m==='platonic'?'火 · 地 · 風 · 宇宙 · 水':m==='calendar'?TabulaStorage.calendarResult(d.results,d.calendarYear)?.text:d.results.map(String).join(' · ');
+ const faces=m==='platonic'?d.settings.map(die=>die.label||({4:'火',6:'地',8:'風',12:'宇宙',20:'水'}[die.sides])).join(' · '):m==='calendar'?TabulaStorage.calendarResult(d.results,d.calendarYear)?.text:d.results.map(String).join(' · ');
  return (diceRecordPlacement(v,cloth)||'<div class="snapshot-board dice-record-board" style="--record-cloth:'+escapeHTML(cloth)+'"><div class="dice-record-glyph">⚄</div><div class="dice-record-name">'+heading+'</div><div class="dice-record-faces">'+escapeHTML(faces||'')+'</div></div>')+'<div class="snapshot-details">'+details+total+hex+'</div>';
 }
 
