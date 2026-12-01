@@ -1975,41 +1975,14 @@ function syncFreeSnapButton(){
  button.setAttribute('aria-pressed',String(freeSnapMode!=='off'));
 }
 // A deliberate hover over an independent placed card arms a two-card stack.
-const STACK_DWELL_MS=TabulaObjectDrag.STACK_DWELL_MS;
-function stackCandidate(movingNode){
- const source=movingNode.getBoundingClientRect(),area=source.width*source.height;
- if(!area)return null;
- let best=null,bestArea=0;
- for(const candidate of $('zone').querySelectorAll('.card[data-index]')){
-  if(candidate===movingNode)continue;
-  const rect=candidate.getBoundingClientRect();
-  const width=Math.max(0,Math.min(source.right,rect.right)-Math.max(source.left,rect.left));
-  const height=Math.max(0,Math.min(source.bottom,rect.bottom)-Math.max(source.top,rect.top));
-  const overlap=width*height;
-  if(overlap>area*.48&&overlap>bestArea){best=candidate;bestArea=overlap}
- }
- return best;
+function cardStackIntent(node,enabled){
+ return TabulaObjectDrag.stackIntent(node,()=>Array.from($('zone').querySelectorAll('.card[data-index]'),el=>({el})),{threshold:.48,basis:'source',rank:'area',strict:true,requireGlow:true,enabled});
 }
-function clearStackIntent(active){
- if(!active)return;
- if(active.stackTimer)clearTimeout(active.stackTimer);
- active.stackTimer=null;active.stackCandidate=null;active.stackArmed=false;
- $('zone').querySelectorAll('.stack-hover-target').forEach(el=>el.classList.remove('stack-hover-target'));
-}
+function clearStackIntent(active){active?.stackIntent?.clear()}
 function updateStackIntent(active,node){
- if(!active||!dragMoved||dualSession||spreadWorkbench||pilePlacementArmed)return;
- const target=stackCandidate(node),id=target?.dataset.index??null;
- if(id===active.stackCandidate)return;
- clearStackIntent(active);
- if(id===null)return;
- active.stackCandidate=id;
- active.stackTimer=setTimeout(()=>{
-  if(drag!==active||!dragMoved||active.stackCandidate!==id)return;
-  const current=$('zone').querySelector('.card[data-index="'+id+'"]');
-  if(!current||stackCandidate(node)!==current)return;
-  active.stackArmed=true;
-  current.classList.add('stack-hover-target');
- },STACK_DWELL_MS);
+ if(!active)return;
+ if(!active.stackIntent)active.stackIntent=cardStackIntent(node,()=>drag===active&&dragMoved&&!dualSession&&!spreadWorkbench&&!pilePlacementArmed);
+ active.stackIntent.update();
 }
 // Return the closest *vacant* preset frame to the drop centre. In star-like
 // spreads two frames may overlap, so the nearest frame might be occupied while
@@ -2036,7 +2009,7 @@ node.innerHTML=`<div class="card-inner"><div class="face back"></div><div class=
 const nextOrder=Math.max(0,...state.placed.map(p=>Number(p.dragOrder)||0))+1;
 item.dragOrder=nextOrder;
 node.style.setProperty('--z',String(1000+nextOrder));
-node.classList.add('dragging')});node.addEventListener('pointermove',e=>{if(!drag||drag.type!=='placed'||drag.idx!==index)return;recordTiltSample(drag,e);moveCardLongPress(drag.longPress,e);const dx=(e.clientX-drag.startX)/drag.rect.width*100,dy=(e.clientY-drag.startY)/drag.rect.height*100;if(Math.abs(dx)+Math.abs(dy)>1.5)dragMoved=true;if(dragMoved){cancelCardLongPress();clearSelectionForMove();if(!item.manualMoved&&settings.spread==='celtic'&&item.slot===1&&item.faceUp){item.manualMoved=true;}const desktop=window.innerWidth>780;const point=TabulaObjectSnap.clampPoint({x:drag.origX+dx,y:drag.origY+dy},desktop?-50:0,desktop?150:100);item.x=point.x;item.y=point.y;node.style.left=item.x+'%';node.style.top=item.y+'%';refreshDraggedSlotLabel(item);updateStackIntent(drag,node);if(canDropOnTablePile())highlightPileDropTarget(e.clientX,e.clientY)}});node.addEventListener('pointerup',e=>{if(pilePlacementArmed||!drag||drag.idx!==index)return;node.classList.remove('dragging');node.style.cursor='';recordTiltSample(drag,e);const releasedDrag=drag;cancelCardLongPress();clearPileDropTarget();const stackIndex=releasedDrag.stackArmed?Number(releasedDrag.stackCandidate):null;const stackTarget=stackIndex!==null?$('zone').querySelector('.card[data-index="'+stackIndex+'"]'):null;const stackReady=!!stackTarget&&stackCandidate(node)===stackTarget;const vacantTarget=vacantDropSlot(item,index);clearStackIntent(releasedDrag);drag=null;if(stackReady&&vacantTarget===null&&!dualSession&&!spreadWorkbench){TabulaTablePiles.stackPlaced(state,index,stackIndex);rememberTableUndo(releasedDrag.beforeUndo);commitTableChange();setStatus('重ねた2枚を束にしました。');return}if(dragMoved&&canDropOnTablePile()){const pileId=pileAtPoint(e.clientX,e.clientY);if(pileId){TabulaTablePiles.deposit(state,index,pileId);rememberTableUndo(releasedDrag.beforeUndo);commitTableChange();setStatus('カードを束に重ねました。');return}}if(spreadWorkbench&&dragMoved&&spreadSnap){const z=$('zone').getBoundingClientRect();const spacing=(Number($('spreadGridSize').value)||24)*tableCamera.scale;const px=z.width*item.x/100,py=z.height*item.y/100;item.x=Math.max(0,Math.min(100,Math.round(px/spacing)*spacing/z.width*100));item.y=Math.max(0,Math.min(100,Math.round(py/spacing)*spacing/z.height*100));node.style.left=item.x+'%';node.style.top=item.y+'%';}if(!spreadWorkbench&&dragMoved&&settings.spread==='free'&&freeSnapMode!=='off'){const p=snapFreePosition(item.x,item.y,item.id);item.x=p.x;item.y=p.y;node.style.left=item.x+'%';node.style.top=item.y+'%';}if(spreadWorkbench&&!dragMoved){spreadChoose(index);return}
+node.classList.add('dragging')});node.addEventListener('pointermove',e=>{if(!drag||drag.type!=='placed'||drag.idx!==index)return;recordTiltSample(drag,e);moveCardLongPress(drag.longPress,e);const dx=(e.clientX-drag.startX)/drag.rect.width*100,dy=(e.clientY-drag.startY)/drag.rect.height*100;if(Math.abs(dx)+Math.abs(dy)>1.5)dragMoved=true;if(dragMoved){cancelCardLongPress();clearSelectionForMove();if(!item.manualMoved&&settings.spread==='celtic'&&item.slot===1&&item.faceUp){item.manualMoved=true;}const desktop=window.innerWidth>780;const point=TabulaObjectSnap.clampPoint({x:drag.origX+dx,y:drag.origY+dy},desktop?-50:0,desktop?150:100);item.x=point.x;item.y=point.y;node.style.left=item.x+'%';node.style.top=item.y+'%';refreshDraggedSlotLabel(item);updateStackIntent(drag,node);if(canDropOnTablePile())highlightPileDropTarget(e.clientX,e.clientY)}});node.addEventListener('pointerup',e=>{if(pilePlacementArmed||!drag||drag.idx!==index)return;node.classList.remove('dragging');node.style.cursor='';recordTiltSample(drag,e);const releasedDrag=drag;cancelCardLongPress();clearPileDropTarget();const stackTarget=releasedDrag.stackIntent?.finish()?.el;const stackIndex=stackTarget?Number(stackTarget.dataset.index):null;const stackReady=!!stackTarget;const vacantTarget=vacantDropSlot(item,index);clearStackIntent(releasedDrag);drag=null;if(stackReady&&vacantTarget===null&&!dualSession&&!spreadWorkbench){TabulaTablePiles.stackPlaced(state,index,stackIndex);rememberTableUndo(releasedDrag.beforeUndo);commitTableChange();setStatus('重ねた2枚を束にしました。');return}if(dragMoved&&canDropOnTablePile()){const pileId=pileAtPoint(e.clientX,e.clientY);if(pileId){TabulaTablePiles.deposit(state,index,pileId);rememberTableUndo(releasedDrag.beforeUndo);commitTableChange();setStatus('カードを束に重ねました。');return}}if(spreadWorkbench&&dragMoved&&spreadSnap){const z=$('zone').getBoundingClientRect();const spacing=(Number($('spreadGridSize').value)||24)*tableCamera.scale;const px=z.width*item.x/100,py=z.height*item.y/100;item.x=Math.max(0,Math.min(100,Math.round(px/spacing)*spacing/z.width*100));item.y=Math.max(0,Math.min(100,Math.round(py/spacing)*spacing/z.height*100));node.style.left=item.x+'%';node.style.top=item.y+'%';}if(!spreadWorkbench&&dragMoved&&settings.spread==='free'&&freeSnapMode!=='off'){const p=snapFreePosition(item.x,item.y,item.id);item.x=p.x;item.y=p.y;node.style.left=item.x+'%';node.style.top=item.y+'%';}if(spreadWorkbench&&!dragMoved){spreadChoose(index);return}
 // Allow existing cards (including freely placed significators) to be
 // registered to empty preset frames after dragging. Monte Carlo retains its
 // dedicated 5x5 removal/compaction behavior below.
@@ -2316,28 +2289,9 @@ function renderTablePiles(zone,m){
     const moving=expanded?faces.filter(node=>Number(node.dataset.pileIndex)<=index):[face];
     // Consistent with independent-card dwell: a stationary intentional overlap
     // arms stack creation, while a quick release preserves ordinary withdrawal.
-    const stackIntent={candidate:null,armed:false,timer:null,active:true};
-    const clearPileStack=()=>{
-     stackIntent.active=false;
-     if(stackIntent.timer)clearTimeout(stackIntent.timer);
-     stackIntent.timer=null;stackIntent.candidate=null;stackIntent.armed=false;
-     $('zone').querySelectorAll('.stack-hover-target').forEach(el=>el.classList.remove('stack-hover-target'));
-    };
-    const updatePileStack=()=>{
-     if(!dragged||dualSession||spreadWorkbench||pilePlacementArmed)return;
-     const target=stackCandidate(face),candidate=target?.dataset.index??null;
-     if(candidate===stackIntent.candidate)return;
-     if(stackIntent.timer)clearTimeout(stackIntent.timer);
-     $('zone').querySelectorAll('.stack-hover-target').forEach(el=>el.classList.remove('stack-hover-target'));
-     stackIntent.candidate=candidate;stackIntent.armed=false;stackIntent.timer=null;
-     if(candidate===null)return;
-     stackIntent.timer=setTimeout(()=>{
-      if(!stackIntent.active||!dragged||stackIntent.candidate!==candidate)return;
-      const current=$('zone').querySelector('.card[data-index="'+candidate+'"]');
-      if(!current||stackCandidate(face)!==current)return;
-      stackIntent.armed=true;current.classList.add('stack-hover-target');
-     },STACK_DWELL_MS);
-    };
+    const stackIntent=cardStackIntent(face,()=>dragged&&!dualSession&&!spreadWorkbench&&!pilePlacementArmed);
+    const clearPileStack=()=>stackIntent.clear();
+    const updatePileStack=()=>stackIntent.update();
     face.setPointerCapture(e.pointerId);
     const move=ev=>{
      moveCardLongPress(hold,ev);
@@ -2353,9 +2307,9 @@ function renderTablePiles(zone,m){
     const finish=ev=>{
      clearPileDropTarget();
      const heldSelected=hold.triggered;
-     const stackIndex=stackIntent.armed&&stackIntent.candidate!==null?Number(stackIntent.candidate):null;
-     const stackNode=stackIndex!==null?$('zone').querySelector('.card[data-index="'+stackIndex+'"]'):null;
-     const stackReady=dragged&&stackNode&&stackCandidate(face)===stackNode;
+     const stackNode=stackIntent.finish()?.el;
+     const stackIndex=stackNode?Number(stackNode.dataset.index):null;
+     const stackReady=dragged&&!!stackNode;
      clear();
      // Returning near the original grab point cancels an accidental pickup.
      if(dragged&&Math.hypot(ev.clientX-startX,ev.clientY-startY)<=28){
