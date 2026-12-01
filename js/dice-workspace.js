@@ -36,7 +36,7 @@
  ];
  const commonDiceMetadata=()=>window.TabulaInstrumentData;
  let draftMetadata={};let draftMetadataForm=null;
- function validPreset(set){return (set=>typeof set?.name==='string'&&Array.isArray(set.dice)&&set.dice.length>=1&&set.dice.length<=8&&set.dice.every(d=>d&&window.TabulaStorage.diceSides.includes(d.sides)&&/^#[0-9a-f]{6}$/i.test(d.color)&&window.TabulaStorage.diceSurfaces.includes(d.surface)&&window.TabulaStorage.validDiceFaces(d,'sum')))(set)}
+ function validPreset(set){return (set=>typeof set?.name==='string'&&Array.isArray(set.dice)&&set.dice.length>=1&&set.dice.length<=8&&set.dice.every(d=>window.TabulaStorage.validDiceSetting(d,'sum')&&window.TabulaStorage.diceSurfaces.includes(d.surface)))(set)}
  function savedSets(){
   try {
    const sets=JSON.parse(localStorage.getItem(PRESET_STORAGE));
