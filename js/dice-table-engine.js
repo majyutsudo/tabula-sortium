@@ -77,6 +77,12 @@ const total=diceDOM.getElementById('total');
 const failure=diceDOM.getElementById('failure');
 const forceSlider=diceDOM.getElementById('force');
 const forceValue=diceDOM.getElementById('forceValue');
+const releaseMode=document.createElement('select');
+releaseMode.setAttribute('aria-label','投擲方式');
+releaseMode.add(new Option('投げ入れる','throw'));
+releaseMode.add(new Option('真上から落とす','drop'));
+forceSlider.parentElement.insertBefore(releaseMode,forceSlider);
+
 // A continuous, slightly progressive curve: low values allow precision,
 // while the far end has substantially greater launch and spin energy.
 function forceMultiplier(value){return .43+3.27*Math.pow(value/100,1.34)}
@@ -328,7 +334,7 @@ function showResults(results=null){
  updateCornerResult(cornerFirst,cornerLast);
  syncDiceInspection();
 }
-function lockSettings(locked){diceDOM.getElementById('preset').disabled=locked;if(!locked&&current.id==='normal'){diceDOM.getElementById('iching-color-scheme').disabled=false;renderSettings();return;}diceDOM.getElementById('iching-color-scheme').disabled=locked;
+function lockSettings(locked){releaseMode.disabled=locked;diceDOM.getElementById('preset').disabled=locked;if(!locked&&current.id==='normal'){diceDOM.getElementById('iching-color-scheme').disabled=false;renderSettings();return;}diceDOM.getElementById('iching-color-scheme').disabled=locked;
  diceDOM.querySelectorAll('#fixed-use-settings input,#fixed-use-settings select,#astro-colors input').forEach(input=>input.disabled=locked);
  diceDOM.querySelectorAll('#dice-settings input,#dice-settings select,#dice-settings button').forEach(el=>el.disabled=locked);}
 const NORMAL_DICE_MAX=8;
@@ -1382,6 +1388,7 @@ function createGlowHalo(radius,rgb){
 }
 // Keep the simulated weight contrast modest for mixed-material throws.
 function diceDensity(surface){
+ if(surface==='silver')return 3.4;
  if(surface==='gold')return 5.6;
  if(surface==='brass')return 2.8;
  if(surface==='obsidian')return 1.5;
@@ -1435,7 +1442,7 @@ function makeDie(i){
   RAPIER.ColliderDesc.cuboid(half,half,half):
   RAPIER.ColliderDesc.convexHull(new Float32Array(solid.vertices.flat()));
  if(!collider)throw Error('Convex collider failed for D'+sides);
- world.createCollider(collider.setRestitution(.38).setFriction(.76).setDensity(diceDensity(settings.surface))
+ world.createCollider(collider.setRestitution(.38).setFriction(.76).setDensity(diceDensity(settings.surface)*(settings.form==='skeleton'&&settings.markings==='blank'?.18:1))
   .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS),body);
  // max radial extent, including cube vertices, for wall clearance.
  const radius=sides===6?Math.sqrt(3)*half:
@@ -1699,7 +1706,9 @@ function releaseDice(options={}){
  const dir=options.direction||{x:0,y:-1};
  const length=Math.hypot(dir.x,dir.y)||1;
  const dx=dir.x/length,dz=dir.y/length;
- const power=currentForce()*(options.gestureBoost??1);
+ const drop=releaseMode.value==='drop';
+ const power=currentForce()*(drop?1:(options.gestureBoost??1));
+ const dropAngle=random(0,2*Math.PI);
  // The launch is beyond the near/opposite table edge, then enters toward its centre.
  // In 3D, the edge is a low wall; spawn just inside the tabletop and above it,
  // with horizontal momentum aimed in the dragged direction.
@@ -1726,12 +1735,14 @@ function releaseDice(options={}){
   if(dz>1e-4)reach=Math.min(reach,(limitZ+oz)/dz);
   if(dz< -1e-4)reach=Math.min(reach,(limitZ-oz)/-dz);
   reach=Math.max(.35,Math.min(reach,Math.max(width,depth)));
-  const x=ox-dx*reach,z=oz-dz*reach;
+  const angle=dropAngle+i*2*Math.PI/throwing.length;
+  const ring=throwing.length===1?0:Math.min(lateralCapacity,Math.max(maxRadius,spacing*throwing.length/(2*Math.PI)));
+  const x=drop?Math.cos(angle)*ring:ox-dx*reach,z=drop?Math.sin(angle)*ring:oz-dz*reach;
   body.wakeUp();
-  body.setTranslation({x,y:random(2.3,3.1)+Math.min(.4,power*.18),z},true);
+  body.setTranslation({x,y:drop?1.5+power*.85+random(0,.25):random(2.3,3.1)+Math.min(.4,power*.18),z},true);
   const orientation=new THREE.Quaternion().setFromEuler(new THREE.Euler(random(-3,3),random(-3,3),random(-3,3)));
   body.setRotation({x:orientation.x,y:orientation.y,z:orientation.z,w:orientation.w},true);
-  body.setLinvel({x:dx*random(3.8,5.2)*power+random(-.6,.6),
+  body.setLinvel(drop?{x:random(-.35,.35)*power,y:0,z:random(-.35,.35)*power}:{x:dx*random(3.8,5.2)*power+random(-.6,.6),
     y:random(-1.7,-.5)*Math.max(.65,power),z:dz*random(3.8,5.2)*power+random(-.6,.6)},true);
   body.setAngvel({x:random(-12,12)*power,y:random(-11,11)*power,z:random(-12,12)*power},true);
   mesh.visible=true;
