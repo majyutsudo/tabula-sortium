@@ -28,6 +28,12 @@ function validDiceSnapshot(v){
  const count=d.mode==='normal'?d.settings?.length:d.mode==='calendar'?calendarSides.length:d.mode==='platonic'?5:3;
  if(!Array.isArray(d.settings)||count<1||count>8||d.settings.length!==count)return false;
  if(d.settings.some(x=>!x||!diceSides.includes(x.sides)||typeof x.color!=='string'||!/^#[0-9a-f]{6}$/i.test(x.color)))return false;
+ if(d.settings.some(x=>!validDiceFaces(x,d.mode==='normal'?'sum':'symbols')||(x.faceStyle==='custom'&&!Array.isArray(x.faces))))return false;
+ if(d.definition!==undefined){
+  const def=d.definition;
+  if(!def||def.id!==d.mode||!['sum','symbols','calendar','hexagram','positions'].includes(def.result)||!Array.isArray(def.dice)||def.dice.length!==count||def.dice.some((x,i)=>!x||x.sides!==d.settings[i].sides||!validDiceFaces(x,def.result)))return false;
+ }
+ if(d.displayFaces!=null&&(!Array.isArray(d.displayFaces)||d.displayFaces.length!==count||d.displayFaces.some(x=>x!==null&&(!x||typeof x.glyph!=='string'||typeof x.name!=='string'))))return false;
  if(!Array.isArray(d.results)||d.results.length!==count||d.results.some((r,i)=>!Number.isInteger(r)||r<1||r>d.settings[i].sides))return false;
  if(d.mode==='platonic'&&d.settings.map(die=>die.sides).sort((a,b)=>a-b).join(',')!=='4,6,8,12,20')return false;
  if(d.mode==='calendar'&&(!d.settings.every((die,i)=>die.sides===calendarSides[i])||!calendarResult(d.results,d.calendarYear)?.valid))return false;
