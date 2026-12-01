@@ -67,3 +67,18 @@ test('pile-only readings count all cards when checking deck compatibility',()=>{
 test('malformed null card and pile entries are rejected without throwing',()=>{
  for(const reading of [{placed:[null],deck:[]},{placed:[],deck:[null]},{placed:[],tablePiles:[null]},{placed:[],tablePiles:[{id:'p',x:20,y:20,cards:[null]}]}])assert.equal(storage.validateReading(reading),false);
 });
+
+test('custom dice readings retain inscriptions and reject malformed face data',()=>{
+ const faces=Array.from({length:4},(_,i)=>({glyph:['瞳','魔\nZEUS','','4'][i],name:'面'+(i+1),value:i+1}));
+ const die={sides:4,color:'#c7b48d',surface:'ivory',faceStyle:'custom',faces};
+ const reading={kind:'dice',id:'custom-test',name:'自由刻印',time:'2026-12-01T00:00:00Z',dice:{schema:1,mode:'normal',settings:[die],definition:{id:'normal',result:'sum',dice:[die]},results:[1],poses:[{p:{x:0,y:1,z:0},q:{x:0,y:0,z:0,w:1},visible:true}],displayFaces:[{glyph:'瞳',name:'面1'}]}};
+ const clone=()=>JSON.parse(JSON.stringify(reading));
+ assert.equal(storage.validateReading(clone()),true);
+ for(const corrupt of [
+  v=>delete v.dice.settings[0].faces,
+  v=>v.dice.settings[0].faces.pop(),
+  v=>v.dice.settings[0].faces[0].glyph={},
+  v=>v.dice.definition.dice[0].faces[0].value='1',
+  v=>v.dice.displayFaces[0].name=null
+ ]){const v=clone();corrupt(v);assert.equal(storage.validateReading(v),false);}
+});
