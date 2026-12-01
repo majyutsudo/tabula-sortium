@@ -25,7 +25,7 @@ test('cancelled settings cannot reopen asynchronously',async()=>{
 });
 test('reading validation and persistence rollback',()=>{
  const R=load('tool-readings').TabulaToolReadings;
- const reading={id:'s1',name:'test'},records=[],validate=()=>true,status=()=>{};
+ const reading={id:'s1',name:'test',time:'2026-12-02T00:00:00Z'},records=[],validate=()=>true,status=()=>{};
  assert.equal(R.validCollection([{...reading,kind:'unknown'}],validate),false);
  assert.equal(R.validCollection(Array(1001).fill(reading),validate),false);
  assert.equal(R.save({reading,records,validate,status,persist:()=>false}),false);
@@ -58,7 +58,7 @@ test('shared scripts load before workspace consumers',()=>{
 
 test('reading capture and restart share a transaction without restarting after failed persistence',()=>{
  const R=load('tool-readings').TabulaToolReadings,records=[];let ready=true,restarts=0,captures=0;
- const adapter={ready:()=>ready,capture:(id,name)=>{captures++;return {id,name,kind:'lot'}},success:'ok',restart:()=>restarts++};
+ const adapter={ready:()=>ready,capture:(id,name)=>{captures++;return {id,name,kind:'lot',time:'2026-12-02T00:00:00Z'}},success:'ok',restart:()=>restarts++};
  const capture=persist=>()=>R.capture({adapter,id:'s1',name:'test',records,validate:()=>true,persist,status:()=>{}});
  ready=false;assert.equal(R.saveAndRestart(capture(()=>true),adapter),false);assert.equal(captures,0);
  ready=true;assert.equal(R.saveAndRestart(capture(()=>false),adapter),false);assert.equal(records.length,0);assert.equal(restarts,0);
@@ -87,7 +87,7 @@ test('shared drag ignores implicit capture loss on a touched descendant',()=>{
  handlers.pointerdown(event);handlers.pointermove({...event,clientX:30});handlers.lostpointercapture({...event,target:el});assert.equal(cancelled,1);
 });
 
-test('malformed reading validators fail closed without interrupting collection validation',()=>{const R=load('tool-readings').TabulaToolReadings;const v={id:'s',name:'test'};assert.equal(R.validRecord(v,()=>{throw Error('invalid data')}),false);assert.equal(R.validCollection([v],()=>{throw Error('invalid data')}),false)});
+test('malformed reading validators fail closed without interrupting collection validation',()=>{const R=load('tool-readings').TabulaToolReadings;const v={id:'s',name:'test',time:'2026-12-02T00:00:00Z'};assert.equal(R.validRecord(v,()=>{throw Error('invalid data')}),false);assert.equal(R.validCollection([v],()=>{throw Error('invalid data')}),false)});
 
 
 test('revelation interruption releases modal and animation on viewport changes',()=>{const source=readFileSync(new URL('../js/object-view.js',import.meta.url),'utf8');assert.match(source,/viewport\?\.addEventListener\('resize',resize\)/);assert.match(source,/viewport\?\.removeEventListener\('resize',resize\)/);assert.match(source,/guard\(5000\)/);assert.match(source,/guard\(1200\)/);assert.match(source,/finish\(!session\.committed\)/);assert.match(source,/clearTimeout\(watchdog\)/)});
