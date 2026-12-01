@@ -1,13 +1,14 @@
 /* Shared tabletop pointer interaction: the adapter supplies bounds and commits positions. */
 (function(root){'use strict';
 function bind(element,{area,enabled=()=>true,accept=()=>true,preview,commit,cancel,onStart,min=0,max=100,threshold=6}){
- let drag=null,suppress=false;
+ let drag=null,suppress=false,untrack=null;
  const point=e=>({x:e.clientX,y:e.clientY});
  function down(e){
   if(drag||e.button!==0||!enabled()||!accept(e))return;
   const rect=area().getBoundingClientRect(),r=element.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
   suppress=false;drag={id:e.pointerId,start:point(e),rect,origin:root.TabulaObjectSnap.screenPoint({x:r.left+r.width/2,y:r.top+r.height/2},rect,{min,max}),moved:false,last:null};
+  untrack=trackPointer(element,e.pointerId,{move,finish:e=>finish(e),cancel:e=>finish(e,true)});
   // Capture only after the drag threshold so native button clicks remain intact.
  }
  function move(e){
@@ -19,16 +20,11 @@ function bind(element,{area,enabled=()=>true,accept=()=>true,preview,commit,canc
  }
  function finish(e,aborted=false){
   if(!drag||drag.id!==e.pointerId)return;
-  const old=drag;drag=null;element.classList.remove('object-dragging');
+  const old=drag;drag=null;untrack?.();untrack=null;element.classList.remove('object-dragging');
   if(old.moved){suppress=true;if(aborted)cancel?.();else if(old.last)commit(old.last);}
  }
  element.addEventListener('pointerdown',down);
- element.addEventListener('pointermove',move);
- element.addEventListener('pointerup',e=>finish(e));
- element.addEventListener('pointercancel',e=>finish(e,true));
- // Touch begins with implicit capture on the touched descendant. Transferring
- // capture to the draggable itself must not cancel its own gesture.
- element.addEventListener('lostpointercapture',e=>{if(e.target===element)finish(e,true)});
+ // Before explicit capture, leaving the element cancels a pending grab.
  element.addEventListener('pointerleave',e=>{if(drag&&!drag.moved)finish(e,true)});
  element.addEventListener('click',e=>{if(suppress&&e.detail!==0){suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 }
