@@ -6,12 +6,19 @@ for(const preset of ['ritual','mystic','psychic']){
   await page.goto('/table.html');
   await page.locator('#effectPreset').selectOption(preset,{force:true});
   await page.reload();
-  await page.locator('#spreadQuickSelect').selectOption('one');
+  // One-card now mandates REVELATION. Use an ordinary single-slot spread
+  // to test the independent tabletop finale, not the floating presentation.
+  await page.evaluate(()=>{
+   localStorage.setItem('tabula_sortium_spread_library_v1',JSON.stringify([{id:'custom_glow_single',name:'通常開示試験',slots:[{x:50,y:50,angle:0,name:'答え'}],openMode:'normal'}]));
+  });
+  await page.reload();
+  await page.locator('#spreadQuickSelect').selectOption('custom_glow_single');
+  await expect(page.locator('#tableOpenMode')).toHaveValue('normal');
   const deal=page.locator('#quickDeal');
   const stage=page.locator('#stage');
   const card=page.locator('#zone > .card');
   await deal.click();
-  await expect(deal).toContainText('ディール');
+  await expect(deal).toHaveAttribute('title','スプレッドへディール');
   await card.click();
   await expect(card).toHaveClass(/faceup/);
   await expect(stage).not.toHaveClass(/normal-spread-open|effect-finale/);
@@ -40,7 +47,7 @@ for(const mode of ['normal','quick']){
   await page.locator('#spreadQuickSelect').selectOption('three');
   await page.locator('#tableOpenMode').selectOption(mode);
   await page.locator('#quickDeal').click();
-  await expect(page.locator('#quickDeal')).toContainText('ディール');
+  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
   const stage=page.locator('#stage');
   await page.evaluate(()=>{
    const stage=document.getElementById('stage');
