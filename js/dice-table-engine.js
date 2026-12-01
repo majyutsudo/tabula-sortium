@@ -1108,14 +1108,20 @@ function numberTexture(value,color,sides,surface,glyph=value){
   let size=fontSize,lines=[];
   const limit=sides===6?204:sides===12?132:sides===4?76:sides===10?64:112;
   for(;size>=3;size--){
-   c.font='700 '+size+'px serif';lines=[];
-   for(const paragraph of text.split('\n')){
-    let line='';
-    for(const ch of paragraph){if(line&&c.measureText(line+ch).width>limit){lines.push(line);line=''}line+=ch}
+   c.font='900 '+size+'px Georgia,serif';lines=[];
+   for(const paragraph of text.split(/\r?\n/)){
+    let line='',space='';
+    const tokens=paragraph.match(/[\p{Script=Latin}\p{N}]+(?:['’\-][\p{Script=Latin}\p{N}]+)*|[^\S\r\n]+|./gu)||[];
+    for(const token of tokens){
+     if(/^\s+$/u.test(token)){space+=token;continue}
+     if(line&&c.measureText(line+space+token).width>limit){lines.push(line);line=token}else line+=space+token;
+     space='';
+    }
     lines.push(line);
    }
    if(lines.length*size*1.12<=limit&&lines.every(line=>c.measureText(line).width<=limit))break;
   }
+  size=Math.max(3,size);
   lines.forEach((line,i)=>drawCarvedNumeral(c,line,128,128+(i-(lines.length-1)/2)*size*1.12,size,limit,{ink}));
  }else drawCarvedNumeral(c,glyph,128,128,fontSize,112,{ink});
  c.fillStyle=ink;
