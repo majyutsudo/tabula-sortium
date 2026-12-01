@@ -158,6 +158,48 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  let hidden=false,flight=null,flip=null,effectTimer=null,watchdog=null,cancelled=false,stopPaperSound=null;
  const viewport=window.visualViewport;
  let viewportPose=null;
+ let readingReady=false,view={scale:1,x:0,y:0},gesture=null,suppressUntil=0;
+ const contacts=new Map();
+ function paintView(){
+  const bounds=dialog.getBoundingClientRect(),base=body.getBoundingClientRect();
+  const cx=base.left+base.width/2,cy=base.top+base.height/2;
+  const w=object.offsetWidth*view.scale,h=object.offsetHeight*view.scale;
+  const mx=Math.max(0,(w-bounds.width)/2),my=Math.max(0,(h-bounds.height)/2);
+  view.x=bounds.left+bounds.width/2-cx+Math.max(-mx,Math.min(mx,view.x-(bounds.left+bounds.width/2-cx)));
+  view.y=bounds.top+bounds.height/2-cy+Math.max(-my,Math.min(my,view.y-(bounds.top+bounds.height/2-cy)));
+  if(view.scale===1)view.x=view.y=0;
+  object.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.scale})`;
+ }
+ function startGesture(){
+  const [a,b]=contacts.values();if(!a){gesture=null;return}
+  gesture={x:a.x,y:a.y,view:{...view},...(b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}:{})};
+ }
+ function updateGesture(){
+  if(!gesture||!readingReady||session.closing)return;
+  const [a,b]=contacts.values();if(!a)return;
+  if(b&&gesture.d){
+   const x=(a.x+b.x)/2,y=(a.y+b.y)/2,d=Math.hypot(a.x-b.x,a.y-b.y),base=body.getBoundingClientRect();
+   const cx=base.left+base.width/2,cy=base.top+base.height/2;
+   view.scale=Math.max(1,Math.min(5,gesture.view.scale*d/gesture.d));
+   const ratio=view.scale/gesture.view.scale;
+   view.x=x-cx-(gesture.x-cx-gesture.view.x)*ratio;
+   view.y=y-cy-(gesture.y-cy-gesture.view.y)*ratio;
+  }else if(!b&&view.scale>1){
+   if(Math.hypot(a.x-gesture.x,a.y-gesture.y)<4)return;
+   view.x=gesture.view.x+a.x-gesture.x;view.y=gesture.view.y+a.y-gesture.y;
+  }else return;
+  suppressUntil=Date.now()+500;paintView();
+ }
+ function releaseContact(e){if(!contacts.delete(e.pointerId))return;if(gesture?.d||Date.now()<suppressUntil)suppressUntil=Date.now()+500;startGesture()}
+ dialog.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||session.closing)return;
+  contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(contacts.size>1)suppressUntil=Date.now()+500;
+  if(readingReady){try{dialog.setPointerCapture(e.pointerId)}catch{}startGesture()}
+ });
+ dialog.addEventListener('pointermove',e=>{if(!contacts.has(e.pointerId))return;contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});updateGesture()});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])dialog.addEventListener(type,releaseContact);
+ function enableReading(){readingReady=true;contacts.clear();gesture=null;dialog.dataset.readingReady='true'}
  const pose=()=>[viewport?.offsetLeft||0,viewport?.offsetTop||0,viewport?.width||innerWidth,viewport?.height||innerHeight,viewport?.scale||1];
  function showFront(){reverse.hidden=true;reverse.setAttribute('aria-hidden','true');front.hidden=false;front.removeAttribute('aria-hidden');object.classList.add('is-revealed')}
  function interrupt(){
@@ -185,8 +227,9 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  function finish(cancel=false){if(session.closing)return;session.closing=true;cancelled=cancel;stopPaperSound?.();stopPaperSound=null;flight?.cancel();flip?.cancel();clearTimeout(effectTimer);if(cancel&&!session.committed){cleanup();return}showFront();commit();
   if(reduced||!object.animate){cleanup();return}
   const target=origin.isConnected?origin.getBoundingClientRect():rect,now=object.getBoundingClientRect();
-  const dx=target.left+target.width/2-(now.left+now.width/2),dy=target.top+target.height/2-(now.top+now.height/2);
-  const animation=object.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.max(.01,Math.min(target.width/now.width,target.height/now.height))+')',opacity:.3}],{duration:360,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
+  const base=body.getBoundingClientRect();
+  const dx=target.left+target.width/2-(base.left+base.width/2),dy=target.top+target.height/2-(base.top+base.height/2);
+  const animation=object.animate([{transform:object.style.transform||'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.max(.01,Math.min(target.width/Math.max(1,object.offsetWidth),target.height/Math.max(1,object.offsetHeight)))+')',opacity:.3}],{duration:360,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
   guard(1200);animation.finished.then(cleanup,cleanup);
  }
  // Safari can handle native pinch gestures independently of pointer events.
@@ -196,7 +239,7 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  for(const type of ['gesturestart','gesturechange','gestureend'])dialog.addEventListener(type,preventNativeZoom,{passive:false,capture:true});
  for(const type of ['touchstart','touchmove'])dialog.addEventListener(type,preventMultiTouch,{passive:false,capture:true});
  dialog.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();finish(true)});
- dialog.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();finish(!session.committed)});
+ dialog.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(contacts.size||Date.now()<suppressUntil)return;finish(!session.committed)});
  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(e.key==='Escape')finish(true);else finish(!session.committed)}});
  document.body.append(dialog);
  try{dialog.showModal()}catch(e){dialog.remove();revealSession=null;return false}
@@ -254,10 +297,10 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
     flip.cancel();flip=null;
     }
    }else{showFront();commit()}
-   clearTimeout(watchdog);illuminate();
+   clearTimeout(watchdog);illuminate();enableReading();
   }catch(err){
    if(revealSession!==session||session.closing)return;
-   stopPaperSound?.();stopPaperSound=null;object.style.removeProperty('transform');face.style.removeProperty('clip-path');showFront();commit();clearTimeout(watchdog);illuminate();
+   stopPaperSound?.();stopPaperSound=null;object.style.removeProperty('transform');face.style.removeProperty('clip-path');showFront();commit();clearTimeout(watchdog);illuminate();enableReading();
   }
  }
  run();
