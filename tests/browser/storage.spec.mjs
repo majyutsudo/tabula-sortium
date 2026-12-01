@@ -113,12 +113,14 @@ test('custom spreads retain positions, labels, and saved card size', async ({ pa
 test('full JSON backup keeps schema, readings and custom spreads', async ({ page }) => {
   await page.locator('#spreadQuickSelect').selectOption('three');
   await page.locator('#quickDeal').click();
-  // A three-card deal is staggered: wait for all cards before making the backup.
+  // The last card is persisted before the asynchronous deal releases its lock.
   await expect.poll(async () => (await saved(page, WORKSPACE)).state.placed.length).toBe(3);
+  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
   const before = await saved(page, WORKSPACE);
+  const pendingDownload=page.waitForEvent('download',{timeout:10000});
   const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.locator('#exportAll').click()
+    pendingDownload,
+    (async()=>{await page.locator('#exportAll').click();await expect(page.locator('#status')).toHaveText('全データのバックアップを書き出しました。');})()
   ]);
   const file = await download.createReadStream();
   let raw = '';
