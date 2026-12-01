@@ -25,8 +25,12 @@ async function openCardDisplaySettings(page){
 async function openCurrentDeckEditor(page){
  const toggle=page.locator('#instrumentChoiceSection .section-toggle');
  if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
- await page.locator('#deckEditCurrent').click();
- await page.locator('#registeredDeckEdit').click();
+ const name=await page.locator('#deckLibrarySelect option:checked').textContent();
+ await page.locator('.instrument-manager-open').click();
+ await expect(page.locator('#instCatalogue')).toBeVisible();
+ const row=page.locator('#instCatalogue .instrument-catalogue-row').filter({has:page.locator('strong').filter({hasText:name.replace(/（\d+枚）$/,'').trim()})});
+ await expect(row).toHaveCount(1);
+ await row.getByRole('button',{name:'編集',exact:true}).click();
  await expect(page.locator('#deckEditorName')).toBeVisible();
 }
 
