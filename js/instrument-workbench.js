@@ -6,7 +6,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
  let selected=null,filter='all';
  const button=document.createElement('button');button.type='button';button.textContent='占具の編集・管理';button.className='instrument-manager-open';$('instrumentPicker').append(button);
  const get=()=>S.read(localStorage);
- const standard=()=>root.TabulaStandardInstrumentSets.map(S.normalize);
+ const standard=()=>S.standardSets();
  const allSets=()=>[...standard(),...get()];
  const isStandard=v=>standard().some(x=>I.key(x.identity)===I.key(v.identity));
  function home(){
