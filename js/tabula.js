@@ -1986,7 +1986,7 @@ function syncFreeSnapButton(){
  button.setAttribute('aria-pressed',String(freeSnapMode!=='off'));
 }
 // A deliberate hover over an independent placed card arms a two-card stack.
-const STACK_DWELL_MS=650;
+const STACK_DWELL_MS=500;
 function stackCandidate(movingNode){
  const source=movingNode.getBoundingClientRect(),area=source.width*source.height;
  if(!area)return null;
