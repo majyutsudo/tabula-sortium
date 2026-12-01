@@ -294,14 +294,15 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
   // The visible sheet selects a top block, like a card pile. A plain tap
   // remains an ordinary reading; capture starts only after movement.
   faces.forEach((sheet,index)=>{
-   let start=null,suppress=false;
-   const clear=()=>{if(start){start=null;for(const part of faces)part.style.removeProperty('transform')}a.classList.remove('object-dragging')};
+   let start=null,suppress=false,untrack=null;
+   const clear=()=>{untrack?.();untrack=null;if(start){start=null;for(const part of faces)part.style.removeProperty('transform')}a.classList.remove('object-dragging')};
    sheet.addEventListener('pointerdown',ev=>{
-    if(busy||rotating||inspecting||ev.button!==0)return;ev.stopPropagation();suppress=false;
+    if(start||busy||rotating||inspecting||ev.button!==0)return;ev.stopPropagation();suppress=false;
     const rect=wrap.getBoundingClientRect(),r=sheet.getBoundingClientRect();
     start={id:ev.pointerId,x:ev.clientX,y:ev.clientY,origin:root.TabulaObjectSnap.screenPoint({x:r.left+r.width/2,y:r.top+r.height/2},rect,{min:4,max:96}),rect,moved:false,last:null};
+    untrack=root.TabulaObjectDrag.trackPointer(sheet,ev.pointerId,{move,finish,cancel:clear});
    });
-   sheet.addEventListener('pointermove',ev=>{
+   const move=ev=>{
     if(!start||ev.pointerId!==start.id)return;ev.stopPropagation();
     const dx=ev.clientX-start.x,dy=ev.clientY-start.y;
     if(!start.moved&&Math.hypot(dx,dy)<7)return;
@@ -310,8 +311,8 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
     const lx=dx*Math.cos(angle)+dy*Math.sin(angle),ly=-dx*Math.sin(angle)+dy*Math.cos(angle);
     for(let i=0;i<=index;i++)faces[i].style.transform='translate('+lx+'px,'+ly+'px)';
     start.last=root.TabulaObjectSnap.dragPoint(start.origin,{x:dx,y:dy},start.rect,{min:4,max:96});
-   });
-   sheet.addEventListener('pointerup',ev=>{
+   };
+   const finish=ev=>{
     if(!start||ev.pointerId!==start.id)return;ev.stopPropagation();const old=start;
     if(!old.moved){clear();return}
     suppress=true;const candidates=[...displayed.values()].filter(entry=>entry.ref.kind!=='bundle'||entry.ref.id!==bundle.id);
@@ -324,8 +325,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
      else{state=result.state;selectedId=null}
      paint();
     }catch(err){root.TabulaTableTools.lotStatus(err.message);paint()}
-   });
-   sheet.addEventListener('pointercancel',clear);sheet.addEventListener('lostpointercapture',e=>{if(e.target===sheet)clear()});
+   };
    sheet.addEventListener('pointerleave',()=>{if(start&&!start.moved)clear()});
    sheet.addEventListener('click',ev=>{if(suppress){suppress=false;ev.preventDefault();ev.stopImmediatePropagation()}},true);
   });
