@@ -14,6 +14,22 @@ async function saved(page, key) {
   }
 }
 
+async function openCardDisplaySettings(page){
+ const section=page.locator('#instrumentChoiceSection');
+ const toggle=section.locator('.section-toggle');
+ if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+ const details=section.locator('.instrument-display');
+ if(await details.getAttribute('open')===null)await details.locator('summary').click();
+ await expect(page.locator('#cardLanguage')).toBeVisible();
+}
+async function openCurrentDeckEditor(page){
+ const toggle=page.locator('#instrumentChoiceSection .section-toggle');
+ if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+ await page.locator('#deckEditCurrent').click();
+ await page.locator('#registeredDeckEdit').click();
+ await expect(page.locator('#deckEditorName')).toBeVisible();
+}
+
 test.beforeEach(async ({ page }) => {
   // Every test uses an isolated browser context and a clean localStorage.
   await page.goto('/table.html');
@@ -263,7 +279,7 @@ test('saved readings can be reopened and restored after page reload', async ({ p
 });
 
 test('custom Marseille-style deck saves French names, swaps VIII/XI, and restores full-area plain pips', async ({ page }) => {
- await page.locator('#deckEditCurrent').click();
+ await openCurrentDeckEditor(page);
  await expect(page.locator('#deckEditorName')).toBeVisible();
  await page.locator('#deckEditorName').fill('Tarot de Marseille — étude');
  await page.locator('#deckEditorLanguage').selectOption('fr');
@@ -298,6 +314,8 @@ test('custom Marseille-style deck saves French names, swaps VIII/XI, and restore
  expect((await saved(page,'tabula_sortium_deck_library_v1'))[0].pipBackground).toBe('none');
  await expect(page.locator('#deckLibrarySelect')).toHaveValue(decks[0].id);
  await expect(page.locator('#cardBackColor')).toHaveValue('navy');
+ const toggle=page.locator('#instrumentChoiceSection .section-toggle');
+ if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
  await page.locator('#deckLibrarySelect').selectOption('builtin');
  await page.locator('#cardGalleryOpen').click();
  await page.locator('#cardGalleryFilter').selectOption('pip');
@@ -321,7 +339,7 @@ test('deck definitions validate unique major numbers and one or more included ca
 });
 
 test('numberless Fool, major numbering and independent language preset persist',async ({page})=>{
- await page.locator('#deckEditCurrent').click();
+ await openCurrentDeckEditor(page);
  await page.locator('#deckEditorName').fill('Le Mat sans numéro');
  await page.locator('#deckEditorLanguage').selectOption('fr');
  await page.locator('.deck-major-number[data-major="major_00"]').selectOption('none');
@@ -345,6 +363,7 @@ test('numberless Fool, major numbering and independent language preset persist',
 });
 
 test('built-in deck language and traditional pip option can change without cloning', async ({page})=>{
+ await openCardDisplaySettings(page);
  await page.locator('#cardLanguage').selectOption('de');
  await page.locator('#pipBackground').selectOption('none');
  await expect(page.locator('#cardLanguage')).toHaveValue('de');
@@ -357,6 +376,7 @@ test('built-in deck language and traditional pip option can change without cloni
  await page.reload();
  await expect(page.locator('#cardLanguage')).toHaveValue('de');
  await expect(page.locator('#pipBackground')).toHaveValue('none');
+ await openCardDisplaySettings(page);
  await page.locator('#pipBackground').selectOption('landscape');
  await page.locator('#cardGalleryOpen').click();
  await page.locator('#cardGalleryFilter').selectOption('pip');
@@ -538,6 +558,7 @@ test('language selection supersedes one-off preset names but keeps unique custom
   localStorage.setItem('tabula_sortium_v01',JSON.stringify(w));
  });
  await page.reload();
+ await openCardDisplaySettings(page);
  await page.locator('#cardLanguage').selectOption('de');
  const d=(await saved(page,'tabula_sortium_deck_library_v1'))[0];
  expect(d.language).toBe('de');
@@ -550,7 +571,7 @@ test('language selection supersedes one-off preset names but keeps unique custom
 });
 
 test('deck editor Fool shortcut toggles unnumbered and zero and survives save',async ({page})=>{
- await page.locator('#deckEditCurrent').click();
+ await openCurrentDeckEditor(page);
  await expect(page.locator('#deckEditorUnnumbered')).toHaveText('愚者を番号なしに');
  await page.locator('#deckEditorUnnumbered').click();
  await expect(page.locator('.deck-major-number[data-major="major_00"]')).toHaveValue('none');
@@ -562,7 +583,7 @@ test('deck editor Fool shortcut toggles unnumbered and zero and survives save',a
  await expect(page.locator('#deckEditorUnnumbered')).toHaveText('愚者を0番に');
  await page.locator('#deckEditorSave').click();
  expect((await saved(page,'tabula_sortium_deck_library_v1'))[0].majorNumbers.major_00).toBeNull();
- await page.locator('#deckEditCurrent').click();
+ await openCurrentDeckEditor(page);
  await expect(page.locator('#deckEditorUnnumbered')).toHaveText('愚者を0番に');
  await page.locator('#deckEditorUnnumbered').click();
  await page.locator('#deckEditorSave').click();
@@ -571,13 +592,13 @@ test('deck editor Fool shortcut toggles unnumbered and zero and survives save',a
 
 test('standard pip label is concise while deck editor preserves descriptive labels',async ({page})=>{
  await expect(page.locator('#pipBackground option[value="none"]')).toHaveText('シンプル');
- await page.locator('#deckEditCurrent').click();
+ await openCurrentDeckEditor(page);
  await expect(page.locator('#deckEditorPip option[value="none"]')).toContainText('スートを全面に大きく配置');
  await expect(page.locator('#deckEditorSwap')).toHaveText('力 VIII ↔ 正義 XI');
 });
 
 test('full artwork subtitles complement multilingual titles rather than duplicating them',async ({page})=>{
- await page.locator('.instrument-display > summary').click();
+ await openCardDisplaySettings(page);
  await page.locator('#cardLanguage').selectOption('fr');
  await page.locator('#cardGalleryOpen').click();
  await page.locator('#cardGalleryFilter').selectOption('major');
@@ -587,6 +608,7 @@ test('full artwork subtitles complement multilingual titles rather than duplicat
  expect(french).toContain('STRENGTH');
  await page.locator('#cardGalleryBack').click();
  await page.locator('#cardGalleryClose').click();
+ await openCardDisplaySettings(page);
  await page.locator('#cardLanguage').selectOption('en');
  await page.locator('#cardGalleryOpen').click();
  await page.locator('#cardGalleryFilter').selectOption('major');
@@ -599,14 +621,17 @@ test('full artwork subtitles complement multilingual titles rather than duplicat
 });
 
 test('tabletop label language can follow card names or use an independent language',async ({page})=>{
+ await openCardDisplaySettings(page);
  await page.locator('#cardLanguage').selectOption('fr');
  await expect(page.locator('#tableCardLanguage')).toHaveValue('linked');
  await page.locator('#quickDeal').click();
  await expect.poll(async()=>(await saved(page,WORKSPACE)).state.placed.length).toBe(10);
+ await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
  await page.locator('#quickRevealAll').click();
  await expect(page.locator('#zone .zone-label').first()).toBeVisible();
  const linked=await page.locator('#zone .zone-label').allTextContents();
  expect(linked.some(s=>s.includes('La ')||s.includes(' de '))).toBeTruthy();
+ await openCardDisplaySettings(page);
  await page.locator('#tableCardLanguage').selectOption('ja');
  const japanese=await page.locator('#zone .zone-label').allTextContents();
  expect(japanese.some(s=>s.includes('の')||s.includes('力')||s.includes('世界')||s.includes('愚者'))).toBeTruthy();
