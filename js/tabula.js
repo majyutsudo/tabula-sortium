@@ -6512,7 +6512,7 @@ const DECK_CAPABILITY_DEFAULTS=Object.freeze({
 const TOOL_STORAGE_KEY='tabula_sortium_main_tool_v1';
 const DICE_TOOL_IDS=['dice:normal','dice:astro','dice:iching','dice:calendar','dice:platonic'];
 const isDiceTool=id=>DICE_TOOL_IDS.includes(id);
-let mainToolState=(()=>{try{return JSON.parse(localStorage.getItem(TOOL_STORAGE_KEY))||{id:'card:'+settings.deckId,dice:null}}catch(e){return{id:'card:'+settings.deckId,dice:null}}})();
+let mainToolState=(()=>{const fallback={id:'card:'+settings.deckId,dice:null};try{const v=JSON.parse(localStorage.getItem(TOOL_STORAGE_KEY));return v&&typeof v.id==='string'&&(isDiceTool(v.id)||v.id.startsWith('card:'))?{id:v.id,dice:isDiceTool(v.id)&&v.dice?.mode===v.id.slice(5)?v.dice:null}:fallback}catch(e){return fallback}})();
 const activeToolTable=()=>dualSession?.tables?.[dualSession.activeTable]||null;
 let transientLotTool=false;
 const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':null)||(!dualSession&&isDiceTool(mainToolState.id)?mainToolState.id:'card:'+settings.deckId);
@@ -7581,24 +7581,30 @@ TabulaClothFigures.bind((id,percent)=>{
  renderActiveClothFigure();
  saveLocal();
 });
-const initial=localStorage.getItem(KEY);
+let initial=null;try{initial=localStorage.getItem(KEY)}catch(e){workspaceRestoreFailed=true;setStatus('保存領域を読み込めませんでした。')}
 if(initial){restoreLocal()}else{if(new URLSearchParams(location.search).get('cloth')==='velour')settings.clothFigure='circle';resetFramesForSpread();setCardSize(spreadCardSize(settings.spread));sync();initialize()}
 try{
  const raw=localStorage.getItem(DUAL_SESSION_KEY);
  if(raw){
   const saved=JSON.parse(raw);
   const restoreDouble=localStorage.getItem(DUAL_RESTORE_ONCE_KEY)==='1';
-  localStorage.removeItem(DUAL_RESTORE_ONCE_KEY);
   if(saved.workspaceKind==='single-shared'||saved.workspaceKind==='independent'||restoreDouble){
    if(!validBackupMultiWorkspace(saved,settings,TabulaDeckBlueprint.load()))throw Error('追加卓のデッキまたは札構成を確認してください。');
    if(restoreDouble&&saved.workspaceKind===undefined)dualSingleBackup={state:dualClone(state),settings:dualClone(settings),zoom};
+   dualSingleBackup??={state:dualClone(state),settings:dualClone(settings),zoom};
    dualSession=saved;
    dualSession.appearances={A:'standard',B:'standard',...(saved.appearances||{})};
    dualSession.backColors={...DUAL_BACK_DEFAULTS,...(saved.backColors||{})};
    dualRestoreView();
+   if(restoreDouble)localStorage.removeItem(DUAL_RESTORE_ONCE_KEY);
   }
  }
-}catch(e){setStatus('共有卓の復元に失敗しました：'+e.message)}
+}catch(e){
+ const previous=dualSingleBackup;
+ dualSession=null;dualSingleBackup=null;
+ if(previous){state=previous.state;settings=previous.settings;setCardSize(previous.zoom,false);sync();render()}
+ setStatus('共有卓の復元に失敗しました：'+e.message)
+}
 if(initial&&!workspaceRestoreFailed&&!storedExtraWorkspace())restoreEmptyStandaloneStock();
 dualRefreshControls();
 document.documentElement.setAttribute('data-table-core-ready','');
