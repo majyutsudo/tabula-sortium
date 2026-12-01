@@ -798,11 +798,9 @@ test('rotation mode drags the physical card without relocating or flipping it',a
  await expect(page.locator('#zone .card')).toHaveCount(1);
  const node=page.locator('#zone .card').first();
  await page.evaluate(()=>window.scrollTo(0,0));
- // Shift-click selects without opening or moving the card.
- await node.click({modifiers:['Shift']});
- await expect(page.locator('#rotateDragMode')).toBeVisible();
+ // Ordinary movement must not select the card or reveal the action panel.
  const selected=(await saved(page,WORKSPACE)).state.placed[0];
- // Select by an ordinary deliberate drag, as in the current tabletop UI.
+ await expect(page.locator('#cardControls')).toBeHidden();
  // Playwright's trial click waits for the dealt card to be stable and hit-testable.
  await node.click({trial:true});
  const box=await node.boundingBox();
@@ -810,7 +808,10 @@ test('rotation mode drags the physical card without relocating or flipping it',a
  await page.mouse.move(x,y);
  await page.mouse.down();
  await page.mouse.move(x-32,y+24,{steps:8});
+ await expect(page.locator('#cardControls')).toBeHidden();
  await page.mouse.up();
+ await expect(page.locator('#cardControls')).toBeHidden();
+ await node.click({modifiers:['Shift']});
  await expect(page.locator('#rotateDragMode')).toBeVisible();
  await page.locator('#rotateDragMode').click();
  await node.click({trial:true});
