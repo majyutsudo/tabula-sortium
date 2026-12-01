@@ -22,17 +22,22 @@ function calendarResult(results,year){
  const time=(period%2?'午前':'午後')+hour+'時'+String(minute%12*5).padStart(2,'0')+'分';
  return {valid:day>=1&&day<=monthLength,text:year+'年'+month+'月'+day+'日 '+time};
 }
+// Shared definition boundary for environments, readings and preset data.
+// A definition is optional; when present it must agree with the physical settings.
+function validDiceDefinition(snapshot,mode=snapshot?.mode){
+ const def=snapshot?.definition;
+ if(def==null)return true;
+ return !!(def.id===mode&&['sum','symbols','calendar','hexagram','positions'].includes(def.result)&&Array.isArray(snapshot.settings)&&Array.isArray(def.dice)&&def.dice.length===snapshot.settings.length&&def.dice.every((x,i)=>x&&diceSides.includes(x.sides)&&x.sides===snapshot.settings[i]?.sides&&validDiceFaces(x,def.result)));
+}
+function validDiceSetting(d,result='sum'){
+ return !!(d&&diceSides.includes(d.sides)&&typeof d.color==='string'&&/^#[0-9a-f]{6}$/i.test(d.color)&&validDiceFaces(d,result)&&(d.faceStyle!=='custom'||Array.isArray(d.faces)));
+}
 function validDiceSnapshot(v){
  if(!v||v.kind!=='dice'||!['normal','astro','iching','calendar','platonic'].includes(v.dice?.mode))return false;
  const d=v.dice,number=n=>typeof n==='number'&&Number.isFinite(n);
  const count=d.mode==='normal'?d.settings?.length:d.mode==='calendar'?calendarSides.length:d.mode==='platonic'?5:3;
  if(!Array.isArray(d.settings)||count<1||count>8||d.settings.length!==count)return false;
- if(d.settings.some(x=>!x||!diceSides.includes(x.sides)||typeof x.color!=='string'||!/^#[0-9a-f]{6}$/i.test(x.color)))return false;
- if(d.settings.some(x=>!validDiceFaces(x,d.mode==='normal'?'sum':'symbols')||(x.faceStyle==='custom'&&!Array.isArray(x.faces))))return false;
- if(d.definition!==undefined){
-  const def=d.definition;
-  if(!def||def.id!==d.mode||!['sum','symbols','calendar','hexagram','positions'].includes(def.result)||!Array.isArray(def.dice)||def.dice.length!==count||def.dice.some((x,i)=>!x||x.sides!==d.settings[i].sides||!validDiceFaces(x,def.result)))return false;
- }
+ if(!d.settings.every(x=>validDiceSetting(x,d.mode==='normal'?'sum':'symbols'))||!validDiceDefinition(d))return false;
  if(d.displayFaces!=null&&(!Array.isArray(d.displayFaces)||d.displayFaces.length!==count||d.displayFaces.some(x=>x!==null&&(!x||typeof x.glyph!=='string'||typeof x.name!=='string'))))return false;
  if(!Array.isArray(d.results)||d.results.length!==count||d.results.some((r,i)=>!Number.isInteger(r)||r<1||r>d.settings[i].sides))return false;
  if(d.mode==='platonic'&&d.settings.map(die=>die.sides).sort((a,b)=>a-b).join(',')!=='4,6,8,12,20')return false;
@@ -80,5 +85,5 @@ function matchesDeck(reading,cards){
 }
 
 function supportsSchema(version){return version==null||version===schemaVersion}
-root.TabulaStorage=Object.freeze({schemaVersion,diceSides,diceSurfaces,validDiceFaces,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
+root.TabulaStorage=Object.freeze({schemaVersion,diceSides,diceSurfaces,validDiceFaces,validDiceSetting,validDiceDefinition,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
 })(globalThis);
