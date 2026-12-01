@@ -3478,11 +3478,12 @@ function backupMultiWorkspace(){
  if(workspace)TabulaMultiWorkspace.validate(workspace);
  return workspace;
 }
+function storageOperationBusy(){return dualBusy()||window.TabulaDiceTable?.busy?.()||window.TabulaLotWorkspace?.preferencesBusy?.()||TabulaObjectView.revealActive()}
 function exportAllData(){
  try{
+  if(storageOperationBusy())throw Error('占具の操作が完了してからバックアップしてください。');
   if(isDiceTool(activeToolId())){
-   if(window.TabulaDiceTable?.busy?.())throw Error('ダイスの投擲・混合を終えてからバックアップしてください。');
-   window.TabulaTableTools?.saveDice(window.TabulaDiceTable?.snapshot?.());
+   if(window.TabulaTableTools?.saveDice(window.TabulaDiceTable?.snapshot?.())!==true)throw Error('現在のダイスの状態を保存できませんでした。');
   }
   const multiWorkspace=backupMultiWorkspace();
   // During a double-deck session the normal main table is kept separately,
@@ -3936,7 +3937,7 @@ function resetDeviceViewPreferences(){
  return persisted;
 }
 function resetSettingsAction(){
- if(dualBusy()||window.TabulaDiceTable?.busy?.()||window.TabulaLotWorkspace?.preferencesBusy?.()||TabulaObjectView.revealActive()){setStatus('操作が完了してから設定を初期化してください。');return}
+ if(storageOperationBusy()){setStatus('操作が完了してから設定を初期化してください。');return}
  if(!confirm('クロスや操作の設定を初期値に戻しますか？ 使用中の占具・配置・占例・登録した手順は残ります。'))return;
  const {deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders}=settings;
  settings=createDefaultSettings({deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders});
@@ -3952,7 +3953,7 @@ function resetSettingsAction(){
 }
 function resetEverythingAction(){
  if(dualSession){alert('全データの初期化は一組モードに戻してから実行してください。');return}
- if(dualBusy()||window.TabulaDiceTable?.busy?.()||TabulaObjectView.revealActive()){setStatus('操作が完了してから初期化してください。');return}
+ if(storageOperationBusy()){setStatus('操作が完了してから初期化してください。');return}
  if(!confirm('現在の卓、占例、自作占具、占法、編集した解説、すべての設定を削除します。必要なデータは先にバックアップしてください。続けますか？'))return;
  if(!confirm('この操作は取り消せません。本当にすべて初期化しますか？'))return;
  try{
