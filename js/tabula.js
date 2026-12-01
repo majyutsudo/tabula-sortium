@@ -3921,7 +3921,18 @@ function compareModal(){
  document.querySelectorAll('[data-register-spread]').forEach(b=>b.onclick=()=>registerSpreadFromReading(snapshots.find(x=>x.id===b.dataset.registerSpread)));
  document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>{let v=snapshots.find(x=>x.id===b.dataset.rename);if(!v)return;const name=prompt('記録の名前',v.name);if(name===null)return;v.name=name.trim()||v.name;storeSnapshots();compareModal()});
 }
-function resetSettingsAction(){if(!confirm('クロスや操作の設定を初期値に戻しますか？ 記録と登録したシャッフル手順は残ります。'))return;settings=createDefaultSettings({deckId:settings.deckId,pool:settings.pool,cardDesign:settings.cardDesign});resetFramesForSpread();recipeId='single';labelMode='off';localStorage.setItem('tabula_label_mode','off');$('tableLabelMode').value='off';resetLabelCyclePreferences();setCardSize(spreadCardSize(settings.spread));sync();render();saveLocal();setStatus('設定を初期化しました。配札と記録は残ります。')}
+function resetSettingsAction(){
+ if(dualBusy()||window.TabulaDiceTable?.busy?.()||TabulaObjectView.revealActive()){setStatus('操作が完了してから設定を初期化してください。');return}
+ if(!confirm('クロスや操作の設定を初期値に戻しますか？ 使用中の占具・配置・占例・登録した手順は残ります。'))return;
+ const {deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders}=settings;
+ settings=createDefaultSettings({deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders});
+ resetFramesForSpread();recipeId='single';labelMode='off';
+ try{localStorage.setItem('tabula_label_mode','off')}catch(e){}
+ $('tableLabelMode').value='off';resetLabelCyclePreferences();syncRecipes();
+ setCardSize(spreadCardSize(settings.spread));sync();render();notifyTool();
+ const persisted=saveLocal();
+ setStatus(persisted?'設定を初期化しました。配札と記録は残ります。':'設定を初期化しましたが、自動保存に失敗しました。');
+}
 function resetEverythingAction(){
  if(dualSession){alert('全データの初期化は一組モードに戻してから実行してください。');return}
  if(dualBusy()||window.TabulaDiceTable?.busy?.()||TabulaObjectView.revealActive()){setStatus('操作が完了してから初期化してください。');return}
