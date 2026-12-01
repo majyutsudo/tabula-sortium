@@ -213,3 +213,30 @@ for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
     expect(overlapX>1&&overlapY>1).toBe(false);
   }
 });
+
+test('pinch hands off to single-finger pan and full-view recovery clears the camera',async({page})=>{
+ await page.goto('/table.html');
+ await expect(page.locator('#stage')).toHaveClass(/mobile-camera-enabled/);
+ const stage=page.locator('#stage');
+ await stage.scrollIntoViewIfNeeded();
+ const box=await stage.boundingBox();
+ expect(box).toBeTruthy();
+ const x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2);
+ const cdp=await page.context().newCDPSession(page);
+ const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+ const point=(id,x,y)=>({id,x,y});
+ const transform=()=>page.locator('#surface').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).toJSON());
+ await send('touchStart',[point(1,x-25,y),point(2,x+25,y)]);
+ await send('touchMove',[point(1,x-55,y),point(2,x+55,y)]);
+ await expect.poll(async()=> (await transform()).a).toBeGreaterThan(1.5);
+ await send('touchEnd',[point(1,x-55,y)]);
+ const before=await transform();
+ await send('touchMove',[point(1,x-85,y+20)]);
+ await expect.poll(async()=>{const m=await transform();return Math.hypot(m.e-before.e,m.f-before.f)}).toBeGreaterThan(5);
+ await send('touchEnd',[]);
+ await expect(stage).not.toHaveClass(/camera-moving/);
+ await page.getByRole('button',{name:'卓の拡大と移動を解除して全景に戻る'}).click();
+ await expect.poll(async()=> (await transform()).a).toBe(1);
+ await expect(stage).not.toHaveClass(/camera-moving/);
+ await cdp.detach();
+});
