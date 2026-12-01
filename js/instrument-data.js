@@ -66,11 +66,16 @@ function metadataEditor(host,read,changed=()=>{},omit=[]){
  const alternate=document.createElement('input');alternate.type='checkbox';alternate.checked=read()?.alternateExtraction===true;const choice=document.createElement('label');choice.className='choice';choice.append(alternate,document.createTextNode('別の抽出方法でも使用する（山札・籤筒）'));host.prepend(choice);alternate.onchange=()=>{const target=read();if(target)target.alternateExtraction=alternate.checked;changed()};
  return {refresh(){for(const [id,input] of controls)input.value=read()?.[id]||'';alternate.checked=read()?.alternateExtraction===true},read(){return {...Object.fromEntries([...controls].map(([id,input])=>[id,input.value])),alternateExtraction:alternate.checked}}};
 }
+function metadataDetails(anchor,read,changed=()=>{},omit=[]){
+ const host=document.createElement('details'),summary=document.createElement('summary'),fields=document.createElement('div');
+ summary.textContent='共通情報項目';host.append(summary,fields);anchor.after(host);
+ return metadataEditor(fields,read,changed,omit);
+}
 // Read-only catalogue adapters: content identity and extraction mode are independent.
 const providers=new Map();
 function registerCatalogue(kind,provider){if(typeof provider!=='function'||providers.has(kind))throw Error('Invalid catalogue provider');providers.set(kind,provider)}
 function catalogues(){return [...providers].flatMap(([kind,provider])=>provider().map(set=>({...set,kind,ref:kind+':'+set.id})))}
 function catalogue(ref){return catalogues().find(set=>set.ref===ref)||null}
 const draw=(...args)=>root.TabulaPool.draw(...args);
-root.TabulaInstrumentData=Object.freeze({fields,profiles,textFields,itemEditor,setFields,setMetadata,extractionMethods,metadataEditor,textRecord,information,cardInfo,dieFaceInfo,visibleFields,registerCatalogue,catalogues,catalogue,draw});
+root.TabulaInstrumentData=Object.freeze({fields,profiles,textFields,itemEditor,setFields,setMetadata,extractionMethods,metadataEditor,metadataDetails,textRecord,information,cardInfo,dieFaceInfo,visibleFields,registerCatalogue,catalogues,catalogue,draw});
 })(globalThis);
