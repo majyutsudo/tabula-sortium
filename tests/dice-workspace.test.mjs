@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import '../js/multi-workspace.js';
+import '../js/storage-format.js';
 const file=(name)=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 
 test('native dice render surface belongs to the TABULA table and shares altar',()=>{
@@ -394,8 +395,9 @@ test('ring grooves and highlights share the selected ground color',()=>{
 test('D6 numerals route through the chosen finish and keep the point defaults',()=>{
  const engine=file('js/dice-table-engine.js');
  const source=engine.slice(engine.indexOf('function cubeFaceTexture('),engine.indexOf('function makeDie('));
- const styles=engine.slice(engine.indexOf('function normalFaceStyle('),engine.indexOf('function renderNormalEditor('));
+ const styles=engine.slice(engine.indexOf('function normalFaceStyle('),engine.indexOf('function dieUseControl('));
  const texture=new Function(`
+  const window={TabulaStorage:globalThis.TabulaStorage};
   const resinColor=die=>die.color;
   const numberTexture=(...args)=>['number',...args];
   const faceTexture=(...args)=>['points',...args];
@@ -407,10 +409,10 @@ test('D6 numerals route through the chosen finish and keep the point defaults',(
   return cubeFaceTexture;
  `)();
  const color='#c7b48d';
- assert.deepEqual(texture(4,{color,surface:'standard'},0),['points',4,color,'standard']);
+ assert.deepEqual(texture(4,{color,surface:'standard',faceStyle:'pips'},0),['points',4,color,'standard']);
  assert.deepEqual(texture(4,{color,surface:'standard',faceStyle:'numerals'},0),['number',4,color,6,'standard']);
- assert.deepEqual(texture(4,{color,surface:'ring'},0),['finish',4,color,'ring',0,false,'ring']);
- assert.deepEqual(texture(4,{color,surface:'ring',faceStyle:'numerals'},0),['ring number',4,color,6,142,3,'ring']);
+ assert.deepEqual(texture(4,{color,surface:'standard',faceStyle:'ring-pips'},0),['finish',4,color,'ring',0,false,'standard']);
+ assert.deepEqual(texture(4,{color,surface:'standard',faceStyle:'ring-numerals'},0),['ring number',4,color,6,142,3,'standard']);
  assert.deepEqual(texture(4,{color,surface:'ivory',faceStyle:'numerals'},0),['finish',4,color,'ivory',0,true]);
  assert.deepEqual(texture(1,{markings:'engraved',faces:['初'],ink:'#000000'},0),['I Ching','初',0,'#000000']);
  assert.match(engine,/faceStyle:normalFaceStyle\(d\)/);
@@ -471,5 +473,5 @@ test('native dice transitions do not retain the retired iframe messaging path',(
  const engine=file('js/dice-table-engine.js'),workspace=file('js/dice-workspace.js');
  assert.doesNotMatch(engine,/pendingParentMode|tabula:dice:mode|setMode\(id\)/);
  assert.match(engine,/restore:enterDice/);
- assert.match(workspace,/\.restore\(snapshot,id\)/);
+ assert.match(workspace,/\?\.restore\(snapshot,id\)/);
 });
