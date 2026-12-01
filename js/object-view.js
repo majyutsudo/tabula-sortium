@@ -158,7 +158,7 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  let hidden=false,flight=null,flip=null,effectTimer=null,watchdog=null,cancelled=false,stopPaperSound=null;
  const viewport=window.visualViewport;
  let viewportPose=null;
- let readingReady=false,view={scale:1,x:0,y:0},gesture=null,suppressUntil=0;
+ let readingReady=false,view={scale:1,x:0,y:0},gesture=null,suppressUntil=0,gestureUsed=false;
  const contacts=new Map();
  function paintView(){
   const bounds=dialog.getBoundingClientRect(),base=body.getBoundingClientRect();
@@ -188,13 +188,14 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
    if(Math.hypot(a.x-gesture.x,a.y-gesture.y)<4)return;
    view.x=gesture.view.x+a.x-gesture.x;view.y=gesture.view.y+a.y-gesture.y;
   }else return;
-  suppressUntil=Date.now()+500;paintView();
+  gestureUsed=true;suppressUntil=Date.now()+500;paintView();
  }
- function releaseContact(e){if(!contacts.delete(e.pointerId))return;if(gesture?.d||Date.now()<suppressUntil)suppressUntil=Date.now()+500;startGesture()}
+ function releaseContact(e){if(!contacts.delete(e.pointerId))return;if(gestureUsed||gesture?.d)suppressUntil=Date.now()+500;startGesture()}
  dialog.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||session.closing)return;
+  if(!contacts.size)gestureUsed=false;
   contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(contacts.size>1)suppressUntil=Date.now()+500;
+  if(contacts.size>1){gestureUsed=true;suppressUntil=Date.now()+500}
   if(readingReady){try{dialog.setPointerCapture(e.pointerId)}catch{}startGesture()}
  });
  dialog.addEventListener('pointermove',e=>{if(!contacts.has(e.pointerId))return;contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});updateGesture()});
@@ -226,7 +227,7 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
  }
  function finish(cancel=false){if(session.closing)return;session.closing=true;cancelled=cancel;stopPaperSound?.();stopPaperSound=null;flight?.cancel();flip?.cancel();clearTimeout(effectTimer);if(cancel&&!session.committed){cleanup();return}showFront();commit();
   if(reduced||!object.animate){cleanup();return}
-  const target=origin.isConnected?origin.getBoundingClientRect():rect,now=object.getBoundingClientRect();
+  const target=origin.isConnected?origin.getBoundingClientRect():rect;
   const base=body.getBoundingClientRect();
   const dx=target.left+target.width/2-(base.left+base.width/2),dy=target.top+target.height/2-(base.top+base.height/2);
   const animation=object.animate([{transform:object.style.transform||'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.max(.01,Math.min(target.width/Math.max(1,object.offsetWidth),target.height/Math.max(1,object.offsetHeight)))+')',opacity:.3}],{duration:360,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
