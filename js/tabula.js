@@ -7582,7 +7582,7 @@ TabulaClothFigures.bind((id,percent)=>{
  saveLocal();
 });
 let initial=null;try{initial=localStorage.getItem(KEY)}catch(e){workspaceRestoreFailed=true;setStatus('保存領域を読み込めませんでした。')}
-if(initial){restoreLocal()}else{if(new URLSearchParams(location.search).get('cloth')==='velour')settings.clothFigure='circle';resetFramesForSpread();setCardSize(spreadCardSize(settings.spread));sync();initialize()}
+if(initial){restoreLocal()}else if(workspaceRestoreFailed){sync();render()}else{if(new URLSearchParams(location.search).get('cloth')==='velour')settings.clothFigure='circle';resetFramesForSpread();setCardSize(spreadCardSize(settings.spread));sync();initialize()}
 try{
  const raw=localStorage.getItem(DUAL_SESSION_KEY);
  if(raw){
@@ -7596,7 +7596,7 @@ try{
    dualSession.appearances={A:'standard',B:'standard',...(saved.appearances||{})};
    dualSession.backColors={...DUAL_BACK_DEFAULTS,...(saved.backColors||{})};
    dualRestoreView();
-   if(restoreDouble)localStorage.removeItem(DUAL_RESTORE_ONCE_KEY);
+   if(restoreDouble){try{localStorage.removeItem(DUAL_RESTORE_ONCE_KEY)}catch(e){console.warn('復元マーカーを解除できませんでした',e)}}
   }
  }
 }catch(e){
