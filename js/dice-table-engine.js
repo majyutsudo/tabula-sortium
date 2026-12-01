@@ -419,7 +419,7 @@ function renderSettings(){
   emitDice();
  });
 }
-function normalSurface(surface){return ['ivory','brass','glow','obsidian','gold','silver'].includes(surface)?surface:'standard'}
+function normalSurface(surface){return window.TabulaStorage.diceSurfaces.includes(surface)?surface:'standard'}
 function normalFaceStyle(d){
  if(d.faceStyle==='ring-numerals'||d.faceStyle==='ring-pips')return d.sides===6?d.faceStyle:'ring-numerals';
  if(d.surface==='ring')return d.sides===6&&d.faceStyle!=='numerals'?'ring-pips':'ring-numerals';
@@ -456,7 +456,7 @@ function renderNormalEditor(host,settings,change){
   name.setAttribute('aria-label','ダイス'+(i+1)+'のラベル');
   name.addEventListener('change',()=>change(()=>{d.userLabel=name.value.trim().slice(0,36)},'label'));
   const sides=document.createElement('select');sides.setAttribute('aria-label','ダイス'+(i+1)+'の面数');
-  for(const n of [4,6,8,10,12,20])sides.add(new Option('D'+n,String(n)));sides.value=String(d.sides);
+  for(const n of window.TabulaStorage.diceSides)sides.add(new Option('D'+n,String(n)));sides.value=String(d.sides);
   const material=document.createElement('select');material.className='material';material.setAttribute('aria-label','ダイス'+(i+1)+'の素材');
   for(const [key,name] of [['standard','樹脂'],['ivory','象牙風'],['brass','古真鍮'],['glow','蓄光'],['obsidian','黒曜石'],['gold','磨き金'],['silver','鏡面銀']])material.add(new Option(name,key));material.value=normalSurface(d.surface);
   const faceStyle=document.createElement('select');faceStyle.setAttribute('aria-label','ダイス'+(i+1)+'の目の表記');
@@ -631,7 +631,7 @@ function restoreDice(saved,id,sizePercent){
  if(valid){
   if(id==='normal'&&saved.resultMode==='accumulate')normalResultMode='accumulate';
   if(id==='normal'&&saved.settings.length>=1&&saved.settings.length<=8){
-   diceSettings=saved.settings.map(d=>({sides:[4,6,8,10,12,20].includes(d.sides)?d.sides:6,
+   diceSettings=saved.settings.map(d=>({sides:window.TabulaStorage.diceSides.includes(d.sides)?d.sides:6,
     color:/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#c7b48d',
     surface:normalSurface(d.surface),glowColor:glowColorKey(d.glowColor),
     faceStyle:normalFaceStyle(d),
