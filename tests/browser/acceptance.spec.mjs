@@ -4,6 +4,33 @@ const WORKSPACE='tabula_sortium_v01';
 const SPREADS='tabula_sortium_spread_library_v1';
 const saved=(page,key)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 
+
+async function closePlacementMenu(page){
+ const content=page.locator('#placementToolsContent');
+ if(await content.isVisible())await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
+}
+async function dragStockToPile(page,pile){
+ await closePlacementMenu(page);
+ const stock=page.locator('#deck');
+ await stock.scrollIntoViewIfNeeded();
+ await expect(pile).toBeVisible();
+ const from=await stock.boundingBox(),to=await pile.boundingBox();
+ expect(from&&to).toBeTruthy();
+ const x=from.x+from.width/2,y=from.y+from.height/2;
+ const tx=to.x+to.width/2,ty=to.y+to.height/2;
+ const hits=await page.evaluate(({x,y,tx,ty})=>({
+  stock:!!document.elementFromPoint(x,y)?.closest('#deck')&&!document.elementFromPoint(x,y)?.closest('.deck-move-handle'),
+  pile:document.elementFromPoint(tx,ty)?.closest('.table-pile')?.dataset.pileId
+ }),{x,y,tx,ty});
+ expect(hits.stock,'stock drag must start on the visible stock face').toBe(true);
+ expect(hits.pile,'stock drag must land on the intended visible pile').toBe(await pile.getAttribute('data-pile-id'));
+ const id=await pile.getAttribute('data-pile-id');
+ const count=(await saved(page,WORKSPACE)).state.tablePiles.find(p=>p.id===id).cards.length;
+ await page.mouse.move(x,y);await page.mouse.down();
+ await page.mouse.move(tx,ty,{steps:12});await page.mouse.up();
+ await expect.poll(async()=>(await saved(page,WORKSPACE)).state.tablePiles.find(p=>p.id===id)?.cards.length).toBe(count+1);
+}
+
 test.beforeEach(async ({page})=>{
   await page.goto('/table.html');
   await page.evaluate(()=>localStorage.clear());
@@ -62,12 +89,7 @@ test('zoomed desktop pile card drag is not stolen by background pan',async ({pag
  await page.locator('#zone').click({position:{x:290,y:240}});
  const pile=page.locator('#zone .table-pile').first();
  for(let i=0;i<3;i++){
-  const deck=await page.locator('#deck').boundingBox();
-  const target=await pile.boundingBox();
-  await page.mouse.move(deck.x+deck.width/2,deck.y+deck.height/2);
-  await page.mouse.down();
-  await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:12});
-  await page.mouse.up();
+  await dragStockToPile(page,pile);
  }
  const grip=await pile.locator('.table-pile-fan-grip').boundingBox();
  await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
@@ -136,12 +158,13 @@ test('stacking cards at a registered position keeps that slot assigned',async ({
  await expect.poll(async ()=>((await saved(page,WORKSPACE)).state.placed.length)).toBe(3);
  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール');
  const cards=page.locator('#zone .card');
+ await cards.nth(0).scrollIntoViewIfNeeded();
  const source=await cards.nth(0).boundingBox();
  const target=await cards.nth(1).boundingBox();
  await page.mouse.move(source.x+source.width/2,source.y+source.height/2);
  await page.mouse.down();
  await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:12});
- await page.waitForTimeout(800);
+ await expect(cards.nth(1)).toHaveClass(/stack-hover-target/);
  await page.mouse.up();
  const state=(await saved(page,WORKSPACE)).state;
  expect(state.tablePiles).toHaveLength(1);
@@ -189,12 +212,7 @@ test('Open reveals only the top card in each pile, including expanded piles',asy
  await page.locator('#zone').click({position:{x:270,y:230}});
  const pile=page.locator('#zone .table-pile').first();
  for(let i=0;i<3;i++){
-  const deck=await page.locator('#deck').boundingBox();
-  const target=await pile.boundingBox();
-  await page.mouse.move(deck.x+deck.width/2,deck.y+deck.height/2);
-  await page.mouse.down();
-  await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:12});
-  await page.mouse.up();
+  await dragStockToPile(page,pile);
  }
  await page.evaluate(key=>{
   const saved=JSON.parse(localStorage.getItem(key));
@@ -269,12 +287,7 @@ test('tapping the top card of a pile flips it without removing it',async ({page}
  await page.locator('#placementToolsContent #addTablePile').click();
  await page.locator('#zone').click({position:{x:250,y:230}});
  const pile=page.locator('#zone .table-pile').first();
- const deck=await page.locator('#deck').boundingBox();
- const target=await pile.boundingBox();
- await page.mouse.move(deck.x+deck.width/2,deck.y+deck.height/2);
- await page.mouse.down();
- await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:12});
- await page.mouse.up();
+ await dragStockToPile(page,pile);
  await expect(pile.locator('.table-pile-top')).toHaveCount(1);
  const before=(await saved(page,WORKSPACE)).state;
  const physical=before.tablePiles[0].cards[0].instanceId;
@@ -334,12 +347,7 @@ test('first pile fan gesture renders lower cards immediately and lifted stack is
  await page.locator('#zone').click({position:{x:230,y:210}});
  const pile=page.locator('#zone .table-pile').first();
  for(let i=0;i<3;i++){
-  const deck=await page.locator('#deck').boundingBox();
-  const target=await pile.boundingBox();
-  await page.mouse.move(deck.x+deck.width/2,deck.y+deck.height/2);
-  await page.mouse.down();
-  await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:12});
-  await page.mouse.up();
+  await dragStockToPile(page,pile);
  }
  const grip=await pile.locator('.table-pile-fan-grip').boundingBox();
  const gx=grip.x+grip.width/2,gy=grip.y+grip.height/2;
@@ -368,12 +376,7 @@ test('returning an accidentally lifted sequence to its origin does not split the
  await page.locator('#zone').click({position:{x:240,y:240}});
  const pile=page.locator('#zone .table-pile').first();
  for(let i=0;i<3;i++){
-  const deck=await page.locator('#deck').boundingBox();
-  const target=await pile.boundingBox();
-  await page.mouse.move(deck.x+deck.width/2,deck.y+deck.height/2);
-  await page.mouse.down();
-  await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:12});
-  await page.mouse.up();
+  await dragStockToPile(page,pile);
  }
  const grip=await pile.locator('.table-pile-fan-grip').boundingBox();
  const gx=grip.x+grip.width/2,gy=grip.y+grip.height/2;
@@ -401,12 +404,7 @@ test('pile spreads diagonally and retains its fan after reload',async ({page})=>
   await page.locator('#zone').click({position:{x:250,y:240}});
   const pile=page.locator('#zone .table-pile').first();
   for(let i=0;i<3;i++){
-    const deck=await page.locator('#deck').boundingBox();
-    const target=await pile.boundingBox();
-    await page.mouse.move(deck.x+deck.width/2,deck.y+deck.height/2);
-    await page.mouse.down();
-    await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:12});
-    await page.mouse.up();
+    await dragStockToPile(page,pile);
   }
   await expect(pile.locator('.table-pile-top')).toHaveCount(1);
   const grip=await pile.locator('.table-pile-fan-grip').boundingBox();
@@ -488,6 +486,7 @@ test('registered spread can be opened in workbench, aligned, then cancelled with
   await page.evaluate(({key,item})=>localStorage.setItem(key,JSON.stringify([item])),{key:SPREADS,item:fixture});
   await page.reload();
   const before=await saved(page,WORKSPACE);
+  const registered=(await saved(page,SPREADS))[0];
   await page.locator('#spreadNotebook').click();
   await expect(page.locator('#spreadArchive')).toBeVisible();
   await expect(page.locator('#archiveItems')).toContainText(fixture.name);
@@ -500,7 +499,8 @@ test('registered spread can be opened in workbench, aligned, then cancelled with
   const after=await saved(page,WORKSPACE);
   expect(after.state.deck).toEqual(before.state.deck);
   expect(after.state.placed).toEqual(before.state.placed);
-  expect((await saved(page,SPREADS))[0]).toEqual(fixture);
+  expect((await saved(page,SPREADS))[0]).toMatchObject(fixture);
+  if(registered.identity)expect((await saved(page,SPREADS))[0].identity).toEqual(registered.identity);
 });
 
 test('new custom spread is created from a free table and is selectable after reload',async ({page})=>{
@@ -869,7 +869,7 @@ test('whole-spread arrows translate every saved slot together and keep circular 
  await page.locator('#spreadNotebook').click();
  await page.locator('#archiveItems').getByRole('button',{name:'編集'}).click();
  const snapshot=()=>page.locator('#zone .card').evaluateAll(nodes=>nodes.map(n=>({
-  x:parseFloat(n.style.left),y:parseFloat(n.style.top),angle:parseFloat(n.style.getPropertyValue('--rotation'))
+  x:parseFloat(n.style.left),y:parseFloat(n.style.top.replace(/^calc\(/,'')),angle:parseFloat(n.style.getPropertyValue('--rotation'))
  })));
  const original=await snapshot();
  await page.locator('#spreadTranslateStep').selectOption('2');
