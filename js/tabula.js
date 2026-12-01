@@ -787,6 +787,7 @@ function installTableCamera(){
  }
  function resetCameraGesture(){
   const ids=[...touches.keys(),oneFingerPan?.id,mousePan?.id].filter(id=>id!=null);
+  if(firstCard&&drag)cancelCardGesture();
   touches.clear();gesture=null;blocked=false;oneFingerPan=null;mousePan=null;firstCard=null;suppressClickUntil=0;
   stage.classList.remove('camera-moving');
   for(const id of ids){try{if(stage.hasPointerCapture(id))stage.releasePointerCapture(id)}catch(e){}}
@@ -823,8 +824,7 @@ function installTableCamera(){
    // a cancelled/captured pointer can otherwise leave an orphaned ID in the
    // gesture map and incorrectly suppress every later card tap and drag.
    if(e.isPrimary){
-    touches.clear();blocked=false;gesture=null;oneFingerPan=null;
-    stage.classList.remove('camera-moving');
+    resetCameraGesture();
    }
    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(touches.size===1){blocked=false;const card=e.target.closest('.card');const index=card?Number(card.dataset.index):-1;const p=state.placed[index];firstCard=p?{index,x:p.x,y:p.y,manualMoved:p.manualMoved}:null;}
@@ -842,7 +842,7 @@ function installTableCamera(){
  function end(e){
   if(!mobileCameraEnabled()||pilePlacementArmed)return;
   if(touches.has(e.pointerId))touches.delete(e.pointerId);
-  if(blocked){suppressClickUntil=Date.now()+450;stopEvent(e);if(touches.size>=2)startPair();else gesture=null;if(!touches.size){blocked=false;firstCard=null;stage.classList.remove('camera-moving');saveTableCamera()}}
+  if(blocked){suppressClickUntil=Date.now()+450;stopEvent(e);if(touches.size>=2)startPair();else gesture=null;if(!touches.size){blocked=false;firstCard=null;stage.classList.remove('camera-moving');saveTableCamera()}else if(touches.size===1&&e.type==='pointerup'&&tableCamera.scale>1){const [id,p]=touches.entries().next().value;blocked=false;firstCard=null;oneFingerPan={id,x:p.x,y:p.y,viewX:tableCamera.x,viewY:tableCamera.y,moved:true}}}
   if(oneFingerPan&&oneFingerPan.id===e.pointerId){const moved=oneFingerPan.moved;oneFingerPan=null;stage.classList.remove('camera-moving');saveTableCamera();if(moved)suppressClickUntil=Date.now()+450;else if(e.type==='pointerup'){state.selected=null;updateCardSelection()}stopEvent(e)}
   if(mousePan&&mousePan.id===e.pointerId){mousePan=null;suppressClickUntil=Date.now()+450;stage.classList.remove('camera-moving');saveTableCamera();stopEvent(e)}
  }
@@ -912,7 +912,15 @@ function installDesktopTableViews(){
  },true);
  function endBackgroundPan(e){if(!backgroundPan||backgroundPan.id!==e.pointerId)return;backgroundPan=null;saveDesktopTablePan();document.body.classList.remove('pc-table-dragging');e.preventDefault();e.stopImmediatePropagation()}
  stage.addEventListener('pointerup',endBackgroundPan,true);stage.addEventListener('pointercancel',endBackgroundPan,true);
- stage.addEventListener('lostpointercapture',()=>{backgroundPan=null;document.body.classList.remove('pc-table-dragging')});
+ function resetBackgroundPan(){const id=backgroundPan?.id;backgroundPan=null;backgroundMoved=false;document.body.classList.remove('pc-table-dragging');if(id!=null){try{if(stage.hasPointerCapture(id))stage.releasePointerCapture(id)}catch(e){}saveDesktopTablePan()}}
+ stage.addEventListener('lostpointercapture',e=>{if(e.target===stage&&backgroundPan?.id===e.pointerId)resetBackgroundPan()});
+ window.addEventListener('blur',resetBackgroundPan);
+ window.addEventListener('pagehide',resetBackgroundPan);
+ window.addEventListener('resize',resetBackgroundPan);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)resetBackgroundPan()});
+ document.addEventListener('close',e=>{if(e.target instanceof HTMLDialogElement)resetBackgroundPan()},true);
+ new MutationObserver(resetBackgroundPan).observe($('modalBg'),{attributes:true,attributeFilter:['class']});
+ window.addEventListener('tabula:tool-context',resetBackgroundPan);
  stage.addEventListener('click',e=>{if(backgroundMoved&&!e.target.closest('.card,#deck,button')){e.preventDefault();e.stopImmediatePropagation();backgroundMoved=false}},true);
 
  $('zoomReset').after(group);window.addEventListener('resize',()=>{applyDesktopTableView();applyTableCamera();render()});applyDesktopTableView();
