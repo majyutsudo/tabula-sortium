@@ -3622,7 +3622,7 @@ function readExternalFile(file){
    restored.set(TabulaInstrumentStore.KEY,JSON.stringify(TabulaInstrumentStore.library(data.instrumentSets||[])));
    restored.set(TabulaInstrumentStore.LOT_KEY,data.lotWorkspace?JSON.stringify(TabulaInstrumentStore.lotSnapshot(data.lotWorkspace)):null);
    if(data.lotVesselPreferences!==undefined){if(!data.lotVesselPreferences||typeof data.lotVesselPreferences!=='object'||Array.isArray(data.lotVesselPreferences))throw Error('籤筒の設定が不正です。');restored.set('tabula_lot_vessel_preferences_v1',JSON.stringify(Object.fromEntries(Object.entries(data.lotVesselPreferences).map(([key,value])=>[key,TabulaInstrumentStore.vesselAppearance(value)]))))}
-   if(data.normalDicePresets!==undefined){if(!Array.isArray(data.normalDicePresets)||!data.normalDicePresets.every(v=>window.TabulaDiceWorkspace.validPreset(v)))throw Error('ダイスプリセットが不正です。');restored.set('tabula_normal_dice_presets_v1',JSON.stringify(data.normalDicePresets))}
+   {const presets=data.normalDicePresets??[];if(!Array.isArray(presets)||!presets.every(v=>window.TabulaDiceWorkspace.validPreset(v))||new Set(presets.map(v=>v.name)).size!==presets.length)throw Error('ダイスプリセットが不正です。');restored.set('tabula_normal_dice_presets_v1',JSON.stringify(presets))}
    if(data.dealActions!==undefined){if(!Array.isArray(data.dealActions)||!data.dealActions.every(v=>TabulaDealWorkbench.validAction(v)))throw Error('ディール手順が不正です。');restored.set('tabula-deal-actions-v1',JSON.stringify(data.dealActions))}
    writeRestoredStorage(restored);
   }catch(e){
