@@ -32,6 +32,24 @@ function bind(element,{area,enabled=()=>true,accept=()=>true,preview,commit,canc
  element.addEventListener('pointerleave',e=>{if(drag&&!drag.moved)finish(e,true)});
  element.addEventListener('click',e=>{if(suppress&&e.detail!==0){suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 }
+// Scope temporary listeners to one captured pointer. Cleanup is idempotent,
+// and loss of capture cancels rather than committing a partial gesture.
+function trackPointer(element,pointerId,{move,finish,cancel,capture=false}){
+ let active=true;
+ const matches=e=>active&&e.pointerId===pointerId;
+ const update=e=>{if(matches(e))move?.(e)};
+ const end=e=>{if(matches(e)){clear();finish?.(e)}};
+ const abort=e=>{if(matches(e)){clear();cancel?.(e)}};
+ const lost=e=>{if(e.target===element)abort(e)};
+ const listeners=[['pointermove',update],['pointerup',end],['pointercancel',abort],['lostpointercapture',lost]];
+ function clear(){
+  if(!active)return;
+  active=false;
+  for(const [name,fn] of listeners)element.removeEventListener(name,fn,capture);
+ }
+ for(const [name,fn] of listeners)element.addEventListener(name,fn,capture);
+ return clear;
+}
 // Shared rotation geometry, including the stable centre-grab fallback.
 function rotationGesture(rect,e,initial){
  const cx=(rect.left+rect.right)/2,cy=(rect.top+rect.bottom)/2,startX=e.clientX;
@@ -141,11 +159,8 @@ function bindFan(grip,{enabled=()=>true,read,dimensions,onStart,preview,commit,c
    const lx=dx*Math.cos(angle)+dy*Math.sin(angle),ly=-dx*Math.sin(angle)+dy*Math.cos(angle);
    last=root.TabulaObjectEngine.fanVector(initial.dx+lx/steps/dim.w,initial.dy+ly/steps/dim.h);preview(last);
   };
-  const clear=()=>{grip.removeEventListener('pointermove',update);grip.removeEventListener('pointerup',finish);grip.removeEventListener('pointercancel',abort);grip.removeEventListener('lostpointercapture',abort)};
-  const finish=ev=>{if(ev.pointerId!==e.pointerId)return;clear();commit(moved?last:{dx:0,dy:0})};
-  const abort=ev=>{if(ev.pointerId!==e.pointerId)return;clear();cancel?.(initial)};
-  grip.addEventListener('pointermove',update);grip.addEventListener('pointerup',finish);grip.addEventListener('pointercancel',abort);grip.addEventListener('lostpointercapture',abort);
+  trackPointer(grip,e.pointerId,{move:update,finish:()=>commit(moved?last:{dx:0,dy:0}),cancel:()=>cancel?.(initial)});
  });
 }
-root.TabulaObjectDrag=Object.freeze({bind,bindRotation,rotationGesture,createLongPress,bindSelection,overlapTarget,stackIntent,pileTool,bindFan,STACK_DWELL_MS});
+root.TabulaObjectDrag=Object.freeze({bind,trackPointer,bindRotation,rotationGesture,createLongPress,bindSelection,overlapTarget,stackIntent,pileTool,bindFan,STACK_DWELL_MS});
 })(globalThis);
