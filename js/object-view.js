@@ -189,6 +189,12 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
   const animation=object.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.max(.01,Math.min(target.width/now.width,target.height/now.height))+')',opacity:.3}],{duration:360,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
   guard(1200);animation.finished.then(cleanup,cleanup);
  }
+ // Safari can handle native pinch gestures independently of pointer events.
+ // Block them only while this non-scrollable revelation owns the viewport.
+ const preventNativeZoom=e=>{if(e.cancelable)e.preventDefault()};
+ const preventMultiTouch=e=>{if(e.touches.length>1)preventNativeZoom(e)};
+ for(const type of ['gesturestart','gesturechange','gestureend'])dialog.addEventListener(type,preventNativeZoom,{passive:false,capture:true});
+ for(const type of ['touchstart','touchmove'])dialog.addEventListener(type,preventMultiTouch,{passive:false,capture:true});
  dialog.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();finish(true)});
  dialog.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();finish(!session.committed)});
  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(e.key==='Escape')finish(true);else finish(!session.committed)}});
