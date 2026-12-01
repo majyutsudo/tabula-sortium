@@ -9,7 +9,7 @@ function install(api){
  field.append(heading,picker,trigger);host.closest('label')?.after(field);
  const STORE='tabula-deal-actions-v1';
  let dialog=null;
- function saved(){try{const v=JSON.parse(localStorage.getItem(STORE)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+ function saved(){try{const v=JSON.parse(localStorage.getItem(STORE)||'[]');return Array.isArray(v)?v.filter(validAction):[]}catch(e){return []}}
  const quickPicker=document.createElement('select');quickPicker.id='quickDealChoice';quickPicker.setAttribute('aria-label','卓上のディール手順を選択');quickPicker.title='ディール手順を選択';const dealButton=document.getElementById('quickDeal');if(dealButton){const group=document.createElement('div');group.className='quick-action-choice';dealButton.before(group);group.append(dealButton,quickPicker)}
  function refreshPicker(){const current=picker.value==='__standard_up__'?'':picker.value;picker.replaceChildren();for(const [value,label] of [['','番号順']]){const option=document.createElement('option');option.value=value;option.textContent=label;picker.append(option)}saved().forEach(item=>{const option=document.createElement('option');option.value=item.name;option.textContent=item.name;picker.append(option)});picker.value=[...picker.options].some(o=>o.value===current)?current:'';quickPicker.replaceChildren(...[...picker.options].map(o=>o.cloneNode(true)));const editOption=document.createElement('option');editOption.value='__edit__';editOption.textContent='手順を編集・登録…';quickPicker.append(editOption);quickPicker.value=picker.value;quickPicker.dispatchEvent(new Event('tabula:deal-choice-updated',{bubbles:true}))}
  // Facing is controlled by the dedicated tabletop selector, never by the procedure picker.
@@ -139,5 +139,6 @@ function install(api){
  refreshPicker();trigger.onclick=()=>{if(dialog)return;try{open()}catch(error){if(dialog){dialog.remove();dialog=null}const reason=error&&error.message?error.message:String(error);api.status('ディール編集画面のエラー：'+reason);window.alert('ディール編集画面を開けませんでした。\n'+reason)}};
  return Object.freeze({executeSelected,resetSavedActions});
 }
-root.TabulaDealWorkbench=Object.freeze({install});
+function validAction(v){return !!v&&typeof v.name==='string'&&!!v.name.trim()&&Array.isArray(v.steps)&&v.steps.every(s=>s&&typeof s==='object'&&typeof s.type==='string')}
+root.TabulaDealWorkbench=Object.freeze({install,validAction});
 })(globalThis);
