@@ -40,10 +40,10 @@ test('free tabletop frames compact ordered stacks then refill vacancies from sto
  await page.reload();
  state=(await saved(page,WORKSPACE)).state;
  expect(state.tablePiles.map(p=>p.cards.length)).toEqual([2,1,1]);
- await expect(page.locator('.table-shortcuts > button')).toHaveCount(5);
+ await expect(page.locator('.table-shortcuts > button:visible')).toHaveCount(5);
 });
 test('advanced placement popup groups controls and preserves five basic shortcuts',async ({page})=>{
- await expect(page.locator('.table-shortcuts > button')).toHaveCount(5);
+ await expect(page.locator('.table-shortcuts > button:visible')).toHaveCount(5);
  await page.locator('#placementTools > button[aria-label="配置設定を開く"]').click();
  const popup=page.locator('#placementToolsContent');
  await expect(popup.locator('[data-group="placement"] .placement-tools-heading')).toHaveText('配置');
@@ -87,7 +87,7 @@ test('zoomed desktop pile card drag is not stolen by background pan',async ({pag
 });
 test('primary shortcuts stay at five while pile creation is in placement popover',async ({page})=>{
  await expect(page.locator('.table-shortcuts button#addTablePile')).toHaveCount(0);
- await expect(page.locator('.table-shortcuts > button')).toHaveCount(5);
+ await expect(page.locator('.table-shortcuts > button:visible')).toHaveCount(5);
  const popup=page.locator('#placementToolsContent');
  const add=popup.locator('#addTablePile');
  await expect(add).toBeHidden();
@@ -152,7 +152,7 @@ test('stacking cards at a registered position keeps that slot assigned',async ({
 });
 test('deliberately hovering a dropped card turns exactly two cards into a pile',async ({page})=>{
  await page.locator('#spreadQuickSelect').selectOption('free');
- await expect(page.locator('.table-shortcuts > button')).toHaveCount(5);
+ await expect(page.locator('.table-shortcuts > button:visible')).toHaveCount(5);
  await page.locator('#quickDeal').click();
  await page.locator('#quickDeal').click();
  await page.evaluate(key=>{
@@ -988,7 +988,7 @@ test('selectable deal animation uses spin and petal trajectories without spread 
 });
 
 test('table display settings live in management and frames default to hidden',async ({page})=>{
- const pane=page.locator('#tableManagement #tableDisplaySettings');
+ const pane=page.locator('#tableDisplaySettings');
  await expect(pane.locator('.label-cycle-settings')).toBeVisible();
  await expect(pane.locator('#crossLabelLayer')).toBeVisible();
  await expect(pane.locator('#quickFrames')).toHaveAttribute('aria-pressed','false');
@@ -1007,7 +1007,7 @@ test('a new reading preserves the chosen frame setting',async ({page})=>{
  await expect(page.locator('#zone')).toHaveClass(/frames-hidden/);
  await page.locator('#newSessionStandalone').click();
  await expect(page.locator('#zone')).toHaveClass(/frames-hidden/);
- await expect(page.locator('#tableManagement #quickFrames')).toHaveAttribute('aria-pressed','false');
+ await expect(page.locator('#tableDisplaySettings #quickFrames')).toHaveAttribute('aria-pressed','false');
 });
 
 test('table deal mode and open mode controls persist without changing animation choices',async ({page})=>{
@@ -1144,4 +1144,33 @@ test('independent refill and compact shortcuts persist per spread and do not ove
  await expect(page.locator('#quickRefillAction')).toBeHidden();
  await page.locator('#spreadQuickSelect').selectOption('three');
  await expect(page.locator('#quickRefillAction')).toBeVisible();
+});
+
+test('opening preference survives spread overrides and reload',async({page})=>{
+ const mode=page.locator('#tableOpenMode'),spread=page.locator('#spreadQuickSelect');
+ await spread.selectOption('three');
+ await mode.selectOption('bloom');
+ await spread.selectOption('one');
+ await expect(mode).toHaveValue('revelation');
+ await expect(mode).toBeDisabled();
+ expect((await saved(page,WORKSPACE)).settings.openMode).toBe('bloom');
+ await page.reload();
+ await expect(mode).toHaveValue('revelation');
+ await spread.selectOption('celtic');
+ await expect(mode).toBeEnabled();
+ await expect(mode).toHaveValue('bloom');
+ await page.evaluate(({key})=>{
+  const rows=JSON.parse(localStorage.getItem(key)||'[]');
+  rows.push({id:'custom_open_fixture',name:'開示方式の指定',slots:[{x:50,y:50,angle:0,name:'答え'}],openMode:'quick'});
+  localStorage.setItem(key,JSON.stringify(rows));
+ },{key:SPREADS});
+ await page.reload();
+ await spread.selectOption('custom_open_fixture');
+ await expect(mode).toHaveValue('quick');
+ await expect(mode).toBeDisabled();
+ await spread.selectOption('free');
+ await expect(mode).toBeEnabled();
+ await expect(mode).toHaveValue('bloom');
+ await page.reload();
+ await expect(mode).toHaveValue('bloom');
 });
