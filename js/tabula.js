@@ -797,6 +797,8 @@ function installTableCamera(){
  stage.closest('.stage-shell').append(recovery);
  function syncRecovery(){recovery.hidden=!mobileCameraEnabled()||tableCamera.scale<=1}
  recovery.onclick=()=>{resetCameraGesture();resetTableCamera();syncRecovery()};
+ // Modal dialogs can interrupt a captured touch before its final event reaches the stage.
+ document.addEventListener('close',e=>{if(e.target instanceof HTMLDialogElement)resetCameraGesture()},true);
  window.addEventListener('blur',resetCameraGesture);
  window.addEventListener('pagehide',resetCameraGesture);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)resetCameraGesture()});
