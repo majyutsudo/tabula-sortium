@@ -134,7 +134,7 @@ export function faceDetail(mode, index, value, die, figure, primary, changed, li
 export function platonicDetail(die,location,method){
  const entries={4:['正四面体','火','鋭く小さく、運動性に富む立体として火に対応する。','意志・始動・変革・創造'],6:['正六面体','地','安定した形状を持つ立体として地に対応する。','基盤・物質・安定・具体化'],8:['正八面体','風','火と水の中間に位置する立体として空気に対応する。','知性・思考・交流・運動'],12:['正十二面体','宇宙','神が宇宙全体を描くために用いた第五の構成。','全体・秩序・調和・統合'],20:['正二十面体','水','四元素のうち大きく、流動する水に対応する。','感情・受容・流動・変容']};
  const [name,label,history,keywords]=entries[die.sides];
- const node=detail('プラトンセット · '+label,name);
+ const node=detail('プラトンダイス · '+label,name);
  section(node,'古典的対応',history+'（プラトン『ティマイオス』53c–56c）');
  section(node,'象意・キーワード（解釈例）',keywords);
  if(location)section(node,'今回の位置',location.direction+' · '+location.distance);
