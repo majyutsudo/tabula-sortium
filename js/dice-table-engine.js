@@ -1106,7 +1106,7 @@ function numberTexture(value,color,sides,surface,glyph=value){
  const text=String(glyph);
  if(typeof glyph==='string'&&glyph!==String(value)){
   let size=fontSize,lines=[];
-  const limit=sides===6?204:132;
+  const limit=sides===6?204:sides===12?132:sides===4?90:112;
   for(;size>=3;size--){
    c.font='700 '+size+'px serif';lines=[];
    for(const paragraph of text.split('\n')){
@@ -1313,7 +1313,7 @@ function numberedMesh(sides,color,dieIndex){
  if(sides===4)faces.forEach((ids,i)=>{mappedValues[i]=vertices.findIndex((_,k)=>!ids.includes(k))+1});
  const materials=faces.map((_,i)=>makeFaceMaterial(die.surface,{
   color:die.markings==='blank'?color:0xffffff,
-  map:die.markings==='blank'?null:sides===4?tetraTexture(die,color,corners[i].ids,corners[i].coords):die.markings==='astro'?astroTexture(die.faces[mappedValues[i]-1],dieIndex,die.color,rings[i]):
+  map:die.markings==='blank'?null:sides===4&&die.faceStyle!=='custom'?tetraTexture(die,color,corners[i].ids,corners[i].coords):die.markings==='astro'?astroTexture(die.faces[mappedValues[i]-1],dieIndex,die.color,rings[i]):
       die.markings==='engraved'?ichingTexture(die.faces[mappedValues[i]-1],dieIndex,die.ink,rings[i]):
       isRing?ringNumberTexture(mappedValues[i],color,sides,rings[i],i,die.surface):numberTexture(mappedValues[i],color,sides,die.surface,(die.markings==='calendar'||die.faceStyle==='custom')?die.faces?.[mappedValues[i]-1]?.glyph:undefined),
   roughness:die.markings==='engraved'?.42:die.markings==='astro'?.84:die.surface==='brass'?.34:die.surface==='ivory'?.31:isRing?.88:.49,metalness:die.surface==='brass'?.5:0,side:THREE.DoubleSide
@@ -1565,7 +1565,7 @@ function startDiceFinale(dice){
  for(const die of dice){
   if(!die.mesh.visible)continue;
   const face=topFaceIndex(die);
-  const selected=die.mesh.material.filter((_,i)=>die.blank||(die.sides===4?i!==face:i===face));
+  const selected=die.mesh.material.filter((_,i)=>die.blank||(die.sides===4&&diceSettings[objects.indexOf(die)]?.faceStyle!=='custom'?i!==face:i===face));
   const materials=selected.map(material=>({material,base:material.emissive.clone(),intensity:material.emissiveIntensity}));
   const spill=createGlowHalo(die.radius,rgb);
   spill.material=spill.material.clone();
