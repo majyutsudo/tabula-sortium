@@ -1104,9 +1104,9 @@ function numberTexture(value,color,sides,surface,glyph=value){
  const ink=isDarkDiceColor(color)?'#fff1d8':'#2c241f';
  const fontSize=sides===4?72:sides===10?(value>=10?59:72):sides===20?(value>=10?76:98):(value>=10?86:112);
  const text=String(glyph);
- if(typeof glyph==='string'&&(sides===4||glyph!==String(value))){
+ if(typeof glyph==='string'&&(sides===4||sides===10||glyph!==String(value))){
   let size=fontSize,lines=[];
-  const limit=sides===6?204:sides===12?132:sides===4?76:112;
+  const limit=sides===6?204:sides===12?132:sides===4?76:sides===10?64:112;
   for(;size>=3;size--){
    c.font='700 '+size+'px serif';lines=[];
    for(const paragraph of text.split('\n')){
