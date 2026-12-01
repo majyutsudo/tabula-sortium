@@ -3931,7 +3931,8 @@ function resetSettingsAction(){
  $('tableLabelMode').value='off';resetLabelCyclePreferences();syncRecipes();
  setCardSize(spreadCardSize(settings.spread));sync();render();notifyTool();
  const lotSaved=window.TabulaLotWorkspace?.resetPreferences?.()??true;
- const persisted=saveLocal()&&lotSaved;
+ const diceSaved=!isDiceTool(activeToolId())||window.TabulaDiceTable?.resetPreferences?.()===true;
+ const persisted=saveLocal()&&lotSaved&&diceSaved;
  setStatus(persisted?'設定を初期化しました。配札と記録は残ります。':'設定を初期化しましたが、自動保存に失敗しました。');
 }
 function resetEverythingAction(){
