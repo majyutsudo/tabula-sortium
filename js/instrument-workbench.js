@@ -25,7 +25,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
     else{
      const v=allSets().find(x=>I.key(x.identity)===c.id);if(!v)continue;
      const standard=isStandard(v);
-     actions.append(button('閲覧',()=>browse(v)),button('編集',()=>edit(v),standard),button('複製',()=>edit({...v,name:v.name+'（複製）'},true)),button('書き出し',()=>download(S.portable(v),'TABULA_instrument.json')),button('削除',()=>{if(confirm('「'+v.name+'」を削除しますか？')){S.write(localStorage,get().filter(x=>I.key(x.identity)!==c.id));refreshCatalogue();home()}},standard));
+     actions.append(button('編集',()=>edit(v),standard),button('複製',()=>edit({...v,name:v.name+'（複製）'},true)),button('書き出し',()=>download(S.portable(v),'TABULA_instrument.json')),button('削除',()=>{if(confirm('「'+v.name+'」を削除しますか？')){S.write(localStorage,get().filter(x=>I.key(x.identity)!==c.id));refreshCatalogue();home()}},standard));
     }
     row.append(actions);host.append(row);
    }
@@ -37,12 +37,6 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
   paint();
  }
  function show(){home()}
- function browse(v){
-  open('<h2 id="instBrowseName"></h2><div class="instrument-manager-actions"><button id="instBrowseBack">占具管理室へ戻る</button></div><label class="field">個体<select id="instBrowseItem"></select></label><div id="instBrowseFace" class="instrument-editor-preview"></div>');
-  $('instBrowseName').textContent=v.name;$('instBrowseBack').onclick=home;const select=$('instBrowseItem');select.replaceChildren(...v.items.map((x,i)=>new Option([x.number??i+1,x.name,x.fortune].filter(Boolean).join('　'),x.id)));
-  function paint(){const x=v.items.find(x=>x.id===select.value),host=$('instBrowseFace');host.replaceChildren();if(x)host.append(root.TabulaObjectView.paperFace(x))}
-  select.onchange=paint;paint();
- }
  function edit(original,copy=false){
   let items=original?original.items.map(x=>({...x})):[{id:I.uuid(),number:1,body:''}];
   open('<h2>占具セット編集</h2><label class="field">名称<input id="instName"></label><label class="field">種類<select id="instType"><option value="lot">籤</option><option value="card">カード</option><option value="dice">ダイス</option></select></label><label class="field">由来・解説<textarea id="instDescription" rows="3"></textarea></label><label class="field">使用方法<textarea id="instInstructions" rows="3"></textarea></label><label class="field">出典<input id="instSource"></label><label class="field">資料注記<textarea id="instNote" rows="3"></textarea></label><details id="instCommonExtra"><summary>共通情報項目</summary><div id="instCommonFields"></div></details><div id="instVessel" class="stack"><label class="field">籤筒の形式<select id="instVesselStyle"><option value="wood">木製・六角</option><option value="lacquer">黒漆・四角</option></select></label><label class="field">社寺・堂号<input id="instVesselName" maxlength="24"></label><label class="field">左側面の接尾語<input id="instVesselSuffix" maxlength="8"></label><label class="field">右側面の銘文<input id="instVesselRight" maxlength="32"></label></div><label class="field">個体<select id="instItem"></select></label><div class="instrument-editor-grid"><div id="instEditPreview" class="instrument-editor-preview"></div><div id="instFields" class="stack"></div></div><div class="instrument-manager-actions"><button id="instAdd">個体を追加</button><button id="instRemove">個体を削除</button><button id="instCancel">キャンセル</button><button class="primary" id="instSave">保存</button></div>');
