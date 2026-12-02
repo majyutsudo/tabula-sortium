@@ -224,7 +224,7 @@ function validate(def){
  const sets=nameSets(def);
  if(sets[0]?.id!=='primary'||sets.some(v=>!clean(v.id)||!clean(v.label))||new Set(sets.map(v=>v.id)).size!==sets.length)throw Error('名称セットを確認してください');
  if(generate(def).length>400)throw Error('カードは400枚以内にしてください');
- if(!root.TabulaDeckStore.validTexts(def.texts,new Set(generate({...def,included:undefined}).map(c=>c.id))))throw Error('カード文章が不正です。');
+ if(def.texts!==undefined&&!root.TabulaDeckStore.validTexts(def.texts,new Set(generate({...def,included:undefined}).map(c=>c.id))))throw Error('カード文章が不正です。');
  return true;
 }
 function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(saved)?saved:[]}catch{return []}}
