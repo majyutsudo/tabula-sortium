@@ -4290,7 +4290,7 @@ function openPlayingDeckEditor(source=BUILTIN_PLAYING,createCopy=false){
  markup+='<label class="field">カード名の言語<select id="playingEditorLanguage"></select></label>';
  markup+='<h3 class="playing-editor-heading">カードの名称と表示 <span id="playingEditorCount"></span></h3><div class="playing-editor-tabs" id="playingEditorTabs"></div>';
  markup+='<div class="playing-editor-rows" id="playingEditorCards"></div>';
- markup+='<p class="note">スート・ランクの構成と標準図像は維持されます。自由なカード体系はデッキ設計室で作れます。</p>';
+ markup+='<p class="note">スート・ランクの構成と標準図像は維持されます。</p>';
  markup+='<div class="row deck-editor-footer"><button type="button" id="playingEditorCancel">キャンセル</button><button type="button" id="playingEditorDelete">このデッキを削除</button><button type="button" class="primary" id="playingEditorSave">デッキを保存</button></div><p class="note" id="playingEditorStatus" role="status"></p>';
  modal(markup);$('modalBg').classList.add('tarot-deck-editor-active','playing-direct-editor-active');
  $('playingEditorBack').onclick=closeModal;$('playingEditorCancel').onclick=closeModal;
