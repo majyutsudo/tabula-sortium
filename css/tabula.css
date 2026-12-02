@@ -3118,3 +3118,6 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 
 /* A lot remains a paper face when handled by the stock engine. */
 .lot-stock-card .face.front{padding:0;border:0;box-shadow:none;background:none;overflow:hidden}.lot-stock-card .face.front:before{display:none}.lot-stock-card .object-paper-long,.table-pile-artwork>.object-paper-long,.inspection-comparison-face>.object-paper-long{--paper-unit:100%;width:100%;height:100%;font-size:10cqw;min-height:0}.lot-stock-card .face.front,.table-pile-artwork:has(>.object-paper-long),.inspection-comparison-face:has(>.object-paper-long){container-type:inline-size}.object-revelation-front>.object-paper-long{--paper-unit:var(--revelation-width,150px)}#tableCardArtFrame>.object-paper-long{--paper-unit:min(240px,65vw,calc(65dvh / 3));flex:none}
+
+/* Card text editor: allow Japanese labels to wrap within narrow buttons. */
+#cardTextDefault,#cardTextCancel,#cardTextSave{min-width:0;white-space:normal;word-break:normal;overflow-wrap:anywhere;min-height:44px}
