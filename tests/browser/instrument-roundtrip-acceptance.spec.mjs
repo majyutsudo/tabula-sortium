@@ -49,7 +49,8 @@ async function roundTrip(page,doc,name,expected=doc){
 test('portable tarot definition retains ID, selected cards, numbering, names and metadata',async({page})=>{
  const definition=await page.evaluate(metadata=>{
   const cards=TabulaCatalog.cards,d=TabulaDeckStore.fresh(cards,'deck_roundtrip','往復検証タロット');
-  return {...d,...metadata,alternateExtraction:true,included:d.included.slice(0,22),names:{major_00:'旅人'},majorNumbers:{major_00:null},language:'fr',backColor:'navy',pipBackground:'none'};
+  const texts=Object.fromEntries(cards.map(c=>[c.id,{body:'解説 '+c.id,source:'資料C'}]));
+  return {...d,...metadata,texts,alternateExtraction:true,included:d.included.slice(0,22),names:{major_00:'旅人'},majorNumbers:{major_00:null},language:'fr',backColor:'navy',pipBackground:'none'};
  },metadata);
  const doc=documentFor('card',{model:'tarot',definition});
  await roundTrip(page,doc,definition.name);
