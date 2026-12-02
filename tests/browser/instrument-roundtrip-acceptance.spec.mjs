@@ -141,3 +141,47 @@ test('deck editor card explanations are committed only on deck save',async({page
  expect((await download(page,row)).definition.texts.major_00.body).toBe('編集室で変更');
  expect((await download(page,row)).definition.texts.major_01.body).toBe('保存前 major_01');
 });
+
+test('text-only exchange stages matching records, rejects foreign cards and preserves deck structure',async({page})=>{
+ const definition=await page.evaluate(()=>{
+  const cards=TabulaCatalog.cards,d=TabulaDeckStore.fresh(cards,'deck_exchange_test','文章交換検証');
+  return {...d,faceStyle:'simple',backColor:'navy',texts:Object.fromEntries(cards.map(c=>[c.id,{body:'原文 '+c.id,source:'原典'}]))};
+ });
+ await upload(page,documentFor('card',{model:'tarot',definition}));
+ const row=rowFor(page,definition.name);
+ await expect(row).toHaveCount(1);
+ async function openEditor(){
+  await row.getByRole('button',{name:'編集',exact:true}).click();
+  await expect(page.locator('#deckEditorName')).toBeVisible();
+  await page.locator('#deckCardTextEditor > summary').click();
+  await expect(page.locator('#deckCardTextFields').getByLabel('本文',{exact:true})).toBeVisible();
+ }
+ async function textFile(texts,accept){
+  const dialog=page.waitForEvent('dialog');
+  const uploading=page.locator('#deckTextFile').setInputFiles({name:'texts.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'tabula-card-texts',version:2,deckId:'deck_other',texts}))});
+  const prompt=await dialog;
+  const message=prompt.message();
+  await prompt.accept();await uploading;
+  expect(message).toMatch(accept?/下書きに読み込み/:/属さない/);
+ }
+ const changed={body:'交換した解説',source:'新資料',keywords:'月',upright:'正位置',reversed:'逆位置'};
+ await openEditor();
+ await textFile({foreign_card:{body:'不正な対象',source:''}},false);
+ await page.locator('#deckCardTextSelect').selectOption('major_00');
+ await expect(page.locator('#deckCardTextFields').getByLabel('本文',{exact:true})).toHaveValue('原文 major_00');
+ await textFile({major_00:changed},true);
+ await expect(page.locator('#deckCardTextFields').getByLabel('本文',{exact:true})).toHaveValue(changed.body);
+ const [file]=await Promise.all([page.waitForEvent('download'),page.locator('#deckTextExport').click()]);
+ const chunks=[];for await(const chunk of await file.createReadStream())chunks.push(chunk);
+ const exported=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+ expect(exported).toMatchObject({format:'tabula-card-texts',version:2,deckId:definition.id,deckName:definition.name});
+ expect(exported.texts.major_00).toEqual(changed);
+ expect(exported.texts.major_01).toEqual(definition.texts.major_01);
+ await page.locator('#deckEditorCancel').click();
+ expect((await download(page,row)).definition).toEqual(definition);
+ await openEditor();
+ await textFile({major_00:changed},true);
+ await page.locator('#deckEditorSave').click();
+ await expect(row).toHaveCount(1);
+ expect((await download(page,row)).definition).toEqual({...definition,texts:{...definition.texts,major_00:changed}});
+});
