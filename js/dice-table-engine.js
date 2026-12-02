@@ -444,7 +444,16 @@ function renderNormalEditor(host,settings,change){
   change(()=>settings.push(defaultNormalDie()),'add',settings.length);
   redraw();
  });
- toolbar.append(count,add);host.append(toolbar);
+ const duplicate=document.createElement('button');duplicate.type='button';duplicate.textContent='＋ ダイスを複製';
+ duplicate.disabled=settings.length>=NORMAL_DICE_MAX;
+ duplicate.title='最後のダイスの設定を複製します';
+ duplicate.addEventListener('click',()=>{
+  if(!settings.length||settings.length>=NORMAL_DICE_MAX)return;
+  const copy=structuredClone(settings[settings.length-1]);
+  change(()=>settings.push(copy),'add',settings.length);
+  redraw();
+ });
+ toolbar.append(count,add,duplicate);host.append(toolbar);
  settings.forEach((d,i)=>{
   const row=document.createElement('div');row.className='die-setting';
   const label=document.createElement('label');label.textContent='ダイス'+(i+1);
