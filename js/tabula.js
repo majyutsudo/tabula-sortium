@@ -3998,7 +3998,7 @@ TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').opt
  const list=cardsForPool(id,'all',[],blueprint);
  return {id,name:blueprint?.name||registered?.name||(id==='builtin'?'TABULA TAROT':option.text),presentation:'card',extraction:TabulaInstrumentData.extractionMethods('card',blueprint||registered||{}),...TabulaInstrumentData.setMetadata(blueprint||registered||{}),description:deckIntroText(id),items:list.map(c=>{
   const named=blueprint?c:{...c,name:registered?.names?.[c.id]||TabulaDeckStore.translatedName(c,registered?.language||'original'),number:c.group==='major'&&registered&&Object.hasOwn(registered.majorNumbers,c.id)?registered.majorNumbers[c.id]:c.number};
-  return {id:c.id,...TabulaInstrumentData.cardInfo(named,cardTextRecord(c))};
+  return {id:c.id,...TabulaInstrumentData.cardInfo(named,cardTextRecord(c,id))};
  })};
 }));
 TabulaInstrumentData.registerCatalogue('instrument',()=>TabulaInstrumentStore.allSets(localStorage).filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:TabulaInstrumentData.extractionMethods(v.type,v),identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
@@ -4240,6 +4240,7 @@ function openPlayingDeckEditor(source=BUILTIN_PLAYING,createCopy=false){
   const copy=clone(from);
   copy.id='blueprint_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
   copy.playingFamily=true;
+  copy.texts=completeDeckTexts(from.id,from);
   copy.name=from.id===BUILTIN_PLAYING.id?'新しいPLAYING CARD':from.name+'（複製）';
   copy.nameSets=clone(API.nameSets(BUILTIN_PLAYING));
   return copy;
@@ -4324,6 +4325,7 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
   const copy=clone(from);
   copy.id='blueprint_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
   copy.lenormandFamily=true;
+  copy.texts=completeDeckTexts(from.id,from);
   copy.name=from.id===BUILTIN_LENORMAND.id?'新しいLENORMAND':from.name+'（複製）';
   copy.nameSets=clone(BUILTIN_LENORMAND.nameSets);
   if(!Array.isArray(copy.included))copy.included=copy.cards.map(c=>c.id);
@@ -4421,6 +4423,7 @@ function openDeckEditor(createCopy=false,fromStandard=false,targetId=settings.de
  const source=fromStandard?null:deckLibrary.find(d=>d.id===targetId)||null;
  const existing=createCopy||fromStandard?null:source;
  const draft=existing?structuredClone(existing):source?structuredClone(source):TabulaDeckStore.fresh(cards,'deck_temp','新しいデッキ');
+ draft.texts=completeDeckTexts(source?.id||'builtin',source);
  if(!existing){
   draft.id='deck_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
   draft.name=source?source.name+'（複製）':'新しいデッキ';
@@ -4545,6 +4548,7 @@ $('deckLibrarySelect').addEventListener('change',e=>activateDeck(e.target.value)
 function exportInstrumentDeck(id){
  const blueprint=blueprintFor(id),deck=deckLibrary.find(v=>v.id===id);
  const definition=blueprint?structuredClone(blueprint):deck?structuredClone(deck):TabulaDeckStore.fresh(cards,'deck_'+TabulaContentIdentity.uuid(),'TABULA TAROT');
+ definition.texts=completeDeckTexts(id,blueprint||deck);
  downloadJSON({format:'tabula-instrument-set',version:1,kind:'card',model:blueprint?'blueprint':'tarot',definition},'TABULA_DECK_'+fileNamePart(definition.name)+'.json');
 }
 function importInstrumentDeck(data){
@@ -5416,7 +5420,7 @@ function galleryShowLarge(index,origin){
  next.id='cardGalleryLarge';next.setAttribute('aria-label',name);
  if(next.tagName==='IMG')next.alt=name;
  const instrument=galleryInstrument();textToggle.hidden=!!instrument;textEdit.hidden=!!instrument;
- if(instrument){$('galleryCardText').hidden=true;galleryBody.classList.remove('has-copy')}else renderDetailText($('galleryCardText'),c);
+ if(instrument){$('galleryCardText').hidden=true;galleryBody.classList.remove('has-copy')}else renderDetailText($('galleryCardText'),c,GALLERY.deckId);
  $('cardGalleryLabel').textContent=name+'  ·  '+(GALLERY.index+1)+' / '+all.length;
  $('cardGalleryLightbox').hidden=false;
 }
@@ -5650,24 +5654,46 @@ function finishedCardSource(c,tabletop=false,appearance='standard',deckOverride=
 }
 const DEFAULT_CARD_TEXTS={};
 const defaultCardTextsReady=TabulaContent.track(Promise.all(['tarot','playing-cards','lenormand'].map(async name=>{try{const records=await TabulaContent.read('cards/'+name+'.json');if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Invalid card texts');for(const [id,record] of Object.entries(records)){if(record&&typeof record.body==='string'&&typeof record.source==='string')DEFAULT_CARD_TEXTS[id]=record}}catch(e){console.warn('Default card texts load:',name,e)}})));
-function cardTextRecord(c){if(c.lotItem)return TabulaInstrumentData.textRecord(c.lotItem);return TabulaInstrumentData.textRecord(Object.prototype.hasOwnProperty.call(cardTexts,c.id)?cardTexts[c.id]:(DEFAULT_CARD_TEXTS[c.id]));}
+function customTextDeck(id){return deckLibrary.find(d=>d.id===id)||TabulaDeckBlueprint.load().find(d=>d.id===id)||null}
+function cardTextRecord(c,deckId=settings.deckId){
+ if(c.lotItem)return TabulaInstrumentData.textRecord(c.lotItem);
+ const deck=customTextDeck(deckId),D=TabulaInstrumentData;
+ if(deck)return D.textRecord(Object.hasOwn(deck.texts||{},c.id)?deck.texts[c.id]:DEFAULT_CARD_TEXTS[c.id]);
+ return D.textRecord(Object.hasOwn(cardTexts,c.id)?cardTexts[c.id]:DEFAULT_CARD_TEXTS[c.id]);
+}
+function completeDeckTexts(id,definition=null){
+ const def=definition||customTextDeck(id),list=def?.suits?TabulaDeckBlueprint.generate({...def,included:undefined}):id===BUILTIN_PLAYING.id||id===BUILTIN_LENORMAND.id?TabulaDeckBlueprint.generate(blueprintFor(id)):cards;
+ return Object.fromEntries(list.map(c=>[c.id,def?.texts&&Object.hasOwn(def.texts,c.id)?TabulaInstrumentData.textRecord(def.texts[c.id]):cardTextRecord(c,id)]));
+}
+function saveScopedCardTexts(deckId,records){
+ const deck=customTextDeck(deckId);
+ if(deck){
+  const updated={...deck,texts:{...completeDeckTexts(deckId),...records}};
+  if(deckLibrary.some(d=>d.id===deckId)){
+   const previous=deckLibrary;deckLibrary=deckLibrary.map(d=>d.id===deckId?updated:d);
+   if(!storeDeckLibrary()){deckLibrary=previous;throw Error('デッキの保存に失敗しました。')}
+  }else TabulaDeckBlueprint.save(updated);
+ }else{
+  const next={...cardTexts,...records};localStorage.setItem('tabula_card_texts_v1',JSON.stringify(next));cardTexts=next;
+ }
+}
 let detailTextVisible=true,cardTexts={};
 try{cardTexts=JSON.parse(localStorage.getItem('tabula_card_texts_v1')||'{}')}catch(e){}
 // Remove the retired introductory note from previously saved copies only.
 try{let changed=false;for(const record of Object.values(cardTexts)){if(record&&typeof record==='object'&&record.source==="一般的なウェイト系の現代的解釈をもとにした初期解説。原典の逐語訳ではありません。"){record.source='';changed=true;}}if(changed)localStorage.setItem('tabula_card_texts_v1',JSON.stringify(cardTexts));}catch(e){}
-function renderDetailText(root,c){
- const record=cardTextRecord(c),fields=TabulaInstrumentData.textFields.filter(f=>record[f.id]?.trim());
+function renderDetailText(root,c,deckId=settings.deckId){
+ const record=cardTextRecord(c,deckId),fields=TabulaInstrumentData.textFields.filter(f=>record[f.id]?.trim());
  root.replaceChildren();root.hidden=!detailTextVisible||!fields.length;root.parentElement.classList.toggle('has-copy',!root.hidden);
  if(root.hidden)return;
  for(const f of fields){const body=document.createElement(f.id==='source'?'p':'div');body.className=f.id==='source'?'card-source':'card-prose';body.textContent=['body','source'].includes(f.id)?record[f.id]:f.label+'\n'+record[f.id];root.append(body);}
 }
-function editCardText(c){
- const D=TabulaInstrumentData,record=cardTextRecord(c);
+function editCardText(c,deckId=settings.deckId){
+ const D=TabulaInstrumentData,record=cardTextRecord(c,deckId);
  modal('<h2>'+escapeHTML(c.name)+' · 情報編集</h2><div id="cardTextFields" class="stack"></div><p class="mini">空欄の項目は詳細表示に現れません。</p><div class="row"><button id="cardTextDefault" type="button">標準の解説に戻す</button><button id="cardTextCancel" type="button">キャンセル</button><button id="cardTextSave" class="primary" type="button">保存</button></div>');
  const form=D.itemEditor($('cardTextFields'),{record,primary:['body','source'],only:D.textFields.map(f=>f.id)});
  $('cardTextDefault').onclick=()=>form.fill(D.textRecord(DEFAULT_CARD_TEXTS[c.id]));
  $('cardTextCancel').onclick=closeModal;
- $('cardTextSave').onclick=()=>{try{const next={...cardTexts,[c.id]:D.textRecord(form.read())};localStorage.setItem('tabula_card_texts_v1',JSON.stringify(next));cardTexts=next;closeModal();if(GALLERY.visible&&!$('cardGalleryLightbox').hidden)galleryShowLarge(GALLERY.index)}catch(e){alert('保存できませんでした：'+e.message)}};
+ $('cardTextSave').onclick=()=>{try{saveScopedCardTexts(deckId,{[c.id]:D.textRecord(form.read())});closeModal();if(GALLERY.visible&&!$('cardGalleryLightbox').hidden)galleryShowLarge(GALLERY.index)}catch(e){alert('保存できませんでした：'+e.message)}};
 }
 // One shared label per position; preferences are independent of the reading.
 let labelMode='card',galleryHideIdentifiers=true,labelPlacement='below';
@@ -5793,7 +5819,7 @@ function refreshDraggedSlotLabel(){refreshTableLabels()}
 const baseRender=render;render=function(){baseRender();refreshTableLabels();inspectFourSeasonsCompletion()};
 const galleryBody=document.createElement('div');galleryBody.className='detail-body';const galleryImage=$('cardGalleryLarge');galleryImage.before(galleryBody);galleryBody.append(galleryImage);const galleryCopy=document.createElement('aside');galleryCopy.id='galleryCardText';galleryCopy.className='detail-copy';galleryCopy.hidden=true;galleryBody.append(galleryCopy);
 const textToggle=document.createElement('button');textToggle.type='button';textToggle.textContent='文章：表示';textToggle.onclick=()=>{detailTextVisible=!detailTextVisible;textToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';galleryShowLarge(GALLERY.index)};
-const textEdit=document.createElement('button');textEdit.type='button';textEdit.textContent='文章を編集';textEdit.onclick=()=>editCardText(GALLERY.listed[GALLERY.index]);document.querySelector('.gallery-lightbox-bar').append(textToggle,textEdit);
+const textEdit=document.createElement('button');textEdit.type='button';textEdit.textContent='文章を編集';textEdit.onclick=()=>editCardText(GALLERY.listed[GALLERY.index],GALLERY.deckId);document.querySelector('.gallery-lightbox-bar').append(textToggle,textEdit);
 /* All deck families use one card-ID keyed text store. Keep legacy v1 files
    readable, but export a complete v2 snapshot including the native Lenormand,
    playing cards, and every currently saved custom deck. */
@@ -5809,6 +5835,7 @@ function allCardTextIds(){
  return ids;
 }
 function cardTextExportData(){
+ if(customTextDeck(settings.deckId))return {format:'tabula-card-texts',version:2,exportedAt:new Date().toISOString(),texts:completeDeckTexts(settings.deckId)};
  const defaults={...DEFAULT_CARD_TEXTS};
  const texts={};
  for(const id of allCardTextIds()){
@@ -5853,9 +5880,9 @@ textFile.onchange=async()=>{
   const file=textFile.files[0];if(!file)return;
   const data=JSON.parse(await file.text());
   const imported=parseImportedCardTexts(data);
-  const next={...cardTexts,...imported};
-  localStorage.setItem('tabula_card_texts_v1',JSON.stringify(next));
-  cardTexts=next;
+  const id=settings.deckId;
+  if(customTextDeck(id)){const allowed=new Set(Object.keys(completeDeckTexts(id)));if(Object.keys(imported).some(k=>!allowed.has(k)))throw Error('使用中のデッキに属さないカード文章が含まれています。');}
+  saveScopedCardTexts(id,imported);
   setStatus(Object.keys(imported).length+'枚分のカード文章を読み込みました。ほかのカード文章は保持されています。');
   if(GALLERY.visible&&!$('cardGalleryLightbox').hidden)galleryShowLarge(GALLERY.index);
  }catch(err){alert('読み込みに失敗しました：'+err.message)}
@@ -5897,7 +5924,7 @@ function catalogueCardContext(ref,id){
  const blueprint=blueprintFor(deckId),deck=deckLibrary.find(x=>x.id===deckId)||null;
  if(!blueprint&&!deck&&deckId!=='builtin'&&deckId!=='simple')return null;
  const c=cardsForPool(deckId,'all',[],blueprint).find(x=>x.id===id);if(!c)return null;
- return {c:blueprint?c:{...c,name:deck?.names?.[c.id]||TabulaDeckStore.translatedName(c,deck?.language||settings.cardLanguage||'original'),number:c.group==='major'&&deck&&Object.hasOwn(deck.majorNumbers,c.id)?deck.majorNumbers[c.id]:c.number},blueprint,deck};
+ return {deckId,c:blueprint?c:{...c,name:deck?.names?.[c.id]||TabulaDeckStore.translatedName(c,deck?.language||settings.cardLanguage||'original'),number:c.group==='major'&&deck&&Object.hasOwn(deck.majorNumbers,c.id)?deck.majorNumbers[c.id]:c.number},blueprint,deck};
 }
 function openTableCard(index,{returnToComparison=false,origin=null}={}){
  const p=state.placed[index];if(!p)return;if(!p.faceUp){setStatus('表向きのカードを選ぶと拡大できます。');return}
@@ -6705,7 +6732,7 @@ window.TabulaCasting={
 };
 window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=catalogueCardContext(ref,id);if(!v)return null;const host=document.createElement('div');host.className='lot-card-art';if(v.blueprint)host.classList.add('lot-card-generated');host.innerHTML=cardPresentation(v.c,{blueprint:v.blueprint,deck:v.deck,tabletop});return host},
  renderCatalogueCardRevelation(ref,id){const v=catalogueCardContext(ref,id);return v?cardRevelationFace(v.c,{blueprint:v.blueprint,deck:v.deck}):null},
- renderCatalogueCardDetail(ref,id){const v=catalogueCardContext(ref,id);if(!v)return null;const V=TabulaObjectView,body=V.element('div','table-card-view detail-body'),frame=V.element('div');frame.id='tableCardArtFrame';const copy=V.element('aside','detail-copy');copy.id='tableCardText';body.append(frame,copy);renderCardDetailFrame(frame,v.c,{blueprint:v.blueprint,deck:v.deck});detailTextVisible=true;renderDetailText(copy,v.c);return {body,toggle:()=>{detailTextVisible=!detailTextVisible;renderDetailText(copy,v.c);return detailTextVisible}}},openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshResults:updateLiveResults,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
+ renderCatalogueCardDetail(ref,id){const v=catalogueCardContext(ref,id);if(!v)return null;const V=TabulaObjectView,body=V.element('div','table-card-view detail-body'),frame=V.element('div');frame.id='tableCardArtFrame';const copy=V.element('aside','detail-copy');copy.id='tableCardText';body.append(frame,copy);renderCardDetailFrame(frame,v.c,{blueprint:v.blueprint,deck:v.deck});detailTextVisible=true;renderDetailText(copy,v.c,v.deckId);return {body,toggle:()=>{detailTextVisible=!detailTextVisible;renderDetailText(copy,v.c,v.deckId);return detailTextVisible}}},openDiceDetail,closeDetail:closeModal,lotStatus:setStatus,effectPreset:()=>settings.effectPreset,refreshSelection:updateCardSelection,refreshInspection:refreshInspectionTray,refreshUndo:syncTableUndo,refreshResults:updateLiveResults,refreshToolbar:()=>{syncToolbarLabelCycle();updateCardSizeQuickValue();syncCardSizeButtonState();refreshToolbarDeckPicker();syncTableUndo()},exportLot:data=>downloadJSON(data,'TABULA_LOT_'+new Date().toISOString().slice(0,10)+'.json'),
  prepareDiceSound:prepareOpeningSound,playDiceImpact,
  playLotSound(kind,durationOverride){
   if(!settings.sound)return;
