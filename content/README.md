@@ -7,3 +7,5 @@
 `cards/playing-cards.json` と `cards/lenormand.json` はプレイングカード54枚とルノルマン36枚の標準解説です。編集方法はタロットと同じです。
 
 `decks/introductions.json` は標準デッキの由来・解説です。`spreads/guides.json` は標準スプレッド16種の解説・典拠・使用方法・備考です。IDとスプレッド名は変更せず、文章欄を編集してください。配置や配札の定義は別管理です。
+
+`dice/casting-guides.json` は標準投擲法の名称と解説です。各IDの配列は名称、解説の順です。図形や領域の定義は変更しません。
