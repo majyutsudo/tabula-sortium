@@ -31,7 +31,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
    }
    if(!rows.length)host.textContent='登録された占具はありません。';
   }
-  $('instNew').onclick=()=>{open('<h2>新しい占具</h2><div class="stack" id="instNewChoices"></div>');const choices=$('instNewChoices');for(const c of D.catalogues().filter(v=>v.kind==='deck'&&['builtin','builtin_playing','builtin_lenormand'].includes(v.id)))choices.append(button(c.name+'を元に作成',()=>editDeck(c.id,true)));choices.append(button('標準タロットを元に作成',()=>editDeck('builtin',true)),button('籤を新規作成',()=>edit(null)),button('戻る',home))};
+  $('instNew').onclick=()=>{open('<h2>新しい占具</h2><div class="stack" id="instNewChoices"></div>');const choices=$('instNewChoices');for(const c of D.catalogues().filter(v=>v.kind==='deck'))choices.append(button(c.name.replace(/（\d+枚）$/,'')+'を元に作成',()=>editDeck(c.id,true)));choices.append(button('ダイスセットを新しく組む',manageDice),button('籤を新規作成',()=>edit(null)),button('戻る',home))};
   $('instDice').onclick=manageDice;$('instImport').onclick=()=>$('instFile').click();
   $('instFile').onchange=async()=>{try{const file=$('instFile').files[0];if(!file)return;const v=S.parse(JSON.parse(await file.text())),key=I.key(v.identity);if(v.type!=='lot')throw Error('現在は籤のセットのみ読み込めます。');if(allSets().some(x=>I.key(x.identity)===key))throw Error('同じ作品IDが登録済みです。');S.write(localStorage,[...get(),v]);refreshCatalogue();home()}catch(e){alert(e.message)}};
   paint();
