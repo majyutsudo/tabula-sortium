@@ -563,7 +563,7 @@ function switchPreset(id,definition=null){
  diceDOM.getElementById('iching-color-scheme').value=ichingColorScheme;
  held=false;heldSelection=null;mixing=false;mixCount=0;
  diceDOM.getElementById('table-corner-top').textContent='TABULA · '+({normal:'DICE',astro:'ASTRO',iching:'I CHING',calendar:'CALENDAR',platonic:'PLATONIC SOLIDS'}[id])+(felt.dataset.diceRenderer==='2d'?' · 2D':'');
- diceDOM.getElementById('table-corner-bottom').textContent=({normal:'RIGID BODY EXPERIMENT',astro:'ASTROLOGICAL DICE',iching:'THE BOOK OF CHANGES',calendar:'THE CALENDAR · THE CLOCK',platonic:'THE FIVE REGULAR SOLIDS'}[id]);
+ diceDOM.getElementById('table-corner-bottom').textContent=({normal:'ARS SORTIUM',astro:'ASTROLOGICAL DICE',iching:'THE BOOK OF CHANGES',calendar:'THE CALENDAR · THE CLOCK',platonic:'THE FIVE REGULAR SOLIDS'}[id]);
  renderSettings();renderAstroColors();createDice();syncMeshes();showResults();
  collectButton.disabled=false;mixButton.disabled=true;button.disabled=true;status.textContent='READY TO COLLECT';
 }
