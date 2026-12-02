@@ -185,3 +185,19 @@ test('text-only exchange stages matching records, rejects foreign cards and pres
  await expect(row).toHaveCount(1);
  expect((await download(page,row)).definition).toEqual({...definition,texts:{...definition.texts,major_00:changed}});
 });
+
+for(const family of ['playing','lenormand']){
+ test('portable '+family+' deck retains card IDs, names, texts and metadata',async({page})=>{
+  const definition=await page.evaluate(({family,metadata})=>{
+   const api=TabulaDeckBlueprint,base=family==='playing'?api.builtInPlaying:TabulaLenormand.blueprint;
+   const d=structuredClone(base);d.id='blueprint_roundtrip_'+family;d.name='往復検証 '+family;
+   Object.assign(d,metadata,{alternateExtraction:true});
+   const all=api.generate({...d,included:undefined});
+   d.texts=Object.fromEntries(all.map(c=>[c.id,{body:'本文 '+c.id,source:'資料D',keywords:'鍵',upright:'正',reversed:'逆',fortune:'吉',note:'注記'}]));
+   if(family==='lenormand'){d.included=all.slice(0,12).map(c=>c.id);d.cards[0].name='独自名称'}
+   else{const c=all[0];const i=d.cards.findIndex(x=>x.id===c.id);const record={...c,name:'独自名称'};if(i>=0)d.cards[i]=record;else d.cards.push(record)}
+   return JSON.parse(JSON.stringify(d));
+  },{family,metadata});
+  await roundTrip(page,documentFor('card',{model:'blueprint',definition}),definition.name);
+ });
+}
