@@ -5125,7 +5125,7 @@ window.addEventListener('resize',render);
 if((Number(settings.dealSkipFirst)||0)||(settings.dealSkipSchedule||'').trim())$('dealRulesDetails').open=true;
 
 
-$('openHelp').addEventListener('click',async()=>{try{const response=await fetch('content/manual.html',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const content=await response.text();modal('<div class="help-popup-content"><h2>操作説明・仕様</h2>'+content+'</div>')}catch(e){console.warn('Manual load:',e);setStatus('操作説明を読み込めませんでした。もう一度お試しください。')}});
+$('openHelp').addEventListener('click',async()=>{try{const content=await TabulaContent.read('manual.html','text');modal('<div class="help-popup-content"><h2>操作説明・仕様</h2>'+content+'</div>')}catch(e){console.warn('Manual load:',e);setStatus('操作説明を読み込めませんでした。もう一度お試しください。')}});
 
 const ABOUT_MARKUP='<div class="about-panel"><img class="about-icon" src="images/ui/icon-00.png" alt="TABULA SORTIUM アイコン"><h2>TABULA SORTIUM</h2><p class="about-subtitle">THE VIRTUAL DIVINATION TABLE</p><hr class="about-divider"><p class="about-credits">Created by <a href="https://majyutsudo.wpcomstaging.com/" target="_blank" rel="noopener noreferrer">Majyutsudo</a></p><p class="about-meta" id="aboutVersion"></p><p class="about-meta">© 2026 Majyutsudo</p><button type="button" id="aboutLegal" class="about-license">Copyright &amp; Disclaimer</button></div>';
 function openAbout(){const publishedVersion=document.title.match(/TABULA SORTIUM v([0-9.]+(?: RC\d+)?)/)?.[1]||'unknown';modal(ABOUT_MARKUP);$('aboutVersion').textContent='Version '+publishedVersion;$('aboutLegal').onclick=showAboutLegal}
@@ -5166,7 +5166,7 @@ const GALLERY={visible:false,listed:[],focus:null,index:0,deckId:'builtin'};
    Built-ins retain their fixed defaults; text overrides and fold state are
    separate browser preferences. Custom decks store description with the deck. */
 const BUILTIN_DECK_INTROS=Object.fromEntries(['simple','builtin',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].map(id=>[id,'']));
-fetch('content/decks/introductions.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{for(const id of Object.keys(BUILTIN_DECK_INTROS))if(typeof data?.[id]==='string')BUILTIN_DECK_INTROS[id]=data[id]}).catch(e=>console.warn('Deck introductions load:',e));
+TabulaContent.track(TabulaContent.read('decks/introductions.json').then(data=>{for(const id of Object.keys(BUILTIN_DECK_INTROS))if(typeof data?.[id]==='string')BUILTIN_DECK_INTROS[id]=data[id]}).catch(e=>console.warn('Deck introductions load:',e)));
 const DECK_INTRO_OVERRIDES_KEY='tabula_deck_intro_overrides_v1';
 const DECK_INTRO_FOLDS_KEY='tabula_deck_intro_folds_v1';
 function readDeckIntroMap(key){
@@ -5610,7 +5610,7 @@ function finishedCardSource(c,tabletop=false,appearance='standard',deckOverride=
  const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);finishedCache.set(key,src);return src;
 }
 const DEFAULT_CARD_TEXTS={};
-const defaultCardTextsReady=Promise.all(['tarot','playing-cards','lenormand'].map(async name=>{try{const response=await fetch('content/cards/'+name+'.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const records=await response.json();if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Invalid card texts');for(const [id,record] of Object.entries(records)){if(record&&typeof record.body==='string'&&typeof record.source==='string')DEFAULT_CARD_TEXTS[id]=record}}catch(e){console.warn('Default card texts load:',name,e)}}));
+const defaultCardTextsReady=TabulaContent.track(Promise.all(['tarot','playing-cards','lenormand'].map(async name=>{try{const records=await TabulaContent.read('cards/'+name+'.json');if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Invalid card texts');for(const [id,record] of Object.entries(records)){if(record&&typeof record.body==='string'&&typeof record.source==='string')DEFAULT_CARD_TEXTS[id]=record}}catch(e){console.warn('Default card texts load:',name,e)}})));
 function cardTextRecord(c){if(c.lotItem)return TabulaInstrumentData.textRecord(c.lotItem);return TabulaInstrumentData.textRecord(Object.prototype.hasOwnProperty.call(cardTexts,c.id)?cardTexts[c.id]:(DEFAULT_CARD_TEXTS[c.id]));}
 let detailTextVisible=true,cardTexts={};
 try{cardTexts=JSON.parse(localStorage.getItem('tabula_card_texts_v1')||'{}')}catch(e){}
@@ -6452,7 +6452,7 @@ function replaceIndependentTool(target,snapshot=null){
  TabulaMultiWorkspace.validate(candidate);dualSession=candidate;dualRestoreView();dualSave();
 }
 const CASTING_GUIDES={"none":["自由投擲",""],"circle":["円 — 内界と外界",""],"double-circle":["二重円 — 三つの領域",""],"quarters":["四分円",""],"twelve":["十二分円",""],"horizontal-line":["上下二分",""],"vertical-line":["左右二分",""],"triangle-up":["三角形（上向き）",""],"triangle-down":["三角形（下向き）",""],"square":["正方形",""],"square-quarters":["四分割の正方形",""],"square-grid":["九分割の正方形",""],"pentagram":["五芒星",""],"circle-pentagram":["円と五芒星",""],"hexagram":["六芒星",""],"heptagram-7-2":["七芒星 {7/2}",""],"heptagram-7-3":["七芒星 {7/3}",""],"circle-triangle":["円と外三角",""]};
-fetch('content/dice/casting-guides.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{for(const id of Object.keys(CASTING_GUIDES)){const v=data?.[id];if(Array.isArray(v)&&v.length===2&&v.every(s=>typeof s==='string'))CASTING_GUIDES[id]=v}}).catch(e=>console.warn('Casting guides load:',e));
+TabulaContent.track(TabulaContent.read('dice/casting-guides.json').then(data=>{for(const id of Object.keys(CASTING_GUIDES)){const v=data?.[id];if(Array.isArray(v)&&v.length===2&&v.every(s=>typeof s==='string'))CASTING_GUIDES[id]=v}}).catch(e=>console.warn('Casting guides load:',e)));
 
 const CASTING_MENU_KEY='tabula_casting_menu_v1';
 const CASTING_LIBRARY_KEY='tabula_sortium_castings_v1',METHOD_PACK_KEY='tabula_sortium_method_packs_v1';

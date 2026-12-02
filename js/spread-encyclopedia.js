@@ -50,7 +50,7 @@ const BUILTIN={
     "name": "グランド・スター（22枚）"
   }
 };
-if(typeof document!=='undefined')fetch('content/spreads/guides.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{for(const id of Object.keys(BUILTIN)){const record=data?.[id];if(record&&typeof record==='object')Object.assign(BUILTIN[id],details(record))}}).catch(e=>console.warn('Spread guides load:',e));
+if(typeof document!=='undefined')root.TabulaContent.track(root.TabulaContent.read('spreads/guides.json').then(data=>{for(const id of Object.keys(BUILTIN)){const record=data?.[id];if(record&&typeof record==='object')Object.assign(BUILTIN[id],details(record))}}).catch(e=>console.warn('Spread guides load:',e)));
 function text(v,max=3000){return typeof v==='string'?v.slice(0,max):''}
 function details(v){return {alternate:text(v?.alternate,120),author:text(v?.author,120),source:text(v?.source,500),overview:text(v?.overview,4000),method:text(v?.method,4000),notes:text(v?.notes,4000)}}
 function entry(id,presets,library){
