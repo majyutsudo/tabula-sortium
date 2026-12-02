@@ -4551,9 +4551,13 @@ function importInstrumentDeck(data){
  const definition=structuredClone(data.definition);
  if(!definition||typeof definition!=='object')throw Error('デッキの内容が不正です。');
  if(data.model==='blueprint'){
-  definition.id='blueprint_'+TabulaContentIdentity.uuid();TabulaDeckBlueprint.validate(definition);TabulaDeckBlueprint.save(definition);
+  if(!/^blueprint_[a-zA-Z0-9_-]+$/.test(definition.id||''))definition.id='blueprint_'+TabulaContentIdentity.uuid();
+  if(TabulaDeckBlueprint.load().some(v=>v.id===definition.id))throw Error('同じデッキIDが登録済みです。');
+  TabulaDeckBlueprint.validate(definition);TabulaDeckBlueprint.save(definition);
  }else if(data.model==='tarot'){
-  definition.id='deck_'+TabulaContentIdentity.uuid();const clean=TabulaDeckStore.sanitize(definition,cards);if(!clean)throw Error('デッキの内容が不正です。');
+  if(!/^deck_[a-zA-Z0-9_-]+$/.test(definition.id||''))definition.id='deck_'+TabulaContentIdentity.uuid();
+  if(deckLibrary.some(v=>v.id===definition.id))throw Error('同じデッキIDが登録済みです。');
+  const clean=TabulaDeckStore.sanitize(definition,cards);if(!clean)throw Error('デッキの内容が不正です。');
   const old=deckLibrary;deckLibrary=[...old,clean];if(!storeDeckLibrary()){deckLibrary=old;throw Error('保存に失敗しました。')}
  }else throw Error('デッキ形式が不正です。');
  refreshDeckPicker();
