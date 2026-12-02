@@ -89,10 +89,10 @@
     const engine=window.TabulaDiceTable;
     draft=source?cloneDice(source.dice):[engine.defaultNormalDie()];
     draftResultMode.value=source?.resultMode||'latest';
-    presetName.value=source?(copy?(source.name.slice(0,35)+'（複製）'):source.name):'';draftMetadata=commonDiceMetadata()?.setMetadata(source||{})||{};setMessage('');
+    presetName.value=source?(copy?(source.name.slice(0,35)+'（複製）'):source.name):'';draftMetadata={...(commonDiceMetadata()?.setMetadata(source||{})||{}),alternateExtraction:false};setMessage('');
     engine.editNormalDraft(draftRows,draft);
     draftPanel.hidden=false;
-    if(!draftMetadataForm&&commonDiceMetadata()){const details=document.createElement('details'),summary=document.createElement('summary'),host=document.createElement('div');summary.textContent='共通情報項目';details.append(summary,host);presetName.closest('label')?.after(details);if(!details.isConnected)presetName.after(details);draftMetadataForm=commonDiceMetadata().metadataEditor(host,()=>draftMetadata);}
+    if(!draftMetadataForm&&commonDiceMetadata()){const details=document.createElement('details'),summary=document.createElement('summary'),host=document.createElement('div');summary.textContent='共通情報項目';details.append(summary,host);presetName.closest('label')?.after(details);if(!details.isConnected)presetName.after(details);draftMetadataForm=commonDiceMetadata().metadataEditor(host,()=>draftMetadata,()=>{},['alternateExtraction']);}
     draftMetadataForm?.refresh();
    }
    const heading=document.getElementById('diceSetDraftTitle');
