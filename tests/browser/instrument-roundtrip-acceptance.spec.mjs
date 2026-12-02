@@ -145,7 +145,7 @@ test('deck editor card explanations are committed only on deck save',async({page
 test('text-only exchange stages matching records, rejects foreign cards and preserves deck structure',async({page})=>{
  const definition=await page.evaluate(()=>{
   const cards=TabulaCatalog.cards,d=TabulaDeckStore.fresh(cards,'deck_exchange_test','文章交換検証');
-  return {...d,faceStyle:'simple',backColor:'navy',texts:Object.fromEntries(cards.map(c=>[c.id,{body:'原文 '+c.id,source:'原典'}]))};
+  return {...d,description:'',faceStyle:'simple',backColor:'navy',texts:Object.fromEntries(cards.map(c=>[c.id,{body:'原文 '+c.id,source:'原典'}]))};
  });
  await upload(page,documentFor('card',{model:'tarot',definition}));
  const row=rowFor(page,definition.name);
