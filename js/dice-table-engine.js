@@ -387,7 +387,7 @@ function renderSettings(){
     const row=document.createElement('div');row.className='die-setting';
     const material=document.createElement('select'),form=document.createElement('select');
     material.setAttribute('aria-label',die.label+'の素材');form.setAttribute('aria-label',die.label+'の形状');
-    for(const [key,name] of [['standard','樹脂'],['ivory','象牙風'],['brass','古真鍮'],['gold','磨き金'],['silver','鏡面銀'],['obsidian','黒曜石'],['glow','蓄光']])material.add(new Option(name,key));
+    for(const [key,name] of [['standard','樹脂'],['ivory','象牙'],['brass','古真鍮'],['gold','磨き金'],['silver','鏡面銀'],['obsidian','黒曜石'],['glow','蓄光']])material.add(new Option(name,key));
     for(const [key,name] of [['solid','立体'],['skeleton','中空骨格']])form.add(new Option(name,key));
     material.value=normalSurface(die.surface);form.value=die.form==='skeleton'?'skeleton':'solid';
     const change=()=>{if(!ready||rolling||mixing)return;die.surface=material.value;die.form=form.value;replaceDieAppearance(i);syncMeshes();emitDice()};
@@ -455,7 +455,7 @@ function renderNormalEditor(host,settings,change){
   const sides=document.createElement('select');sides.setAttribute('aria-label','ダイス'+(i+1)+'の面数');
   for(const n of window.TabulaStorage.diceSides)sides.add(new Option('D'+n,String(n)));sides.value=String(d.sides);
   const material=document.createElement('select');material.className='material';material.setAttribute('aria-label','ダイス'+(i+1)+'の素材');
-  for(const [key,name] of [['standard','樹脂'],['ivory','象牙風'],['brass','古真鍮'],['glow','蓄光'],['obsidian','黒曜石'],['gold','磨き金'],['silver','鏡面銀']])material.add(new Option(name,key));material.value=normalSurface(d.surface);
+  for(const [key,name] of [['standard','樹脂'],['ivory','象牙'],['brass','古真鍮'],['glow','蓄光'],['obsidian','黒曜石'],['gold','磨き金'],['silver','鏡面銀']])material.add(new Option(name,key));material.value=normalSurface(d.surface);
   const faceStyle=document.createElement('select');faceStyle.setAttribute('aria-label','ダイス'+(i+1)+'の目の表記');
   for(const [key,label] of [['numerals','数字（標準）'],['ring-numerals','数字（環状刻印）'],['pips','点'],['ring-pips','点（環状刻印）'],['custom','自由刻印']])faceStyle.add(new Option(label,key));
   faceStyle.value=normalFaceStyle(d);
