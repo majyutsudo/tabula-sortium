@@ -5611,7 +5611,7 @@ function finishedCardSource(c,tabletop=false,appearance='standard',deckOverride=
 }
 const DEFAULT_CARD_TEXTS={};
 const defaultCardTextsReady=Promise.all(['tarot','playing-cards','lenormand'].map(async name=>{try{const response=await fetch('content/cards/'+name+'.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const records=await response.json();if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Invalid card texts');for(const [id,record] of Object.entries(records)){if(record&&typeof record.body==='string'&&typeof record.source==='string')DEFAULT_CARD_TEXTS[id]=record}}catch(e){console.warn('Default card texts load:',name,e)}}));
-function cardTextRecord(c){if(c.lotItem)return TabulaInstrumentData.textRecord(c.lotItem);return TabulaInstrumentData.textRecord(Object.prototype.hasOwnProperty.call(cardTexts,c.id)?cardTexts[c.id]:(DEFAULT_CARD_TEXTS[c.id]||TabulaLenormand.defaultTexts[c.id]||TabulaDeckBlueprint.playingDefaultTexts[c.id]));}
+function cardTextRecord(c){if(c.lotItem)return TabulaInstrumentData.textRecord(c.lotItem);return TabulaInstrumentData.textRecord(Object.prototype.hasOwnProperty.call(cardTexts,c.id)?cardTexts[c.id]:(DEFAULT_CARD_TEXTS[c.id]));}
 let detailTextVisible=true,cardTexts={};
 try{cardTexts=JSON.parse(localStorage.getItem('tabula_card_texts_v1')||'{}')}catch(e){}
 // Remove the retired introductory note from previously saved copies only.
@@ -5626,7 +5626,7 @@ function editCardText(c){
  const D=TabulaInstrumentData,record=cardTextRecord(c);
  modal('<h2>'+escapeHTML(c.name)+' · 情報編集</h2><div id="cardTextFields" class="stack"></div><p class="mini">空欄の項目は詳細表示に現れません。</p><div class="row"><button id="cardTextDefault" type="button">標準の解説に戻す</button><button id="cardTextCancel" type="button">キャンセル</button><button id="cardTextSave" class="primary" type="button">保存</button></div>');
  const form=D.itemEditor($('cardTextFields'),{record,primary:['body','source'],only:D.textFields.map(f=>f.id)});
- $('cardTextDefault').onclick=()=>form.fill(D.textRecord(DEFAULT_CARD_TEXTS[c.id]||TabulaLenormand.defaultTexts[c.id]||TabulaDeckBlueprint.playingDefaultTexts[c.id]));
+ $('cardTextDefault').onclick=()=>form.fill(D.textRecord(DEFAULT_CARD_TEXTS[c.id]));
  $('cardTextCancel').onclick=closeModal;
  $('cardTextSave').onclick=()=>{try{const next={...cardTexts,[c.id]:D.textRecord(form.read())};localStorage.setItem('tabula_card_texts_v1',JSON.stringify(next));cardTexts=next;closeModal();if(GALLERY.visible&&!$('cardGalleryLightbox').hidden)galleryShowLarge(GALLERY.index)}catch(e){alert('保存できませんでした：'+e.message)}};
 }
@@ -5760,8 +5760,8 @@ const textEdit=document.createElement('button');textEdit.type='button';textEdit.
    playing cards, and every currently saved custom deck. */
 function allCardTextIds(){
  const ids=new Set(cards.map(c=>c.id));
- for(const id of Object.keys(TabulaLenormand.defaultTexts))ids.add(id);
- for(const id of Object.keys(TabulaDeckBlueprint.playingDefaultTexts))ids.add(id);
+
+
  for(const blueprint of [BUILTIN_PLAYING,BUILTIN_LENORMAND,...TabulaDeckBlueprint.load()]){
   for(const card of TabulaDeckBlueprint.generate(blueprint))ids.add(card.id);
  }
@@ -5770,7 +5770,7 @@ function allCardTextIds(){
  return ids;
 }
 function cardTextExportData(){
- const defaults={...DEFAULT_CARD_TEXTS,...TabulaDeckBlueprint.playingDefaultTexts,...TabulaLenormand.defaultTexts};
+ const defaults={...DEFAULT_CARD_TEXTS};
  const texts={};
  for(const id of allCardTextIds()){
   const value=Object.hasOwn(cardTexts,id)?cardTexts[id]:defaults[id];
