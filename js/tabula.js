@@ -3989,7 +3989,7 @@ TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').opt
  })};
 }));
 TabulaInstrumentData.registerCatalogue('instrument',()=>TabulaInstrumentStore.allSets(localStorage).filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:TabulaInstrumentData.extractionMethods(v.type,v),identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
-const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>openDeckEditor(copy,false,id),refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,deleteDeck:deleteRegisteredDeck,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
+const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>openDeckEditor(copy,false,id),refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,deleteDeck:deleteRegisteredDeck,exportDeck:exportInstrumentDeck,importDeck:importInstrumentDeck,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
 function closeModal(){$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}let workspaceRestoreFailed=false;
 function saveStandaloneWorkspace(config,persistedState){
  if(workspaceRestoreFailed)throw Error('保存データの復元に失敗したため上書きできません。');
@@ -4528,6 +4528,22 @@ $('pipBackground').addEventListener('change',e=>{
  setStatus('小アルカナの図像を切り替えました。');
 });
 $('deckLibrarySelect').addEventListener('change',e=>activateDeck(e.target.value));
+function exportInstrumentDeck(id){
+ const blueprint=blueprintFor(id),deck=deckLibrary.find(v=>v.id===id);
+ const definition=blueprint?structuredClone(blueprint):deck?structuredClone(deck):TabulaDeckStore.fresh(cards,'deck_'+TabulaContentIdentity.uuid(),'TABULA TAROT');
+ downloadJSON({format:'tabula-instrument-set',version:1,kind:'card',model:blueprint?'blueprint':'tarot',definition},'TABULA_DECK_'+fileNamePart(definition.name)+'.json');
+}
+function importInstrumentDeck(data){
+ const definition=structuredClone(data.definition);
+ if(!definition||typeof definition!=='object')throw Error('デッキの内容が不正です。');
+ if(data.model==='blueprint'){
+  definition.id='blueprint_'+TabulaContentIdentity.uuid();TabulaDeckBlueprint.validate(definition);TabulaDeckBlueprint.save(definition);
+ }else if(data.model==='tarot'){
+  definition.id='deck_'+TabulaContentIdentity.uuid();const clean=TabulaDeckStore.sanitize(definition,cards);if(!clean)throw Error('デッキの内容が不正です。');
+  const old=deckLibrary;deckLibrary=[...old,clean];if(!storeDeckLibrary()){deckLibrary=old;throw Error('保存に失敗しました。')}
+ }else throw Error('デッキ形式が不正です。');
+ refreshDeckPicker();
+}
 function deleteRegisteredDeck(id){
  const d=deckLibrary.find(v=>v.id===id)||TabulaDeckBlueprint.load().find(v=>v.id===id);
  if(!d||['builtin','simple',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].includes(id))return false;

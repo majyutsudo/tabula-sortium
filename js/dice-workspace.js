@@ -122,7 +122,7 @@
   const sets=savedSets();
   if(builtInSets.some(set=>set.name===name))return '標準プリセットは上書きできません。別の名前を入力してください。';
   const existing=sets.findIndex(set=>set.name===name);
-  const record={name,dice:cloneDice(dice),resultMode,darkRoom:darkRoom===true,...(commonDiceMetadata()?.setMetadata(metadata)||{})};
+  const record={id:sets[existing]?.id||window.TabulaContentIdentity.uuid(),name,dice:cloneDice(dice),resultMode,darkRoom:darkRoom===true,...(commonDiceMetadata()?.setMetadata(metadata)||{})};
   if(!validPreset(record))return 'ダイスの設定が不正です。';
   if(existing>=0&&!window.confirm('「'+name+'」を上書きしますか？'))return '保存をキャンセルしました。';
   if(existing>=0)sets[existing]=record;else sets.push(record);
@@ -340,7 +340,7 @@
    syncActionStates();
   }).catch(()=>{if(token===activationToken&&document.body.classList.contains('tabula-dice-mode'))syncActionStates()});
  }
- window.TabulaDiceWorkspace=Object.freeze({validPreset,isContextReady,leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
+ window.TabulaDiceWorkspace=Object.freeze({validPreset,listPresets:savedSets,importPreset(record){if(!validPreset(record))throw Error('ダイス設定が不正です。');const error=savePreset(record.name,record.dice,record.resultMode,record.darkRoom,record);if(error)throw Error(error)},deletePreset(name){if(!confirm('「'+name+'」を削除しますか？'))return false;localStorage.setItem(PRESET_STORAGE,JSON.stringify(savedSets().filter(v=>v.name!==name)));return true},isContextReady,leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
  window.addEventListener('resize',()=>{
   if(document.body.classList.contains('tabula-dice-mode'))window.TabulaDiceTable?.resize();
  });

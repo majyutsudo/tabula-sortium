@@ -1,6 +1,6 @@
 /* First instrument-set workbench. This modal does not change the active tabletop. */
 (function(root){'use strict';
-function mount({open,close,creator,download,status,editDeck,manageCards,manageDice,deleteDeck,refreshCatalogue=()=>{}}){
+function mount({open,close,creator,download,status,editDeck,manageCards,manageDice,deleteDeck,exportDeck,importDeck,refreshCatalogue=()=>{}}){
  const S=root.TabulaInstrumentStore,D=root.TabulaInstrumentData,I=root.TabulaContentIdentity;
  const $=id=>document.getElementById(id);
  let selected=null,filter='all';
@@ -10,18 +10,18 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
  const allSets=()=>[...standard(),...get()];
  const isStandard=v=>standard().some(x=>I.key(x.identity)===I.key(v.identity));
  function home(){
-  open('<h2>占具管理室</h2><p class="mini">INSTRUMENTARIUM</p><div class="instrument-manager-actions" id="instFilters"></div><div class="stack" id="instCatalogue"></div><div class="instrument-manager-actions"><button id="instNew">新規作成</button><button id="instImport">籤の読み込み</button><button id="instDice">ダイス設定</button></div><input id="instFile" type="file" accept=".json,application/json" hidden>');
+  open('<h2>占具管理室</h2><p class="mini">INSTRUMENTARIUM</p><div class="instrument-manager-actions" id="instFilters"></div><div class="stack" id="instCatalogue"></div><div class="instrument-manager-actions"><button id="instNew">新規作成</button><button id="instImport">占具の読み込み</button><button id="instDice">ダイス設定</button></div><input id="instFile" type="file" accept=".json,application/json" hidden>');
   const host=$('instCatalogue');
   function button(label,action,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=action;return b}
   function paint(){
-   $('instFilters').replaceChildren(...[['all','すべて'],['card','カード'],['lot','籤']].map(([id,label])=>{const b=button(label,()=>{filter=id;paint()});b.setAttribute('aria-pressed',String(filter===id));return b}));
+   $('instFilters').replaceChildren(...[['all','すべて'],['card','カード'],['dice','ダイス'],['lot','籤']].map(([id,label])=>{const b=button(label,()=>{filter=id;paint()});b.setAttribute('aria-pressed',String(filter===id));return b}));
    host.replaceChildren();
    const rows=D.catalogues().filter(v=>v.presentation!=='rune'&&(filter==='all'||v.presentation===filter));
    for(const c of rows){
     const row=document.createElement('section');row.className='instrument-catalogue-row';
     const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p');title.textContent=c.name.replace(/（\d+枚）$/,'');meta.className='mini';meta.textContent=c.items.length+(c.presentation==='lot'?'本':c.presentation==='rune'?'個':'枚')+' · '+({card:'カード',lot:'籤',rune:'ルーン'}[c.presentation]||c.presentation);info.append(title,meta);row.append(info);
     const actions=document.createElement('div');actions.className='instrument-manager-actions';
-    if(c.kind==='deck'){const standard=['builtin','simple','playing-cards','lenormand'].includes(c.id)||!/^deck_|^blueprint_/.test(c.id);actions.append(button('編集',()=>editDeck(c.id,false),standard),button('複製',()=>editDeck(c.id,true)),button('削除',()=>{if(deleteDeck(c.id))home()},standard))}
+    if(c.kind==='deck'){const standard=['builtin','simple','playing-cards','lenormand'].includes(c.id)||!/^deck_|^blueprint_/.test(c.id);actions.append(button('編集',()=>editDeck(c.id,false),standard),button('複製',()=>editDeck(c.id,true)),button('書き出し',()=>exportDeck(c.id)),button('削除',()=>{if(deleteDeck(c.id))home()},standard))}
     else{
      const v=allSets().find(x=>I.key(x.identity)===c.id);if(!v)continue;
      const standard=isStandard(v);
@@ -29,11 +29,16 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
     }
     row.append(actions);host.append(row);
    }
-   if(!rows.length)host.textContent='登録された占具はありません。';
+   const dice=root.TabulaDiceWorkspace;
+   if(filter==='all'||filter==='dice')for(const v of dice?.listPresets()||[]){
+    const row=document.createElement('section');row.className='instrument-catalogue-row';const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p');title.textContent=v.name;meta.className='mini';meta.textContent=v.dice.length+'個 · ダイス';info.append(title,meta);row.append(info);
+    const actions=document.createElement('div');actions.className='instrument-manager-actions';actions.append(button('書き出し',()=>download({format:'tabula-instrument-set',version:1,kind:'dice',preset:v},'TABULA_DICE_'+v.name.replace(/[^\p{L}\p{N}_-]/gu,'_')+'.json')),button('削除',()=>{if(dice.deletePreset(v.name))home()}));row.append(actions);host.append(row);
+   }
+   if(!host.children.length)host.textContent='登録された占具はありません。';
   }
   $('instNew').onclick=()=>{open('<h2>新しい占具</h2><div class="stack" id="instNewChoices"></div>');const choices=$('instNewChoices');for(const c of D.catalogues().filter(v=>v.kind==='deck'))choices.append(button(c.name.replace(/（\d+枚）$/,'')+'を元に作成',()=>editDeck(c.id,true)));choices.append(button('ダイスセットを新しく組む',manageDice),button('籤を新規作成',()=>edit(null)),button('戻る',home))};
   $('instDice').onclick=manageDice;$('instImport').onclick=()=>$('instFile').click();
-  $('instFile').onchange=async()=>{try{const file=$('instFile').files[0];if(!file)return;const v=S.parse(JSON.parse(await file.text())),key=I.key(v.identity);if(v.type!=='lot')throw Error('現在は籤のセットのみ読み込めます。');if(allSets().some(x=>I.key(x.identity)===key))throw Error('同じ作品IDが登録済みです。');S.write(localStorage,[...get(),v]);refreshCatalogue();home()}catch(e){alert(e.message)}};
+  $('instFile').onchange=async()=>{try{const file=$('instFile').files[0];if(!file)return;const data=JSON.parse(await file.text());if(data.format==='tabula-instrument-set'&&data.version===1){if(data.kind==='card'){importDeck(data);home();return}if(data.kind==='dice'){root.TabulaDiceWorkspace.importPreset(data.preset);home();return}}const v=S.parse(data),key=I.key(v.identity);if(v.type!=='lot')throw Error('現在は籤のセットのみ読み込めます。');if(allSets().some(x=>I.key(x.identity)===key))throw Error('同じ作品IDが登録済みです。');S.write(localStorage,[...get(),v]);refreshCatalogue();home()}catch(e){alert(e.message)}};
   paint();
  }
  function show(){home()}
