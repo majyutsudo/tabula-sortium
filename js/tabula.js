@@ -5165,12 +5165,8 @@ const GALLERY={visible:false,listed:[],focus:null,index:0,deckId:'builtin'};
 /* Deck introductions are independent of card-level explanations.
    Built-ins retain their fixed defaults; text overrides and fold state are
    separate browser preferences. Custom decks store description with the deck. */
-const BUILTIN_DECK_INTROS=Object.freeze({
- simple:'十五世紀のイタリアに成立したタロットは、十八世紀末以降、占術や神秘思想にも用いられてきた。大アルカナ22枚と小アルカナ56枚からなる78枚の体系を、簡潔な図像と記号によって表したデッキである。',
- builtin:'タロットは十五世紀のイタリアに成立したカードゲームに由来し、十八世紀末以降、占術や神秘思想の体系としても発展した。TABULA TAROTは、アーサー・エドワード・ウェイトとパメラ・コールマン・スミスによる1909年刊のタロットを主な参照とし、大アルカナ22枚と小アルカナ56枚を独自の図像で構成したものである。小アルカナの数札にはスートの記号と連続する風景を描き、数・象徴・情景の関係を読み解くことができる。',
- [BUILTIN_PLAYING.id]:'プレイングカードは十四世紀後半にはヨーロッパに広まり、十五世紀末頃にフランス式の四スートが成立した。十八・十九世紀には、通常の遊戯札を用いるカード占いの方法も広く出版された。TABULAのプレイングカードはハート・ダイヤ・クラブ・スペードの52枚にジョーカー2枚を加えた構成で、数とスート、人物札、赤黒の対照、札の組み合わせによるさまざまな占法に用いることができる。',
- [BUILTIN_LENORMAND.id]:'プチ・ルノルマンは、十八世紀末のドイツの遊戯札『希望の遊戯（Das Spiel der Hoffnung）』に図像上の起源を持ち、十九世紀にはフランスの占い師マリー・アンヌ・ルノルマンの名を冠する占い札として流布した。騎士・船・樹木・星・鍵など、身近な事物と寓意的な象徴を描く36枚からなる。TABULAではこの伝統的な図像体系を独自の絵柄で再構成し、個々の象意と札の組み合わせ、位置関係による読みを楽しむことができる。'
-});
+const BUILTIN_DECK_INTROS=Object.fromEntries(['simple','builtin',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].map(id=>[id,'']));
+fetch('content/decks/introductions.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{for(const id of Object.keys(BUILTIN_DECK_INTROS))if(typeof data?.[id]==='string')BUILTIN_DECK_INTROS[id]=data[id]}).catch(e=>console.warn('Deck introductions load:',e));
 const DECK_INTRO_OVERRIDES_KEY='tabula_deck_intro_overrides_v1';
 const DECK_INTRO_FOLDS_KEY='tabula_deck_intro_folds_v1';
 function readDeckIntroMap(key){
