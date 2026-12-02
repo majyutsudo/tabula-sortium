@@ -10,7 +10,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
  const allSets=()=>[...standard(),...get()];
  const isStandard=v=>standard().some(x=>I.key(x.identity)===I.key(v.identity));
  function home(){
-  open('<h2>占具管理室</h2><p class="mini">INSTRUMENTARIUM</p><div class="instrument-manager-actions" id="instFilters"></div><div class="stack" id="instCatalogue"></div><div class="instrument-manager-actions"><button id="instNew">新規作成</button><button id="instImport">占具の読み込み</button><button id="instDice">ダイス設定</button></div><input id="instFile" type="file" accept=".json,application/json" hidden>');
+  open('<h2>占具管理室</h2><p class="mini">INSTRUMENTARIUM</p><div class="instrument-manager-actions" id="instFilters"></div><div class="stack" id="instCatalogue"></div><div class="instrument-manager-actions"><button id="instNew">新規作成</button><button id="instImport">占具の読み込み</button></div><input id="instFile" type="file" accept=".json,application/json" hidden>');
   const host=$('instCatalogue');
   function button(label,action,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=action;return b}
   function paint(){
@@ -32,12 +32,12 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
    const dice=root.TabulaDiceWorkspace;
    if(filter==='all'||filter==='dice')for(const v of dice?.listPresets()||[]){
     const row=document.createElement('section');row.className='instrument-catalogue-row';const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p');title.textContent=v.name;meta.className='mini';meta.textContent=v.dice.length+'個 · ダイス';info.append(title,meta);row.append(info);
-    const actions=document.createElement('div');actions.className='instrument-manager-actions';actions.append(button('編集',()=>{close();dice.editPreset(v.id)}),button('複製',()=>{close();dice.editPreset(v.id,true)}),button('書き出し',()=>download({format:'tabula-instrument-set',version:1,kind:'dice',preset:v},'TABULA_DICE_'+v.name.replace(/[^\p{L}\p{N}_-]/gu,'_')+'.json')),button('削除',()=>{if(dice.deletePreset(v.id))home()}));row.append(actions);host.append(row);
+    const actions=document.createElement('div');actions.className='instrument-manager-actions';actions.append(button('編集',()=>{close();dice.managePreset(v.id,false,home)}),button('複製',()=>{close();dice.managePreset(v.id,true,home)}),button('書き出し',()=>download({format:'tabula-instrument-set',version:1,kind:'dice',preset:v},'TABULA_DICE_'+v.name.replace(/[^\p{L}\p{N}_-]/gu,'_')+'.json')),button('削除',()=>{if(dice.deletePreset(v.id))home()}));row.append(actions);host.append(row);
    }
    if(!host.children.length)host.textContent='登録された占具はありません。';
   }
-  $('instNew').onclick=()=>{open('<h2>新しい占具</h2><div class="stack" id="instNewChoices"></div>');const choices=$('instNewChoices');for(const c of D.catalogues().filter(v=>v.kind==='deck'))choices.append(button(c.name.replace(/（\d+枚）$/,'')+'を元に作成',()=>editDeck(c.id,true)));choices.append(button('ダイスセットを新しく組む',manageDice),button('籤を新規作成',()=>edit(null)),button('戻る',home))};
-  $('instDice').onclick=manageDice;$('instImport').onclick=()=>$('instFile').click();
+  $('instNew').onclick=()=>{open('<h2>新しい占具</h2><div class="stack" id="instNewChoices"></div>');const choices=$('instNewChoices');for(const c of D.catalogues().filter(v=>v.kind==='deck'))choices.append(button(c.name.replace(/（\d+枚）$/,'')+'を元に作成',()=>editDeck(c.id,true)));choices.append(button('ダイスセットを新しく組む',()=>{close();root.TabulaDiceWorkspace.managePreset(null,false,home)}),button('籤を新規作成',()=>edit(null)),button('戻る',home))};
+  $('instImport').onclick=()=>$('instFile').click();
   $('instFile').onchange=async()=>{try{const file=$('instFile').files[0];if(!file)return;if(file.size>16*1024*1024)throw Error('ファイルが大きすぎます（上限16MB）。');importDocument(JSON.parse(await file.text()));home()}catch(e){alert(e.message)}};
   paint();
  }
