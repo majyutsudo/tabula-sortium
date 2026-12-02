@@ -120,10 +120,13 @@
   if(!name)return 'プリセット名を入力してください。';
   if(name.length>40)return 'プリセット名は40文字以内にしてください。';
   const sets=savedSets();
-  if(sets.some(set=>set.name===name)||builtInSets.some(set=>set.name===name))return '同じ名前のプリセットがあります。';
+  if(builtInSets.some(set=>set.name===name))return '標準プリセットは上書きできません。別の名前を入力してください。';
+  const existing=sets.findIndex(set=>set.name===name);
   const record={name,dice:cloneDice(dice),resultMode,darkRoom:darkRoom===true,...(commonDiceMetadata()?.setMetadata(metadata)||{})};
   if(!validPreset(record))return 'ダイスの設定が不正です。';
-  try{localStorage.setItem(PRESET_STORAGE,JSON.stringify([...sets,record]));}
+  if(existing>=0&&!window.confirm('「'+name+'」を上書きしますか？'))return '保存をキャンセルしました。';
+  if(existing>=0)sets[existing]=record;else sets.push(record);
+  try{localStorage.setItem(PRESET_STORAGE,JSON.stringify(sets));}
   catch{return 'プリセットを保存できませんでした。'}
   return '';
  }
