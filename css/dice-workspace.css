@@ -378,3 +378,5 @@ body.tabula-dice-mode #operations .section-toggle:disabled{opacity:1;cursor:defa
  .dice-workspace .force-control,body.tabula-dice-mode #diceStrengthHolder .force-control{grid-template-columns:minmax(0,10em) minmax(0,1fr) max-content;gap:5px;}
  .force-control label{grid-column:1/-1;}
 }
+
+#diceEditorDialog{background:#292b25;border-color:#c0a275;color:#eadfc8;padding:22px;font-size:14px}#diceEditorDialog h2{font-size:18px;letter-spacing:.08em;margin:0 36px 18px 0}#diceEditorDialog .dice-editor-close{position:absolute;right:18px;top:18px}#diceEditorDialog #diceSetDraft>label:first-child{display:grid;gap:5px;margin-bottom:10px}#diceEditorDialog #dicePresetName{width:100%;box-sizing:border-box}#diceEditorDialog #diceSetDraft>details{margin-bottom:12px}#diceEditorDialog .dice-dialog-actions{justify-content:flex-end}#diceEditorDialog button,#diceEditorDialog input,#diceEditorDialog select{font-size:inherit}#diceEditorDialog button{min-height:32px}#modalContent .tarot-edit-manage[hidden],#modalContent .editor-nav[hidden]{display:none!important}

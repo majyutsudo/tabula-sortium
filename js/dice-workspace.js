@@ -100,6 +100,7 @@
     draftMetadataForm?.refresh();
    }
    const heading=document.getElementById('diceSetDraftTitle');
+   if(managementReturn){const nameLabel=presetName.closest('label'),details=nameLabel?.nextElementSibling;if(nameLabel){draftPanel.prepend(nameLabel);if(details?.tagName==='DETAILS')nameLabel.after(details)}heading.hidden=true;presetName.focus({preventScroll:true});return}
    heading.focus({preventScroll:true});
    const top=dialog.scrollTop+heading.getBoundingClientRect().top-dialog.getBoundingClientRect().top-18;
    const behavior=window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
@@ -350,7 +351,7 @@
   const source=id?savedSets().find(v=>v.id===id):null;if(id&&!source)return;
   managementReturn=done;editorDialog.insertBefore(draftPanel,editorDialog.querySelector('form'));editorDialog.insertBefore(message,editorDialog.querySelector('form'));document.getElementById('diceUseDraft').hidden=true;document.getElementById('diceSavePreset').textContent='保存';editorDialog.showModal();openDraft(source,copy);
  }
- editorDialog.addEventListener('close',()=>{draftRequest++;draftPanel.hidden=true;draftHome.insertBefore(draftPanel,draftAnchor);draftHome.insertBefore(message,draftAnchor);document.getElementById('diceUseDraft').hidden=false;document.getElementById('diceSavePreset').textContent='プリセットに保存';const done=managementReturn;managementReturn=null;editingId=null;done?.()});
+ editorDialog.addEventListener('close',()=>{draftRequest++;draftPanel.hidden=true;const nameLabel=presetName.closest('label'),details=nameLabel?.nextElementSibling,actions=document.getElementById('diceSavePreset').parentElement;if(nameLabel){actions.prepend(nameLabel);if(details?.tagName==='DETAILS')nameLabel.after(details)}document.getElementById('diceSetDraftTitle').hidden=false;draftHome.insertBefore(draftPanel,draftAnchor);draftHome.insertBefore(message,draftAnchor);document.getElementById('diceUseDraft').hidden=false;document.getElementById('diceSavePreset').textContent='プリセットに保存';const done=managementReturn;managementReturn=null;editingId=null;done?.()});
  window.TabulaDiceWorkspace=Object.freeze({managePreset,validPreset,listPresets:savedSets,editPreset(id,copy=false){const source=savedSets().find(v=>v.id===id);if(!source)return;openSetDialog();if(setDialog.open)openDraft(source,copy)},importPreset(record){if(!validPreset(record))throw Error('ダイス設定が不正です。');const error=savePreset(record.name,record.dice,record.resultMode,record.darkRoom,record);if(error)throw Error(error)},deletePreset(id){const sets=savedSets(),v=sets.find(x=>x.id===id);if(!v||!confirm('「'+v.name+'」を削除しますか？'))return false;localStorage.setItem(PRESET_STORAGE,JSON.stringify(sets.filter(x=>x.id!==id)));return true},isContextReady,leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
  window.addEventListener('resize',()=>{
   if(document.body.classList.contains('tabula-dice-mode'))window.TabulaDiceTable?.resize();

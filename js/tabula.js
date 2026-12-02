@@ -4002,8 +4002,9 @@ TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').opt
  })};
 }));
 TabulaInstrumentData.registerCatalogue('instrument',()=>TabulaInstrumentStore.allSets(localStorage).filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:TabulaInstrumentData.extractionMethods(v.type,v),identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
-const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>openDeckEditor(copy,false,id),refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,deleteDeck:deleteRegisteredDeck,exportDeck:exportInstrumentDeck,importDeck:importInstrumentDeck,importDocument:importInstrumentDocument,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
-function closeModal(){$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}let workspaceRestoreFailed=false;
+let deckEditorFromManager=false;
+const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>{deckEditorFromManager=true;openDeckEditor(copy,false,id);$('modalContent').querySelectorAll('.tarot-edit-manage,.editor-nav').forEach(el=>el.hidden=true);for(const id of ['deckEditorDelete','playingEditorDelete','lenormandEditorDelete'])if($(id))$(id).hidden=true},refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,deleteDeck:deleteRegisteredDeck,exportDeck:exportInstrumentDeck,importDeck:importInstrumentDeck,importDocument:importInstrumentDocument,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
+function closeModal(){if(deckEditorFromManager){deckEditorFromManager=false;instrumentWorkbench.open();return}$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}let workspaceRestoreFailed=false;
 function saveStandaloneWorkspace(config,persistedState){
  if(workspaceRestoreFailed)throw Error('保存データの復元に失敗したため上書きできません。');
  TabulaPhysicalIdentity.ensureSingle(persistedState);
@@ -4305,7 +4306,7 @@ function openPlayingDeckEditor(source=BUILTIN_PLAYING,createCopy=false){
   if(!draft.name){status('デッキ名を入力してください。');return}
   try{
    API.save(draft);saved=true;dirty=false;
-   refreshDeckPicker();render();status('「'+draft.name+'」を保存しました。デッキ一覧から選べます。');
+   refreshDeckPicker();if(deckEditorFromManager){closeModal();setStatus('デッキを保存しました。');return}render();status('「'+draft.name+'」を保存しました。デッキ一覧から選べます。');
   }catch(err){status('保存できませんでした：'+err.message)}
  };
  $('playingEditorDelete').onclick=()=>{
@@ -4399,7 +4400,7 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
   if(draft.cards.some(c=>!c.name?.trim())){status('日本語のカード名を入力してください。');return}
   try{
    API.save(draft);saved=true;dirty=false;
-   refreshDeckPicker();render();status('「'+draft.name+'」を保存しました。デッキ一覧から選べます。');
+   refreshDeckPicker();if(deckEditorFromManager){closeModal();setStatus('デッキを保存しました。');return}render();status('「'+draft.name+'」を保存しました。デッキ一覧から選べます。');
   }catch(err){status('保存できませんでした：'+err.message)}
  };
  $('lenormandEditorDelete').onclick=()=>{
@@ -4495,13 +4496,13 @@ function openDeckEditor(createCopy=false,fromStandard=false,targetId=settings.de
    if(value&&value!==TabulaDeckStore.translatedName(original,draft.language))draft.names[el.dataset.name]=value;
   });
   if(!TabulaDeckStore.validate(draft,cards)){alert('デッキの設定が不正です。名前・番号・採用カードを確認してください。');return}
-  if((state.placed.length||(state.removed||[]).length)&&!confirm('デッキを保存して使い始めると、現在の配札は片付けられます。続けますか？'))return;
+  if(!deckEditorFromManager&&(state.placed.length||(state.removed||[]).length)&&!confirm('デッキを保存して使い始めると、現在の配札は片付けられます。続けますか？'))return;
   const updated=deckLibrary.map(d=>d.id===draft.id?structuredClone(draft):d);
   if(!updated.some(d=>d.id===draft.id))updated.push(structuredClone(draft));
   if(updated.length>50){alert('保存できるデッキは50件までです。');return}
   const previous=deckLibrary;deckLibrary=updated;
   if(!storeDeckLibrary()){deckLibrary=previous;return}
-  closeModal();activateDeck(draft.id,false);setStatus('デッキ「'+draft.name+'」を保存しました。');
+  const managed=deckEditorFromManager;closeModal();if(managed)refreshDeckPicker();else activateDeck(draft.id,false);setStatus('デッキ「'+draft.name+'」を保存しました。');
  };
  if(existing)$('deckEditorDelete').onclick=()=>{
   if(!confirm('デッキ「'+existing.name+'」を削除しますか？'))return;
