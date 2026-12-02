@@ -68,3 +68,47 @@ test('portable dice retain ID, custom faces, appearance, result mode and metadat
  const preset={id:'dice-roundtrip',name:'往復検証ダイス',dice:[{sides:6,color:'#a0252b',surface:'ivory',faceStyle:'custom',userLabel:'星',faces:Array.from({length:6},(_,i)=>({glyph:String(i+1),name:'星'+(i+1),value:i+1,body:'解説'+i,source:'資料B'}))},{sides:12,color:'#c7b48d',surface:'glow',faceStyle:'numerals',glowColor:'blue'}],resultMode:'latest',darkRoom:true,...metadata};
  await roundTrip(page,documentFor('dice',{preset}),preset.name);
 });
+
+test('copied tarot explanations are independent and gallery follows selected deck',async({page})=>{
+ const definition=await page.evaluate(()=>{
+  const cards=TabulaCatalog.cards,d=TabulaDeckStore.fresh(cards,'deck_text_parent','解説検証・原本');
+  return {...d,texts:Object.fromEntries(cards.map(c=>[c.id,{body:'原本の解説 '+c.id,source:'原典'}]))};
+ });
+ await upload(page,documentFor('card',{model:'tarot',definition}));
+ const parent=rowFor(page,definition.name);
+ await expect(parent).toHaveCount(1);
+ await parent.getByRole('button',{name:'複製',exact:true}).click();
+ await expect(page.locator('#deckEditorName')).toBeVisible();
+ await page.locator('#deckEditorName').fill('解説検証・複製');
+ await page.locator('#deckEditorSave').click();
+ const copy=rowFor(page,'解説検証・複製');
+ await expect(copy).toHaveCount(1);
+ const copyDoc=await download(page,copy);
+ expect(copyDoc.definition.id).not.toBe(definition.id);
+ expect(copyDoc.definition.texts).toEqual(definition.texts);
+ await page.locator('#modalClose').click();
+ await page.locator('#cardGalleryOpen').click();
+ await page.locator('#cardGalleryDeck').selectOption(copyDoc.definition.id);
+ await page.locator('#cardGalleryFilter').selectOption('major');
+ await page.locator('#cardGalleryGrid .gallery-tile').first().click();
+ await expect(page.locator('#galleryCardText')).toContainText('原本の解説 major_00');
+ await page.getByRole('button',{name:'文章を編集',exact:true}).click();
+ await page.locator('#cardTextFields').getByLabel('本文',{exact:true}).fill('複製だけの解説');
+ await page.locator('#cardTextSave').click();
+ await expect(page.locator('#galleryCardText')).toContainText('複製だけの解説');
+ await page.locator('#cardGalleryBack').click();
+ await page.locator('#cardGalleryDeck').selectOption(definition.id);
+ await page.locator('#cardGalleryGrid .gallery-tile').first().click();
+ await expect(page.locator('#galleryCardText')).toContainText('原本の解説 major_00');
+ await expect(page.locator('#galleryCardText')).not.toContainText('複製だけの解説');
+ await page.locator('#cardGalleryBack').click();
+ await page.locator('#cardGalleryClose').click();
+ await page.locator('.instrument-manager-open').click();
+ const after=await download(page,copy);
+ expect(after.definition.texts.major_00.body).toBe('複製だけの解説');
+ expect((await download(page,parent)).definition.texts).toEqual(definition.texts);
+ await page.reload();
+ const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem(TabulaDeckStore.KEY)));
+ expect(stored.find(d=>d.id===copyDoc.definition.id).texts.major_00.body).toBe('複製だけの解説');
+ expect(stored.find(d=>d.id===definition.id).texts).toEqual(definition.texts);
+});
