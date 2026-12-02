@@ -4555,7 +4555,7 @@ function openDeckEditor(createCopy=false,fromStandard=false,targetId=settings.de
   if(updated.length>50){alert('保存できるデッキは50件までです。');return}
   const previous=deckLibrary;deckLibrary=updated;
   if(!storeDeckLibrary()){deckLibrary=previous;return}
-  const managed=deckEditorFromManager;closeModal();if(managed)refreshDeckPicker();else activateDeck(draft.id,false);setStatus('デッキ「'+draft.name+'」を保存しました。');
+  const managed=deckEditorFromManager;if(managed)refreshDeckPicker();closeModal();if(!managed)activateDeck(draft.id,false);setStatus('デッキ「'+draft.name+'」を保存しました。');
  };
  if(existing)$('deckEditorDelete').onclick=()=>{
   if(!confirm('デッキ「'+existing.name+'」を削除しますか？'))return;
