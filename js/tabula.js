@@ -3474,6 +3474,18 @@ function validBackupMultiWorkspace(workspace,settings,blueprints,instruments){
    &&TabulaMultiWorkspace.validate(workspace)===true;
  }catch(e){return false}
 }
+function importInstrumentDocument(data){
+ if(data?.format!=='tabula-instrument-set'||data.version!==1)throw Error('占具セットJSONを選択してください。');
+ if(data.kind==='card')importInstrumentDeck(data);
+ else if(data.kind==='dice')window.TabulaDiceWorkspace.importPreset(data.preset);
+ else {
+  const v=TabulaInstrumentStore.parse(data),key=TabulaContentIdentity.key(v.identity);
+  if(v.type!=='lot')throw Error('対応していない占具です。');
+  if(TabulaInstrumentStore.allSets(localStorage).some(x=>TabulaContentIdentity.key(x.identity)===key))throw Error('同じ作品IDが登録済みです。');
+  TabulaInstrumentStore.write(localStorage,[...TabulaInstrumentStore.read(localStorage),v]);
+ }
+ refreshDeckPicker();setStatus('占具を読み込みました。');
+}
 function readExternalFile(file){
  if(!file)return;
  if(file.size>16*1024*1024){alert('ファイルが大きすぎます（上限16MB）。');return}
@@ -3483,6 +3495,7 @@ function readExternalFile(file){
   let data;
   try{data=JSON.parse(String(reader.result))}
   catch(e){alert('JSONファイルとして読み込めませんでした。');return}
+  if(data?.format==='tabula-instrument-set'){try{importInstrumentDocument(data)}catch(e){alert(e.message)}return;}
   // Accept portable spreads through the existing general JSON import as well.
   if(data?.kind==='casting'||data?.kind==='method-pack'){importMethodDocument(data);return;}
   if(data?.kind==='spread'||data?.kind==='spread-pack'||(data&&!data.format&&!data.kind&&Array.isArray(data.slots))){
@@ -3989,7 +4002,7 @@ TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').opt
  })};
 }));
 TabulaInstrumentData.registerCatalogue('instrument',()=>TabulaInstrumentStore.allSets(localStorage).filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:TabulaInstrumentData.extractionMethods(v.type,v),identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
-const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>openDeckEditor(copy,false,id),refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,deleteDeck:deleteRegisteredDeck,exportDeck:exportInstrumentDeck,importDeck:importInstrumentDeck,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
+const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>openDeckEditor(copy,false,id),refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,deleteDeck:deleteRegisteredDeck,exportDeck:exportInstrumentDeck,importDeck:importInstrumentDeck,importDocument:importInstrumentDocument,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
 function closeModal(){$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}let workspaceRestoreFailed=false;
 function saveStandaloneWorkspace(config,persistedState){
  if(workspaceRestoreFailed)throw Error('保存データの復元に失敗したため上書きできません。');

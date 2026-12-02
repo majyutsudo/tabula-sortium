@@ -1,6 +1,6 @@
 /* First instrument-set workbench. This modal does not change the active tabletop. */
 (function(root){'use strict';
-function mount({open,close,creator,download,status,editDeck,manageCards,manageDice,deleteDeck,exportDeck,importDeck,refreshCatalogue=()=>{}}){
+function mount({open,close,creator,download,status,editDeck,manageCards,manageDice,deleteDeck,exportDeck,importDeck,importDocument,refreshCatalogue=()=>{}}){
  const S=root.TabulaInstrumentStore,D=root.TabulaInstrumentData,I=root.TabulaContentIdentity;
  const $=id=>document.getElementById(id);
  let selected=null,filter='all';
@@ -38,7 +38,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
   }
   $('instNew').onclick=()=>{open('<h2>新しい占具</h2><div class="stack" id="instNewChoices"></div>');const choices=$('instNewChoices');for(const c of D.catalogues().filter(v=>v.kind==='deck'))choices.append(button(c.name.replace(/（\d+枚）$/,'')+'を元に作成',()=>editDeck(c.id,true)));choices.append(button('ダイスセットを新しく組む',manageDice),button('籤を新規作成',()=>edit(null)),button('戻る',home))};
   $('instDice').onclick=manageDice;$('instImport').onclick=()=>$('instFile').click();
-  $('instFile').onchange=async()=>{try{const file=$('instFile').files[0];if(!file)return;const data=JSON.parse(await file.text());if(data.format==='tabula-instrument-set'&&data.version===1){if(data.kind==='card'){importDeck(data);home();return}if(data.kind==='dice'){root.TabulaDiceWorkspace.importPreset(data.preset);home();return}}const v=S.parse(data),key=I.key(v.identity);if(v.type!=='lot')throw Error('現在は籤のセットのみ読み込めます。');if(allSets().some(x=>I.key(x.identity)===key))throw Error('同じ作品IDが登録済みです。');S.write(localStorage,[...get(),v]);refreshCatalogue();home()}catch(e){alert(e.message)}};
+  $('instFile').onchange=async()=>{try{const file=$('instFile').files[0];if(!file)return;if(file.size>16*1024*1024)throw Error('ファイルが大きすぎます（上限16MB）。');importDocument(JSON.parse(await file.text()));home()}catch(e){alert(e.message)}};
   paint();
  }
  function show(){home()}
