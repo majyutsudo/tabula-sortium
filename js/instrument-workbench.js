@@ -1,6 +1,6 @@
 /* First instrument-set workbench. This modal does not change the active tabletop. */
 (function(root){'use strict';
-function mount({open,close,creator,download,status,editDeck,manageCards,manageDice,deleteDeck,exportDeck,importDeck,importDocument,refreshCatalogue=()=>{}}){
+function mount({open,close,creator,download,status,editDeck,manageCards,manageDice,deleteDeck,exportDeck,importDeck,importDocument,protectDefinition=()=>true,refreshCatalogue=()=>{}}){
  const S=root.TabulaInstrumentStore,D=root.TabulaInstrumentData,I=root.TabulaContentIdentity;
  const $=id=>document.getElementById(id);
  let selected=null,filter='all';
@@ -21,11 +21,11 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
     const row=document.createElement('section');row.className='instrument-catalogue-row';
     const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p');title.textContent=c.name.replace(/（\d+枚）$/,'');meta.className='mini';meta.textContent=c.items.length+(c.presentation==='lot'?'本':c.presentation==='rune'?'個':'枚')+' · '+({card:'カード',lot:'籤',rune:'ルーン'}[c.presentation]||c.presentation);info.append(title,meta);row.append(info);
     const actions=document.createElement('div');actions.className='instrument-manager-actions';
-    if(c.kind==='deck'){const standard=['builtin','simple','playing-cards','lenormand'].includes(c.id)||!/^deck_|^blueprint_/.test(c.id);actions.append(button('編集',()=>editDeck(c.id,false),standard),button('複製',()=>editDeck(c.id,true)),button('書き出し',()=>exportDeck(c.id)),button('削除',()=>{if(deleteDeck(c.id))home()},standard))}
+    if(c.kind==='deck'){const standard=['builtin','simple','playing-cards','lenormand'].includes(c.id)||!/^deck_|^blueprint_/.test(c.id);actions.append(button('編集',()=>{if(protectDefinition(c.id))editDeck(c.id,false)},standard),button('複製',()=>editDeck(c.id,true)),button('書き出し',()=>exportDeck(c.id)),button('削除',()=>{if(deleteDeck(c.id))home()},standard))}
     else{
      const v=allSets().find(x=>I.key(x.identity)===c.id);if(!v)continue;
      const standard=isStandard(v);
-     actions.append(button('編集',()=>edit(v),standard),button('複製',()=>edit({...v,name:v.name+'（複製）'},true)),button('書き出し',()=>download(S.portable(v),'TABULA_instrument.json')),button('削除',()=>{if(confirm('「'+v.name+'」を削除しますか？')){S.write(localStorage,get().filter(x=>I.key(x.identity)!==c.id));refreshCatalogue();home()}},standard));
+     actions.append(button('編集',()=>{if(protectDefinition('instrument:'+c.id))edit(v)},standard),button('複製',()=>edit({...v,name:v.name+'（複製）'},true)),button('書き出し',()=>download(S.portable(v),'TABULA_instrument.json')),button('削除',()=>{if(protectDefinition('instrument:'+c.id)&&confirm('「'+v.name+'」を削除しますか？')){S.write(localStorage,get().filter(x=>I.key(x.identity)!==c.id));refreshCatalogue();home()}},standard));
     }
     row.append(actions);host.append(row);
    }
