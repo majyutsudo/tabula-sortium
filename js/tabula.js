@@ -3109,7 +3109,11 @@ function runWashQuick(){if(document.getElementById('physicalCutOverlay')){setSta
 const HISTORY_KEY='tabula_sortium_history_v034';
 let snapshots=[];
 function loadSnapshots(){snapshots=TabulaReadingHistory.read(localStorage,HISTORY_KEY,v=>TabulaToolReadings.validRecord(v,validateReading))}
-function storeSnapshots(){try{TabulaReadingHistory.write(localStorage,HISTORY_KEY,snapshots);return true}catch(e){setStatus('保存できません。ブラウザの空き容量を確認してください。');return false}}
+function readingSaveFailure(reason){
+ const message=reason==='limit'?'占例の保存上限（'+TabulaToolReadings.limit.toLocaleString('ja-JP')+'件）に達しました。':'ブラウザの保存容量不足などにより、占例を保存できませんでした。';
+ alert(message+'\n\nバックアップを書き出して保存し、不要な占例を削除してから再度保存してください。\n\n現在の卓上の状態は保持されています。');
+}
+function storeSnapshots(notify=true){try{TabulaReadingHistory.write(localStorage,HISTORY_KEY,snapshots);return true}catch(e){setStatus('占例を保存できませんでした。');if(notify)readingSaveFailure('storage');return false}}
 const EXPORT_FORMAT='tabula-sortium';
 const fileNamePart=TabulaStorage.fileNamePart;
 function downloadJSON(payload,name){const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)}
@@ -3128,7 +3132,7 @@ function importReadings(list){
  const {added,duplicates,conflicts}=TabulaReadingHistory.planImport(snapshots,imported);
  const summary='新規 '+added.length+'件 / 重複 '+duplicates.length+'件 / 同じIDで異なる内容 '+conflicts.length+'件';
  if(!added.length){alert('追加する占例はありません。\\n'+summary+'\\n既存の占例は変更していません。');return}
- if(snapshots.length+added.length>TabulaToolReadings.limit){alert('保存上限の1000件を超えるため、取り込みを中止しました。');return}
+ if(snapshots.length+added.length>TabulaToolReadings.limit){alert('占例の保存上限（'+TabulaToolReadings.limit.toLocaleString('ja-JP')+'件）を超えるため、取り込みを中止しました。\n\nバックアップを書き出して保存し、不要な占例を削除してから再度読み込んでください。\n\n既存の占例は変更していません。');return}
  if(!confirm(summary+'\\n新規の占例だけを追加しますか？ 現在の卓と既存の占例は変更しません。'))return;
  const original=snapshots;
  snapshots=[...added,...snapshots];
@@ -3692,7 +3696,7 @@ const readingAdapters={
 function activeReadingAdapter(){return readingAdapters[window.TabulaLotWorkspace?.isActive()?'lot':isDiceTool(activeToolId())?'dice':'card']}
 function captureSnapshot(name,adapter=activeReadingAdapter()){
  const id='s_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
- return TabulaToolReadings.capture({adapter,id,name:name||freshName(),records:snapshots,validate:validateReading,persist:storeSnapshots,status:setStatus});
+ return TabulaToolReadings.capture({adapter,id,name:name||freshName(),records:snapshots,validate:validateReading,persist:()=>storeSnapshots(false),status:setStatus,onFailure:readingSaveFailure});
 }
 function saveSnapshotModal(){if(!activeReadingAdapter().ready('dialog'))return;modal('<h2>占例を保存</h2><p class="note">現在の配置を固定して記録します。続けて占いをしても上書きされません。</p><label class="field">記録名（省略すると日時）<input id="snapshotName" maxlength="100" placeholder="'+freshName()+'"></label><div class="row"><button type="button" id="snapCancel">キャンセル</button><button type="button" id="snapConfirm" class="primary">占例を保存</button></div>');$('snapCancel').onclick=closeModal;$('snapConfirm').onclick=()=>{if(captureSnapshot($('snapshotName').value.trim()))closeModal()}}
 function saveAndAgain(){const adapter=activeReadingAdapter();return TabulaToolReadings.saveAndRestart(()=>captureSnapshot('',adapter),adapter)}
