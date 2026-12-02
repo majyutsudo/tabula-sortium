@@ -64,7 +64,6 @@
  }
  function renderSetChoices(){
   setChoices.replaceChildren();
-  addChoice('新しく組む','個数・面数・素材・目の意匠・色・ラベルを指定',openDraft,'dice-set-custom');
   for(const set of builtInSets)addChoice(set.name,set.description,()=>applySet(set.mode,set.dice,undefined,set.darkRoom));
   for(const set of savedSets()){
    const row=document.createElement('div');row.className='dice-saved-set-row';
@@ -112,6 +111,7 @@
   renderSetChoices();setDialog.showModal();
  }
  setDialog.addEventListener('close',()=>{if(!setDialog.open){chooseFor=null;onChoose=null;draftRequest++;}});
+ document.getElementById('diceNewSet').addEventListener('click',openDraft);
  changeSet.addEventListener('click',()=>openSetDialog());
  window.addEventListener('tabula:choose-dice-set',event=>openSetDialog(event.detail));
  document.getElementById('diceUseDraft').addEventListener('click',()=>applySet('normal',draft,draftResultMode.value));
