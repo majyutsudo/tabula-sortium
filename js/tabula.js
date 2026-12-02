@@ -5614,7 +5614,7 @@ function finishedCardSource(c,tabletop=false,appearance='standard',deckOverride=
  const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);finishedCache.set(key,src);return src;
 }
 const DEFAULT_CARD_TEXTS={};
-const defaultCardTextsReady=fetch('content/cards/tarot.json',{cache:'no-cache'}).then(response=>{if(!response.ok)throw Error('HTTP '+response.status);return response.json()}).then(records=>{if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Invalid card texts');for(const [id,record] of Object.entries(records)){if(record&&typeof record.body==='string'&&typeof record.source==='string')DEFAULT_CARD_TEXTS[id]=record}}).catch(e=>console.warn('Default card texts load:',e));
+const defaultCardTextsReady=Promise.all(['tarot','playing-cards','lenormand'].map(async name=>{try{const response=await fetch('content/cards/'+name+'.json',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const records=await response.json();if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Invalid card texts');for(const [id,record] of Object.entries(records)){if(record&&typeof record.body==='string'&&typeof record.source==='string')DEFAULT_CARD_TEXTS[id]=record}}catch(e){console.warn('Default card texts load:',name,e)}}));
 function cardTextRecord(c){if(c.lotItem)return TabulaInstrumentData.textRecord(c.lotItem);return TabulaInstrumentData.textRecord(Object.prototype.hasOwnProperty.call(cardTexts,c.id)?cardTexts[c.id]:(DEFAULT_CARD_TEXTS[c.id]||TabulaLenormand.defaultTexts[c.id]||TabulaDeckBlueprint.playingDefaultTexts[c.id]));}
 let detailTextVisible=true,cardTexts={};
 try{cardTexts=JSON.parse(localStorage.getItem('tabula_card_texts_v1')||'{}')}catch(e){}
