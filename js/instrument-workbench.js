@@ -32,7 +32,7 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
    const dice=root.TabulaDiceWorkspace;
    if(filter==='all'||filter==='dice')for(const v of dice?.listPresets()||[]){
     const row=document.createElement('section');row.className='instrument-catalogue-row';const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p');title.textContent=v.name;meta.className='mini';meta.textContent=v.dice.length+'個 · ダイス';info.append(title,meta);row.append(info);
-    const actions=document.createElement('div');actions.className='instrument-manager-actions';actions.append(button('書き出し',()=>download({format:'tabula-instrument-set',version:1,kind:'dice',preset:v},'TABULA_DICE_'+v.name.replace(/[^\p{L}\p{N}_-]/gu,'_')+'.json')),button('削除',()=>{if(dice.deletePreset(v.name))home()}));row.append(actions);host.append(row);
+    const actions=document.createElement('div');actions.className='instrument-manager-actions';actions.append(button('編集',()=>{close();dice.editPreset(v.id)}),button('複製',()=>{close();dice.editPreset(v.id,true)}),button('書き出し',()=>download({format:'tabula-instrument-set',version:1,kind:'dice',preset:v},'TABULA_DICE_'+v.name.replace(/[^\p{L}\p{N}_-]/gu,'_')+'.json')),button('削除',()=>{if(dice.deletePreset(v.id))home()}));row.append(actions);host.append(row);
    }
    if(!host.children.length)host.textContent='登録された占具はありません。';
   }
