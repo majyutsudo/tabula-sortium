@@ -1,8 +1,8 @@
-import {numberNotes, astroKeywords} from './dice-reading-notes.js?v=1066';
-import {astro, trigrams, hexagramGuides} from './dice-meanings.js?v=1066';
-import {lineGuides} from './zhouyi-line-guides.js?v=1066';
-import {statementGuides} from './zhouyi-statement-guides.js?v=1066';
-import {hexagrams} from './zhouyi-text.js?v=1066';
+import {numberNotes, astroKeywords} from './dice-reading-notes.js?v=1071';
+import {astro, trigrams, hexagramGuides} from './dice-meanings.js?v=1071';
+import {lineGuides} from './zhouyi-line-guides.js?v=1071';
+import {statementGuides} from './zhouyi-statement-guides.js?v=1071';
+import {hexagrams} from './zhouyi-text.js?v=1071';
 
 const numberReferences = {
  8:['『周易』 · 維基文庫','https://zh.wikisource.org/wiki/周易'],
