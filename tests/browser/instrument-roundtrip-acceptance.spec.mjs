@@ -112,3 +112,32 @@ test('copied tarot explanations are independent and gallery follows selected dec
  expect(stored.find(d=>d.id===copyDoc.definition.id).texts.major_00.body).toBe('複製だけの解説');
  expect(stored.find(d=>d.id===definition.id).texts).toEqual(definition.texts);
 });
+
+test('deck editor card explanations are committed only on deck save',async({page})=>{
+ const definition=await page.evaluate(()=>{
+  const cards=TabulaCatalog.cards,d=TabulaDeckStore.fresh(cards,'deck_editor_text_test','編集室解説検証');
+  return {...d,texts:Object.fromEntries(cards.map(c=>[c.id,{body:'保存前 '+c.id,source:''}]))};
+ });
+ await upload(page,documentFor('card',{model:'tarot',definition}));
+ const row=rowFor(page,definition.name);
+ await expect(row).toHaveCount(1);
+ async function edit(){
+  await row.getByRole('button',{name:'編集',exact:true}).click();
+  await page.locator('#deckCardTextEditor > summary').click();
+  await page.locator('#deckCardTextSelect').selectOption('major_00');
+  await expect(page.locator('#deckCardTextFields').getByLabel('本文',{exact:true})).toHaveValue('保存前 major_00');
+  await page.locator('#deckCardTextFields').getByLabel('本文',{exact:true}).fill('編集室で変更');
+ }
+ await edit();
+ await page.locator('#deckCardTextSelect').selectOption('major_01');
+ await page.locator('#deckCardTextSelect').selectOption('major_00');
+ await expect(page.locator('#deckCardTextFields').getByLabel('本文',{exact:true})).toHaveValue('編集室で変更');
+ await page.locator('#deckEditorCancel').click();
+ await expect(row).toHaveCount(1);
+ expect((await download(page,row)).definition.texts.major_00.body).toBe('保存前 major_00');
+ await edit();
+ await page.locator('#deckEditorSave').click();
+ await expect(row).toHaveCount(1);
+ expect((await download(page,row)).definition.texts.major_00.body).toBe('編集室で変更');
+ expect((await download(page,row)).definition.texts.major_01.body).toBe('保存前 major_01');
+});
