@@ -4003,7 +4003,7 @@ TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').opt
 }));
 TabulaInstrumentData.registerCatalogue('instrument',()=>TabulaInstrumentStore.allSets(localStorage).filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:TabulaInstrumentData.extractionMethods(v.type,v),identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
 let deckEditorFromManager=false;
-const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,protectDefinition:(id)=>{if(dualSession){alert('追加卓・ダブルデッキを終了してから占具の定義を変更してください。');return false}if(settings.deckId===id){alert('使用中の山札です。別のデッキに切り替えてから編集・削除してください。複製は可能です。');return false}return true},editDeck:(id,copy)=>{deckEditorFromManager=true;openDeckEditor(copy,false,id);$('modalContent').querySelectorAll('.tarot-edit-manage,.editor-nav').forEach(el=>el.hidden=true);for(const id of ['deckEditorDelete','playingEditorDelete','lenormandEditorDelete'])if($(id))$(id).hidden=true},refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,deleteDeck:deleteRegisteredDeck,exportDeck:exportInstrumentDeck,importDeck:importInstrumentDeck,importDocument:importInstrumentDocument,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
+const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,protectDefinition:(id)=>{if(dualSession){alert('追加卓・ダブルデッキを終了してから占具の定義を変更してください。');return false}if(settings.deckId===id){alert('使用中の山札です。別のデッキに切り替えてから編集・削除してください。複製は可能です。');return false}return true},editDeck:(id,copy)=>{deckEditorFromManager=true;openDeckEditor(copy,false,id);$('modalContent').querySelectorAll('.tarot-edit-manage,.editor-nav').forEach(el=>el.hidden=true);for(const id of ['deckEditorDelete','playingEditorDelete','lenormandEditorDelete'])if($(id))$(id).hidden=true},refreshCatalogue:refreshDeckPicker,deleteDeck:deleteRegisteredDeck,exportDeck:exportInstrumentDeck,importDocument:importInstrumentDocument});
 function closeModal(){if(deckEditorFromManager||$('instCancel')||$('instNewChoices')){deckEditorFromManager=false;instrumentWorkbench.open();return}$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}let workspaceRestoreFailed=false;
 function saveStandaloneWorkspace(config,persistedState){
  if(workspaceRestoreFailed)throw Error('保存データの復元に失敗したため上書きできません。');
@@ -4629,23 +4629,6 @@ function deleteRegisteredDeck(id){
     setStatus('登録デッキを削除しました。');return true;
    }catch(e){alert('削除できませんでした：'+e.message);return false}
 }
-function openRegisteredDeckManager(){
- modal('<h2>登録デッキの管理</h2><p class="note">自分で登録したデッキを個別に削除できます。標準デッキは対象外です。</p><div id="registeredDeckRows" class="stack" style="margin-bottom:16px"></div><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="registeredDeckEdit">使用中のデッキを編集</button><button type="button" id="registeredDeckClose">閉じる</button></div>');
- const root=$('registeredDeckRows');
- const entries=[...deckLibrary.map(d=>({d,type:'tarot'})),...TabulaDeckBlueprint.load().filter(d=>d&&typeof d.id==='string'&&!['builtin','simple',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].includes(d.id)).map(d=>({d,type:'blueprint'}))];
- if(!entries.length)root.textContent='登録デッキはありません。';
- for(const {d,type} of entries){
-  const row=document.createElement('div');row.className='row';
-  const name=document.createElement('span');name.style.cssText='flex:2;overflow-wrap:anywhere';name.textContent=d.name||d.id;
-  const del=document.createElement('button');del.type='button';del.textContent='削除';
-  del.onclick=()=>{
-   if(deleteRegisteredDeck(d.id))openRegisteredDeckManager();
-  };
-  row.append(name,del);root.append(row);
- }
- $('registeredDeckEdit').onclick=()=>openDeckEditor(false);$('registeredDeckClose').onclick=closeModal;
-}
-$('deckEditCurrent').addEventListener('click',openRegisteredDeckManager);
 function customModal(){
  const selected=settings.pool==='custom'?customIds:selectedCards().map(c=>c.id);
  chooseCardSubset(settings.deckId,selected,ids=>{
