@@ -559,9 +559,10 @@ function switchPreset(id,definition=null){
  collectButton.disabled=false;mixButton.disabled=true;button.disabled=true;status.textContent='READY TO COLLECT';
 }
 
+let activeDiceMetadata={};
 function captureDice(){
  if(!ready)return null;
- return {schema:1,mode:current.id,scale:diceScale,
+ return {schema:1,mode:current.id,scale:diceScale,metadata:structuredClone(activeDiceMetadata),
   definition:{id:current.id,title:current.title,subtitle:current.subtitle,description:current.description,method:current.method,result:current.result,dice:structuredClone(diceSettings)},
   ...(current.id==='normal'?{resultMode:normalResultMode}:{}),
   ...(current.id==='calendar'?{calendarYear}:{}),darkRoom:darkRoom.checked,
@@ -601,6 +602,7 @@ function restoreDice(saved,id,sizePercent){
  if(!ready){pendingRestore={saved,id};return}
  if(rolling||mixing)return;
  const valid=saved&&saved.schema===1&&saved.mode===id&&Array.isArray(saved.settings);
+ activeDiceMetadata=valid?(window.TabulaInstrumentData?.setMetadata(saved.metadata)||{}):{};
  const savedScale=valid&&Number.isFinite(saved.scale)&&saved.scale>0?saved.scale:STANDARD_DICE_SCALE;
  const percent=sizePercent??Math.round(savedScale/BASE_DICE_SCALE*100);
  diceScale=BASE_DICE_SCALE*Math.max(MIN_DICE_SIZE,Math.min(MAX_DICE_SIZE,percent))/100;

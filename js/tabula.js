@@ -3179,7 +3179,7 @@ function portableDiceSettings(v,{allowEmptyPreset=false}={}){
  const count=v.mode==='normal'?v.settings.length:v.mode==='calendar'?6:v.mode==='platonic'?5:3;
  if(!v.settings.length?!(allowEmptyPreset&&v.mode!=='normal'):v.settings.length!==count)throw Error('ダイスの個数が不正です。');
  const settings=v.settings.map(d=>TabulaStorage.portableDieSetting(d,v.mode==='normal'?'sum':'symbols'));
- return {schema:1,mode:v.mode,settings,...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),releaseMode:v.releaseMode==='drop'?'drop':'throw',...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
+ return {schema:1,mode:v.mode,settings,metadata:TabulaInstrumentData.setMetadata(v.metadata),...portableDiceDefinition(v,v.mode),resultMode:v.resultMode==='accumulate'?'accumulate':'latest',darkRoom:v.darkRoom===true,scheme:v.scheme==='redUpper'?'redUpper':'blackUpper',colors:Array.isArray(v.colors)&&v.colors.length===3&&v.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?v.colors.slice():null,...(TabulaStorage.validCalendarYear(v.calendarYear)?{calendarYear:v.calendarYear}:{}),...(Number.isFinite(v.scale)&&v.scale>0?{scale:v.scale}:{}),releaseMode:v.releaseMode==='drop'?'drop':'throw',...(Number.isFinite(v.force)?{force:Math.max(0,Math.min(100,v.force))}:{})};
 }
 function environmentDice(dice,id){
  if(!dice||!isDiceTool(id))return null;
