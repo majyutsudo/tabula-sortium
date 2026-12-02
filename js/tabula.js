@@ -4240,7 +4240,25 @@ function mountDeckTextEditor(anchor,readDraft,readCards,changed=()=>{}){
  label.className='field';label.textContent='編集するカード';select.id='deckCardTextSelect';label.append(select);
  host.id='deckCardTextFields';host.className='stack';reset.type='button';reset.id='deckCardTextDefault';reset.textContent='標準の解説に戻す';
  hint.className='note';hint.textContent='変更はデッキを保存すると確定します。空欄の項目は詳細表示に現れません。';
- details.append(label,host,reset,hint);anchor.before(details);
+ const actions=document.createElement('div'),exportButton=document.createElement('button'),importButton=document.createElement('button'),fileInput=document.createElement('input');
+ actions.className='row';exportButton.type=importButton.type='button';exportButton.id='deckTextExport';importButton.id='deckTextImport';
+ exportButton.textContent='解説文を書き出す';importButton.textContent='解説文を読み込む';
+ fileInput.type='file';fileInput.accept='.json,application/json';fileInput.hidden=true;fileInput.id='deckTextFile';
+ actions.append(exportButton,importButton,fileInput);
+ details.append(label,host,reset,actions,hint);anchor.before(details);
+ exportButton.onclick=()=>{try{const d=readDraft();downloadJSON(cardTextExportData(d.id,d),'TABULA_TEXTS_'+fileNamePart(d.name)+'.json')}catch(e){alert(e.message)}};
+ importButton.onclick=()=>fileInput.click();
+ fileInput.onchange=async()=>{try{
+  const file=fileInput.files[0];if(!file)return;
+  if(file.size>16*1024*1024)throw Error('ファイルが大きすぎます（上限16MB）。');
+  const draft=readDraft(),data=JSON.parse(await file.text());
+  if(!details.isConnected||draft!==readDraft())return;
+  const imported=parseImportedCardTexts(data),current=completeDeckTexts(draft.id,draft);
+  if(Object.keys(imported).some(id=>!Object.hasOwn(current,id)))throw Error('このデッキに属さないカード文章が含まれています。');
+  if(!confirm(Object.keys(imported).length+'枚分の解説文を下書きに読み込みますか？ デッキを保存するまで確定されません。'))return;
+  draft.texts={...current,...imported};paint();changed();
+ }catch(e){alert('読み込みに失敗しました：'+e.message)}finally{fileInput.value=''}};
+
  let form=null;
  function paint(){
   const draft=readDraft(),id=select.value;if(!id)return;
@@ -5852,30 +5870,10 @@ const baseRender=render;render=function(){baseRender();refreshTableLabels();insp
 const galleryBody=document.createElement('div');galleryBody.className='detail-body';const galleryImage=$('cardGalleryLarge');galleryImage.before(galleryBody);galleryBody.append(galleryImage);const galleryCopy=document.createElement('aside');galleryCopy.id='galleryCardText';galleryCopy.className='detail-copy';galleryCopy.hidden=true;galleryBody.append(galleryCopy);
 const textToggle=document.createElement('button');textToggle.type='button';textToggle.textContent='文章：表示';textToggle.onclick=()=>{detailTextVisible=!detailTextVisible;textToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';galleryShowLarge(GALLERY.index)};
 const textEdit=document.createElement('button');textEdit.type='button';textEdit.textContent='文章を編集';textEdit.onclick=()=>editCardText(GALLERY.listed[GALLERY.index],GALLERY.deckId);document.querySelector('.gallery-lightbox-bar').append(textToggle,textEdit);
-/* All deck families use one card-ID keyed text store. Keep legacy v1 files
-   readable, but export a complete v2 snapshot including the native Lenormand,
-   playing cards, and every currently saved custom deck. */
-function allCardTextIds(){
- const ids=new Set(cards.map(c=>c.id));
-
-
- for(const blueprint of [BUILTIN_PLAYING,BUILTIN_LENORMAND,...TabulaDeckBlueprint.load()]){
-  for(const card of TabulaDeckBlueprint.generate(blueprint))ids.add(card.id);
- }
- for(const deck of deckLibrary)for(const id of deck.included)ids.add(id);
- for(const id of Object.keys(cardTexts))ids.add(id);
- return ids;
-}
-function cardTextExportData(){
- if(customTextDeck(settings.deckId))return {format:'tabula-card-texts',version:2,exportedAt:new Date().toISOString(),texts:completeDeckTexts(settings.deckId)};
- const defaults={...DEFAULT_CARD_TEXTS};
- const texts={};
- for(const id of allCardTextIds()){
-  const value=Object.hasOwn(cardTexts,id)?cardTexts[id]:defaults[id];
-  const record=typeof value==='string'?{body:value,source:''}:value;
-  texts[id]=TabulaInstrumentData.textRecord(record);
- }
- return {format:'tabula-card-texts',version:2,exportedAt:new Date().toISOString(),texts};
+// Text-only files complement full instrument exports; they never change card definitions.
+function cardTextExportData(id=settings.deckId,definition=null){
+ const d=definition||customTextDeck(id)||blueprintFor(id);
+ return {format:'tabula-card-texts',version:2,exportedAt:new Date().toISOString(),deckId:id,deckName:d?.name||'TABULA TAROT',texts:completeDeckTexts(id,d)};
 }
 function parseImportedCardTexts(data){
  if(!data||data.format!=='tabula-card-texts'||![1,2].includes(data.version??1)
@@ -5894,33 +5892,6 @@ function parseImportedCardTexts(data){
  if(!entries.length)throw Error('読み込む文章がありません。');
  return imported;
 }
-const textExport=document.createElement('button');textExport.type='button';textExport.textContent='カード文章を書き出す';
-document.querySelector('.face-preferences').append(textExport);
-textExport.onclick=()=>{
- try{
-  const payload=cardTextExportData();
-  downloadJSON(payload,'TABULA_card_texts.json');
-  setStatus(Object.keys(payload.texts).length+'枚分のカード文章を書き出しました。');
- }catch(err){alert('書き出しに失敗しました：'+err.message)}
-};
-const textImport=document.createElement('button');textImport.type='button';textImport.textContent='カード文章を読み込む';
-textExport.after(textImport);
-const textFile=document.createElement('input');textFile.type='file';textFile.accept='.json,application/json';textFile.hidden=true;
-textImport.after(textFile);textImport.onclick=()=>textFile.click();
-textFile.onchange=async()=>{
- try{
-  const file=textFile.files[0];if(!file)return;
-  const data=JSON.parse(await file.text());
-  const imported=parseImportedCardTexts(data);
-  const id=settings.deckId;
-  if(customTextDeck(id)){const allowed=new Set(Object.keys(completeDeckTexts(id)));if(Object.keys(imported).some(k=>!allowed.has(k)))throw Error('使用中のデッキに属さないカード文章が含まれています。');}
-  saveScopedCardTexts(id,imported);
-  setStatus(Object.keys(imported).length+'枚分のカード文章を読み込みました。ほかのカード文章は保持されています。');
-  if(GALLERY.visible&&!$('cardGalleryLightbox').hidden)galleryShowLarge(GALLERY.index);
- }catch(err){alert('読み込みに失敗しました：'+err.message)}
- finally{textFile.value=''}
-};
-
 const enlarge=document.createElement('button');enlarge.id='enlargeSelected';enlarge.type='button';enlarge.textContent='拡大';$('cardControls').append(enlarge);
 const cardViewerOwner=Symbol('table-object-viewer');
 function showCardViewer(content,origin){
