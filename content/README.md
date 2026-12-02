@@ -15,3 +15,5 @@
 `lots/ganzan-100.json` は元三大師百籤100首の漢詩（body）、現代語訳（translation）、解釈例（interpretation）、吉凶（fortune）、典拠（source）、校訂注記（note）と籤・筒の解説です。IDと件数は変更しないでください。既存の保存占例はその時点の資料を保持します。
 
 外部化時点の資料控えは `docs/reference/content-original/` にあります。参照・手動復旧専用で、通常の編集先ではありません。
+
+`about.html` と `copyright.html` はAboutと著作権・免責表記です。ボタンID（aboutLegal、aboutBack）とバージョン表示ID（aboutVersion）は維持してください。

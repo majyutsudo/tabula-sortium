@@ -5127,12 +5127,12 @@ if((Number(settings.dealSkipFirst)||0)||(settings.dealSkipSchedule||'').trim())$
 
 $('openHelp').addEventListener('click',async()=>{try{const content=await TabulaContent.read('manual.html','text');modal('<div class="help-popup-content"><h2>操作説明・仕様</h2>'+content+'</div>')}catch(e){console.warn('Manual load:',e);setStatus('操作説明を読み込めませんでした。もう一度お試しください。')}});
 
-const ABOUT_MARKUP='<div class="about-panel"><img class="about-icon" src="images/ui/icon-00.png" alt="TABULA SORTIUM アイコン"><h2>TABULA SORTIUM</h2><p class="about-subtitle">THE VIRTUAL DIVINATION TABLE</p><hr class="about-divider"><p class="about-credits">Created by <a href="https://majyutsudo.wpcomstaging.com/" target="_blank" rel="noopener noreferrer">Majyutsudo</a></p><p class="about-meta" id="aboutVersion"></p><p class="about-meta">© 2026 Majyutsudo</p><button type="button" id="aboutLegal" class="about-license">Copyright &amp; Disclaimer</button></div>';
-function openAbout(){const publishedVersion=document.title.match(/TABULA SORTIUM v([0-9.]+(?: RC\d+)?)/)?.[1]||'unknown';modal(ABOUT_MARKUP);$('aboutVersion').textContent='Version '+publishedVersion;$('aboutLegal').onclick=showAboutLegal}
-function showAboutLegal(){
- modal('<div class="about-legal"><h2>Copyright &amp; Disclaimer</h2><p>© 2026 Majyutsudo. All rights reserved.</p><p>TABULA SORTIUM の名称、プログラム、カード画像およびその他の図像に関する権利は、Majyutsudo またはそれぞれの権利者に帰属します。権利者の許可なく、これらを複製・改変・再配布することを禁じます。</p><p>本アプリは占術の実践・研究・創作のための道具です。カードの解釈および占断の結果については、利用者ご自身の判断に委ねられます。</p><p>お問い合わせ先：<a href="https://majyutsudo.wpcomstaging.com/" target="_blank" rel="noopener noreferrer">Majyutsudo</a></p><button type="button" id="aboutBack" class="about-back">Aboutに戻る</button></div>');
+
+async function openAbout(){try{const publishedVersion=document.title.match(/TABULA SORTIUM v([0-9.]+(?: RC\d+)?)/)?.[1]||'unknown';modal(await TabulaContent.read('about.html','text'));$('aboutVersion').textContent='Version '+publishedVersion;$('aboutLegal').onclick=showAboutLegal}catch(e){console.warn('About load:',e);setStatus('Aboutを読み込めませんでした。')}}
+async function showAboutLegal(){try{
+ modal(await TabulaContent.read('copyright.html','text'));
  $('aboutBack').onclick=openAbout;
-}
+}catch(e){console.warn('Copyright load:',e);setStatus('著作権表記を読み込めませんでした。')}}
 $('openAbout').addEventListener('click',openAbout);
 
 document.querySelectorAll('.shell>aside .section').forEach((section,i)=>{const btn=section.querySelector('.section-toggle');const key='tabula_sortium_section_'+i;let closed=true;try{closed=localStorage.getItem(key)!=='open'}catch(e){}section.classList.toggle('is-collapsed',closed);btn.setAttribute('aria-expanded',String(!closed));btn.addEventListener('click',()=>{const next=!section.classList.contains('is-collapsed');section.classList.toggle('is-collapsed',next);btn.setAttribute('aria-expanded',String(!next));try{localStorage.setItem(key,next?'closed':'open')}catch(e){}})});
