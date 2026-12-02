@@ -22,16 +22,28 @@ async function openCardDisplaySettings(page){
  if(await details.getAttribute('open')===null)await details.locator('summary').click();
  await expect(page.locator('#cardLanguage')).toBeVisible();
 }
-async function openCurrentDeckEditor(page){
+async function openCurrentDeckEditor(page,deckId='builtin'){
  const toggle=page.locator('#instrumentChoiceSection .section-toggle');
  if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
- const name=await page.locator('#deckLibrarySelect option:checked').textContent();
+ const name=await page.locator('#deckLibrarySelect option').evaluateAll((options,id)=>options.find(o=>o.value===id)?.textContent,deckId);
  await page.locator('.instrument-manager-open').click();
  await expect(page.locator('#instCatalogue')).toBeVisible();
- const row=page.locator('#instCatalogue .instrument-catalogue-row').filter({has:page.locator('strong').filter({hasText:name.replace(/（\d+枚）$/,'').trim()})});
+ const row=page.locator('#instCatalogue .instrument-catalogue-row').filter({has:page.getByText(name.replace(/（\d+枚）$/,'').trim(),{exact:true})});
  await expect(row).toHaveCount(1);
- await row.getByRole('button',{name:'編集',exact:true}).click();
+ if(deckId==='builtin')await expect(row.getByRole('button',{name:'編集',exact:true})).toBeDisabled();
+ await row.getByRole('button',{name:deckId==='builtin'?'複製':'編集',exact:true}).click();
  await expect(page.locator('#deckEditorName')).toBeVisible();
+}
+async function saveAndSelectDeck(page){
+ const before=(await saved(page,WORKSPACE)).settings.deckId;
+ await page.locator('#deckEditorSave').click();
+ await expect(page.locator('#instCatalogue')).toBeVisible();
+ const deck=(await saved(page,'tabula_sortium_deck_library_v1'))[0];
+ expect((await saved(page,WORKSPACE)).settings.deckId).toBe(before);
+ await page.locator('#modalClose').click();
+ await page.locator('#deckLibrarySelect').selectOption(deck.id);
+ await expect.poll(async()=>(await saved(page,WORKSPACE)).settings.deckId).toBe(deck.id);
+ return deck;
 }
 
 test.beforeEach(async ({ page }) => {
@@ -297,7 +309,7 @@ test('custom Marseille-style deck saves French names, swaps VIII/XI, and restore
  await expect(page.locator('.deck-major-number[data-major="major_08"]')).toHaveValue('11');
  await expect(page.locator('.deck-major-number[data-major="major_11"]')).toHaveValue('8');
  await expect(page.locator('.deck-editor-card-name[data-name="major_11"]')).toHaveValue('La Justice');
- await page.locator('#deckEditorSave').click();
+ await saveAndSelectDeck(page);
  const decks=await saved(page,'tabula_sortium_deck_library_v1');
  expect(decks).toHaveLength(1);
  expect(decks[0].name).toBe('Tarot de Marseille — étude');
@@ -352,8 +364,7 @@ test('numberless Fool, major numbering and independent language preset persist',
  await page.locator('#deckEditorLanguage').selectOption('fr');
  await page.locator('.deck-major-number[data-major="major_00"]').selectOption('none');
  await page.locator('#deckEditorPip').selectOption('none');
- await page.locator('#deckEditorSave').click();
- const deck=(await saved(page,'tabula_sortium_deck_library_v1'))[0];
+ const deck=await saveAndSelectDeck(page);
  expect(deck.majorNumbers.major_00).toBeNull();
  expect(deck.language).toBe('fr');
  await page.locator('#cardGalleryOpen').click();
@@ -591,7 +602,9 @@ test('deck editor Fool shortcut toggles unnumbered and zero and survives save',a
  await expect(page.locator('#deckEditorUnnumbered')).toHaveText('愚者を0番に');
  await page.locator('#deckEditorSave').click();
  expect((await saved(page,'tabula_sortium_deck_library_v1'))[0].majorNumbers.major_00).toBeNull();
- await openCurrentDeckEditor(page);
+ const deckId=(await saved(page,'tabula_sortium_deck_library_v1'))[0].id;
+ await page.locator('#modalClose').click();
+ await openCurrentDeckEditor(page,deckId);
  await expect(page.locator('#deckEditorUnnumbered')).toHaveText('愚者を0番に');
  await page.locator('#deckEditorUnnumbered').click();
  await page.locator('#deckEditorSave').click();
