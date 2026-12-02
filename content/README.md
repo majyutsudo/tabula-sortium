@@ -9,3 +9,5 @@
 `decks/introductions.json` は標準デッキの由来・解説です。`spreads/guides.json` は標準スプレッド16種の解説・典拠・使用方法・備考です。IDとスプレッド名は変更せず、文章欄を編集してください。配置や配札の定義は別管理です。
 
 `dice/casting-guides.json` は標準投擲法の名称と解説です。各IDの配列は名称、解説の順です。図形や領域の定義は変更しません。
+
+`dice/dice-reading-notes.json` は数と神秘学・占星術キーワード、`dice/dice-meanings.json` は占星術・八卦・六十四卦の解釈、`dice/zhouyi-text.json` は周易原文と典拠、`dice/zhouyi-line-guides.json` と `dice/zhouyi-statement-guides.json` は爻辞・卦辞の解釈です。配列の順番は出目や卦番号に対応するので変更しないでください。
