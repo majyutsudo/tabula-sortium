@@ -4232,6 +4232,34 @@ function activateDeck(id,ask=true){
  setStatus((blueprint?.name||deck?.name||(id==='simple'?'シンプル・タロット':'TABULA TAROT（標準）'))+' を読み込みました。');
  return true;
 }
+// One draft-bound card information editor for every card family.
+function mountDeckTextEditor(anchor,readDraft,readCards,changed=()=>{}){
+ const D=TabulaInstrumentData,details=document.createElement('details'),summary=document.createElement('summary');
+ details.id='deckCardTextEditor';details.className='deck-editor-group';summary.textContent='カードの解説文';details.append(summary);
+ const label=document.createElement('label'),select=document.createElement('select'),host=document.createElement('div'),reset=document.createElement('button'),hint=document.createElement('p');
+ label.className='field';label.textContent='編集するカード';select.id='deckCardTextSelect';label.append(select);
+ host.id='deckCardTextFields';host.className='stack';reset.type='button';reset.id='deckCardTextDefault';reset.textContent='標準の解説に戻す';
+ hint.className='note';hint.textContent='変更はデッキを保存すると確定します。空欄の項目は詳細表示に現れません。';
+ details.append(label,host,reset,hint);anchor.before(details);
+ let form=null;
+ function paint(){
+  const draft=readDraft(),id=select.value;if(!id)return;
+  draft.texts??=completeDeckTexts(draft.id,draft);
+  const record=D.textRecord(Object.hasOwn(draft.texts,id)?draft.texts[id]:DEFAULT_CARD_TEXTS[id]);
+  form=D.itemEditor(host,{record,primary:['body','source'],only:D.textFields.map(f=>f.id),onChange:(key,value)=>{
+   const current=readDraft();current.texts??={};current.texts[id]=D.textRecord({...current.texts[id]||record,[key]:value});changed();
+  }});
+ }
+ function refresh(){
+  const previous=select.value,list=readCards();
+  select.replaceChildren(...list.map(c=>new Option(c.name||c.id,c.id)));
+  if(list.some(c=>c.id===previous))select.value=previous;
+  reset.disabled=!list.length;if(details.open)paint();
+ }
+ select.onchange=paint;details.addEventListener('toggle',()=>{if(details.open)refresh()});
+ reset.onclick=()=>{const draft=readDraft(),id=select.value;if(!id)return;draft.texts??=completeDeckTexts(draft.id,draft);draft.texts[id]=D.textRecord(DEFAULT_CARD_TEXTS[id]);paint();changed()};
+ refresh();return {refresh};
+}
 function openPlayingDeckEditor(source=BUILTIN_PLAYING,createCopy=false){
  const API=TabulaDeckBlueprint,original=source.id===BUILTIN_PLAYING.id;
  const existing=!createCopy&&!original&&source.playingFamily===true;
@@ -4281,7 +4309,7 @@ function openPlayingDeckEditor(source=BUILTIN_PLAYING,createCopy=false){
   $('playingEditorLanguage').replaceChildren(...languages.map(v=>new Option(v.label,v.id)));
   $('playingEditorLanguage').value=language;
   $('playingEditorDelete').hidden=!saved;
-  renderCards();
+  renderCards();textEditor?.refresh();
  }
  let markup='<h2>PLAYING CARDS — デッキ編集</h2><p class="note">標準54枚体系を元にカード名称と表示を編集できます。標準デッキは変更しません。</p>';
  markup+='<nav class="editor-nav tarot-editor-nav" aria-label="編集画面の移動"><button type="button" id="playingEditorBack">← TABULAへ戻る</button></nav>';
@@ -4299,14 +4327,15 @@ function openPlayingDeckEditor(source=BUILTIN_PLAYING,createCopy=false){
  $('playingEditorName').oninput=e=>{draft.name=e.target.value;dirtyMark()};
  $('playingEditorDescription').oninput=e=>{draft.description=e.target.value;dirtyMark()};
  const metadataForm=TabulaInstrumentData.metadataDetails($('playingEditorDescription').closest('label'),()=>draft,dirtyMark,['description']);
- $('playingEditorLanguage').onchange=e=>{language=e.target.value;renderCards()};
+ const textEditor=mountDeckTextEditor($('playingEditorSave').parentElement,()=>draft,()=>API.generate(draft).map(c=>({...c,name:getName(c)})),dirtyMark);
+ $('playingEditorLanguage').onchange=e=>{language=e.target.value;renderCards();textEditor.refresh()};
  $('playingEditorStandard').onclick=()=>{if(dirty&&!confirm('未保存の変更を破棄して標準54枚から始めますか？'))return;draft=makeDraft();saved=false;dirty=false;group='all';render();status('標準54枚から新しいデッキを作成します。')};
  $('playingEditorCopy').onclick=()=>{draft=makeDraft(draft);saved=false;dirty=true;render();status('現在の内容を複製しました。')};
  $('playingEditorSave').onclick=()=>{
   draft.name=$('playingEditorName').value.trim();
   if(!draft.name){status('デッキ名を入力してください。');return}
   try{
-   API.save(draft);saved=true;dirty=false;
+   draft.texts=completeDeckTexts(draft.id,draft);API.save(draft);saved=true;dirty=false;
    refreshDeckPicker();if(deckEditorFromManager){closeModal();setStatus('デッキを保存しました。');return}render();status('「'+draft.name+'」を保存しました。デッキ一覧から選べます。');
   }catch(err){status('保存できませんでした：'+err.message)}
  };
@@ -4368,7 +4397,7 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
   $('lenormandEditorDescription').value=draft.description||'';metadataForm?.refresh();
   $('lenormandEditorLanguage').value=language;
   $('lenormandEditorDelete').hidden=!saved;
-  renderCards();
+  renderCards();textEditor?.refresh();
  }
  let markup='<h2>LENORMAND — デッキ編集</h2><p class="note">標準36枚を元にカード名・表示言語・収録カードを編集できます。標準デッキと図像は変更しません。</p>';
  markup+='<nav class="editor-nav tarot-editor-nav" aria-label="編集画面の移動"><button type="button" id="lenormandEditorBack">← TABULAへ戻る</button></nav>';
@@ -4378,7 +4407,7 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
  markup+='<label class="field">カード名の言語<select id="lenormandEditorLanguage"><option value="primary">日本語</option><option value="en">English</option></select></label>';
  markup+='<h3 class="playing-editor-heading">収録カードと名称 <span id="lenormandEditorCount"></span></h3>';
  markup+='<div class="playing-editor-rows" id="lenormandEditorCards"></div>';
- markup+='<p class="note">左のチェックで収録札を選択します。番号・プレイングカードのインセット・標準図像は固定です。意味の文章はカード図鑑から編集できます。</p>';
+ markup+='<p class="note">左のチェックで収録札を選択します。番号・プレイングカードのインセット・標準図像は固定です。解説文は下の編集欄またはカード図鑑から編集できます。</p>';
  markup+='<div class="row deck-editor-footer"><button type="button" id="lenormandEditorCancel">キャンセル</button><button type="button" id="lenormandEditorDelete">このデッキを削除</button><button type="button" class="primary" id="lenormandEditorSave">デッキを保存</button></div><p class="note" id="lenormandEditorStatus" role="status"></p>';
  modal(markup);$('modalBg').classList.add('tarot-deck-editor-active','playing-direct-editor-active','lenormand-direct-editor-active');
  $('lenormandEditorBack').onclick=closeModal;
@@ -4387,7 +4416,8 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
  $('lenormandEditorName').oninput=e=>{draft.name=e.target.value;dirtyMark()};
  $('lenormandEditorDescription').oninput=e=>{draft.description=e.target.value;dirtyMark()};
  const metadataForm=TabulaInstrumentData.metadataDetails($('lenormandEditorDescription').closest('label'),()=>draft,dirtyMark,['description']);
- $('lenormandEditorLanguage').onchange=e=>{language=e.target.value;renderCards()};
+ const textEditor=mountDeckTextEditor($('lenormandEditorSave').parentElement,()=>draft,()=>draft.cards.map(c=>({...c,name:getCardName(c)})),dirtyMark);
+ $('lenormandEditorLanguage').onchange=e=>{language=e.target.value;renderCards();textEditor.refresh()};
  $('lenormandEditorStandard').onclick=()=>{
   if(dirty&&!confirm('未保存の変更を破棄して標準36枚から始めますか？'))return;
   draft=newDraft();saved=false;dirty=false;language='primary';render();status('標準36枚から新しいデッキを作成します。');
@@ -4401,7 +4431,7 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
   if(draft.included.length===0){status('少なくとも1枚を収録してください。');return}
   if(draft.cards.some(c=>!c.name?.trim())){status('日本語のカード名を入力してください。');return}
   try{
-   API.save(draft);saved=true;dirty=false;
+   draft.texts=completeDeckTexts(draft.id,draft);API.save(draft);saved=true;dirty=false;
    refreshDeckPicker();if(deckEditorFromManager){closeModal();setStatus('デッキを保存しました。');return}render();status('「'+draft.name+'」を保存しました。デッキ一覧から選べます。');
   }catch(err){status('保存できませんでした：'+err.message)}
  };
@@ -4460,6 +4490,8 @@ function openDeckEditor(createCopy=false,fromStandard=false,targetId=settings.de
 
  $('deckEditorDescription').value=draft.description||'';
  TabulaInstrumentData.metadataDetails($('deckEditorDescription').closest('label'),()=>draft,()=>{},['description']);
+ const textEditor=mountDeckTextEditor($('deckEditorSave').parentElement,()=>draft,()=>cards.map(c=>({...c,name:document.querySelector('.deck-editor-card-name[data-name="'+c.id+'"]')?.value||c.name})));
+
  $('deckEditorFaceStyle').value=draft.faceStyle||'standard';
  $('deckEditorLanguage').value=draft.language||'original';
  $('deckEditorPip').value=draft.pipBackground;
@@ -4483,7 +4515,7 @@ function openDeckEditor(createCopy=false,fromStandard=false,targetId=settings.de
    const c=cards.find(c=>c.id===el.dataset.name),prev=TabulaDeckStore.translatedName(c,previous);
    if(el.value===prev||el.value===draft.names[c.id])el.value=TabulaDeckStore.translatedName(c,next);
   });
-  draft.language=next;
+  draft.language=next;textEditor.refresh();
  };
  $('deckEditorSave').onclick=()=>{
   draft.name=$('deckEditorName').value.trim();
