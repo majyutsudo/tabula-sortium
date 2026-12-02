@@ -3989,7 +3989,7 @@ TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').opt
  })};
 }));
 TabulaInstrumentData.registerCatalogue('instrument',()=>TabulaInstrumentStore.allSets(localStorage).filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:TabulaInstrumentData.extractionMethods(v.type,v),identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
-const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>openDeckEditor(copy,false,id),refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
+const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:closeModal,creator:currentCreator,download:downloadJSON,status:setStatus,editDeck:(id,copy)=>openDeckEditor(copy,false,id),refreshCatalogue:refreshDeckPicker,manageCards:openRegisteredDeckManager,deleteDeck:deleteRegisteredDeck,manageDice:()=>{closeModal();window.dispatchEvent(new CustomEvent('tabula:choose-dice-set',{detail:null}));}});
 function closeModal(){$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}let workspaceRestoreFailed=false;
 function saveStandaloneWorkspace(config,persistedState){
  if(workspaceRestoreFailed)throw Error('保存データの復元に失敗したため上書きできません。');
@@ -4528,6 +4528,19 @@ $('pipBackground').addEventListener('change',e=>{
  setStatus('小アルカナの図像を切り替えました。');
 });
 $('deckLibrarySelect').addEventListener('change',e=>activateDeck(e.target.value));
+function deleteRegisteredDeck(id){
+ const d=deckLibrary.find(v=>v.id===id)||TabulaDeckBlueprint.load().find(v=>v.id===id);
+ if(!d||['builtin','simple',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].includes(id))return false;
+   if(dualSession){alert('追加卓・ダブルデッキを終了してから削除してください。');return false}
+   if(settings.deckId===d.id){alert('別のデッキに切り替えてから削除してください。');return false}
+   if(!confirm('「'+(d.name||d.id)+'」を削除しますか？ このデッキを使った保存済み占例や作業環境は残りますが、卓への復元ができなくなる場合があります。'))return;
+   try{
+    if(!deckLibrary.some(v=>v.id===id))TabulaDeckBlueprint.remove(d.id);
+    else {const old=deckLibrary;deckLibrary=old.filter(q=>q.id!==d.id);if(!storeDeckLibrary()){deckLibrary=old;throw Error('保存に失敗しました。')}}
+    refreshDeckPicker();if(GALLERY.visible){galleryDeckOptions();galleryRender()}
+    setStatus('登録デッキを削除しました。');return true;
+   }catch(e){alert('削除できませんでした：'+e.message);return false}
+}
 function openRegisteredDeckManager(){
  modal('<h2>登録デッキの管理</h2><p class="note">自分で登録したデッキを個別に削除できます。標準デッキは対象外です。</p><div id="registeredDeckRows" class="stack" style="margin-bottom:16px"></div><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="registeredDeckEdit">使用中のデッキを編集</button><button type="button" id="registeredDeckClose">閉じる</button></div>');
  const root=$('registeredDeckRows');
@@ -4538,15 +4551,7 @@ function openRegisteredDeckManager(){
   const name=document.createElement('span');name.style.cssText='flex:2;overflow-wrap:anywhere';name.textContent=d.name||d.id;
   const del=document.createElement('button');del.type='button';del.textContent='削除';
   del.onclick=()=>{
-   if(dualSession){alert('追加卓・ダブルデッキを終了してから削除してください。');return}
-   if(settings.deckId===d.id){alert('別のデッキに切り替えてから削除してください。');return}
-   if(!confirm('「'+(d.name||d.id)+'」を削除しますか？ このデッキを使った保存済み占例や作業環境は残りますが、卓への復元ができなくなる場合があります。'))return;
-   try{
-    if(type==='blueprint')TabulaDeckBlueprint.remove(d.id);
-    else {const old=deckLibrary;deckLibrary=old.filter(q=>q.id!==d.id);if(!storeDeckLibrary()){deckLibrary=old;throw Error('保存に失敗しました。')}}
-    refreshDeckPicker();if(GALLERY.visible){galleryDeckOptions();galleryRender()}
-    openRegisteredDeckManager();setStatus('登録デッキを削除しました。');
-   }catch(e){alert('削除できませんでした：'+e.message)}
+   if(deleteRegisteredDeck(d.id))openRegisteredDeckManager();
   };
   row.append(name,del);root.append(row);
  }
