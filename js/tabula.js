@@ -4529,7 +4529,7 @@ $('pipBackground').addEventListener('change',e=>{
 });
 $('deckLibrarySelect').addEventListener('change',e=>activateDeck(e.target.value));
 function openRegisteredDeckManager(){
- modal('<h2>登録デッキの管理</h2><p class="note">自分で登録したデッキを個別に削除できます。標準デッキは対象外です。</p><div id="registeredDeckRows" class="stack"></div><div class="row"><button type="button" id="registeredDeckEdit">使用中のデッキを編集</button><button type="button" id="registeredDeckClose">閉じる</button></div>');
+ modal('<h2>登録デッキの管理</h2><p class="note">自分で登録したデッキを個別に削除できます。標準デッキは対象外です。</p><div id="registeredDeckRows" class="stack" style="margin-bottom:16px"></div><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="registeredDeckEdit">使用中のデッキを編集</button><button type="button" id="registeredDeckClose">閉じる</button></div>');
  const root=$('registeredDeckRows');
  const entries=[...deckLibrary.map(d=>({d,type:'tarot'})),...TabulaDeckBlueprint.load().filter(d=>d&&typeof d.id==='string'&&!['builtin','simple',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].includes(d.id)).map(d=>({d,type:'blueprint'}))];
  if(!entries.length)root.textContent='登録デッキはありません。';
