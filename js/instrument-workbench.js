@@ -1,6 +1,6 @@
 /* First instrument-set workbench. This modal does not change the active tabletop. */
 (function(root){'use strict';
-function mount({open,close,creator,download,status,editDeck,manageCards,manageDice,deleteDeck,exportDeck,importDeck,importDocument,protectDefinition=()=>true,refreshCatalogue=()=>{}}){
+function mount({open,close,creator,download,status,editDeck,deleteDeck,exportDeck,importDocument,protectDefinition=()=>true,refreshCatalogue=()=>{}}){
  const S=root.TabulaInstrumentStore,D=root.TabulaInstrumentData,I=root.TabulaContentIdentity;
  const $=id=>document.getElementById(id);
  let selected=null,filter='all';
@@ -60,7 +60,6 @@ function mount({open,close,creator,download,status,editDeck,manageCards,manageDi
   paint();
  }
  button.onclick=home;
- const old=$('deckEditCurrent');if(old){old.hidden=true;old.closest('.instrument-management')?.setAttribute('hidden','');}
  return {open:home};
 }
 root.TabulaInstrumentWorkbench=Object.freeze({mount});
