@@ -539,7 +539,12 @@ test('new custom spread is created from a free table and is selectable after rel
       .filter(v=>v.x>rect.width/2&&v.x<innerWidth-rect.width/2&&v.y>rect.height/2&&v.y<innerHeight-rect.height/2)
       .filter(v=>Math.abs(v.x-q.x)>Math.max(rect.width,other.width)*1.15||Math.abs(v.y-q.y)>Math.max(rect.height,other.height)*1.15)
       .filter(v=>document.elementFromPoint(v.x,v.y)?.closest('#zone'));
-    return {source, target:candidates[0],ready:hit(a,q.x,q.y)&&hit(b,p.x,p.y)&&Math.abs(p.x-q.x)>Math.min(rect.width,other.width)*.85};
+    // A valid separation can be vertical as well as horizontal. Apply the
+    // same geometry to choosing a destination and checking the result.
+    const separated=Math.abs(p.x-q.x)>Math.min(rect.width,other.width)*.85||Math.abs(p.y-q.y)>Math.min(rect.height,other.height)*.85;
+    const destination=candidates[0];
+    const target=source&&destination?{x:destination.x+source.x-p.x,y:destination.y+source.y-p.y}:null;
+    return {source,target,center:p,ready:hit(a,q.x,q.y)&&hit(b,p.x,p.y)&&separated};
   });
   // Scrolling and deal animations can finish on different frames.
   await expect.poll(async()=>Boolean((await points()).source)).toBe(true);
@@ -552,7 +557,7 @@ test('new custom spread is created from a free table and is selectable after rel
     await page.mouse.down();
     await page.mouse.move(p.target.x,p.target.y,{steps:16});
     await page.mouse.up();
-    await expect.poll(async()=>{const v=await points();return v.ready;},{timeout:1500}).toBe(true).catch(e=>{if(attempt===2)throw e});
+    await expect.poll(async()=>{const v=await points();return v.ready&&Math.hypot(v.center.x-p.center.x,v.center.y-p.center.y)>10;},{timeout:1500}).toBe(true).catch(e=>{if(attempt===2)throw e});
   }
   await first.click();
   await second.click();
