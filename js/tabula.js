@@ -702,7 +702,7 @@ const {presets,colors}=TabulaCatalog;const STORAGE_SCHEMA_VERSION=TabulaStorage.
    Mutable preference maps are recreated for every use, never shared by reference. */
 const DEFAULT_SETTINGS=Object.freeze({
  deckId:'builtin',cutCount:3,shuffleMethod:'overhand',pool:'all',cardDesign:'standard',
- spread:'celtic',color:0,clothFigure:'none',clothFigureSize:76,altar:false,labels:true,crossLabelLayer:'front',
+ spread:'celtic',color:0,clothFigure:'none',clothFigureSize:76,altar:true,labels:true,crossLabelLayer:'front',
  sound:false,reversals:true,visualTheme:'classic',effectPreset:'ritual',
  dealAnimation:'standard',openMode:'auto',framesVisible:false,presetSnap:true,
  initialOrder:'random',quickWashDirection:'random',quickWashRounds:1,
@@ -714,7 +714,7 @@ function createDefaultSettings(overrides={}){
  return {
   ...DEFAULT_SETTINGS,
   reversalsByDeck:{},spreadDealOrders:{},compactShortcutVisibility:{},
-  refillShortcutVisibility:{},deckBackColors:{builtin:'sepia'},
+  refillShortcutVisibility:{},deckBackColors:{builtin:'sepia'},altarVisibilityByTool:{},
   ...overrides
  };
 }
@@ -3175,6 +3175,7 @@ function environmentSettings(source){
   out.deckPosition={x:source.deckPosition.x,y:source.deckPosition.y};
  }
  if(Array.isArray(source.candles))out.candles=normalizeCandleSettings(source.candles);
+ if(source.altarVisibilityByTool)out.altarVisibilityByTool=normalizeAltarVisibility(source.altarVisibilityByTool);
  if(source.spreadFigureOverride?.id===source.spread&&source.spreadFigureOverride.figure)out.spreadFigureOverride={id:source.spread,figure:TabulaClothFigures.normalize(source.spreadFigureOverride.figure.clothFigure,source.spreadFigureOverride.figure.clothFigureSize)};
  for(const key of ['reversalsByDeck','deckBackColors','compactShortcutVisibility','refillShortcutVisibility']){
   const map=source[key];
@@ -3255,12 +3256,12 @@ function installAltarSettings(v,includeCloth=true){
 }
 function applyAltar(data,includeCloth=true,closeLibrary=true){
  if(storageOperationBusy()||spreadWorkbench)throw Error('卓の操作が終わってからアルターを開いてください。');
- const v=normalizeAltar(data),previous={altar:settings.altar,color:settings.color,candles:settings.candles,selected:selectedCandle};
+ const v=normalizeAltar(data),previous={altar:settings.altar,color:settings.color,candles:settings.candles,selected:selectedCandle,visibility:settings.altarVisibilityByTool};
  installAltarSettings(v,includeCloth);
  const refresh=()=>{$('altarToggle').checked=settings.altar;render();syncCandleControls();};
  refresh();
  if(!saveLocal()){
-  settings.altar=previous.altar;settings.color=previous.color;settings.candles=previous.candles;selectedCandle=previous.selected;
+  settings.altar=previous.altar;settings.color=previous.color;settings.candles=previous.candles;selectedCandle=previous.selected;settings.altarVisibilityByTool=previous.visibility;
   refresh();throw Error('アルターを保存できなかったため、元の設定に戻しました。');
  }
  if(closeLibrary)closeModal();setStatus('アルターを切り替えました。占具と配置は維持されています。');
@@ -3999,7 +4000,7 @@ function resetSettingsAction(){
  if(storageOperationBusy()){setStatus('操作が完了してから設定を初期化してください。');return}
  if(!confirm('クロスや操作の設定を初期値に戻しますか？ 使用中の占具・配置・占例・登録した手順は残ります。'))return;
  const {deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders}=settings;
- settings=createDefaultSettings({deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders});
+ settings=createDefaultSettings({deckId,pool,cardDesign,spread,castingId,castingFigure,spreadDealOrders});applyToolAltarVisibility(activeToolId());
  resetFramesForSpread();recipeId='single';labelMode='card';
  try{localStorage.setItem('tabula_label_mode','card')}catch(e){}
  resetLabelCyclePreferences();syncRecipes();
@@ -4134,6 +4135,7 @@ function saveStandaloneWorkspace(config,persistedState){
 }
 function saveLocal(){
  if(workspaceRestoreFailed){setStatus('保存データの復元に失敗したため上書きしません。新しい占いを始めるかバックアップを読み込んでください。');return false}
+ rememberAltarVisibility(activeToolId());
  if(dualSession)return dualSave();
  try{settings.cardSize=zoom;saveStandaloneWorkspace(settings,spreadWorkbench?.savedSession||state);return true}
  catch(e){setStatus('このブラウザでは保存できません。');return false}
@@ -4141,6 +4143,9 @@ function saveLocal(){
  const restoredState=TabulaPhysicalIdentity.ensureSingle({completionShown:false,...(data.state||{})});
  if(!TabulaStorage.validateReading(restoredState))throw Error('Invalid workspace state');
  settings={...settings,...(data.settings||{}),...TabulaClothFigures.normalize(data.settings?.clothFigure,data.settings?.clothFigureSize)};
+ settings.altarVisibilityByTool=normalizeAltarVisibility(data.settings?.altarVisibilityByTool);
+ if(data.environmentStart||(!Object.hasOwn(settings.altarVisibilityByTool,'card')&&altarToolKind(activeToolId())==='card'))rememberAltarVisibility(activeToolId());
+ applyToolAltarVisibility(activeToolId(),settings);
  if(!settings.deckBackColors||typeof settings.deckBackColors!=='object'){
   // Legacy versions shared the active back tone across decks. Do not let
   // LENORMAND's green contaminate the restored TAROT default.
@@ -6621,6 +6626,11 @@ let transientLotTool=false;
 const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':null)||(!dualSession&&isDiceTool(mainToolState.id)?mainToolState.id:'card:'+settings.deckId);
 const activeDiceSnapshot=()=>activeToolTable()?.diceSnapshot||(!dualSession?mainToolState.dice:null);
 function storeMainTool(){try{localStorage.setItem(TOOL_STORAGE_KEY,JSON.stringify(mainToolState));return true}catch(e){setStatus('占具設定を保存できませんでした。');return false}}
+function normalizeAltarVisibility(value){return Object.fromEntries(['card','dice','lot'].filter(k=>typeof value?.[k]==='boolean').map(k=>[k,value[k]]))}
+function altarToolKind(id){return id?.startsWith('dice:')?'dice':id?.startsWith('lot:')?'lot':'card'}
+function rememberAltarVisibility(id,config=settings){config.altarVisibilityByTool={...normalizeAltarVisibility(config.altarVisibilityByTool),[altarToolKind(id)]:!!config.altar};}
+function applyToolAltarVisibility(id,config=settings){const kind=altarToolKind(id),map=normalizeAltarVisibility(config.altarVisibilityByTool);config.altar=map[kind]??(kind==='card');config.altarVisibilityByTool={...map,[kind]:config.altar};}
+function switchToolAltarVisibility(previous,target){if(altarToolKind(previous)===altarToolKind(target))return;rememberAltarVisibility(previous);applyToolAltarVisibility(target);selectedCandle=null;$('altarToggle').checked=settings.altar;renderCandles();saveLocal();}
 function notifyTool(){renderActiveClothFigure();window.dispatchEvent(new CustomEvent('tabula:tool-context',{detail:{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}}))}
 function replaceIndependentTool(target,snapshot=null){
  const candidate=dualClone(dualSession);
@@ -6633,7 +6643,8 @@ function replaceIndependentTool(target,snapshot=null){
  candidate.instances=[...candidate.instances.filter(c=>c.sourceDeck!==source),...stock];
  candidate.piles[source]=stock;
  Object.assign(table,{toolId:target,diceSnapshot:snapshot,deckId:deckId||'builtin',pool:'all',placed:[],removed:[],tablePiles:[],cutStage:null,selected:null,dealCheckpoint:null,spreadDealProgress:null});
- if(deckId)table.savedSettings={...dualClone(table.savedSettings||settings),deckId,pool:'all'};
+ table.savedSettings=dualClone(settings);rememberAltarVisibility(activeToolId(),table.savedSettings);applyToolAltarVisibility(target,table.savedSettings);table.altar=table.savedSettings.altar;
+ if(deckId)Object.assign(table.savedSettings,{deckId,pool:'all'});
  TabulaMultiWorkspace.validate(candidate);dualSession=candidate;dualRestoreView();dualSave();
 }
 const CASTING_GUIDES={"none":["自由投擲",""],"circle":["円 — 内界と外界",""],"double-circle":["二重円 — 三つの領域",""],"quarters":["四分円",""],"twelve":["十二分円",""],"horizontal-line":["上下二分",""],"vertical-line":["左右二分",""],"triangle-up":["三角形（上向き）",""],"triangle-down":["三角形（下向き）",""],"square":["正方形",""],"square-quarters":["四分割の正方形",""],"square-grid":["九分割の正方形",""],"pentagram":["五芒星",""],"circle-pentagram":["円と五芒星",""],"hexagram":["六芒星",""],"heptagram-7-2":["七芒星 {7/2}",""],"heptagram-7-3":["七芒星 {7/3}",""],"circle-triangle":["円と外三角",""]};
@@ -6900,9 +6911,9 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   if(target==='lot:draw'){
    if(transientLotTool)return true;
    if(dualSession||dualBusy()||window.TabulaDiceTable?.busy?.()){setStatus('籤は現在、通常卓で使用できます。');return false}
-   window.TabulaLotWorkspace?.rememberPrevious(activeToolId());transientLotTool=true;notifyTool();return true;
+   const previous=activeToolId();window.TabulaLotWorkspace?.rememberPrevious(previous);transientLotTool=true;switchToolAltarVisibility(previous,target);notifyTool();return true;
   }
-  if(transientLotTool){if(!window.TabulaLotWorkspace?.leave())return false;if(!(isDiceTool(target)||target.startsWith('card:')))return false;const underlying=window.TabulaLotWorkspace.previous();if(target===underlying&&!replaceDice){transientLotTool=false;notifyTool();return true;}transientLotTool=false;const ok=this.switchTool(target,{replaceDice,snapshot});if(!ok){transientLotTool=true;notifyTool()}return ok;}
+  if(transientLotTool){if(!window.TabulaLotWorkspace?.leave())return false;if(!(isDiceTool(target)||target.startsWith('card:')))return false;const underlying=window.TabulaLotWorkspace.previous();if(target===underlying&&!replaceDice){transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);notifyTool();return true;}transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);const ok=this.switchTool(target,{replaceDice,snapshot});if(!ok){transientLotTool=true;switchToolAltarVisibility(underlying,'lot:draw');notifyTool()}return ok;}
   if(!(isDiceTool(target)||target.startsWith('card:')))return false;
   const previous=activeToolId();if(previous===target&&!replaceDice)return true;
   if(dualBusy())return false;
@@ -6918,7 +6929,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   else{
    if(target.startsWith('card:')){if(!activateDeck(target.slice(5),false))return false}
    else initialize();
-   mainToolState={id:target,dice:snapshot};storeMainTool();
+   mainToolState={id:target,dice:snapshot};storeMainTool();switchToolAltarVisibility(previous,target);
   }
   notifyTool();return true;
  },refresh:notifyTool
@@ -7106,9 +7117,10 @@ function independentTableWorkspace(selectedTool=$('independentDeckSelect').value
  w.workspaceKind='independent';w.piles.A=state.deck.map(own);
  Object.assign(w.tables.table1,{name:'メイン卓',placed:state.placed.map(own),removed:(state.removed||[]).map(own),tablePiles:(state.tablePiles||[]).map(p=>({...dualClone(p),cards:p.cards.map(own)})),spread:settings.spread,cardSize:zoom,toolId:activeToolId(),diceSnapshot:activeDiceSnapshot(),deckId:settings.deckId||'builtin',pool:settings.pool,color:settings.color,clothFigure:settings.clothFigure,clothFigureSize:settings.clothFigureSize,altar:!!settings.altar,candles:dualClone(altarCandles()),savedSettings:dualClone(settings)});
  const extraSettings=dualClone(settings);
+ rememberAltarVisibility(activeToolId(),extraSettings);applyToolAltarVisibility(isDice?selectedTool:'card:'+deckId,extraSettings);
  extraSettings.deckId=deckId;extraSettings.pool=pool;
  extraSettings.reversals=reversalsForDeck(deckId,extraSettings);
- Object.assign(w.tables.table2,{name:'追加卓Ⅰ',spread:'free',cardSize:spreadCardSize('free'),toolId:isDice?selectedTool:'card:'+deckId,diceSnapshot:snapshot,deckId,pool:extraSettings.pool,color:colors.findIndex(([name])=>name==='ダークレッド'),altar:!!settings.altar,candles:dualClone(altarCandles()),savedSettings:extraSettings});
+ Object.assign(w.tables.table2,{name:'追加卓Ⅰ',spread:'free',cardSize:spreadCardSize('free'),toolId:isDice?selectedTool:'card:'+deckId,diceSnapshot:snapshot,deckId,pool:extraSettings.pool,color:colors.findIndex(([name])=>name==='ダークレッド'),altar:extraSettings.altar,candles:dualClone(altarCandles()),savedSettings:extraSettings});
  w.piles.B=isDice?[]:randomize(w.piles.B.map(c=>({...c,reversed:extraSettings.reversals?Math.random()<.5:false})));
  w.appearances={A:validAppearance(settings.deckAppearance),B:'standard'};
  w.backColors={A:settings.cardBackColor||'sepia',B:deckId===BUILTIN_PLAYING.id?playingBackPreference():registered?.backColor||'navy'};
@@ -7200,7 +7212,7 @@ function dualCapture(){
  t.placed=dualClone(state.placed);
  t.tablePiles=dualClone(state.tablePiles||[]);
  t.spread=settings.spread;t.cardSize=zoom;
- if(isIndependentTables()){t.deckId=settings.deckId;t.pool=settings.pool;t.savedSettings=dualClone(settings);}
+ if(isIndependentTables()){rememberAltarVisibility(activeToolId());t.deckId=settings.deckId;t.pool=settings.pool;t.savedSettings=dualClone(settings);}
  t.color=settings.color;t.altar=!!settings.altar;
  t.clothFigure=settings.clothFigure;t.clothFigureSize=settings.clothFigureSize;
  t.candles=dualClone(altarCandles());
@@ -7686,7 +7698,7 @@ TabulaClothFigures.bind((id,percent)=>{
  saveLocal();
 });
 let initial=null;try{initial=localStorage.getItem(KEY)}catch(e){workspaceRestoreFailed=true;setStatus('保存領域を読み込めませんでした。')}
-if(initial){restoreLocal()}else if(workspaceRestoreFailed){sync();render()}else{if(new URLSearchParams(location.search).get('cloth')==='velour')settings.clothFigure='circle';resetFramesForSpread();setCardSize(spreadCardSize(settings.spread));sync();initialize()}
+if(initial){restoreLocal()}else if(workspaceRestoreFailed){sync();render()}else{applyToolAltarVisibility(activeToolId());if(new URLSearchParams(location.search).get('cloth')==='velour')settings.clothFigure='circle';resetFramesForSpread();setCardSize(spreadCardSize(settings.spread));sync();initialize()}
 try{
  const raw=localStorage.getItem(DUAL_SESSION_KEY);
  if(raw){
