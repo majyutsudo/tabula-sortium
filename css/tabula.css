@@ -3121,3 +3121,22 @@ body.tabula-lot-mode .toolbar-spread-shortcut>span{display:none}
 
 /* Card text editor: allow Japanese labels to wrap within narrow buttons. */
 #cardTextDefault,#cardTextCancel,#cardTextSave{min-width:0;white-space:normal;word-break:normal;overflow-wrap:anywhere;min-height:44px}
+
+/* Presentation mode keeps the physical tabletop and its live rendering intact. */
+body.table-presentation{overflow:hidden!important}
+body.table-presentation .shell>.main>.stage-shell{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;
+ z-index:30000!important;overflow:hidden!important
+}
+body.table-presentation .stage-shell>.stage{padding:0!important}
+body.table-presentation .stage-shell .table-surface{
+ width:var(--presentation-width)!important;height:var(--presentation-height)!important;
+ max-height:none!important;max-width:none!important;scale:var(--presentation-fit,1);
+}
+body.table-presentation .stage-shell>:not(.stage),
+body.table-presentation .table-surface :is(.deck-move-handle,.slot,.zone-label,.slot-num,.deck-label,.removed-pile-count,.dual-deck-label,#dice-corner-result,#dice-throwGuide){visibility:hidden!important}
+body.table-presentation .table-surface .altar-object[aria-pressed="true"]{outline:none!important}
+#tablePresentationExit{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:30001;font-size:12px;opacity:.65;min-height:36px}
+#tablePresentationExit:hover,#tablePresentationExit:focus-visible{opacity:1}
+#tablePresentationExit[hidden]{display:none!important}
