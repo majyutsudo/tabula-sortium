@@ -380,3 +380,10 @@ body.tabula-dice-mode #operations .section-toggle:disabled{opacity:1;cursor:defa
 }
 
 #diceEditorDialog{background:#292b25;border-color:#c0a275;color:#eadfc8;padding:22px;font-size:14px}#diceEditorDialog h2{font-size:18px;letter-spacing:.08em;margin:0 36px 18px 0}#diceEditorDialog .dice-editor-close{position:absolute;right:18px;top:18px}#diceEditorDialog #diceSetDraft>label:first-child{display:grid;gap:5px;margin-bottom:10px}#diceEditorDialog #dicePresetName{width:100%;box-sizing:border-box}#diceEditorDialog #diceSetDraft>details{margin-bottom:12px}#diceEditorDialog .dice-dialog-actions{justify-content:flex-end}#diceEditorDialog button,#diceEditorDialog input,#diceEditorDialog select{font-size:inherit}#diceEditorDialog button{min-height:32px}#modalContent .tarot-edit-manage[hidden],#modalContent .editor-nav[hidden]{display:none!important}
+
+/* User-defined symbolic corner outcomes and per-face text fields. */
+#dice-corner-result.dice-symbolic-corner {max-width:85%;white-space:normal;text-align:right;overflow-wrap:anywhere;line-height:1.35}
+#dice-corner-result.dice-symbolic-corner > span {white-space:pre-wrap;overflow-wrap:anywhere}
+.dice-face-result-editor {display:grid;gap:5px;padding:8px 0;border-bottom:1px solid rgba(190,170,120,.18)}
+.dice-face-result-editor label {display:grid;gap:3px;min-width:0}
+.dice-face-result-editor input,.dice-face-result-editor textarea {width:100%;min-width:0;box-sizing:border-box}
