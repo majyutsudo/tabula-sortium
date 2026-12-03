@@ -169,3 +169,20 @@ test('explicit opening policy survives portable spread serialization',()=>{
  assert.equal(store.validSpread({...spread,openMode:'auto'}),false);
  assert.throws(()=>store.exportPortable({...spread,openMode:'unknown'}));
 });
+
+test('attached altar is an independent portable snapshot and invalid props are rejected',()=>{
+ const ctx={};runInNewContext(storageSource,ctx);
+ runInNewContext(readFileSync(new URL('../js/catalog.js',import.meta.url),'utf8'),ctx);
+ runInNewContext(source,ctx);
+ const S=ctx.TabulaSpreadStore;
+ const altar={schema:1,visible:true,color:15,objects:[{type:'candle',id:'a',x:20,y:40,color:'#d8b977',length:'long',size:120,lit:true}]};
+ const spread={id:'custom_altar',name:'Ritual',slots:[{x:50,y:50,angle:0,name:'Center'}],altar};
+ assert.equal(S.validSpread(spread),true);
+ const portable=S.exportPortable(spread);
+ altar.objects[0].x=80;
+ const restored=S.importPortable(portable);
+ assert.equal(restored.altar.objects[0].x,20);
+ assert.equal(S.sameContent(spread,restored),false);
+ assert.throws(()=>S.importPortable({...spread,altar:{...altar,objects:[{...altar.objects[0],type:'unknown'}]}}));
+ assert.equal(S.validSpread({...spread,altar:{...altar,objects:[altar.objects[0],altar.objects[0]]}}),false);
+});
