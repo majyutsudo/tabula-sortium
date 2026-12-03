@@ -132,13 +132,13 @@ body:has(#surface) [data-playing-back]::after{
 /* TABULA LENORMAND: one chosen engraved design in seven tint variants.
    The back belongs to the physical deck, including independent second decks,
    not to the global TAROT back theme. */
-[data-lenormand-back-tone="sepia"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/sepia.webp?v=0518")}
-[data-lenormand-back-tone="green"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/green.webp?v=0518")}
-[data-lenormand-back-tone="burgundy"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/burgundy.webp?v=0518")}
-[data-lenormand-back-tone="navy"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/navy.webp?v=0518")}
-[data-lenormand-back-tone="purple"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/purple.webp?v=0518")}
-[data-lenormand-back-tone="black"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/black.webp?v=0518")}
-[data-lenormand-back-tone="ivory"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/ivory.webp?v=0518")}
+[data-lenormand-back-tone="sepia"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/sepia.webp?v=0519")}
+[data-lenormand-back-tone="green"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/green.webp?v=0519")}
+[data-lenormand-back-tone="burgundy"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/burgundy.webp?v=0519")}
+[data-lenormand-back-tone="navy"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/navy.webp?v=0519")}
+[data-lenormand-back-tone="purple"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/purple.webp?v=0519")}
+[data-lenormand-back-tone="black"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/black.webp?v=0519")}
+[data-lenormand-back-tone="ivory"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/ivory.webp?v=0519")}
 body:has(#surface) [data-lenormand-back],
 body:has(#surface)[data-tabula-back="on"].dual-enabled :is(.face.back,.deck,.removed-pile-card,.shuffle-card,.cut-stack)[data-lenormand-back]{
  background-color:#123629!important;

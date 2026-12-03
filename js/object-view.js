@@ -140,9 +140,7 @@ function revealObject({origin,area=origin?.closest('#surface'),face,back=null,to
   if(right<=left||bottom<=top)return false;
   const stage=dialog.getBoundingClientRect();
   body.style.left=(left-stage.left)+'px';body.style.top=(top-stage.top)+'px';body.style.width=(right-left)+'px';body.style.height=(bottom-top)+'px';
-  const artwork=face.querySelector?.('svg.lenormand-face-svg,svg.playing-card-face-svg');
-  const box=artwork?.viewBox?.baseVal;
-  const ratio=face.classList.contains('object-paper-long')?3:box?.width>0&&box?.height>0?box.height/box.width:230/150;
+  const ratio=face.classList.contains('object-paper-long')?3:230/150;
   const size=Math.min(340,(right-left)*.78,(bottom-top)*.88/ratio);
   object.style.aspectRatio='1 / '+ratio;
   body.style.setProperty('--revelation-width',size+'px');
