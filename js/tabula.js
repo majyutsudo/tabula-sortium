@@ -3245,7 +3245,7 @@ function storeAltarEntry(entry){
  const clean=normalizeAltarEntry(entry),list=readAltarLibrary(),index=list.findIndex(v=>v.name===clean.name);
  if(index>=0&&!confirm('同じ名前のアルターを上書きしますか？'))return false;
  if(index<0)list.push(clean);else list[index]=clean;
- localStorage.setItem(ALTAR_LIBRARY_KEY,JSON.stringify(list));return true;
+ localStorage.setItem(ALTAR_LIBRARY_KEY,JSON.stringify(list));syncAltarShortcut();return true;
 }
 function installAltarSettings(v,includeCloth=true){
  settings.altar=v.visible;
@@ -3253,7 +3253,7 @@ function installAltarSettings(v,includeCloth=true){
  settings.candles=v.objects.map(({type,...c})=>c);
  selectedCandle=null;$('altarToggle').checked=settings.altar;
 }
-function applyAltar(data,includeCloth=true){
+function applyAltar(data,includeCloth=true,closeLibrary=true){
  if(storageOperationBusy()||spreadWorkbench)throw Error('卓の操作が終わってからアルターを開いてください。');
  const v=normalizeAltar(data),previous={altar:settings.altar,color:settings.color,candles:settings.candles,selected:selectedCandle};
  installAltarSettings(v,includeCloth);
@@ -3263,19 +3263,45 @@ function applyAltar(data,includeCloth=true){
   settings.altar=previous.altar;settings.color=previous.color;settings.candles=previous.candles;selectedCandle=previous.selected;
   refresh();throw Error('アルターを保存できなかったため、元の設定に戻しました。');
  }
- closeModal();setStatus('アルターを切り替えました。占具と配置は維持されています。');
+ if(closeLibrary)closeModal();setStatus('アルターを切り替えました。占具と配置は維持されています。');
+}
+// Derive the shortcut from the current snapshot, not a persisted preset name.
+ // This also works for independent tables, restored environments and edited presets.
+function syncAltarShortcut(){
+ const picker=$('altarShortcut');if(!picker)return;
+ try{
+  const list=readAltarLibrary(),current=captureAltar(),signature=JSON.stringify(current);
+  const choices=[['custom','カスタム（現在の配置）'],['hidden','キャンドルなし'],...list.map(v=>['saved:'+v.name,v.name])];
+  if(picker.options.length!==choices.length||choices.some(([value,label],i)=>picker.options[i]?.value!==value||picker.options[i]?.textContent!==label))
+   picker.replaceChildren(...choices.map(([value,label])=>new Option(label,value)));
+  const match=list.find(v=>JSON.stringify(v.data)===signature);
+  picker.value=match?'saved:'+match.name:!current.visible?'hidden':'custom';
+  picker.disabled=false;
+ }catch(e){picker.replaceChildren(new Option('アルター一覧を読み込めません',''));picker.disabled=true;}
+}
+function openAltarShortcut(value){
+ try{
+  if(value==='custom')return;
+  if(value==='hidden'){
+   const current=captureAltar();applyAltar({...current,visible:false},false,false);
+  }else if(value.startsWith('saved:')){
+   const entry=readAltarLibrary().find(v=>v.name===value.slice(6));
+   if(!entry)throw Error('登録されたアルターが見つかりません。');
+   applyAltar(entry.data,true,false);
+  }
+ }catch(e){alert(e.message)}finally{syncAltarShortcut()}
 }
 function openAltarLibrary(){
  try{
   readAltarLibrary();
-  modal(`<h2>アルターを保存・開く</h2><p class="mini">キャンドルとクロスの色を保存します。占具・配札・図柄・演出は変更しません。</p>
+  modal(`<h2>アルターを保存・管理</h2><p class="mini">キャンドルとクロスの色を保存します。占具・配札・図柄・演出は変更しません。</p>
    <form id="altarSaveForm" class="stack"><label>アルターの名前 <input id="altarName" maxlength="80" required></label><button type="submit">現在のアルターを保存</button></form>
    <hr><div class="stack"><label>保存したアルター <select id="altarSelect"></select></label>
    <label class="choice"><input type="checkbox" id="altarIncludeCloth" checked>クロスの色も変更する</label>
    <div class="row"><button type="button" id="altarOpen">開く</button><button type="button" id="altarExport">書き出す（JSON）</button><button type="button" id="altarDelete">削除</button></div></div><p class="mini" id="altarMessage" role="status"></p>`);
   const picker=$('altarSelect'),message=$('altarMessage');
   const refresh=(name='')=>{
-   const list=readAltarLibrary();picker.replaceChildren(...list.map(v=>new Option(v.name,v.name)));
+   const list=readAltarLibrary();syncAltarShortcut();picker.replaceChildren(...list.map(v=>new Option(v.name,v.name)));
    if(list.some(v=>v.name===name))picker.value=name;
    if(!list.length)picker.add(new Option('保存したアルターはありません',''));
    for(const id of ['altarSelect','altarOpen','altarExport','altarDelete'])$(id).disabled=!list.length;
@@ -5044,7 +5070,7 @@ function openWithSelectedMode(){
  return openSequentially();
 }
 $('quickRevealAll').onclick=revealAllAtOnce;
-$('quickOpen').onclick=openWithSelectedMode;$('shuffleRecipe').onchange=e=>{recipeId=e.target.value;syncRecipes();saveLocal();setStatus('シャッフル手順を切り替えました。')};$('editRecipe').onclick=recipeEditor;$('deleteRecipe').onclick=()=>{if(recipeId==='single'){setStatus('標準手順は削除できません。');return}recipes=recipes.filter(r=>r.id!==recipeId);recipeId='single';syncRecipes();saveLocal();setStatus('登録した手順を削除しました。')};$('openAltarLibrary').onclick=openAltarLibrary;$('openEnvironmentLibrary').onclick=openEnvironmentLibrary;$('exportEnvironment').onclick=exportEnvironment;$('exportAll').onclick=exportAllData;$('importExternal').onclick=()=>{$('externalFile').click()};$('externalFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';readExternalFile(f)};$('snapshotSave').onclick=saveSnapshotModal;$('quickSnapshotSave').onclick=saveSnapshotModal;$('quickSnapshotList').onclick=compareModal;$('snapshotAgain').onclick=saveAndAgain;$('snapshotList').onclick=compareModal;$('resetSettings').onclick=resetSettingsAction;$('resetEverything').onclick=resetEverythingAction;$('save').onclick=()=>{saveLocal();setStatus('現在の卓をブラウザー内に保存しました。')};$('restore').onclick=restoreLocal;$('modalClose').onclick=closeModal;$('modalBg').onclick=e=>{ /* 背景クリックでは閉じない。入力欄のテキスト選択・ドラッグ時の誤終了を防ぐ。 */ };function defaultCardSize(){return window.innerWidth<=780?1.75:1.3}
+$('quickOpen').onclick=openWithSelectedMode;$('shuffleRecipe').onchange=e=>{recipeId=e.target.value;syncRecipes();saveLocal();setStatus('シャッフル手順を切り替えました。')};$('editRecipe').onclick=recipeEditor;$('deleteRecipe').onclick=()=>{if(recipeId==='single'){setStatus('標準手順は削除できません。');return}recipes=recipes.filter(r=>r.id!==recipeId);recipeId='single';syncRecipes();saveLocal();setStatus('登録した手順を削除しました。')};$('openAltarLibrary').onclick=openAltarLibrary;$('altarShortcut').onchange=e=>openAltarShortcut(e.target.value);$('openEnvironmentLibrary').onclick=openEnvironmentLibrary;$('exportEnvironment').onclick=exportEnvironment;$('exportAll').onclick=exportAllData;$('importExternal').onclick=()=>{$('externalFile').click()};$('externalFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';readExternalFile(f)};$('snapshotSave').onclick=saveSnapshotModal;$('quickSnapshotSave').onclick=saveSnapshotModal;$('quickSnapshotList').onclick=compareModal;$('snapshotAgain').onclick=saveAndAgain;$('snapshotList').onclick=compareModal;$('resetSettings').onclick=resetSettingsAction;$('resetEverything').onclick=resetEverythingAction;$('save').onclick=()=>{saveLocal();setStatus('現在の卓をブラウザー内に保存しました。')};$('restore').onclick=restoreLocal;$('modalClose').onclick=closeModal;$('modalBg').onclick=e=>{ /* 背景クリックでは閉じない。入力欄のテキスト選択・ドラッグ時の誤終了を防ぐ。 */ };function defaultCardSize(){return window.innerWidth<=780?1.75:1.3}
 const validCardSize=TabulaStorage.validCardSize;
 const {builtinSpreadCardSizes}=TabulaCatalog;function spreadCardSize(id){const stored=spreadLibrary.find(v=>v.id===id);if(validCardSize(stored?.cardSize))return stored.cardSize;const built=builtinSpreadCardSizes[id];if(built)return window.innerWidth<=780?built.mobile:built.desktop;return defaultCardSize()}
 function syncCardSizeButtonState(){
@@ -6245,11 +6271,11 @@ ${c.lit?`<ellipse cx="60" cy="186" rx="59" ry="22" fill="url(#${id}-light)"/><el
 <g transform="translate(0 ${shift})"><path d="M48 48Q51 52 51 63Q51 70 54 68L55 53Q57 49 59 54L61 75Q65 80 66 72L66 52Q69 54 72 49" fill="none" stroke="#fff1c8" stroke-opacity=".3" stroke-width="2"/>
 <ellipse cx="60" cy="47" rx="12" ry="4" fill="${escapeHTML(c.color)}" stroke="#e7cf99" stroke-opacity=".5"/><ellipse cx="60" cy="47" rx="4" ry="1.6" fill="#725537"/><path d="M60 47Q58 43 60 39" stroke="#35271f" stroke-width="1.5" fill="none"/>
 ${c.lit?`<g class="candle-flame" style="animation-delay:-${i*.73}s"><path d="M60 43C45 40 54 23 61 13C59 27 73 37 60 43Z" fill="url(#${id}-flame)"/><path d="M60 42Q55 37 61 29Q65 38 60 42" fill="#fff7d9"/></g>`:''}</g><path d="M44 118Q60 124 76 118" fill="none" stroke="#b89b5d" stroke-width="1.4"/></svg>`;}
-function renderCandles(){const host=$('altar');host.replaceChildren();host.hidden=!settings.altar;host.style.display=settings.altar?'':'none';if(!settings.altar)return;const list=altarCandles();list.forEach((c,i)=>{const node=document.createElement('button');node.type='button';node.className='altar-object';node.title='キャンドルを選択・ドラッグで移動';node.setAttribute('aria-label','キャンドル '+(i+1));node.setAttribute('aria-pressed',String(c.id===selectedCandle));node.style.left=c.x+'%';node.style.top=c.y+'%';node.style.setProperty('--candle-scale',String(Math.max(.6,Math.min(1.8,(Number(c.size)||100)/100))));node.innerHTML=candleArtwork(c,i);host.append(node);
+function renderCandles(){syncAltarShortcut();const host=$('altar');host.replaceChildren();host.hidden=!settings.altar;host.style.display=settings.altar?'':'none';if(!settings.altar)return;const list=altarCandles();list.forEach((c,i)=>{const node=document.createElement('button');node.type='button';node.className='altar-object';node.title='キャンドルを選択・ドラッグで移動';node.setAttribute('aria-label','キャンドル '+(i+1));node.setAttribute('aria-pressed',String(c.id===selectedCandle));node.style.left=c.x+'%';node.style.top=c.y+'%';node.style.setProperty('--candle-scale',String(Math.max(.6,Math.min(1.8,(Number(c.size)||100)/100))));node.innerHTML=candleArtwork(c,i);host.append(node);
  let gesture=null;
  node.onpointerdown=e=>{if(e.button!==0)return;e.stopPropagation();selectedCandle=c.id;syncCandleControls();host.querySelectorAll('.altar-object').forEach(n=>n.setAttribute('aria-pressed',String(n===node)));const r=host.getBoundingClientRect();gesture={id:e.pointerId,x:e.clientX,y:e.clientY,ox:c.x,oy:c.y,w:r.width,h:r.height};node.setPointerCapture(e.pointerId);};
  node.onpointermove=e=>{if(!gesture||gesture.id!==e.pointerId)return;e.stopPropagation();const pc=window.innerWidth>780;c.x=Math.max(pc?0:5,Math.min(pc?100:95,gesture.ox+(e.clientX-gesture.x)/gesture.w*100));c.y=Math.max(pc?5:23,Math.min(pc?100:96,gesture.oy+(e.clientY-gesture.y)/gesture.h*100));node.style.left=c.x+'%';node.style.top=c.y+'%';};
- const finish=()=>{if(gesture){gesture=null;saveLocal();}};node.onpointerup=finish;node.onpointercancel=finish;node.onclick=e=>{e.stopPropagation();selectedCandle=c.id;syncCandleControls();};node.onkeydown=e=>{const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(v){e.preventDefault();const pc=window.innerWidth>780;c.x=Math.max(pc?0:5,Math.min(pc?100:95,c.x+v[0]));c.y=Math.max(pc?5:23,Math.min(pc?100:96,c.y+v[1]));node.style.left=c.x+'%';node.style.top=c.y+'%';saveLocal();}};
+ const finish=()=>{if(gesture){gesture=null;syncAltarShortcut();saveLocal();}};node.onpointerup=finish;node.onpointercancel=finish;node.onclick=e=>{e.stopPropagation();selectedCandle=c.id;syncCandleControls();};node.onkeydown=e=>{const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(v){e.preventDefault();const pc=window.innerWidth>780;c.x=Math.max(pc?0:5,Math.min(pc?100:95,c.x+v[0]));c.y=Math.max(pc?5:23,Math.min(pc?100:96,c.y+v[1]));node.style.left=c.x+'%';node.style.top=c.y+'%';syncAltarShortcut();saveLocal();}};
  });syncCandleControls();}
 function syncCandleControls(){const list=altarCandles(),c=list.find(c=>c.id===selectedCandle);$('candleSelection').textContent=c?'選択中：キャンドル '+(list.indexOf(c)+1):'キャンドルをクリックして選択';for(const id of ['candleLength','candleSize','candleLit','candleRemove','candleDeselect','candleColor'])$(id).disabled=!c;document.querySelectorAll('#candleSwatches button,#candleZodiacSwatches button').forEach(b=>{b.disabled=!c;const active=!!c&&b.dataset.color===c.color.toLowerCase();b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});$('candleColorName').textContent=c?(candleColorEntries.find(p=>p[1]===c.color.toLowerCase())?.[0]||c.color.toUpperCase()):'色を変更するキャンドルを選択';if(c){$('candleLength').value=c.length==='short'?'short':'long';$('candleSize').value=String([60,80,100,120,140,160,180].includes(Number(c.size))?Number(c.size):100);$('candleColor').value=c.color;$('candleLit').checked=c.lit;} }
 function installCandles(){const section=$('altarToggle').closest('section');section.querySelector('h2 .section-title').textContent='Ⅳ. アルター設定';const panel=document.createElement('div');panel.className='candle-settings stack';panel.innerHTML='<div class="row"><button type="button" id="candleAdd">キャンドルを追加</button></div><div class="mini" id="candleSelection"></div><label class="field">蝋燭の長さ<select id="candleLength"><option value="long">長</option><option value="short">短</option></select></label><label class="field">表示サイズ<select id="candleSize"><option value="60">60%（小）</option><option value="80">80%</option><option value="100">100%（標準）</option><option value="120">120%</option><option value="140">140%</option><option value="160">160%</option><option value="180">180%（最大）</option></select></label><span class="field" id="candleColorHeading">キャンドルの色を選ぶ</span><div class="swatches" id="candleSwatches" role="group" aria-labelledby="candleColorHeading"></div><span class="field" id="candleZodiacHeading">十二宮（G.D.）</span><div class="swatches" id="candleZodiacSwatches" role="group" aria-labelledby="candleZodiacHeading"></div><label class="candle-custom-color">任意の色<input type="color" id="candleColor" value="#d8b977" aria-label="キャンドルの任意色"></label><div class="mini" id="candleColorName"></div><label class="choice"><input type="checkbox" id="candleLit">火を灯す</label><button type="button" id="candleRemove">選択したキャンドルを取り除く</button><button type="button" id="candleDeselect">選択を解除</button><p class="mini">ドラッグで配置。テーブルの余白を押すと選択を解除できます。</p>';$('altarToggle').closest('label').after(panel);
