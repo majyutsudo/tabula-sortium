@@ -702,7 +702,7 @@ const {presets,colors}=TabulaCatalog;const STORAGE_SCHEMA_VERSION=TabulaStorage.
    Mutable preference maps are recreated for every use, never shared by reference. */
 const DEFAULT_SETTINGS=Object.freeze({
  deckId:'builtin',cutCount:3,shuffleMethod:'overhand',pool:'all',cardDesign:'standard',
- spread:'celtic',color:0,clothFigure:'none',clothFigureSize:76,altar:true,labels:true,crossLabelLayer:'front',
+ spread:'celtic',color:0,clothFigure:'none',clothFigureSize:76,altar:false,labels:true,crossLabelLayer:'front',
  sound:false,reversals:true,visualTheme:'classic',effectPreset:'ritual',
  dealAnimation:'standard',openMode:'auto',framesVisible:false,presetSnap:true,
  initialOrder:'random',quickWashDirection:'random',quickWashRounds:1,
@@ -6629,7 +6629,7 @@ function storeMainTool(){try{localStorage.setItem(TOOL_STORAGE_KEY,JSON.stringif
 function normalizeAltarVisibility(value){return Object.fromEntries(['card','dice','lot'].filter(k=>typeof value?.[k]==='boolean').map(k=>[k,value[k]]))}
 function altarToolKind(id){return id?.startsWith('dice:')?'dice':id?.startsWith('lot:')?'lot':'card'}
 function rememberAltarVisibility(id,config=settings){config.altarVisibilityByTool={...normalizeAltarVisibility(config.altarVisibilityByTool),[altarToolKind(id)]:!!config.altar};}
-function applyToolAltarVisibility(id,config=settings){const kind=altarToolKind(id),map=normalizeAltarVisibility(config.altarVisibilityByTool);config.altar=map[kind]??(kind==='card');config.altarVisibilityByTool={...map,[kind]:config.altar};}
+function applyToolAltarVisibility(id,config=settings){const kind=altarToolKind(id),map=normalizeAltarVisibility(config.altarVisibilityByTool);config.altar=map[kind]??false;config.altarVisibilityByTool={...map,[kind]:config.altar};}
 function switchToolAltarVisibility(previous,target){if(altarToolKind(previous)===altarToolKind(target))return;rememberAltarVisibility(previous);applyToolAltarVisibility(target);selectedCandle=null;$('altarToggle').checked=settings.altar;renderCandles();saveLocal();}
 function notifyTool(){renderActiveClothFigure();window.dispatchEvent(new CustomEvent('tabula:tool-context',{detail:{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}}))}
 function replaceIndependentTool(target,snapshot=null){
