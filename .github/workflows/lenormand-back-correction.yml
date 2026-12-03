@@ -1,0 +1,72 @@
+name: One-time Lenormand back alignment
+on:
+  push:
+    branches: [cleanup/schema-v1]
+    paths: ['.github/workflows/lenormand-back-correction.yml']
+permissions:
+  contents: write
+jobs:
+  align:
+    if: github.event.head_commit.message == 'Prepare one-time Lenormand back alignment'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Recenter original artwork without redrawing
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          base = Path('images/decks/tabula-lenormand/backs')
+          for tone in ('sepia','green','burgundy','navy','purple','black','ivory'):
+              path = base / (tone + '.webp')
+              with Image.open(path) as src:
+                  assert src.size == (1024,1536), (tone,src.size)
+                  src = src.convert('RGB')
+              # Preserve the width and original texture. Map the common
+              # star centre y=731 to 768, and trim excess lower margin.
+              # This yields equal approximately 19px outer margins.
+              pivot, bottom = 731,1507
+              top = src.transform((1024,768), Image.Transform.AFFINE,
+                  (1,0,0,0,pivot/768,0), Image.Resampling.BICUBIC)
+              low = src.transform((1024,768), Image.Transform.AFFINE,
+                  (1,0,0,0,(bottom-pivot)/768,pivot), Image.Resampling.BICUBIC)
+              result = Image.new('RGB',(1024,1536))
+              result.paste(top,(0,0))
+              result.paste(low,(0,768))
+              result.save(path,format='WEBP',lossless=True,method=4)
+              print(tone, result.size, path.stat().st_size)
+          p = Path('js/object-view.js')
+          old = """const artwork=face.querySelector?.('svg.lenormand-face-svg,svg.playing-card-face-svg');
+            const box=artwork?.viewBox?.baseVal;
+            const ratio=face.classList.contains('object-paper-long')?3:box?.width>0&&box?.height>0?box.height/box.width:230/150;"""
+          s = p.read_text()
+          import re
+          pattern = r"const artwork=face\.querySelector\?\.\('svg\.lenormand-face-svg,svg\.playing-card-face-svg'\);\s*const box=artwork\?\.viewBox\?\.baseVal;\s*const ratio=face\.classList\.contains\('object-paper-long'\)\?3:box\?\.width>0&&box\?\.height>0\?box\.height/box\.width:230/150;"
+          s,n = re.subn(pattern,"const ratio=face.classList.contains('object-paper-long')?3:230/150;",s)
+          assert n == 1, n
+          p.write_text(s)
+          p = Path('css/card-backs.css')
+          s,n = re.subn(r'(tabula-lenormand/backs/[^"]+\.webp\?v=)0518',r'\g<1>0519',p.read_text())
+          assert n == 7, n
+          p.write_text(s)
+          p = Path('table.html')
+          s = p.read_text()
+          for old,new in [('css/card-backs.css?v=0518','css/card-backs.css?v=0519'),('js/object-view.js?v=1011','js/object-view.js?v=1012')]:
+              assert s.count(old) == 1
+              s=s.replace(old,new)
+          p.write_text(s)
+          PY
+      - name: Commit only the corrected assets and related cache updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/decks/tabula-lenormand/backs/*.webp css/card-backs.css js/object-view.js table.html
+          git diff --cached --stat
+          git commit -m "Center all seven Lenormand back artworks and restore shared revelation ratio"
+          git push origin HEAD:refs/heads/cleanup/schema-v1
