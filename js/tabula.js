@@ -3218,6 +3218,88 @@ function environmentTable(t){
 function environmentBusy(){
  return dualBusy()||!!(isDiceTool(activeToolId())&&window.TabulaDiceTable?.busy?.());
 }
+// Altar presets are independent of the active method and physical stock.
+// Typed objects leave room for future props; unsupported types are rejected
+// rather than silently discarded by this version.
+const ALTAR_LIBRARY_KEY='tabula_sortium_altar_library_v1';
+function normalizeAltar(data){
+ if(!data||data.schema!==1||typeof data.visible!=='boolean'||!Number.isInteger(data.color)||data.color<0||data.color>=colors.length||!Array.isArray(data.objects))throw Error('アルターの設定が不正です。');
+ const ids=new Set();
+ const objects=data.objects.map(o=>{
+  if(!o||o.type!=='candle'||typeof o.id!=='string'||!o.id||ids.has(o.id)||!Number.isFinite(o.x)||o.x<0||o.x>100||!Number.isFinite(o.y)||o.y<0||o.y>100||!/^#[0-9a-f]{6}$/i.test(o.color)||!['long','short'].includes(o.length)||![60,80,100,120,140,160,180].includes(o.size)||typeof o.lit!=='boolean')throw Error('祭具の設定が不正です。');
+  ids.add(o.id);
+  return {type:o.type,id:o.id,x:o.x,y:o.y,color:o.color,length:o.length,size:o.size,lit:o.lit};
+ });
+ return {schema:1,visible:data.visible,color:data.color,objects};
+}
+function captureAltar(){
+ return normalizeAltar({schema:1,visible:!!settings.altar,color:settings.color,objects:altarCandles().map(c=>({type:'candle',...c,length:c.length==='short'?'short':'long',size:[60,80,100,120,140,160,180].includes(Number(c.size))?Number(c.size):100,lit:!!c.lit}))});
+}
+function normalizeAltarEntry(entry){
+ const name=typeof entry?.name==='string'?entry.name.trim():'';
+ if(!name||name.length>80)throw Error('アルターの名前を確認してください。');
+ return {name,data:normalizeAltar(entry.data)};
+}
+function normalizeAltarLibrary(list){
+ if(!Array.isArray(list))throw Error('アルターの一覧が不正です。');
+ const rows=list.map(normalizeAltarEntry);
+ if(new Set(rows.map(v=>v.name)).size!==rows.length)throw Error('アルターの名前が重複しています。');
+ return rows;
+}
+function readAltarLibrary(){return normalizeAltarLibrary(JSON.parse(localStorage.getItem(ALTAR_LIBRARY_KEY)??'[]'))}
+function storeAltarEntry(entry){
+ const clean=normalizeAltarEntry(entry),list=readAltarLibrary(),index=list.findIndex(v=>v.name===clean.name);
+ if(index>=0&&!confirm('同じ名前のアルターを上書きしますか？'))return false;
+ if(index<0)list.push(clean);else list[index]=clean;
+ localStorage.setItem(ALTAR_LIBRARY_KEY,JSON.stringify(list));return true;
+}
+function applyAltar(data,includeCloth=true){
+ if(storageOperationBusy()||spreadWorkbench)throw Error('卓の操作が終わってからアルターを開いてください。');
+ const v=normalizeAltar(data),previous={altar:settings.altar,color:settings.color,candles:settings.candles,selected:selectedCandle};
+ settings.altar=v.visible;
+ if(includeCloth)settings.color=v.color;
+ settings.candles=v.objects.map(({type,...c})=>c);
+ selectedCandle=null;
+ const refresh=()=>{$('altarToggle').checked=settings.altar;render();syncCandleControls();};
+ refresh();
+ if(!saveLocal()){
+  settings.altar=previous.altar;settings.color=previous.color;settings.candles=previous.candles;selectedCandle=previous.selected;
+  refresh();throw Error('アルターを保存できなかったため、元の設定に戻しました。');
+ }
+ closeModal();setStatus('アルターを切り替えました。占具と配置は維持されています。');
+}
+function openAltarLibrary(){
+ try{
+  readAltarLibrary();
+  modal(`<h2>アルターを保存・開く</h2><p class="mini">キャンドルとクロスの色を保存します。占具・配札・図柄・演出は変更しません。</p>
+   <form id="altarSaveForm" class="stack"><label>アルターの名前 <input id="altarName" maxlength="80" required></label><button type="submit">現在のアルターを保存</button></form>
+   <hr><div class="stack"><label>保存したアルター <select id="altarSelect"></select></label>
+   <label class="choice"><input type="checkbox" id="altarIncludeCloth" checked>クロスの色も変更する</label>
+   <div class="row"><button type="button" id="altarOpen">開く</button><button type="button" id="altarExport">書き出す（JSON）</button><button type="button" id="altarDelete">削除</button></div></div><p class="mini" id="altarMessage" role="status"></p>`);
+  const picker=$('altarSelect'),message=$('altarMessage');
+  const refresh=(name='')=>{
+   const list=readAltarLibrary();picker.replaceChildren(...list.map(v=>new Option(v.name,v.name)));
+   if(list.some(v=>v.name===name))picker.value=name;
+   if(!list.length)picker.add(new Option('保存したアルターはありません',''));
+   for(const id of ['altarSelect','altarOpen','altarExport','altarDelete'])$(id).disabled=!list.length;
+  };
+  const act=fn=>{try{fn()}catch(e){message.textContent=e.message}};
+  const selected=()=>readAltarLibrary().find(v=>v.name===picker.value);
+  $('altarSaveForm').onsubmit=e=>{e.preventDefault();act(()=>{const name=$('altarName').value.trim();if(storeAltarEntry({name,data:captureAltar()})){refresh(name);message.textContent='「'+name+'」を保存しました。'}})};
+  $('altarOpen').onclick=()=>act(()=>{const v=selected();if(v)applyAltar(v.data,$('altarIncludeCloth').checked)});
+  $('altarExport').onclick=()=>act(()=>{const v=selected();if(v)downloadJSON({format:EXPORT_FORMAT,kind:'altar',version:1,altar:v},'TABULA_ALTAR_'+fileNamePart(v.name)+'.json')});
+  $('altarDelete').onclick=()=>act(()=>{const v=selected();if(v&&confirm('「'+v.name+'」を削除しますか？')){localStorage.setItem(ALTAR_LIBRARY_KEY,JSON.stringify(readAltarLibrary().filter(x=>x.name!==v.name)));refresh();message.textContent='アルターを削除しました。'}});
+  refresh();
+ }catch(e){alert(e.message)}
+}
+function importAltarDocument(data){
+ try{
+  if(data.version!==1)throw Error('対応していないアルター形式です。');
+  const v=normalizeAltarEntry(data.altar);
+  if(storeAltarEntry(v))setStatus('「'+v.name+'」をアルターに登録しました。');
+ }catch(e){alert(e.message)}
+}
+
 const ENVIRONMENT_LIBRARY_KEY='tabula_sortium_environment_library_v1';
 function captureEnvironment(){
  if(environmentBusy())throw Error('卓の操作が終わってから保存してください。');
@@ -3436,7 +3518,7 @@ function exportAllData(){
    workspace:base,multiWorkspace,
    mainToolState,activeMultiWorkspace:!!dualSession,
    snapshots,spreadLibrary,castingLibrary:castingLibrary(),methodPacks:methodPacks(),spreadMenu:readSpreadMenu(),castingMenu:readCastingMenu(),creatorProfile:currentCreator(),spreadPacks:packLibrary(),deckLibrary,blueprintLibrary:TabulaDeckBlueprint.load(),
-   cardTextOverrides:cardTexts,deckIntroOverrides,environmentLibrary:readEnvironmentLibrary(),instrumentSets:TabulaInstrumentStore.read(localStorage),lotWorkspace:TabulaLotWorkspace.snapshot(),lotVesselPreferences:JSON.parse(localStorage.getItem('tabula_lot_vessel_preferences_v1')||'{}'),normalDicePresets:JSON.parse(localStorage.getItem('tabula_normal_dice_presets_v1')||'[]'),dealActions:JSON.parse(localStorage.getItem('tabula-deal-actions-v1')||'[]')
+   cardTextOverrides:cardTexts,deckIntroOverrides,environmentLibrary:readEnvironmentLibrary(),altarLibrary:readAltarLibrary(),instrumentSets:TabulaInstrumentStore.read(localStorage),lotWorkspace:TabulaLotWorkspace.snapshot(),lotVesselPreferences:JSON.parse(localStorage.getItem('tabula_lot_vessel_preferences_v1')||'{}'),normalDicePresets:JSON.parse(localStorage.getItem('tabula_normal_dice_presets_v1')||'[]'),dealActions:JSON.parse(localStorage.getItem('tabula-deal-actions-v1')||'[]')
   },'TABULA_BACKUP_'+new Date().toISOString().slice(0,10)+'.json');
   setStatus('全データのバックアップを書き出しました。');
  }catch(e){setStatus('バックアップを作成できませんでした：'+e.message)}
@@ -3515,6 +3597,7 @@ function readExternalFile(file){
   if(data?.kind==='spread'||data?.kind==='spread-pack'||(data&&!data.format&&!data.kind&&Array.isArray(data.slots))){
    importSingleSpread(data);return;
   }
+  if(data?.format===EXPORT_FORMAT&&data.kind==='altar'){importAltarDocument(data);return;}
   if(data?.format===EXPORT_FORMAT&&data.kind==='environment'&&data.version===1){importEnvironment(data);return;}
   if(data?.format===EXPORT_FORMAT&&['spread','spread-pack'].includes(data.kind)){alert('これはスプレッドファイルです。スプレッド手帖のLIBRARYから読み込んでください。');return;}
   if(data?.format!==EXPORT_FORMAT||!((data.kind==='reading'&&data.version===1)||(data.kind==='readings'&&data.version===1)||(data.kind==='backup'&&[1,2,3].includes(data.version)))){
@@ -3535,7 +3618,7 @@ function readExternalFile(file){
   const validTool=data.mainToolState===undefined||(data.mainToolState&&typeof data.mainToolState==='object'&&!Array.isArray(data.mainToolState)
    &&typeof data.mainToolState.id==='string'&&(data.mainToolState.id.startsWith('card:')||DICE_TOOL_IDS.includes(data.mainToolState.id))
    &&(data.mainToolState.dice==null||data.mainToolState.dice.schema===1));
-  let validCreator=true,backupInstruments=[];try{if(data.creatorProfile!==undefined)TabulaContentIdentity.profile(data.creatorProfile);if(data.spreadPacks!==undefined)TabulaSpreadStore.normalizePackLibrary(data.spreadPacks);if(data.castingLibrary!==undefined)normalizeCastings(data.castingLibrary);if(data.methodPacks!==undefined)normalizeMethodPacks(data.methodPacks);if(data.instrumentSets!==undefined)backupInstruments=TabulaInstrumentStore.library(data.instrumentSets);if(data.lotWorkspace!=null)TabulaInstrumentStore.lotSnapshot(data.lotWorkspace)}catch(e){validCreator=false}
+  let validCreator=true,backupInstruments=[];try{if(data.altarLibrary!==undefined)normalizeAltarLibrary(data.altarLibrary);if(data.creatorProfile!==undefined)TabulaContentIdentity.profile(data.creatorProfile);if(data.spreadPacks!==undefined)TabulaSpreadStore.normalizePackLibrary(data.spreadPacks);if(data.castingLibrary!==undefined)normalizeCastings(data.castingLibrary);if(data.methodPacks!==undefined)normalizeMethodPacks(data.methodPacks);if(data.instrumentSets!==undefined)backupInstruments=TabulaInstrumentStore.library(data.instrumentSets);if(data.lotWorkspace!=null)TabulaInstrumentStore.lotSnapshot(data.lotWorkspace)}catch(e){validCreator=false}
    const valid=validCreator&&(data.environmentLibrary===undefined||validEnvironmentLibrary(data.environmentLibrary))&&validTool&&validIntros&&(data.cardTextOverrides===undefined||validTextMap(data.cardTextOverrides))
    &&validBlueprintLibrary(blueprints)&&validBackupWorkspace(w,blueprints,backupInstruments)
    &&TabulaToolReadings.validCollection(data.snapshots,validateReading)
@@ -3562,6 +3645,7 @@ function readExternalFile(file){
    ];
    const restored=new Map(keys.map((key,i)=>[key,values[i]]));
    if(data.environmentLibrary!==undefined)restored.set(ENVIRONMENT_LIBRARY_KEY,JSON.stringify(data.environmentLibrary));
+   restored.set(ALTAR_LIBRARY_KEY,JSON.stringify(normalizeAltarLibrary(data.altarLibrary??[])));
     if(data.creatorProfile!==undefined)restored.set(TabulaContentIdentity.KEY,JSON.stringify(TabulaContentIdentity.profile(data.creatorProfile)));
    restored.set(SPREAD_MENU_KEY,JSON.stringify(normalizeSpreadMenu(data.spreadMenu)));
    restored.set(CASTING_MENU_KEY,JSON.stringify(normalizeSpreadMenu(data.castingMenu,'none')));
@@ -4960,7 +5044,7 @@ function openWithSelectedMode(){
  return openSequentially();
 }
 $('quickRevealAll').onclick=revealAllAtOnce;
-$('quickOpen').onclick=openWithSelectedMode;$('shuffleRecipe').onchange=e=>{recipeId=e.target.value;syncRecipes();saveLocal();setStatus('シャッフル手順を切り替えました。')};$('editRecipe').onclick=recipeEditor;$('deleteRecipe').onclick=()=>{if(recipeId==='single'){setStatus('標準手順は削除できません。');return}recipes=recipes.filter(r=>r.id!==recipeId);recipeId='single';syncRecipes();saveLocal();setStatus('登録した手順を削除しました。')};$('openEnvironmentLibrary').onclick=openEnvironmentLibrary;$('exportEnvironment').onclick=exportEnvironment;$('exportAll').onclick=exportAllData;$('importExternal').onclick=()=>{$('externalFile').click()};$('externalFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';readExternalFile(f)};$('snapshotSave').onclick=saveSnapshotModal;$('quickSnapshotSave').onclick=saveSnapshotModal;$('quickSnapshotList').onclick=compareModal;$('snapshotAgain').onclick=saveAndAgain;$('snapshotList').onclick=compareModal;$('resetSettings').onclick=resetSettingsAction;$('resetEverything').onclick=resetEverythingAction;$('save').onclick=()=>{saveLocal();setStatus('現在の卓をブラウザー内に保存しました。')};$('restore').onclick=restoreLocal;$('modalClose').onclick=closeModal;$('modalBg').onclick=e=>{ /* 背景クリックでは閉じない。入力欄のテキスト選択・ドラッグ時の誤終了を防ぐ。 */ };function defaultCardSize(){return window.innerWidth<=780?1.75:1.3}
+$('quickOpen').onclick=openWithSelectedMode;$('shuffleRecipe').onchange=e=>{recipeId=e.target.value;syncRecipes();saveLocal();setStatus('シャッフル手順を切り替えました。')};$('editRecipe').onclick=recipeEditor;$('deleteRecipe').onclick=()=>{if(recipeId==='single'){setStatus('標準手順は削除できません。');return}recipes=recipes.filter(r=>r.id!==recipeId);recipeId='single';syncRecipes();saveLocal();setStatus('登録した手順を削除しました。')};$('openAltarLibrary').onclick=openAltarLibrary;$('openEnvironmentLibrary').onclick=openEnvironmentLibrary;$('exportEnvironment').onclick=exportEnvironment;$('exportAll').onclick=exportAllData;$('importExternal').onclick=()=>{$('externalFile').click()};$('externalFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';readExternalFile(f)};$('snapshotSave').onclick=saveSnapshotModal;$('quickSnapshotSave').onclick=saveSnapshotModal;$('quickSnapshotList').onclick=compareModal;$('snapshotAgain').onclick=saveAndAgain;$('snapshotList').onclick=compareModal;$('resetSettings').onclick=resetSettingsAction;$('resetEverything').onclick=resetEverythingAction;$('save').onclick=()=>{saveLocal();setStatus('現在の卓をブラウザー内に保存しました。')};$('restore').onclick=restoreLocal;$('modalClose').onclick=closeModal;$('modalBg').onclick=e=>{ /* 背景クリックでは閉じない。入力欄のテキスト選択・ドラッグ時の誤終了を防ぐ。 */ };function defaultCardSize(){return window.innerWidth<=780?1.75:1.3}
 const validCardSize=TabulaStorage.validCardSize;
 const {builtinSpreadCardSizes}=TabulaCatalog;function spreadCardSize(id){const stored=spreadLibrary.find(v=>v.id===id);if(validCardSize(stored?.cardSize))return stored.cardSize;const built=builtinSpreadCardSizes[id];if(built)return window.innerWidth<=780?built.mobile:built.desktop;return defaultCardSize()}
 function syncCardSizeButtonState(){
