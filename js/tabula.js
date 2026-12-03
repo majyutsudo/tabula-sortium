@@ -3168,12 +3168,8 @@ function environmentSettings(source){
  if(Number.isFinite(source.deckPosition?.x)&&Number.isFinite(source.deckPosition?.y)){
   out.deckPosition={x:source.deckPosition.x,y:source.deckPosition.y};
  }
- if(Array.isArray(source.candles)){
-  out.candles=source.candles.map(c=>{
-   if(!c||typeof c.id!=='string'||!Number.isFinite(c.x)||!Number.isFinite(c.y)||!/^#[0-9a-f]{6}$/i.test(c.color))throw Error('キャンドルの設定が不正です。');
-   return {id:c.id,x:c.x,y:c.y,color:c.color,length:c.length==='short'?'short':'long',size:Number.isFinite(c.size)?c.size:100,lit:!!c.lit};
-  });
- }
+ if(Array.isArray(source.candles))out.candles=normalizeCandleSettings(source.candles);
+ if(source.spreadFigureOverride?.id===source.spread&&source.spreadFigureOverride.figure)out.spreadFigureOverride={id:source.spread,figure:TabulaClothFigures.normalize(source.spreadFigureOverride.figure.clothFigure,source.spreadFigureOverride.figure.clothFigureSize)};
  for(const key of ['reversalsByDeck','deckBackColors','compactShortcutVisibility','refillShortcutVisibility']){
   const map=source[key];
   if(map&&typeof map==='object'&&!Array.isArray(map)){
@@ -3216,16 +3212,16 @@ function environmentTable(t){
  if(t.toolId)out.toolId=tool.id;
  return out;
 }
-function environmentBusy(){
- return dualBusy()||!!(isDiceTool(activeToolId())&&window.TabulaDiceTable?.busy?.());
-}
 // Altar presets are independent of the active method and physical stock.
 // Typed objects leave room for future props; unsupported types are rejected
 // rather than silently discarded by this version.
 const ALTAR_LIBRARY_KEY='tabula_sortium_altar_library_v1';
 function normalizeAltar(data){return TabulaSpreadStore.normalizeAltar(data)}
+function normalizeCandleSettings(candles){
+ return normalizeAltar({schema:1,visible:true,color:0,objects:candles.map(c=>({type:'candle',...c,length:c?.length==='short'?'short':'long',size:[60,80,100,120,140,160,180].includes(Number(c?.size))?Number(c.size):100,lit:!!c?.lit}))}).objects.map(({type,...c})=>c);
+}
 function captureAltar(){
- return normalizeAltar({schema:1,visible:!!settings.altar,color:settings.color,objects:altarCandles().map(c=>({type:'candle',...c,length:c.length==='short'?'short':'long',size:[60,80,100,120,140,160,180].includes(Number(c.size))?Number(c.size):100,lit:!!c.lit}))});
+ return normalizeAltar({schema:1,visible:!!settings.altar,color:settings.color,objects:normalizeCandleSettings(altarCandles()).map(c=>({type:'candle',...c}))});
 }
 function normalizeAltarEntry(entry){
  const name=typeof entry?.name==='string'?entry.name.trim():'';
@@ -3297,7 +3293,7 @@ function importAltarDocument(data){
 
 const ENVIRONMENT_LIBRARY_KEY='tabula_sortium_environment_library_v1';
 function captureEnvironment(){
- if(environmentBusy())throw Error('卓の操作が終わってから保存してください。');
+ if(storageOperationBusy())throw Error('卓の操作が終わってから保存してください。');
  const multi=backupMultiWorkspace();
  const liveDice=isDiceTool(activeToolId())?window.TabulaDiceTable?.snapshot?.():null;
  const ordinary=dualSession?(dualSingleBackup||JSON.parse(localStorage.getItem(KEY)||'null')):null;
@@ -3309,7 +3305,7 @@ function captureEnvironment(){
  if(multi){
   if(dualSession){
    const t=multi.tables[multi.activeTable];
-   if(isIndependentTables())t.savedSettings=environmentSettings(settings);
+   if(isIndependentTables())t.savedSettings=environmentSettings(settings);else if(settings.spreadFigureOverride)t.savedSettings={...(t.savedSettings||{}),spread:settings.spread,spreadFigureOverride:dualClone(settings.spreadFigureOverride)};
    if(liveDice)t.diceSnapshot=liveDice;
   }
   extra={kind:multi.workspaceKind||'double',active:!!dualSession,activeTable:multi.activeTable,
@@ -3448,7 +3444,7 @@ function prepareEnvironment(data){
 }
 function importEnvironment(data){
  try{
-  if(environmentBusy())throw Error('卓の操作が終わってから読み込んでください。');
+  if(storageOperationBusy())throw Error('卓の操作が終わってから読み込んでください。');
   const {ordinary,mainTool,workspace,restoreDouble}=prepareEnvironment(data);
   if(!confirm('作業環境を読み込むと、現在の卓の配札・出目が消えます。必要な占例は記録一覧に残してから読み込んでください。切り替えますか？'))return;
   writeRestoredStorage(new Map([[KEY,JSON.stringify(ordinary)],[TOOL_STORAGE_KEY,JSON.stringify(mainTool)],
@@ -6181,7 +6177,7 @@ function installTableToolLayout(){
 
 let selectedCandle=null;
 const candlePalette=[['蜜蝋','#d8b977'],['白','#eee4ce'],['黒','#343239'],['赤','#a62f30'],['橙','#d07c32'],['黄','#e4c65c'],['緑','#44704b'],['青','#3c6091'],['紫','#785080'],['桃','#ce929a'],['茶','#73503a'],['銀','#a8adb2']];
-function altarCandles(){if(!Array.isArray(settings.candles))settings.candles=[{id:'left',x:5,y:25,color:'#d8b977',lit:true},{id:'right',x:95,y:25,color:'#d8b977',lit:true}];for(const c of settings.candles){if(c.id==='left'&&[16,8].includes(c.x)&&c.y===25)c.x=5;if(c.id==='right'&&[84,92].includes(c.x)&&c.y===25)c.x=95;}return settings.candles;}
+function altarCandles(){if(!Array.isArray(settings.candles))settings.candles=[{id:'left',x:5,y:25,color:'#d8b977',lit:true},{id:'right',x:95,y:25,color:'#d8b977',lit:true}];return settings.candles;}
 function candleArtwork(c,i){const id='altar-candle-'+(++artworkSerial),top=c.length==='short'?80:47,shift=top-47;return `<svg viewBox="0 0 120 210" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <linearGradient id="${id}-brass"><stop stop-color="#38271c"/><stop offset=".18" stop-color="#8e6735"/><stop offset=".39" stop-color="#dbc28a"/><stop offset=".49" stop-color="#9d783e"/><stop offset=".68" stop-color="#5e4227"/><stop offset=".85" stop-color="#bd9a57"/><stop offset="1" stop-color="#473021"/></linearGradient>
 <linearGradient id="${id}-wax"><stop stop-color="#000" stop-opacity=".42"/><stop offset=".24" stop-color="#000" stop-opacity="0"/><stop offset=".43" stop-color="#fff4d6" stop-opacity=".38"/><stop offset=".7" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient>
