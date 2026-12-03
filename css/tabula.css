@@ -3140,3 +3140,9 @@ body.table-presentation .table-surface .altar-object[aria-pressed="true"]{outlin
 #tablePresentationExit{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:30001;font-size:12px;opacity:.65;min-height:36px}
 #tablePresentationExit:hover,#tablePresentationExit:focus-visible{opacity:1}
 #tablePresentationExit[hidden]{display:none!important}
+
+/* A subordinate action, visually distinct from the disclosure heading. */
+:where(.shell)>aside .section .candle-settings .row:has(>#candleAdd){justify-content:flex-end}
+:where(.shell)>aside .section .candle-settings .row>#candleAdd{flex:0 0 auto;width:auto;min-height:32px;padding:5px 10px;font-size:11px;line-height:1.4;background:transparent;border-color:rgba(160,140,100,.38);color:var(--ui-accent,#d6c29d)}
+#candleAdd::before{content:'＋ ';}
+:where(.shell)>aside .section .candle-settings .row>#candleAdd:hover{background:rgba(160,140,100,.12)}
