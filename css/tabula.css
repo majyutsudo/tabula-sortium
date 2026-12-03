@@ -3143,6 +3143,6 @@ body.table-presentation .table-surface .altar-object[aria-pressed="true"]{outlin
 
 /* A subordinate action, visually distinct from the disclosure heading. */
 :where(.shell)>aside .section .candle-settings .row:has(>#candleAdd){justify-content:flex-end}
-:where(.shell)>aside .section .candle-settings .row>#candleAdd{flex:0 0 auto;width:auto;min-height:32px;padding:5px 10px;font-size:11px;line-height:1.4;background:transparent;border-color:rgba(160,140,100,.38);color:var(--ui-accent,#d6c29d)}
+:where(.shell)>aside .section .candle-settings .row>#candleAdd{flex:0 0 auto;width:auto;min-height:32px;padding:5px 10px;font-size:13px;line-height:1.4;background:transparent;border-color:rgba(160,140,100,.38);color:var(--ui-accent,#d6c29d)}
 #candleAdd::before{content:'＋ ';}
 :where(.shell)>aside .section .candle-settings .row>#candleAdd:hover{background:rgba(160,140,100,.12)}
