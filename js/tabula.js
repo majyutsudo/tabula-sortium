@@ -562,7 +562,7 @@ function spreadCapture(){
  const ordered=numbered.sort((a,b)=>a.slot-b.slot);
  const chosen=new Set(ordered.map(v=>v.slot)).size===ordered.length?ordered.map(v=>v.index):[];
  spreadWorkbench={previousCardSize,original:JSON.parse(JSON.stringify(state.placed)),originalIndices:state.placed.map((_,i)=>i),chosen,names,roles,details,title:'新しいスプレッド',savedSession,circle:{active:false,radiusPx:null,rotation:0,facing:($('spreadCircleFacing')?.value||'radial')}};
- spreadWorkbench.figureDraft=TabulaClothFigures.normalize(settings.clothFigure,settings.clothFigureSize);$('spreadIncludeFigure').checked=false;
+ spreadWorkbench.figureDraft=TabulaClothFigures.normalize(settings.clothFigure,settings.clothFigureSize);$('spreadIncludeFigure').checked=false;$('spreadIncludeAltar').checked=false;
  $('spreadSave').textContent='スプレッドを登録';
  document.body.classList.add('spread-workbench-active');$('spreadWorkbench').hidden=false;
  spreadSnap=true;$('spreadSnapToggle').textContent='グリッド吸着：ON';$('zone').classList.add('spread-grid');
@@ -584,7 +584,7 @@ function openStoredSpreadWorkbench(source){
  const original=JSON.parse(JSON.stringify(state.placed));
  spreadWorkbench={previousCardSize,original,originalIndices:state.placed.map((_,i)=>i),chosen:slots.map((_,i)=>i),names:Object.fromEntries(slots.map((v,i)=>[i,v.name||'位置'+(i+1)])),roles:Object.fromEntries(slots.map((v,i)=>[i,v.frameRole||'card'])),title:source.name,editingId:source.id,savedSession,details:slots.map(v=>v.detail||''),circle:{active:false,radiusPx:null,rotation:0,facing:($('spreadCircleFacing')?.value||'radial')}};
  document.body.classList.add('spread-workbench-active');$('spreadWorkbench').hidden=false;
- spreadWorkbench.figureDraft=source.figure||TabulaClothFigures.normalize(settings.clothFigure,settings.clothFigureSize);$('spreadIncludeFigure').checked=!!source.figure;
+ spreadWorkbench.figureDraft=source.figure||TabulaClothFigures.normalize(settings.clothFigure,settings.clothFigureSize);$('spreadIncludeFigure').checked=!!source.figure;spreadWorkbench.altarDraft=source.altar?normalizeAltar(source.altar):null;$('spreadIncludeAltar').checked=!!source.altar;
  $('spreadSave').textContent='変更を保存';spreadSnap=true;
  $('spreadSnapToggle').textContent='グリッド吸着：ON';$('zone').classList.add('spread-grid');
  $('zone').style.setProperty('--workgrid',($('spreadGridSize').value||24)+'px');
@@ -691,7 +691,7 @@ $('spreadRestoreLayout').onclick=()=>{if(spreadWorkbench){
  if(w.circle)w.circle.active=false;updateSpreadCircleUi();render();
 }};
 $('spreadCancel').onclick=()=>spreadEnd(true);
-$('spreadSave').onclick=()=>{const w=spreadWorkbench;if(!w)return;if(w.chosen.length!==state.placed.length){alert('すべてのカードを番号順にタップしてください。');return}const name=w.title.trim();if(!name){alert('スプレッド名を入力してください。');return}if(name.length>100){alert('スプレッド名は100文字以内にしてください。');return}const slots=w.chosen.map((index,i)=>{const p=state.placed[index];return{x:p.x,y:p.y,angle:((Number(p.angle)||0)%360+360)%360,name:(w.names[index]||'位置'+(i+1)).trim(),frameRole:w.roles?.[index]||'card',detail:w.details?.[index]||''}});if(w.editingId){const idx=spreadLibrary.findIndex(v=>v.id===w.editingId);if(idx<0){alert('編集対象が見つかりません。');return}const original=spreadLibrary[idx];if(original.deal){try{TabulaSpreadDeal.normalize(original.deal,slots.length)}catch(e){alert('ディール設定の配置先が現在の枠数と一致しません。'+e.message);return}}spreadLibrary[idx]={...original,name,slots,cardSize:zoom};if($('spreadIncludeFigure').checked)spreadLibrary[idx].figure={...w.figureDraft};else delete spreadLibrary[idx].figure;if(settings.spread===w.editingId)delete settings.spreadFigureOverride;try{storeSpreadLibrary()}catch(e){spreadLibrary[idx]=original;alert('変更を保存できませんでした：'+e.message);return}spreadEnd(true);if(settings.spread===w.editingId)applySpreadCardSize(w.editingId);sync();render();saveLocal();setStatus('スプレッド「'+name+'」の変更を保存しました。');return;}if(spreadLibrary.length>=TabulaSpreadStore.MAX_LIBRARY){alert('登録上限に達しています。');return}const id=newLocalSpreadId();spreadLibrary.push({id,name,slots,cardSize:zoom,...($('spreadIncludeFigure').checked?{figure:{...w.figureDraft}}:{}),...(validStoredDeckPosition(settings.deckPosition)?{deckPosition:{...settings.deckPosition}}:{})});try{storeSpreadLibrary()}catch(e){spreadLibrary.pop();alert('保存できませんでした：'+e.message);return}spreadEnd(true);setStatus('スプレッド「'+name+'」を登録しました。')};
+$('spreadSave').onclick=()=>{const w=spreadWorkbench;if(!w)return;if(w.chosen.length!==state.placed.length){alert('すべてのカードを番号順にタップしてください。');return}const name=w.title.trim();if(!name){alert('スプレッド名を入力してください。');return}if(name.length>100){alert('スプレッド名は100文字以内にしてください。');return}let altar;try{if($('spreadIncludeAltar').checked)altar=w.altarDraft||captureAltar();}catch(e){alert(e.message);return}const slots=w.chosen.map((index,i)=>{const p=state.placed[index];return{x:p.x,y:p.y,angle:((Number(p.angle)||0)%360+360)%360,name:(w.names[index]||'位置'+(i+1)).trim(),frameRole:w.roles?.[index]||'card',detail:w.details?.[index]||''}});if(w.editingId){const idx=spreadLibrary.findIndex(v=>v.id===w.editingId);if(idx<0){alert('編集対象が見つかりません。');return}const original=spreadLibrary[idx];if(original.deal){try{TabulaSpreadDeal.normalize(original.deal,slots.length)}catch(e){alert('ディール設定の配置先が現在の枠数と一致しません。'+e.message);return}}spreadLibrary[idx]={...original,name,slots,cardSize:zoom};if($('spreadIncludeFigure').checked)spreadLibrary[idx].figure={...w.figureDraft};else delete spreadLibrary[idx].figure;if(altar)spreadLibrary[idx].altar=altar;else delete spreadLibrary[idx].altar;if(settings.spread===w.editingId)delete settings.spreadFigureOverride;try{storeSpreadLibrary()}catch(e){spreadLibrary[idx]=original;alert('変更を保存できませんでした：'+e.message);return}spreadEnd(true);if(settings.spread===w.editingId)applySpreadCardSize(w.editingId);sync();render();saveLocal();setStatus('スプレッド「'+name+'」の変更を保存しました。');return;}if(spreadLibrary.length>=TabulaSpreadStore.MAX_LIBRARY){alert('登録上限に達しています。');return}const id=newLocalSpreadId();spreadLibrary.push({id,name,slots,cardSize:zoom,...($('spreadIncludeFigure').checked?{figure:{...w.figureDraft}}:{}),...(altar?{altar}:{}),...(validStoredDeckPosition(settings.deckPosition)?{deckPosition:{...settings.deckPosition}}:{})});try{storeSpreadLibrary()}catch(e){spreadLibrary.pop();alert('保存できませんでした：'+e.message);return}spreadEnd(true);setStatus('スプレッド「'+name+'」を登録しました。')};
 function editCurrentSpread(){const v=spreadLibrary.find(v=>v.id===settings.spread);if(!v){alert('登録済みスプレッドを選んでください。');return}openStoredSpreadWorkbench(v)}
 const {presets,colors}=TabulaCatalog;const STORAGE_SCHEMA_VERSION=TabulaStorage.schemaVersion;const KEY='tabula_sortium_v01';/* One authoritative starting configuration for a new workspace and both reset paths.
    Mutable preference maps are recreated for every use, never shared by reference. */
@@ -3222,16 +3222,7 @@ function environmentBusy(){
 // Typed objects leave room for future props; unsupported types are rejected
 // rather than silently discarded by this version.
 const ALTAR_LIBRARY_KEY='tabula_sortium_altar_library_v1';
-function normalizeAltar(data){
- if(!data||data.schema!==1||typeof data.visible!=='boolean'||!Number.isInteger(data.color)||data.color<0||data.color>=colors.length||!Array.isArray(data.objects))throw Error('アルターの設定が不正です。');
- const ids=new Set();
- const objects=data.objects.map(o=>{
-  if(!o||o.type!=='candle'||typeof o.id!=='string'||!o.id||ids.has(o.id)||!Number.isFinite(o.x)||o.x<0||o.x>100||!Number.isFinite(o.y)||o.y<0||o.y>100||!/^#[0-9a-f]{6}$/i.test(o.color)||!['long','short'].includes(o.length)||![60,80,100,120,140,160,180].includes(o.size)||typeof o.lit!=='boolean')throw Error('祭具の設定が不正です。');
-  ids.add(o.id);
-  return {type:o.type,id:o.id,x:o.x,y:o.y,color:o.color,length:o.length,size:o.size,lit:o.lit};
- });
- return {schema:1,visible:data.visible,color:data.color,objects};
-}
+function normalizeAltar(data){return TabulaSpreadStore.normalizeAltar(data)}
 function captureAltar(){
  return normalizeAltar({schema:1,visible:!!settings.altar,color:settings.color,objects:altarCandles().map(c=>({type:'candle',...c,length:c.length==='short'?'short':'long',size:[60,80,100,120,140,160,180].includes(Number(c.size))?Number(c.size):100,lit:!!c.lit}))});
 }
@@ -3253,13 +3244,16 @@ function storeAltarEntry(entry){
  if(index<0)list.push(clean);else list[index]=clean;
  localStorage.setItem(ALTAR_LIBRARY_KEY,JSON.stringify(list));return true;
 }
-function applyAltar(data,includeCloth=true){
- if(storageOperationBusy()||spreadWorkbench)throw Error('卓の操作が終わってからアルターを開いてください。');
- const v=normalizeAltar(data),previous={altar:settings.altar,color:settings.color,candles:settings.candles,selected:selectedCandle};
+function installAltarSettings(v,includeCloth=true){
  settings.altar=v.visible;
  if(includeCloth)settings.color=v.color;
  settings.candles=v.objects.map(({type,...c})=>c);
- selectedCandle=null;
+ selectedCandle=null;$('altarToggle').checked=settings.altar;
+}
+function applyAltar(data,includeCloth=true){
+ if(storageOperationBusy()||spreadWorkbench)throw Error('卓の操作が終わってからアルターを開いてください。');
+ const v=normalizeAltar(data),previous={altar:settings.altar,color:settings.color,candles:settings.candles,selected:selectedCandle};
+ installAltarSettings(v,includeCloth);
  const refresh=()=>{$('altarToggle').checked=settings.altar;render();syncCandleControls();};
  refresh();
  if(!saveLocal()){
@@ -4809,16 +4803,19 @@ function changeActiveSpread(nextSpread){
  if(spreadDealPreparing){setStatus('ディール手順の実行中はスプレッドを変更できません。');return false}
  if(nextSpread===settings.spread){if(nextSpread==='grandStar'){applySpreadCardSize(nextSpread);render();saveLocal()}syncSpreadShortcut();return true}
  if(dualBusy())return false;
+ const attachedAltar=spreadLibrary.find(v=>v.id===nextSpread)?.altar;
  const occupied=state.placed.length||(state.removed||[]).length||(state.tablePiles||[]).some(p=>p.cards.length);
  if(occupied&&!confirm(dualSession
   ?'現在の卓の配札と束を山札に回収して展開法を変更しますか？ 他の卓は維持されます。'
   :'現在の配札と束を山札に戻して展開法を変更しますか？'))return false;
+ const useAttachedAltar=!!attachedAltar&&confirm('このスプレッドにはアルターが付属しています。付属のアルターを使用しますか？\nキャンセルすると現在のアルターを維持します。');
  if(dualSession){
   if(occupied&&!dualCollect())return false;
  }else if(occupied&&!restoreDealWithoutPrompt())return false;
  // Do not discard cards if a future pile type cannot be recovered.
  if((state.tablePiles||[]).some(p=>p.cards.length)){setStatus('束にカードが残っています。展開法を変更できません。');return false}
  settings.spread=nextSpread;delete settings.spreadFigureOverride;
+ if(useAttachedAltar)installAltarSettings(attachedAltar);
  delete state.waiteFacing;delete state.spreadDealProgress;
  resetFramesForSpread(nextSpread);
  state.tablePiles=[];
