@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
 <script src="js/tool-effects.js?v=0943" defer></script>
 <script src="js/tool-readings.js?v=999" defer></script>
 <script src="js/undo-history.js?v=0926" defer></script>
-<script src="js/tabula.js?v=1105" defer></script>
+<script src="js/tabula.js?v=1106" defer></script>
 <script src="js/dice-labels.js?v=0812" defer></script>
 <script src="js/placement-print.js?v=0991" defer></script>
 <script src="js/sidebar-notice.js?v=10" defer></script>
@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
  <p class="spread-workbench-mode-note">ここからは配置の登録・編集専用です。通常の操作メニューとは別の画面です。終了すると元の卓に戻ります。</p><div class="spread-workbench-actions"><button type="button" id="spreadUndoNumber">番号を1つ戻す</button><button type="button" id="spreadNumberReset">番号を振り直す</button><button type="button" id="spreadCircle">円形整列</button><button type="button" id="spreadCircleWider">円を広げる</button><button type="button" id="spreadCircleTighter">円を縮める</button><button type="button" id="spreadCircleRotateLeft">円を左回転</button><button type="button" id="spreadCircleRotateRight">円を右回転</button><select id="spreadCircleFacing" aria-label="円形整列時の向き"><option value="radial" selected>向き：外向き</option><option value="inward">向き：中央向き</option><option value="tangent">向き：接線方向</option><option value="keep">向き：現在のまま</option></select><button type="button" id="spreadSnapToggle">グリッド吸着：ON</button><select id="spreadGridSize" aria-label="グリッド間隔"><option value="12">細 12px</option><option value="24" selected>中 24px</option><option value="36">粗 36px</option></select><button type="button" id="spreadRestoreLayout">配置を戻す</button><div class="spread-translate-controls" role="group" aria-label="配置全体を移動"><span class="spread-translate-title">配置全体を移動</span><button type="button" id="spreadTranslateLeft" title="配置全体を左へ移動" aria-label="配置全体を左へ移動">←</button><button type="button" id="spreadTranslateUp" title="配置全体を上へ移動" aria-label="配置全体を上へ移動">↑</button><button type="button" id="spreadTranslateDown" title="配置全体を下へ移動" aria-label="配置全体を下へ移動">↓</button><button type="button" id="spreadTranslateRight" title="配置全体を右へ移動" aria-label="配置全体を右へ移動">→</button><select id="spreadTranslateStep" aria-label="全体移動の移動量"><option value="12" selected>通常 12px</option><option value="2">微調整 2px</option></select></div></div>
  <div class="spread-workbench-meta"><span id="spreadCircleStatus">円形整列：未実行</span><span class="mini-note">ホロスコープ向けに円の半径・回転・カード向きを調整できます。</span></div>
  <div class="spread-workbench-fields" id="spreadWorkbenchFields"></div>
- <label class="choice"><input type="checkbox" id="spreadIncludeFigure">図柄の設定を含める（アルター設定で変更）</label><label class="choice"><input type="checkbox" id="spreadIncludeAltar">アルターを含める（クロスの色・祭具）</label>
+ <label class="choice"><input type="checkbox" id="spreadIncludeFigure">図柄の設定を含める（アルター設定で変更）</label><label class="choice"><input type="checkbox" id="spreadIncludeAltar">アルターを含める（クロスの色・祭具）</label><p class="mini">登録済みのアルターを現在の卓のものに置き換えるには、チェックを外して付け直します。</p>
  <div class="spread-workbench-bottom"><button class="primary" type="button" id="spreadSave">スプレッドを登録</button><button type="button" id="spreadCancel">キャンセル</button></div>
  </div><div class="dual-mode-bar" id="dualModeBar" hidden aria-label="二組のデッキと複数の卓">
  <button type="button" id="mobileWorkspaceSettingsToggle" aria-controls="dualControls" aria-expanded="false" hidden>卓の設定を開く <span aria-hidden="true">▾</span></button>
