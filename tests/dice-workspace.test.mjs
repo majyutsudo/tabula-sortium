@@ -359,8 +359,8 @@ test('normal dice edits preserve the other outcomes and keep cosmetic edits in p
  const run=new Function(`
   let ready=true,rolling=false,mixing=false,current={id:'normal'};
   const host={classList:{toggle(){}},replaceChildren(){}};
-  const darkRoom={closest:()=>({})},resultModeSelect={closest:()=>({})},calendarYearInput={closest:()=>({})};
-  let normalResultMode='sum',held=false;
+  const darkRoom={closest:()=>({})},resultModeSelect={closest:()=>({})},cornerModeSelect={closest:()=>({})},calendarYearInput={closest:()=>({})};
+  let normalResultMode='sum',normalCornerMode='auto',held=false;
   const syncHeldActions=()=>{};
   let recordedResults=[4,5],diceSettings=[{sides:6},{sides:6}],objects=[{},{}];
   let edit, replacement;
