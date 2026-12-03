@@ -541,14 +541,17 @@ function spreadCapture(){
  // Editing uses temporary visual cards for physical pile frames. Restore the
  // complete original session on both save and cancel, including pile contents.
  const savedSession=JSON.parse(JSON.stringify(state)),previousCardSize=zoom;
- const original=JSON.parse(JSON.stringify(state.placed));
  const cards=selectedCards().length?selectedCards():workingCards();
  const roles={},names={},details=[];
  const sourceSlots=getSlots();
  const numbered=[];
- state.placed.forEach((p,i)=>{
+ state.placed=state.placed.map((p,i)=>{
   const slot=Number.isInteger(p.slot)?sourceSlots[p.slot]:null;
   if(slot){names[i]=slot.name||'位置'+(p.slot+1);details[i]=slot.detail||'';numbered.push({index:i,slot:p.slot});}
+  // Keep the actual layout but detach editing geometry from the source method.
+  const lift=cardDisplayLiftPx(p),height=$('zone').offsetHeight;
+  const angle=settings.spread==='celtic'&&p.slot===1&&p.faceUp?80:p.angle;
+  return {id:p.id,faceUp:p.faceUp,reversed:p.reversed,slot:null,x:p.x,y:p.y+(height>0?lift/height*100:0),angle,manualMoved:false,dragOrder:p.dragOrder};
  });
  piles.forEach((pile,i)=>{
   const index=state.placed.length+i,card=cards[index%cards.length];
@@ -577,6 +580,7 @@ function openStoredSpreadWorkbench(source){
  // Preserve the entire current session so cancellation/saving returns to the same table.
  const savedSession=JSON.parse(JSON.stringify(state)),previousCardSize=zoom;
  applySpreadCardSize(source.id,false);
+ state.tablePiles=[];
  const slots=JSON.parse(JSON.stringify(source.slots));
  const sourceCards=selectedCards().length?selectedCards():workingCards();
  state.placed=slots.map((slot,i)=>({id:sourceCards[i%sourceCards.length].id,reversed:false,faceUp:false,slot:null,x:Number(slot.x)||0,y:Number(slot.y)||0,angle:Number(slot.angle)||0,manualMoved:false,dragOrder:i}));
@@ -1363,6 +1367,7 @@ function executeArrangement(action){
 }
 
 function alignRegisteredSpreadPositions(){
+ if(spreadWorkbench)return;
  const slots=getSlots();
  for(const card of state.placed){
   if(card.manualMoved||!Number.isInteger(card.slot)||!slots[card.slot])continue;
@@ -1390,6 +1395,7 @@ function activeGridCardWidth(m){
  return Math.max(...sources.map(source=>m.w*(appearanceForPile(source)==='pocket'?.82:1)));
 }
 function getSlots(){
+ if(spreadWorkbench)return [];
  // Responsive projections must never mutate shared preset definitions.
  let slots=(presets[settings.spread]||[]).map(slot=>({...slot}));
  if(window.innerWidth>780){
