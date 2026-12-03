@@ -337,7 +337,7 @@ function renderSpreadArchive(){
  const mine=archiveTab==='mine',root=$('archiveItems');root.replaceChildren();
  $('archiveTabMine').setAttribute('aria-selected',String(mine));$('archiveTabLibrary').setAttribute('aria-selected',String(!mine));
  $('archiveMyTools').hidden=!mine;$('archiveLibraryTools').hidden=mine;
- $('archiveCapture').hidden=settings.spread!=='free';$('archiveViewTitle').textContent=mine?'REGISTERED SPREADS':'LIBRARY';
+ $('archiveCapture').hidden=!!dualSession;$('archiveViewTitle').textContent=mine?'REGISTERED SPREADS':'LIBRARY';
  if(mine){
   const rows=myArchiveRows();$('archiveCount').textContent=rows.length+'篇';$('archiveExportPack').disabled=!rows.length;
   for(const v of rows)root.append(archiveEntry(v,'mine'));
@@ -535,7 +535,7 @@ function spreadCapture(){
  if(dualSession){setStatus('スプレッド編集は一組モードで行ってください。');return}
  closeSpreadArchive();
  const piles=state.tablePiles||[],count=state.placed.length+piles.length;
- if(!count){alert('フリースプレッドでカードまたは空の束を配置してから実行してください。');return}
+ if(!count){alert('卓にカードまたは空の束を配置してから実行してください。');return}
  if(count>TabulaSpreadStore.MAX_SPREAD_SLOTS){alert('スプレッドに登録できる配置は'+TabulaSpreadStore.MAX_SPREAD_SLOTS+'位置までです。');return}
  if(spreadWorkbench)return;
  // Editing uses temporary visual cards for physical pile frames. Restore the
@@ -543,15 +543,25 @@ function spreadCapture(){
  const savedSession=JSON.parse(JSON.stringify(state)),previousCardSize=zoom;
  const original=JSON.parse(JSON.stringify(state.placed));
  const cards=selectedCards().length?selectedCards():workingCards();
- const roles={},names={};
+ const roles={},names={},details=[];
+ const sourceSlots=getSlots();
+ const numbered=[];
+ state.placed.forEach((p,i)=>{
+  const slot=Number.isInteger(p.slot)?sourceSlots[p.slot]:null;
+  if(slot){names[i]=slot.name||'位置'+(p.slot+1);details[i]=slot.detail||'';numbered.push({index:i,slot:p.slot});}
+ });
  piles.forEach((pile,i)=>{
   const index=state.placed.length+i,card=cards[index%cards.length];
   state.placed.push({id:card.id,reversed:false,faceUp:false,slot:null,x:pile.x,y:pile.y,angle:0,manualMoved:false,dragOrder:index});
   roles[index]=TabulaTablePiles.roleOf(pile);
-  names[index]='束'+(i+1);
+  const slot=Number.isInteger(pile.slot)?sourceSlots[pile.slot]:null;
+  names[index]=slot?.name||'束'+(i+1);
+  if(slot){details[index]=slot.detail||'';numbered.push({index,slot:pile.slot});}
  });
  state.tablePiles=[];
- spreadWorkbench={previousCardSize,original:JSON.parse(JSON.stringify(state.placed)),originalIndices:state.placed.map((_,i)=>i),chosen:[],names,roles,title:'新しいスプレッド',savedSession,circle:{active:false,radiusPx:null,rotation:0,facing:($('spreadCircleFacing')?.value||'radial')}};
+ const ordered=numbered.sort((a,b)=>a.slot-b.slot);
+ const chosen=new Set(ordered.map(v=>v.slot)).size===ordered.length?ordered.map(v=>v.index):[];
+ spreadWorkbench={previousCardSize,original:JSON.parse(JSON.stringify(state.placed)),originalIndices:state.placed.map((_,i)=>i),chosen,names,roles,details,title:'新しいスプレッド',savedSession,circle:{active:false,radiusPx:null,rotation:0,facing:($('spreadCircleFacing')?.value||'radial')}};
  spreadWorkbench.figureDraft=TabulaClothFigures.normalize(settings.clothFigure,settings.clothFigureSize);$('spreadIncludeFigure').checked=false;
  $('spreadSave').textContent='スプレッドを登録';
  document.body.classList.add('spread-workbench-active');$('spreadWorkbench').hidden=false;
@@ -681,7 +691,7 @@ $('spreadRestoreLayout').onclick=()=>{if(spreadWorkbench){
  if(w.circle)w.circle.active=false;updateSpreadCircleUi();render();
 }};
 $('spreadCancel').onclick=()=>spreadEnd(true);
-$('spreadSave').onclick=()=>{const w=spreadWorkbench;if(!w)return;if(w.chosen.length!==state.placed.length){alert('すべてのカードを番号順にタップしてください。');return}const name=w.title.trim();if(!name){alert('スプレッド名を入力してください。');return}if(name.length>100){alert('スプレッド名は100文字以内にしてください。');return}const slots=w.chosen.map((index,i)=>{const p=state.placed[index];return{x:p.x,y:p.y,angle:((Number(p.angle)||0)%360+360)%360,name:(w.names[index]||'位置'+(i+1)).trim(),frameRole:w.roles?.[index]||'card',detail:w.editingId?(w.details?.[index]||''):''}});if(w.editingId){const idx=spreadLibrary.findIndex(v=>v.id===w.editingId);if(idx<0){alert('編集対象が見つかりません。');return}const original=spreadLibrary[idx];if(original.deal){try{TabulaSpreadDeal.normalize(original.deal,slots.length)}catch(e){alert('ディール設定の配置先が現在の枠数と一致しません。'+e.message);return}}spreadLibrary[idx]={...original,name,slots,cardSize:zoom};if($('spreadIncludeFigure').checked)spreadLibrary[idx].figure={...w.figureDraft};else delete spreadLibrary[idx].figure;if(settings.spread===w.editingId)delete settings.spreadFigureOverride;try{storeSpreadLibrary()}catch(e){spreadLibrary[idx]=original;alert('変更を保存できませんでした：'+e.message);return}spreadEnd(true);if(settings.spread===w.editingId)applySpreadCardSize(w.editingId);sync();render();saveLocal();setStatus('スプレッド「'+name+'」の変更を保存しました。');return;}if(spreadLibrary.length>=TabulaSpreadStore.MAX_LIBRARY){alert('登録上限に達しています。');return}const id=newLocalSpreadId();spreadLibrary.push({id,name,slots,cardSize:zoom,...($('spreadIncludeFigure').checked?{figure:{...w.figureDraft}}:{}),...(validStoredDeckPosition(settings.deckPosition)?{deckPosition:{...settings.deckPosition}}:{})});try{storeSpreadLibrary()}catch(e){spreadLibrary.pop();alert('保存できませんでした：'+e.message);return}spreadEnd(true);setStatus('スプレッド「'+name+'」を登録しました。')};
+$('spreadSave').onclick=()=>{const w=spreadWorkbench;if(!w)return;if(w.chosen.length!==state.placed.length){alert('すべてのカードを番号順にタップしてください。');return}const name=w.title.trim();if(!name){alert('スプレッド名を入力してください。');return}if(name.length>100){alert('スプレッド名は100文字以内にしてください。');return}const slots=w.chosen.map((index,i)=>{const p=state.placed[index];return{x:p.x,y:p.y,angle:((Number(p.angle)||0)%360+360)%360,name:(w.names[index]||'位置'+(i+1)).trim(),frameRole:w.roles?.[index]||'card',detail:w.details?.[index]||''}});if(w.editingId){const idx=spreadLibrary.findIndex(v=>v.id===w.editingId);if(idx<0){alert('編集対象が見つかりません。');return}const original=spreadLibrary[idx];if(original.deal){try{TabulaSpreadDeal.normalize(original.deal,slots.length)}catch(e){alert('ディール設定の配置先が現在の枠数と一致しません。'+e.message);return}}spreadLibrary[idx]={...original,name,slots,cardSize:zoom};if($('spreadIncludeFigure').checked)spreadLibrary[idx].figure={...w.figureDraft};else delete spreadLibrary[idx].figure;if(settings.spread===w.editingId)delete settings.spreadFigureOverride;try{storeSpreadLibrary()}catch(e){spreadLibrary[idx]=original;alert('変更を保存できませんでした：'+e.message);return}spreadEnd(true);if(settings.spread===w.editingId)applySpreadCardSize(w.editingId);sync();render();saveLocal();setStatus('スプレッド「'+name+'」の変更を保存しました。');return;}if(spreadLibrary.length>=TabulaSpreadStore.MAX_LIBRARY){alert('登録上限に達しています。');return}const id=newLocalSpreadId();spreadLibrary.push({id,name,slots,cardSize:zoom,...($('spreadIncludeFigure').checked?{figure:{...w.figureDraft}}:{}),...(validStoredDeckPosition(settings.deckPosition)?{deckPosition:{...settings.deckPosition}}:{})});try{storeSpreadLibrary()}catch(e){spreadLibrary.pop();alert('保存できませんでした：'+e.message);return}spreadEnd(true);setStatus('スプレッド「'+name+'」を登録しました。')};
 function editCurrentSpread(){const v=spreadLibrary.find(v=>v.id===settings.spread);if(!v){alert('登録済みスプレッドを選んでください。');return}openStoredSpreadWorkbench(v)}
 const {presets,colors}=TabulaCatalog;const STORAGE_SCHEMA_VERSION=TabulaStorage.schemaVersion;const KEY='tabula_sortium_v01';/* One authoritative starting configuration for a new workspace and both reset paths.
    Mutable preference maps are recreated for every use, never shared by reference. */
