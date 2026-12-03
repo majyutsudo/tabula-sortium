@@ -19,9 +19,20 @@ function normalizeFramePolicy(v={}){
  return Object.fromEntries(framePolicyKeys.filter(k=>Object.hasOwn(v,k)).map(k=>[k,v[k]]));
 }
 function validFramePolicy(v){try{normalizeFramePolicy(v);return true}catch(e){return false}}
+function normalizeAltar(data){
+ if(!data||data.schema!==1||typeof data.visible!=='boolean'||!Number.isInteger(data.color)||data.color<0||data.color>=root.TabulaCatalog.colors.length||!Array.isArray(data.objects))throw Error('アルターの設定が不正です。');
+ const ids=new Set();
+ const objects=data.objects.map(o=>{
+  if(!o||o.type!=='candle'||typeof o.id!=='string'||!o.id||ids.has(o.id)||!Number.isFinite(o.x)||o.x<0||o.x>100||!Number.isFinite(o.y)||o.y<0||o.y>100||!/^#[0-9a-f]{6}$/i.test(o.color)||!['long','short'].includes(o.length)||![60,80,100,120,140,160,180].includes(o.size)||typeof o.lit!=='boolean')throw Error('祭具の設定が不正です。');
+  ids.add(o.id);
+  return {type:o.type,id:o.id,x:o.x,y:o.y,color:o.color,length:o.length,size:o.size,lit:o.lit};
+ });
+ return {schema:1,visible:data.visible,color:data.color,objects};
+}
+function validAltar(v){try{normalizeAltar(v);return true}catch(e){return false}}
 function validSpread(v){
   return !!(v&&typeof v.id==='string'&&validMetadata(v)&&Array.isArray(v.slots)&&(v.openMode===undefined||OPEN_MODES.includes(v.openMode))
-    &&(v.framePolicy===undefined||validFramePolicy(v.framePolicy))&&(v.figure===undefined||validFigure(v.figure))&&v.slots.length<=MAX_SPREAD_SLOTS&&(v.deckPosition===undefined||validDeckPosition(v.deckPosition))&&(v.deal===undefined||validDeal(v.deal,v.slots.length))&&v.slots.every(q=>validSlotGeometry(q)&&(!q.frameRole||['card','pile','tableau','foundation','waste','discard'].includes(q.frameRole))));
+    &&(v.framePolicy===undefined||validFramePolicy(v.framePolicy))&&(v.figure===undefined||validFigure(v.figure))&&(v.altar===undefined||validAltar(v.altar))&&v.slots.length<=MAX_SPREAD_SLOTS&&(v.deckPosition===undefined||validDeckPosition(v.deckPosition))&&(v.deal===undefined||validDeal(v.deal,v.slots.length))&&v.slots.every(q=>validSlotGeometry(q)&&(!q.frameRole||['card','pile','tableau','foundation','waste','discard'].includes(q.frameRole))));
 }
 function fromReading(reading,id,name){
  if(!reading||!Array.isArray(reading.placed))throw Error('占例の配置を読み取れません。');
@@ -79,6 +90,7 @@ function portableSpread(v){
  if(v.cardSize!==undefined&&(!Number.isFinite(v.cardSize)||v.cardSize<.8||v.cardSize>2.3))
   throw Error('カードサイズが不正です。');
  if(v.deckPosition!==undefined&&!validDeckPosition(v.deckPosition))throw Error('山札の位置が不正です。');
+ if(v.altar!==undefined)meta.altar=normalizeAltar(v.altar);
  if(v.figure!==undefined){if(!validFigure(v.figure))throw Error('図柄の設定が不正です。');meta.figure={clothFigure:v.figure.clothFigure,clothFigureSize:v.figure.clothFigureSize}}
  return {name,slots,...meta,...(v.cardSize===undefined?{}:{cardSize:v.cardSize}),...(v.deckPosition===undefined?{}:{deckPosition:copyDeckPosition(v.deckPosition)})};
 }
@@ -148,7 +160,7 @@ function newPack(name,creator,items){
 }
 function content(v){
  try{const {identity,packSources,...rest}=portableSpread(v);return JSON.stringify(rest)}
- catch(e){const fields=['name','slots','alternate','author','source','overview','method','notes','deal','cardSize','deckPosition','figure','framePolicy','openMode'];return JSON.stringify(Object.fromEntries(fields.filter(k=>v[k]!==undefined).map(k=>[k,v[k]])))}
+ catch(e){const fields=['name','slots','alternate','author','source','overview','method','notes','deal','cardSize','deckPosition','figure','altar','framePolicy','openMode'];return JSON.stringify(Object.fromEntries(fields.filter(k=>v[k]!==undefined).map(k=>[k,v[k]])))}
 }
 function sameContent(a,b){return content(a)===content(b)}
 function validLibrary(items){
@@ -184,5 +196,5 @@ function read(storage,key){
 function write(storage,key,items){
   storage.setItem(key,JSON.stringify(items));
 }
-root.TabulaSpreadStore=Object.freeze({MAX_SPREAD_SLOTS,MAX_LIBRARY,OPEN_MODES,resolveOpenMode,normalizeFramePolicy,validSpread,fromReading,read,write,portableSpread,exportPortable,importPortable,exportPack,importBundle,prepareLibrary,groups,packInfo,sameContent,validLibrary,PACK_LIBRARY_KEY,MAX_PACKS,packKey,normalizePack,normalizePackLibrary,readPacks,stagePacks,newPack});
+root.TabulaSpreadStore=Object.freeze({MAX_SPREAD_SLOTS,MAX_LIBRARY,OPEN_MODES,normalizeAltar,resolveOpenMode,normalizeFramePolicy,validSpread,fromReading,read,write,portableSpread,exportPortable,importPortable,exportPack,importBundle,prepareLibrary,groups,packInfo,sameContent,validLibrary,PACK_LIBRARY_KEY,MAX_PACKS,packKey,normalizePack,normalizePackLibrary,readPacks,stagePacks,newPack});
 })(globalThis);
