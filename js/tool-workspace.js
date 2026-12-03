@@ -33,6 +33,10 @@ function applyContext(detail){
  picker.value=next;
  adapter.enter(ctx);
  root.TabulaToolCapabilities.apply(ctx.id);
+ // Card dimensions depend on the visible card layer. Repaint only after
+ // the outgoing adapter has removed its display:none mode and capabilities
+ // have been applied; rendering during model replacement can measure zero.
+ if(next==='card')bridge.refreshCardPresentation();
  bridge.refreshToolbar();
 }
 function selectTool(selected){
