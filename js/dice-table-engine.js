@@ -159,7 +159,7 @@ function hexagramSummary(upper,lower,line){
 // numeric die indices. The D-label denotes the number of faces, and the
 // large numeral is the outcome. Duplicate die types remain distinguishable
 // by order and their corresponding coloured dots.
-let recordedResults=null,heldSelection=null,normalResultMode='latest',calendarYear=new Date().getFullYear();
+let recordedResults=null,heldSelection=null,normalResultMode='latest',normalCornerMode='auto',calendarYear=new Date().getFullYear();
 const calendarYearInput=diceDOM.getElementById('calendar-year');
 const calendarReroll=diceDOM.getElementById('calendar-reroll');
 calendarYearInput.value=calendarYear;
@@ -188,7 +188,13 @@ resultModeSelect.addEventListener('change',()=>{
  normalResultMode=resultModeSelect.value==='accumulate'?'accumulate':'latest';
  emitDice();
 });
-let inspectingDice=false;
+const cornerModeSelect=diceDOM.getElementById('corner-mode');
+ cornerModeSelect.addEventListener('change',()=>{
+  if(!ready||rolling||mixing||current.id!=='normal')return;
+  normalCornerMode=TabulaStorage.diceCornerMode(cornerModeSelect.value);
+  showResults(recordedResults);emitDice();
+ });
+ let inspectingDice=false;
 function syncDiceInspection() {
  const button=document.getElementById('inspectCards');
  if(!button||!document.body.classList.contains('tabula-dice-mode'))return;
@@ -227,7 +233,7 @@ function updateCornerResult(first='',last=''){
  const show=!held&&!rolling&&Boolean(first||last);
  caption.hidden=show||held||rolling;
  result.hidden=!show;
- result.dataset.mode=current.id;
+ result.dataset.mode=current.id;result.classList.toggle('dice-symbolic-corner',current.id==='normal'&&['glyph','label','label-note'].includes(normalCornerMode));
  const prefix=result.firstElementChild;
  prefix.textContent='';
  if(show){
@@ -261,11 +267,14 @@ function showResults(results=null){
  const resolved=resolveDiceResults(current,diceSettings,results);
  const rolledSum=resolved.sum??0;
  let cornerFirst='',cornerLast='';
- if(!symbolic&&current.result==='sum'&&rolled.length){
+ if(current.id==='normal'&&current.result==='sum'&&rolled.length&&(normalCornerMode==='number'||normalCornerMode==='auto'&&!symbolic)){
   cornerFirst=rolled.length>1?resolved.entries.map(e=>e.value).join(' + ')+' =':'';
   cornerLast=String(rolledSum);
  }
- if(current.id==='astro'&&rolled.length){
+ if(current.id==='normal'&&['glyph','label','label-note'].includes(normalCornerMode)&&rolled.length){
+   cornerFirst=resolved.entries.map(e=>TabulaStorage.diceFaceResult(diceSettings[e.dieIndex],e.index,normalCornerMode)).filter(Boolean).join('　');
+  }
+  if(current.id==='astro'&&rolled.length){
   const [planet,sign,house]=diceSettings.map((die,i)=>die.faces?.[results[i]-1]?.glyph);
   cornerFirst=[planet||'—',sign?sign+'\uFE0E':'—'];
   cornerLast=(house||'—')+'ハウス';
@@ -336,7 +345,7 @@ function showResults(results=null){
  updateCornerResult(cornerFirst,cornerLast);
  syncDiceInspection();
 }
-function lockSettings(locked){releaseMode.disabled=locked;diceDOM.getElementById('preset').disabled=locked;if(!locked&&current.id==='normal'){diceDOM.getElementById('iching-color-scheme').disabled=false;renderSettings();return;}diceDOM.getElementById('iching-color-scheme').disabled=locked;
+function lockSettings(locked){releaseMode.disabled=locked;cornerModeSelect.disabled=locked;diceDOM.getElementById('preset').disabled=locked;if(!locked&&current.id==='normal'){diceDOM.getElementById('iching-color-scheme').disabled=false;renderSettings();return;}diceDOM.getElementById('iching-color-scheme').disabled=locked;
  diceDOM.querySelectorAll('#fixed-use-settings input,#fixed-use-settings select,#astro-colors input').forEach(input=>input.disabled=locked);
  diceDOM.querySelectorAll('#dice-settings input,#dice-settings select,#dice-settings button').forEach(el=>el.disabled=locked);}
 const NORMAL_DICE_MAX=8;
@@ -364,7 +373,7 @@ function renderSettings(){
  const fixed=diceDOM.getElementById('fixed-use-settings');
  const calendar=current.id==='calendar';
  darkRoom.closest('label').hidden=current.id!=='normal';
- resultModeSelect.closest('label').hidden=current.id!=='normal';
+ resultModeSelect.closest('label').hidden=current.id!=='normal';cornerModeSelect.closest('label').hidden=current.id!=='normal';cornerModeSelect.value=normalCornerMode;
  diceDOM.getElementById('result-mode-note').hidden=current.id!=='normal';
  calendarYearInput.closest('label').hidden=current.id!=='calendar';
  resultModeSelect.value=normalResultMode;
@@ -513,7 +522,35 @@ function renderNormalEditor(host,settings,change){
   const fields=document.createElement('div');fields.className='dice-setting-fields';
   fields.append(name,sides,faceStyle,material,color,glowColor);
   refresh();syncColor();row.append(top,fields);
-  if(d.faceStyle==='custom'){const detail=document.createElement('details');const summary=document.createElement('summary');summary.textContent='各面の刻印を編集';detail.append(summary);for(let j=0;j<d.sides;j++){const label=document.createElement('label');label.textContent=(j+1)+'面';const input=document.createElement('textarea');input.rows=2;input.value=d.faces?.[j]?.glyph??String(j+1);input.style.cssText='width:100%;box-sizing:border-box';input.addEventListener('change',()=>change(()=>{d.faces=Array.from({length:d.sides},(_,k)=>k===j?{glyph:input.value,name:input.value,value:k+1}:d.faces?.[k]||{glyph:String(k+1),name:String(k+1),value:k+1})},'appearance',i));label.append(input);detail.append(label)}row.append(detail)}host.append(row);
+  if(d.faceStyle==='custom'){
+    const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='各面の刻印を編集';detail.append(summary);
+    for(let j=0;j<d.sides;j++){
+     const face=d.faces?.[j]||{glyph:String(j+1),name:String(j+1),value:j+1};
+     const group=document.createElement('div');group.className='dice-face-result-editor';
+     const label=document.createElement('label');label.textContent=(j+1)+'面 · 刻印';
+     const input=document.createElement('textarea');input.rows=2;input.value=face.glyph;input.style.cssText='width:100%;box-sizing:border-box';
+     input.setAttribute('aria-label','ダイス'+(i+1)+' 第'+(j+1)+'面の刻印');
+     function updateFace(patch,action){
+      change(()=>{d.faces=Array.from({length:d.sides},(_,k)=>{
+       const old=d.faces?.[k]||{glyph:String(k+1),name:String(k+1),value:k+1};
+       return k===j?{...old,...patch}:old;
+      })},action,i);
+     }
+     input.addEventListener('change',()=>updateFace({glyph:input.value,name:input.value},'appearance'));
+     label.append(input);group.append(label);
+     for(const [key,title] of [['resultLabel','結果表示名'],['resultNote','補足語']]){
+      const field=document.createElement('label'),control=document.createElement('input');
+      field.textContent=title+'（任意）';control.type='text';control.maxLength=120;control.value=face[key]||'';
+      control.placeholder=key==='resultLabel'?'空欄なら刻印を使用':'例：ハウス、m';
+      control.setAttribute('aria-label','ダイス'+(i+1)+' 第'+(j+1)+'面の'+title);
+      control.addEventListener('change',()=>updateFace({[key]:control.value},'result-label'));
+      field.append(control);group.append(field);
+     }
+     detail.append(group);
+    }
+    row.append(detail);
+   }
+   host.append(row);
  });
 }
 function renderAstroColors(){
@@ -552,7 +589,7 @@ function switchPreset(id,definition=null){
  if(id==='platonic'&&next.method==null)next.method=preset(id).method;
  objects.forEach(destroyDie);objects=[];current=next;diceSettings=current.dice;
  if(id!=='normal'&&darkRoom.checked){darkRoom.checked=false;updateDarkRoom()}
- normalResultMode='latest';
+ normalResultMode='latest';normalCornerMode='auto';
  if(id==='iching')setIChingColors(diceSettings,ichingColorScheme);
  if(id==='astro'){
   if(astroDiceColors)diceSettings.forEach((d,i)=>{d.color=astroDiceColors[i]});
@@ -573,7 +610,7 @@ function captureDice(){
  if(!ready)return null;
  return {schema:1,mode:current.id,scale:diceScale,metadata:structuredClone(activeDiceMetadata),
   definition:{id:current.id,title:current.title,subtitle:current.subtitle,description:current.description,method:current.method,result:current.result,dice:structuredClone(diceSettings)},
-  ...(current.id==='normal'?{resultMode:normalResultMode}:{}),
+  ...(current.id==='normal'?{resultMode:normalResultMode,cornerMode:normalCornerMode}:{}),
   ...(current.id==='calendar'?{calendarYear}:{}),darkRoom:darkRoom.checked,
   settings:diceSettings.map(d=>window.TabulaStorage.portableDieSetting(current.id==='normal'?{...d,faceStyle:normalFaceStyle(d)}:d,current.result)),
   bounds:{width,depth},displayFaces:recordedResults?diceSettings.map((d,i)=>{
@@ -634,7 +671,7 @@ function restoreDice(saved,id,sizePercent){
  forceSlider.value=valid&&Number.isFinite(saved.force)?String(Math.max(0,Math.min(100,saved.force))):forceSlider.defaultValue;
  updateForceLabel();
  if(valid){
-  if(id==='normal'&&saved.resultMode==='accumulate')normalResultMode='accumulate';
+  if(id==='normal'){if(saved.resultMode==='accumulate')normalResultMode='accumulate';normalCornerMode=TabulaStorage.diceCornerMode(saved.cornerMode)}
   if(id==='normal'&&saved.settings.length>=1&&saved.settings.length<=8){
    diceSettings=saved.settings.map(d=>window.TabulaStorage.restoreNormalDie(d));
   }
