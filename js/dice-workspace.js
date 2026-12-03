@@ -15,6 +15,7 @@
  const draftPanel=document.getElementById('diceSetDraft');
  const draftRows=document.getElementById('diceDraftRows');
  const draftResultMode=document.getElementById('diceDraftResultMode');
+ const draftCornerMode=document.getElementById('diceDraftCornerMode');
  const presetName=document.getElementById('dicePresetName');
  const message=document.getElementById('diceSetMessage');
  const PRESET_STORAGE='tabula_normal_dice_presets_v1';
@@ -37,7 +38,7 @@
  ];
  const commonDiceMetadata=()=>window.TabulaInstrumentData;
  let draftMetadata={};let draftMetadataForm=null;
- function validPreset(set){return (set=>typeof set?.name==='string'&&Array.isArray(set.dice)&&set.dice.length>=1&&set.dice.length<=8&&set.dice.every(d=>window.TabulaStorage.validDiceSetting(d,'sum')&&window.TabulaStorage.diceSurfaces.includes(d.surface)))(set)}
+ function validPreset(set){return (set=>typeof set?.name==='string'&&window.TabulaStorage.validDiceCornerMode(set.cornerMode)&&Array.isArray(set.dice)&&set.dice.length>=1&&set.dice.length<=8&&set.dice.every(d=>window.TabulaStorage.validDiceSetting(d,'sum')&&window.TabulaStorage.diceSurfaces.includes(d.surface)))(set)}
  function savedSets(){
   try {
    const sets=JSON.parse(localStorage.getItem(PRESET_STORAGE));
@@ -47,11 +48,11 @@
  function setMessage(text){
   message.textContent=text;message.hidden=!text;
  }
- function applySet(mode,dice,resultMode,darkRoom=false,metadata={}){
+ function applySet(mode,dice,resultMode,darkRoom=false,metadata={},cornerMode=metadata.cornerMode){
   const bridge=window.TabulaTableTools,current=bridge?.context();
   if(!chooseFor||current?.tableId!==chooseFor.tableId||current?.id!==chooseFor.id)return;
   const size=!onChoose?current.dice?.scale:undefined;
-  const snapshot=dice||size?{schema:1,mode,settings:dice?cloneDice(dice):[],resultMode,darkRoom,metadata:commonDiceMetadata()?.setMetadata(metadata)||{},force:current.dice?.force,scale:size}:null;
+  const snapshot=dice||size?{schema:1,mode,settings:dice?cloneDice(dice):[],resultMode,...(cornerMode!==undefined?{cornerMode}:{}),darkRoom,metadata:commonDiceMetadata()?.setMetadata(metadata)||{},force:current.dice?.force,scale:size}:null;
   const accepted=onChoose?onChoose('dice:'+mode,snapshot):bridge.switchTool('dice:'+mode,{replaceDice:true,snapshot});
   if(accepted)setDialog.close();
   else setMessage('セットを変更できませんでした。');
@@ -92,7 +93,7 @@
    {
     const engine=window.TabulaDiceTable;
     draft=source?cloneDice(source.dice):[engine.defaultNormalDie()];
-    draftResultMode.value=source?.resultMode||'latest';
+    draftResultMode.value=source?.resultMode||'latest';draftCornerMode.value=window.TabulaStorage.diceCornerMode(source?.cornerMode);
     presetName.value=source?(copy?(source.name.slice(0,35)+'（複製）'):source.name):'';draftMetadata={...(commonDiceMetadata()?.setMetadata(source||{})||{}),alternateExtraction:false};setMessage('');
     engine.editNormalDraft(draftRows,draft);
     draftPanel.hidden=false;
@@ -119,8 +120,8 @@
  document.getElementById('diceNewSet').addEventListener('click',()=>openDraft());
  changeSet.addEventListener('click',()=>openSetDialog());
  window.addEventListener('tabula:choose-dice-set',event=>openSetDialog(event.detail));
- document.getElementById('diceUseDraft').addEventListener('click',()=>applySet('normal',draft,draftResultMode.value,false,draftMetadata));
- function savePreset(name,dice,resultMode,darkRoom,metadata,targetId=null){
+ document.getElementById('diceUseDraft').addEventListener('click',()=>applySet('normal',draft,draftResultMode.value,draftDarkRoom,draftMetadata,draftCornerMode.value));
+ function savePreset(name,dice,resultMode,darkRoom,metadata,targetId=null,cornerMode=undefined){
   name=name.trim();
   if(!name)return 'プリセット名を入力してください。';
   if(name.length>40)return 'プリセット名は40文字以内にしてください。';
@@ -128,7 +129,7 @@
   if(builtInSets.some(set=>set.name===name))return '標準プリセットは上書きできません。別の名前を入力してください。';
   const existing=sets.findIndex(set=>targetId?set.id===targetId:set.name===name);
   if(targetId&&sets.some(v=>v.id!==targetId&&v.name===name))return '同じ名前のプリセットが存在します。';
-  const record={id:sets[existing]?.id||window.TabulaContentIdentity.uuid(),name,dice:cloneDice(dice),resultMode,darkRoom:darkRoom===true,...(commonDiceMetadata()?.setMetadata(metadata)||{})};
+  const record={id:sets[existing]?.id||window.TabulaContentIdentity.uuid(),name,dice:cloneDice(dice),resultMode,...(cornerMode!==undefined?{cornerMode}:{}),darkRoom:darkRoom===true,...(commonDiceMetadata()?.setMetadata(metadata)||{})};
   if(!validPreset(record))return 'ダイスの設定が不正です。';
   if(existing>=0&&!targetId&&!window.confirm('「'+name+'」を上書きしますか？'))return '保存をキャンセルしました。';
   if(existing>=0)sets[existing]=record;else sets.push(record);
@@ -137,7 +138,7 @@
   return '';
  }
  document.getElementById('diceSavePreset').addEventListener('click',()=>{
-  const name=presetName.value.trim(),error=savePreset(name,draft,draftResultMode.value,draftDarkRoom,draftMetadata,editingId);
+  const name=presetName.value.trim(),error=savePreset(name,draft,draftResultMode.value,draftDarkRoom,draftMetadata,editingId,draftCornerMode.value);
   if(error){setMessage(error);presetName.focus();return}
   if(managementReturn){editorDialog.close();return}renderSetChoices();setMessage('「'+name+'」を保存しました。');
  });
@@ -145,7 +146,7 @@
  activeSave.addEventListener('click',()=>{
   const snapshot=window.TabulaDiceTable?.snapshot();
   if(!isContextReady()||window.TabulaDiceTable?.busy()||snapshot?.mode!=='normal')return;
-  const name=activeName.value.trim(),error=savePreset(name,snapshot.settings,snapshot.resultMode,snapshot.darkRoom,snapshot.metadata);
+  const name=activeName.value.trim(),error=savePreset(name,snapshot.settings,snapshot.resultMode,snapshot.darkRoom,snapshot.metadata,null,snapshot.cornerMode);
   activeMessage.textContent=error||'「'+name+'」を保存しました。';
   if(error)activeName.focus();else activeName.value='';
  });
@@ -278,7 +279,7 @@
   felt.addEventListener(type,event=>event.stopPropagation());
  }
  function loadEngine(){
-  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=1080').catch(err=>{
+  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=1081').catch(err=>{
    loadPromise=null;
    document.getElementById('dice-status').textContent='ダイスの読み込みに失敗しました：'+err.message;
    throw err;
@@ -352,7 +353,7 @@
   managementReturn=done;editorDialog.insertBefore(draftPanel,editorDialog.querySelector('form'));editorDialog.insertBefore(message,editorDialog.querySelector('form'));document.getElementById('diceUseDraft').hidden=true;document.getElementById('diceSavePreset').textContent='保存';editorDialog.showModal();openDraft(source,copy);
  }
  editorDialog.addEventListener('close',()=>{draftRequest++;draftPanel.hidden=true;const nameLabel=presetName.closest('label'),details=nameLabel?.nextElementSibling,actions=document.getElementById('diceSavePreset').parentElement;if(nameLabel){actions.prepend(nameLabel);if(details?.tagName==='DETAILS')nameLabel.after(details)}document.getElementById('diceSetDraftTitle').hidden=false;draftHome.insertBefore(draftPanel,draftAnchor);draftHome.insertBefore(message,draftAnchor);document.getElementById('diceUseDraft').hidden=false;document.getElementById('diceSavePreset').textContent='プリセットに保存';const done=managementReturn;managementReturn=null;editingId=null;done?.()});
- window.TabulaDiceWorkspace=Object.freeze({managePreset,validPreset,listPresets:savedSets,editPreset(id,copy=false){const source=savedSets().find(v=>v.id===id);if(!source)return;openSetDialog();if(setDialog.open)openDraft(source,copy)},importPreset(record){if(!validPreset(record))throw Error('ダイス設定が不正です。');const name=record.name.trim();if(!name||name.length>40)throw Error('プリセット名は1〜40文字にしてください。');const sets=savedSets(),id=typeof record.id==='string'&&record.id.trim()?record.id:window.TabulaContentIdentity.uuid();if(sets.some(v=>v.id===id))throw Error('同じダイスセットIDが登録済みです。');if(builtInSets.some(v=>v.name===name)||sets.some(v=>v.name===name))throw Error('同じ名前のプリセットが登録済みです。');const clean={id,name,dice:cloneDice(record.dice),resultMode:record.resultMode,darkRoom:record.darkRoom===true,...(commonDiceMetadata()?.setMetadata(record)||{})};if(!validPreset(clean))throw Error('ダイス設定が不正です。');localStorage.setItem(PRESET_STORAGE,JSON.stringify([...sets,clean]))},deletePreset(id){const sets=savedSets(),v=sets.find(x=>x.id===id);if(!v||!confirm('「'+v.name+'」を削除しますか？'))return false;localStorage.setItem(PRESET_STORAGE,JSON.stringify(sets.filter(x=>x.id!==id)));return true},isContextReady,leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
+ window.TabulaDiceWorkspace=Object.freeze({managePreset,validPreset,listPresets:savedSets,editPreset(id,copy=false){const source=savedSets().find(v=>v.id===id);if(!source)return;openSetDialog();if(setDialog.open)openDraft(source,copy)},importPreset(record){if(!validPreset(record))throw Error('ダイス設定が不正です。');const name=record.name.trim();if(!name||name.length>40)throw Error('プリセット名は1〜40文字にしてください。');const sets=savedSets(),id=typeof record.id==='string'&&record.id.trim()?record.id:window.TabulaContentIdentity.uuid();if(sets.some(v=>v.id===id))throw Error('同じダイスセットIDが登録済みです。');if(builtInSets.some(v=>v.name===name)||sets.some(v=>v.name===name))throw Error('同じ名前のプリセットが登録済みです。');const clean={id,name,dice:cloneDice(record.dice),resultMode:record.resultMode,...(record.cornerMode!==undefined?{cornerMode:record.cornerMode}:{}),darkRoom:record.darkRoom===true,...(commonDiceMetadata()?.setMetadata(record)||{})};if(!validPreset(clean))throw Error('ダイス設定が不正です。');localStorage.setItem(PRESET_STORAGE,JSON.stringify([...sets,clean]))},deletePreset(id){const sets=savedSets(),v=sets.find(x=>x.id===id);if(!v||!confirm('「'+v.name+'」を削除しますか？'))return false;localStorage.setItem(PRESET_STORAGE,JSON.stringify(sets.filter(x=>x.id!==id)));return true},isContextReady,leave:leaveDice,showDice:switchToDice,chooseSet:openSetDialog,closeSettings:()=>{if(settingsDialog.open)settingsDialog.close()}});
  window.addEventListener('resize',()=>{
   if(document.body.classList.contains('tabula-dice-mode'))window.TabulaDiceTable?.resize();
  });
