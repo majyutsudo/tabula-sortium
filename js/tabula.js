@@ -6129,6 +6129,43 @@ document.addEventListener('keydown',e=>{
  }
 });
 
+// A presentation-only overlay: retain the original DOM, canvas and camera.
+function installTablePresentation(){
+ const shell=document.querySelector('.stage-shell'),stage=$('stage'),surface=$('surface'),entry=$('tablePresentation');
+ const exit=document.createElement('button');exit.type='button';exit.id='tablePresentationExit';exit.textContent='鑑賞を終了';exit.hidden=true;
+ document.body.append(exit);
+ let active=false,oldInert=false,blocked=[];
+ const fit=()=>{
+  if(!active)return;
+  const w=surface.offsetWidth,h=surface.offsetHeight;
+  if(!w||!h)return;
+  // Fit the existing camera view into the viewport without changing its
+  // stored zoom, card size or physical coordinates.
+  const factor=Math.min(1,stage.clientWidth/w,stage.clientHeight/h);
+  stage.style.setProperty('--presentation-fit',String(factor));
+ };
+ const leave=()=>{
+  if(!active)return;
+  active=false;document.body.classList.remove('table-presentation');
+  stage.inert=oldInert;
+  blocked.forEach(([node,value])=>{node.inert=value});blocked=[];
+  for(const key of ['--presentation-width','--presentation-height','--presentation-fit'])stage.style.removeProperty(key);
+  exit.hidden=true;entry.setAttribute('aria-pressed','false');entry.focus({preventScroll:true});
+ };
+ const enter=()=>{
+  if(active||storageOperationBusy()||spreadWorkbench||$('modalBg').classList.contains('open')||document.querySelector('dialog[open]')||document.body.classList.contains('spread-archive-open')){setStatus('卓の操作を終えてから鑑賞モードを開いてください。');return}
+  const w=surface.offsetWidth,h=surface.offsetHeight;
+  if(!w||!h)return;
+  stage.style.setProperty('--presentation-width',w+'px');stage.style.setProperty('--presentation-height',h+'px');
+  oldInert=stage.inert;stage.inert=true;
+  blocked=[...document.querySelectorAll('.shell>aside,.main>*:not(.stage-shell)')].map(node=>[node,node.inert]);
+  blocked.forEach(([node])=>{node.inert=true});
+  active=true;document.body.classList.add('table-presentation');exit.hidden=false;entry.setAttribute('aria-pressed','true');fit();exit.focus({preventScroll:true});
+ };
+ entry.onclick=enter;exit.onclick=leave;
+ window.addEventListener('resize',()=>{if(active)leave()});
+ document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();leave();return}if(e.key!=='Tab'&&e.target!==exit){e.preventDefault();e.stopImmediatePropagation()}},true);
+}
 function installTableToolLayout(){
  const toolbar=document.querySelector('.toolbar'),utility=document.querySelector('.table-utility-actions');
  const inspect=$('inspectCards'),notebook=$('spreadNotebook');
@@ -7602,7 +7639,7 @@ function positionDualDock(){
 positionDualDock();
 window.addEventListener('resize',positionDualDock);
 installPhysicalCardPicker();
-loadSnapshots();syncRecipes();applyVisuals();loadSpreadLibrary();installTableCamera();installDesktopTableViews();installTableToolLayout();
+loadSnapshots();syncRecipes();applyVisuals();loadSpreadLibrary();installTableCamera();installDesktopTableViews();installTableToolLayout();installTablePresentation();
 TabulaClothFigures.bind((id,percent)=>{
  if(isDiceTool(activeToolId())){selectCasting(id,percent);return;}
  const figure=TabulaClothFigures.normalize(id,percent);
