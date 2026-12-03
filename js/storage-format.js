@@ -3,7 +3,18 @@
 (function(root){'use strict';
 const schemaVersion=1;
 const diceSides=Object.freeze([4,6,8,10,12,20]);
-function validDiceFaces(d,result){return d.faces===undefined||(Array.isArray(d.faces)&&d.faces.length===d.sides&&d.faces.every(f=>f&&typeof f.glyph==='string'&&typeof f.name==='string'&&(result!=='sum'||Number.isSafeInteger(f.value)&&Math.abs(f.value)<=1000)))}
+const diceCornerModes=Object.freeze(['auto','off','number','glyph','label','label-note']);
+function validDiceCornerMode(mode){return mode===undefined||diceCornerModes.includes(mode)}
+function diceCornerMode(mode){return validDiceCornerMode(mode)&&mode!==undefined?mode:'auto'}
+function diceFaceResult(d,index,mode){
+ if(!Number.isInteger(index)||index<1||index>d.sides)return '';
+ const face=d.faces?.[index-1],glyph=face?.glyph??String(index);
+ if(mode==='number')return String(face?.value??index);
+ if(mode==='glyph')return glyph;
+ const label=face?.resultLabel?.trim()?face.resultLabel:glyph;
+ return mode==='label-note'?label+(face?.resultNote||''):label;
+}
+function validDiceFaces(d,result){return d.faces===undefined||(Array.isArray(d.faces)&&d.faces.length===d.sides&&d.faces.every(f=>f&&typeof f.glyph==='string'&&typeof f.name==='string'&&['resultLabel','resultNote'].every(k=>f[k]===undefined||typeof f[k]==='string'&&f[k].length<=120)&&(result!=='sum'||Number.isSafeInteger(f.value)&&Math.abs(f.value)<=1000)))}
 const diceSurfaces=Object.freeze(['standard','ivory','brass','glow','obsidian','gold','silver']);
 function fileNamePart(s){return String(s||'reading').normalize('NFKC').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/\s+/g,'_').slice(0,65)||'reading'}
 function validCardSize(v){return typeof v==='number'&&Number.isFinite(v)&&v>=.8&&v<=2.3}
@@ -63,7 +74,7 @@ function restoreNormalDie(input){
 }
 function validDiceSnapshot(v){
  if(!v||v.kind!=='dice'||!['normal','astro','iching','calendar','platonic'].includes(v.dice?.mode))return false;
- const d=v.dice,number=n=>typeof n==='number'&&Number.isFinite(n);
+ const d=v.dice;if(!validDiceCornerMode(d.cornerMode))return false;const number=n=>typeof n==='number'&&Number.isFinite(n);
  const count=d.mode==='normal'?d.settings?.length:d.mode==='calendar'?calendarSides.length:d.mode==='platonic'?5:3;
  if(!Array.isArray(d.settings)||count<1||count>8||d.settings.length!==count)return false;
  if(!d.settings.every(x=>validDiceSetting(x,d.mode==='normal'?'sum':'symbols'))||!validDiceDefinition(d))return false;
@@ -114,5 +125,5 @@ function matchesDeck(reading,cards){
 }
 
 function supportsSchema(version){return version==null||version===schemaVersion}
-root.TabulaStorage=Object.freeze({schemaVersion,diceSides,diceSurfaces,validDiceFaces,validDiceSetting,validDiceDefinition,normalDiceFaceStyle,diceGlowColor,portableDieSetting,restoreNormalDie,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
+root.TabulaStorage=Object.freeze({schemaVersion,diceSides,diceSurfaces,diceCornerModes,validDiceCornerMode,diceCornerMode,diceFaceResult,validDiceFaces,validDiceSetting,validDiceDefinition,normalDiceFaceStyle,diceGlowColor,portableDieSetting,restoreNormalDie,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
 })(globalThis);
