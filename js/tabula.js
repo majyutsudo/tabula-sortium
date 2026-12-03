@@ -3629,10 +3629,11 @@ function diceSnapshotPanel(v){
   if(m==='platonic'){const side=d.settings[i].sides;return '<div class="snapshot-row"><b>'+({4:'火',6:'地',8:'風',12:'宇宙',20:'水'}[side]||'')+'</b><span>'+({4:'正四面体',6:'正六面体',8:'正八面体',12:'正十二面体',20:'正二十面体'}[side]||'')+'</span></div>';}
   const name=names[i]||(m==='calendar'?d.settings[i]?.label:d.settings[i]?.userLabel)||'ダイス'+(i+1),label=m==='astro'?astro[i]?.[value-1]:m==='iching'?iching[i]?.[value-1]:m==='calendar'?d.displayFaces?.[i]?.glyph:'D'+d.settings[i].sides+' · '+value;
   const face=d.definition?.dice?.[i]?.faces?.[value-1];
-  const savedLabel=face?.glyph?(face.name&&face.name!==face.glyph?face.glyph+' '+face.name:face.glyph):label;
+  const customMode=m==='normal'&&['glyph','label','label-note'].includes(d.cornerMode);
+  const savedLabel=customMode?TabulaStorage.diceFaceResult(d.settings[i],value,d.cornerMode):face?.glyph?(face.name&&face.name!==face.glyph?face.glyph+' '+face.name:face.glyph):label;
   return '<div class="snapshot-row"><b>'+escapeHTML(name)+'</b><span>'+escapeHTML(savedLabel||String(value))+'</span></div>';
  }).join('');
- const total=m==='normal'?'<div class="snapshot-row"><b>合計</b><span>'+d.results.reduce((sum,value,i)=>sum+(d.definition?.dice?.[i]?.faces?.[value-1]?.value??value),0)+'</span></div>':'';
+ const total=m==='normal'&&(d.cornerMode==='number'||(!d.cornerMode||d.cornerMode==='auto')&&!d.settings.some(die=>die.faceStyle==='custom'))?'<div class="snapshot-row"><b>合計</b><span>'+d.results.reduce((sum,value,i)=>sum+(d.definition?.dice?.[i]?.faces?.[value-1]?.value??value),0)+'</span></div>':'';
  let hex='';
  if(m==='iching'){
   const names=['乾','兌','離','震','巽','坎','艮','坤'];
