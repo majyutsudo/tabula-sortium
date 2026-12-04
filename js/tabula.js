@@ -180,12 +180,12 @@ function spreadDeckPosition(id=settings.spread){const p=spreadLibrary.find(v=>v.
 function syncSpreadDeckPositionButton(){const b=$('saveSpreadDeckPosition');if(b)b.hidden=!!dualSession||!!spreadWorkbench||!spreadLibrary.some(v=>v.id===settings.spread)}
 function saveDeckPositionForSpread(){const spread=spreadLibrary.find(v=>v.id===settings.spread);if(!spread||dualSession||spreadWorkbench)return;if(!editableArchiveSpread(spread))return;const p=settings.deckPosition;if(!validStoredDeckPosition(p)){setStatus('山札を移動してから、この位置を保存してください。');return}const before=spread.deckPosition;spread.deckPosition={x:p.x,y:p.y};try{storeSpreadLibrary();setStatus('「'+spread.name+'」に山札の位置を保存しました。')}catch(e){if(before===undefined)delete spread.deckPosition;else spread.deckPosition=before;setStatus('山札の位置を保存できませんでした。')}}
 let archiveReturnScroll=null,archiveScrollEpoch=0;
-function closeSpreadArchive(){
+function closeSpreadArchive({restoreScroll=true}={}){
  const archive=$('spreadArchive'),wasOpen=!archive.hidden,restore=archiveReturnScroll;
  const epoch=++archiveScrollEpoch;archiveReturnScroll=null;
  archive.hidden=true;document.body.classList.remove('spread-archive-open');setNotebookButtonState(false);
  applyDesktopTableView();applyTableCamera();render();
- if(wasOpen&&restore){
+ if(restoreScroll&&wasOpen&&restore){
   const reset=()=>{
    if(epoch!==archiveScrollEpoch||!archive.hidden)return;
    if(restore.main)restore.main.scrollTo({left:restore.mainX,top:restore.mainY,behavior:'instant'});
@@ -316,7 +316,7 @@ function archiveEntry(v,mode,original=v){
   action('使う',()=>{if(changeActiveSpread(v.id)){closeSpreadArchive();setStatus('「'+v.name+'」を選択しました。')}});
   action('解説',()=>openSpreadGuide(v.id));
   if(mode==='mine'){
-   action('編集',()=>{if(!editableArchiveSpread(v))return;closeSpreadArchive();openStoredSpreadWorkbench(v)});
+   action('編集',()=>{if(!editableArchiveSpread(v))return;closeSpreadArchive({restoreScroll:false});openStoredSpreadWorkbench(v)});
    action('ディール設定',()=>{if(editableArchiveSpread(v))editStoredSpreadDeal(v)});
    action('書き出し',()=>exportSingleSpread(v));
    action('複製',()=>duplicateArchiveSpread(v));
@@ -533,7 +533,7 @@ function openSpreadGuideEditor(id){
 
 function spreadCapture(){
  if(dualSession){setStatus('スプレッド編集は一組モードで行ってください。');return}
- closeSpreadArchive();
+ closeSpreadArchive({restoreScroll:false});
  const piles=state.tablePiles||[],count=state.placed.length+piles.length;
  if(!count){alert('卓にカードまたは空の束を配置してから実行してください。');return}
  if(count>TabulaSpreadStore.MAX_SPREAD_SLOTS){alert('スプレッドに登録できる配置は'+TabulaSpreadStore.MAX_SPREAD_SLOTS+'位置までです。');return}
@@ -570,7 +570,7 @@ function spreadCapture(){
  document.body.classList.add('spread-workbench-active');$('spreadWorkbench').hidden=false;
  spreadSnap=true;$('spreadSnapToggle').textContent='グリッド吸着：ON';$('zone').classList.add('spread-grid');
  $('zone').style.setProperty('--workgrid',($('spreadGridSize').value||24)+'px');
- refreshWorkbench();render();$('spreadWorkbench').scrollIntoView({block:'nearest',behavior:'smooth'});
+ refreshWorkbench();render();$('spreadWorkbench').scrollIntoView({block:'nearest',behavior:'instant'});
 }
 function openStoredSpreadWorkbench(source){
  if(dualSession){setStatus('スプレッド編集は一組モードで行ってください。');return}
@@ -592,7 +592,7 @@ function openStoredSpreadWorkbench(source){
  $('spreadSave').textContent='変更を保存';spreadSnap=true;
  $('spreadSnapToggle').textContent='グリッド吸着：ON';$('zone').classList.add('spread-grid');
  $('zone').style.setProperty('--workgrid',($('spreadGridSize').value||24)+'px');
- refreshWorkbench();render();$('spreadWorkbench').scrollIntoView({block:'nearest',behavior:'smooth'});
+ refreshWorkbench();render();$('spreadWorkbench').scrollIntoView({block:'nearest',behavior:'instant'});
 }
 function spreadRemovePosition(index){
  const w=spreadWorkbench;
