@@ -94,3 +94,12 @@
 /* Descriptions share the same visual rhythm in TAROT, PLAYING and LENORMAND editors. */
 .tarot-deck-editor-active :is(#deckEditorDescription,#playingEditorDescription,#lenormandEditorDescription){box-sizing:border-box;width:100%;min-height:78px;resize:vertical;padding:9px 10px;background:#17211c;color:#eee3cd;border:1px solid #897753;border-radius:4px;font:14px/1.65 'Yu Mincho',serif}
 @media(max-width:600px){.tarot-deck-editor-active :is(#deckEditorDescription,#playingEditorDescription,#lenormandEditorDescription){font-size:16px}}
+
+/* Shared card text editor: inset fields and separate reset from file actions. */
+#deckCardTextEditor> :not(summary){margin-inline:10px;min-width:0}
+#deckCardTextEditor>.field{margin-top:0;margin-bottom:10px}
+#deckCardTextFields{margin-bottom:10px}
+#deckCardTextDefault{display:block;max-width:calc(100% - 20px);margin-bottom:10px;white-space:normal}
+#deckCardTextEditor>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#deckCardTextEditor>.row>button{box-sizing:border-box;min-width:0;min-height:38px;white-space:normal;line-height:1.4}
+#deckCardTextEditor>.note{margin-top:12px;margin-bottom:12px;line-height:1.6}
