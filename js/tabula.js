@@ -1042,36 +1042,36 @@ function refreshToolbarDeckPicker(){
   }
  }
  const inventory=window.TabulaTableTools?.sharedInventory();
- if(inventory?.tools.length>1){
+ if(inventory){
   heading('卓上の占具');
+  const cardCount=inventory.tools.filter(t=>t.kind==='card').length;
+  const diceNames={normal:'ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス',platonic:'プラトンダイス'};
+  const counts=new Map(),ordinals=new Map();
+  for(const tool of inventory.tools)counts.set(tool.definitionId,(counts.get(tool.definitionId)||0)+1);
   for(const tool of inventory.tools){
+   const row=document.createElement('div');row.className='toolbar-shared-tool-row';row.setAttribute('role','presentation');
    const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
    choice.setAttribute('role','menuitemradio');choice.tabIndex=-1;
    const active=tool.id===inventory.activeId;
    choice.setAttribute('aria-checked',String(active));choice.classList.toggle('selected',active);
    choice.dataset.toolInstanceId=tool.id;
-   const diceNames={normal:'ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス',platonic:'プラトンダイス'};
-   choice.textContent=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||'カード'):(diceNames[tool.definitionId]||'ダイス');
+   const ordinal=(ordinals.get(tool.definitionId)||0)+1;ordinals.set(tool.definitionId,ordinal);
+   const base=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||'カード'):(diceNames[tool.definitionId]||'ダイス');
+   const label=base+((counts.get(tool.definitionId)||0)>1?' #'+ordinal:'');
+   choice.textContent=label;choice.title=active?'操作中：'+label:'操作対象にする：'+label;
    choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.selectSharedTool(tool.id)});
-   menu.append(choice);
+   row.append(choice);
+   if(tool.kind!=='card'||cardCount>1){
+    const remove=document.createElement('button');remove.type='button';remove.className='toolbar-deck-option toolbar-shared-remove';
+    remove.setAttribute('role','menuitem');remove.tabIndex=-1;remove.dataset.removeSharedTool=tool.id;
+    remove.textContent='×';remove.title=label+'を片付ける';remove.setAttribute('aria-label',remove.title);
+    remove.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.removeSharedTool(tool.id,label)});
+    row.append(remove);
+   }
+   menu.append(row);
   }
- }
- if(inventory?.tools.length>1){
-  heading('占具を片付ける');
-  const cardCount=inventory.tools.filter(t=>t.kind==='card').length;
-  for(const tool of inventory.tools){
-   if(tool.kind==='card'&&cardCount===1)continue;
-   const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
-   choice.setAttribute('role','menuitem');choice.tabIndex=-1;choice.dataset.removeSharedTool=tool.id;
-   const label=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||'カード'):'ダイス';
-   choice.textContent='− '+label+(tool.id===inventory.activeId?'（操作中）':'');
-   choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.removeSharedTool(tool.id,label)});
-   menu.append(choice);
-  }
- }
- if(inventory&&!lotActive){
-  heading('デッキを追加（実験）');
-  for(const option of entries.filter(o=>standardIds.has(o.value))){
+  heading('カードデッキを追加');
+  for(const option of entries.filter(o=>o.value!=='simple'&&!o.value.startsWith('instrument:'))){
    const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
    choice.setAttribute('role','menuitem');choice.tabIndex=-1;choice.dataset.addSharedCard=option.value;
    choice.textContent='＋ '+option.text;
@@ -1079,7 +1079,7 @@ function refreshToolbarDeckPicker(){
    menu.append(choice);
   }
  }
- appendDeckGroup('TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
+ appendDeckGroup(inventory?'現在のデッキを交換':'TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
   const tools=TabulaToolCapabilities.menuTools({additionalTable:!!dualSession});
   if(tools.length)heading('その他の占具');
