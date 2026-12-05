@@ -740,6 +740,8 @@ window.TabulaDiceTable={
  },
  setInspection:setDiceInspection,
  inspectionActive:()=>inspectingDice,
+ // Read-only hit test for selecting a parked dice set; never collects or throws.
+ hitsTableDie(x,y){if(!ready||!renderer||rolling||mixing)return false;const r=renderer.domElement.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom&&pickTableDie({clientX:x,clientY:y})>=0},
  editNormalDraft(host,settings){renderNormalEditor(host,settings,apply=>apply())},
  defaultNormalDie,
  restore:enterDice,
