@@ -247,8 +247,12 @@
   const engine=window.TabulaDiceTable;
   const ready=isContextReady()&&engine.getMode()===diceSelect.value;
   const blocked=!ready||engine.busy()||engine.inspectionActive();
-  const size=ready?engine.sizePercent():null;
-  sizeUI.paint({percent:size,blocked,minReached:ready&&size<=engine.sizeLimits.min,maxReached:ready&&size>=engine.sizeLimits.max,resetReached:ready&&size===engine.sizeLimits.standard});
+  const shared=window.TabulaTableTools?.sharedInventory?.();
+  const tableScale=shared?window.TabulaTableTools.diceTableScale():null;
+  const size=ready?(tableScale===null?engine.sizePercent():Math.round(tableScale*100)):null;
+  const limits=tableScale===null?engine?.sizeLimits:{min:80,max:230,standard:100};
+  if(shared)sizeUI.caption('卓',['卓上の占具の大きさを調整','卓上サイズ倍率','卓上の占具を小さくする','卓上の占具を大きくする','卓上の占具を標準サイズに戻す']);
+  sizeUI.paint({percent:size,blocked,minReached:ready&&size<=limits.min,maxReached:ready&&size>=limits.max,resetReached:ready&&size===limits.standard});
  }
  window.addEventListener('tabula:dice-size',syncDiceSize);
  function syncActionStates(){
