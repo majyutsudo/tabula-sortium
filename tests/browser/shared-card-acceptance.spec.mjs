@@ -326,7 +326,11 @@ test('shared card scale is preserved by deck addition, spread selection and inst
  await page.goto('/table.html');
  await expect(page.locator('#quickDeal')).toBeVisible();
  await page.locator('#spreadQuickSelect').selectOption('foliGrandFigure');
+ expect((await reading(page)).state.deck.length).toBe(78);
  await page.locator('#quickDeal').click();
+ const significator=page.getByRole('dialog',{name:'相談者カードを選択'});
+ await expect(significator).toBeVisible();
+ await significator.getByRole('button',{name:/★/}).first().click();
  await expect.poll(async()=>(await reading(page)).state.placed.length,{timeout:90000}).toBe(78);
  await expect(page.locator('#quickDeal')).toHaveAttribute('title','スプレッドへディール',{timeout:10000});
  const initial=await reading(page);
