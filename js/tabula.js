@@ -6620,18 +6620,27 @@ const DECK_CAPABILITY_DEFAULTS=Object.freeze({
 const TOOL_STORAGE_KEY='tabula_sortium_main_tool_v1';
 const DICE_TOOL_IDS=['dice:normal','dice:astro','dice:iching','dice:calendar','dice:platonic'];
 const isDiceTool=id=>DICE_TOOL_IDS.includes(id);
-let mainToolState=(()=>{const fallback={id:'card:'+settings.deckId,dice:null};try{const v=JSON.parse(localStorage.getItem(TOOL_STORAGE_KEY));return v&&typeof v.id==='string'&&(isDiceTool(v.id)||v.id.startsWith('card:'))?{id:v.id,dice:isDiceTool(v.id)&&v.dice?.mode===v.id.slice(5)?v.dice:null}:fallback}catch(e){return fallback}})();
+let mainToolState=(()=>{const fallback={id:'card:'+settings.deckId,dice:null};try{const v=JSON.parse(localStorage.getItem(TOOL_STORAGE_KEY));return v&&typeof v.id==='string'&&(isDiceTool(v.id)||v.id.startsWith('card:'))?{id:v.id,dice:v.dice?.schema===1&&DICE_TOOL_IDS.includes('dice:'+v.dice.mode)?v.dice:null}:fallback}catch(e){return fallback}})();
 const activeToolTable=()=>dualSession?.tables?.[dualSession.activeTable]||null;
 let transientLotTool=false;
 const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':null)||(!dualSession&&isDiceTool(mainToolState.id)?mainToolState.id:'card:'+settings.deckId);
 const activeDiceSnapshot=()=>activeToolTable()?.diceSnapshot||(!dualSession?mainToolState.dice:null);
+// Experimental shared surface: independent card and dice state, one active tool.
+const sharedSurfaceEnabled=()=>!dualSession&&!transientLotTool;
+function syncSharedSurface(){
+ const shared=sharedSurfaceEnabled();
+ document.body.classList.toggle('tabula-shared-surface',shared);
+ document.body.classList.toggle('tabula-shared-dice-present',shared&&!!mainToolState.dice?.poses?.some(p=>p.visible));
+ const passive=shared&&isDiceTool(activeToolId());
+ for(const id of ['zone','deck','deckCount','removedPile','shuffleLayer']){const el=$(id);if(el)el.inert=passive;}
+}
 function storeMainTool(){try{localStorage.setItem(TOOL_STORAGE_KEY,JSON.stringify(mainToolState));return true}catch(e){setStatus('占具設定を保存できませんでした。');return false}}
 function normalizeAltarVisibility(value){return Object.fromEntries(['card','dice','lot'].filter(k=>typeof value?.[k]==='boolean').map(k=>[k,value[k]]))}
 function altarToolKind(id){return id?.startsWith('dice:')?'dice':id?.startsWith('lot:')?'lot':'card'}
 function rememberAltarVisibility(id,config=settings){config.altarVisibilityByTool={...normalizeAltarVisibility(config.altarVisibilityByTool),[altarToolKind(id)]:!!config.altar};}
 function applyToolAltarVisibility(id,config=settings){const kind=altarToolKind(id),map=normalizeAltarVisibility(config.altarVisibilityByTool);config.altar=map[kind]??false;config.altarVisibilityByTool={...map,[kind]:config.altar};}
 function switchToolAltarVisibility(previous,target){if(altarToolKind(previous)===altarToolKind(target))return;rememberAltarVisibility(previous);applyToolAltarVisibility(target);selectedCandle=null;$('altarToggle').checked=settings.altar;renderCandles();saveLocal();}
-function notifyTool(){renderActiveClothFigure();window.dispatchEvent(new CustomEvent('tabula:tool-context',{detail:{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}}))}
+function notifyTool(){syncSharedSurface();renderActiveClothFigure();window.dispatchEvent(new CustomEvent('tabula:tool-context',{detail:{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}}))}
 function replaceIndependentTool(target,snapshot=null){
  const candidate=dualClone(dualSession);
  const source=candidate.activeTable==='table1'?'A':'B',table=candidate.tables[candidate.activeTable];
@@ -6905,7 +6914,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   }catch(e){}
  },
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
- saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;return dualSave()}else{mainToolState.dice=snapshot;return storeMainTool()}},
+ saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;return dualSave()}else{mainToolState.dice=snapshot;syncSharedSurface();return storeMainTool()}},
  updateCard(id){if(transientLotTool||isDiceTool(activeToolId()))return;const t=activeToolTable();if(t)t.toolId='card:'+id;else{mainToolState.id='card:'+id;storeMainTool()}},
  switchTool(target,{replaceDice=false,snapshot=null}={}){
   if(target==='lot:draw'){
@@ -6919,6 +6928,17 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   if(dualBusy())return false;
   if(dualSession&&!isIndependentTables()){setStatus('共有山札・ダブルデッキはカード専用です。独立追加卓を利用してください。');return false}
   if(isDiceTool(previous)&&window.TabulaDiceTable?.busy?.()){setStatus('投擲・混合が終了してから切り替えてください。');return false}
+  if(sharedSurfaceEnabled()&&isDiceTool(previous)!==isDiceTool(target)){
+   if(TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()){setStatus('表示中の詳細を閉じてから占具を切り替えてください。');return false;}
+   if(isDiceTool(previous)){
+    const saved=window.TabulaDiceTable?.isReady()&&window.TabulaDiceWorkspace?.isContextReady?.()?window.TabulaDiceTable.snapshot():mainToolState.dice;
+    if(target.slice(5)!==settings.deckId&&!activateDeck(target.slice(5),true))return false;
+    mainToolState={id:'card:'+settings.deckId,dice:saved};
+   }else{
+    mainToolState={id:target,dice:replaceDice?snapshot:mainToolState.dice?.mode===target.slice(5)?mainToolState.dice:snapshot};
+   }
+   storeMainTool();saveLocal();notifyTool();setStatus('操作する占具を切り替えました。');return true;
+  }
   const occupied=isDiceTool(previous)?!!activeDiceSnapshot()?.results:!!(state.placed.length||(state.removed||[]).length||(state.tablePiles||[]).some(p=>p.cards?.length));
   if(occupied&&!confirm('現在の卓の配札・出目を片付けて道具を変更します。残す場合は追加卓を使用してください。続けますか？'))return false;
   if(previous===target){
