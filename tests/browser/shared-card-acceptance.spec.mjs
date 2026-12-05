@@ -320,3 +320,33 @@ test('full backup round trip preserves retained decks, active instance and settl
  expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().results)).toEqual(dice.results);
  expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().poses)).toEqual(dice.poses);
 });
+
+test('shared card scale is preserved by deck addition, spread selection and instance switching',async({page})=>{
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ await page.locator('#spreadQuickSelect').selectOption('grandFigure');
+ const initial=await reading(page);
+ const scale=initial.settings.cardSize;
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-add-shared-card]').filter({hasText:'TAROT'}).click();
+ await expect.poll(async()=>(await reading(page)).settings.spread).toBe('free');
+ expect((await reading(page)).settings.cardSize).toBe(scale);
+ const id=await page.evaluate(()=>window.TabulaTableTools.sharedInventory().activeId);
+ await page.locator('#spreadQuickSelect').selectOption('three');
+ expect((await reading(page)).settings.cardSize).toBe(scale);
+ await page.locator('#zoomIn').click();
+ const updated=(await reading(page)).settings.cardSize;
+ expect(updated).toBeGreaterThan(scale);
+ const widths=()=>page.evaluate(()=>[document.querySelector('#deck').offsetWidth,document.querySelector('#retainedStockLayer [data-retained-stock="deck"]').offsetWidth]);
+ let [a,b]=await widths();expect(Math.abs(a-b)).toBeLessThanOrEqual(2);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ expect((await reading(page)).settings.cardSize).toBe(updated);
+ expect((await reading(page)).settings.spread).toBe('grandFigure');
+ await page.reload();
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ expect((await reading(page)).settings.cardSize).toBe(updated);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="'+id+'"]').click();
+ expect((await reading(page)).settings.cardSize).toBe(updated);
+});
