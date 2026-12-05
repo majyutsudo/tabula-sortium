@@ -16,7 +16,12 @@ body.tabula-dice-mode .dice-dark-room #dice-felt .corner{visibility:hidden}
 #dice-throwGuide circle{fill:none;stroke:#f2e3ba;stroke-width:2}
 #dice-throwGuide polygon{fill:#ead5a3}
 /* Hide entire card-only layers, including descendants with explicit visibility:visible. */
-body.tabula-dice-mode #surface>.table-zone,body.tabula-dice-mode #surface>.deck,body.tabula-dice-mode #surface>.deck-label,body.tabula-dice-mode #surface>.shuffle-layer,body.tabula-dice-mode #surface>.removed-pile{display:none!important}
+body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.table-zone,body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.deck,body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.deck-label,body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.shuffle-layer,body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.removed-pile{display:none!important}
+/* Experimental passive tool layers must not intercept the active tool. */
+body.tabula-shared-surface.tabula-dice-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile),body.tabula-shared-surface.tabula-dice-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile) *{pointer-events:none!important}
+body.tabula-shared-dice-present:not(.tabula-dice-mode) #dice-felt{display:block;pointer-events:none!important;cursor:default;background:transparent}
+body.tabula-shared-dice-present:not(.tabula-dice-mode) #dice-felt *{pointer-events:none!important}
+body.tabula-shared-dice-present:not(.tabula-dice-mode) #dice-felt :is(.corner,#dice-corner-result,#dice-throwGuide){display:none!important}
 body.tabula-dice-mode #surface>.altar{z-index:8;pointer-events:none}
 
 body.tabula-dice-mode #instrumentChoiceSection{display:block!important}
