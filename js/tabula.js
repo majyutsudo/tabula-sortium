@@ -1070,7 +1070,7 @@ function refreshToolbarDeckPicker(){
   }
  }
  if(inventory&&!lotActive){
-  heading('デッキを追加（実験・一時保持）');
+  heading('デッキを追加（実験）');
   for(const option of entries.filter(o=>standardIds.has(o.value))){
    const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
    choice.setAttribute('role','menuitem');choice.tabIndex=-1;choice.dataset.addSharedCard=option.value;
@@ -4290,7 +4290,8 @@ function closeModal(force=false){if(force!==true&&(deckEditorFromManager||$('ins
 function saveStandaloneWorkspace(config,persistedState){
  if(workspaceRestoreFailed)throw Error('保存データの復元に失敗したため上書きできません。');
  TabulaPhysicalIdentity.ensureSingle(persistedState);
- localStorage.setItem(KEY,JSON.stringify({schemaVersion:STORAGE_SCHEMA_VERSION,settings:config,state:persistedState,customIds,recipes,recipeId}));
+ const retained=serializeRetainedCards();
+ localStorage.setItem(KEY,JSON.stringify({schemaVersion:STORAGE_SCHEMA_VERSION,settings:config,state:persistedState,customIds,recipes,recipeId,...(retained?{retainedCards:retained}:{})}));
 }
 function saveLocal(){
  if(workspaceRestoreFailed){setStatus('保存データの復元に失敗したため上書きしません。新しい占いを始めるかバックアップを読み込んでください。');return false}
@@ -4301,6 +4302,7 @@ function saveLocal(){
 }function restoreLocal(){try{const raw=localStorage.getItem(KEY);if(!raw){setStatus('保存された状態はありません。');return}const data=JSON.parse(raw);if(!TabulaStorage.supportsSchema(data.schemaVersion))throw Error('Unsupported workspace schema version');
  const restoredState=TabulaPhysicalIdentity.ensureSingle({completionShown:false,...(data.state||{})});
  if(!TabulaStorage.validateReading(restoredState))throw Error('Invalid workspace state');
+ restoreRetainedCards(data.retainedCards);
  settings={...settings,...(data.settings||{}),...TabulaClothFigures.normalize(data.settings?.clothFigure,data.settings?.clothFigureSize)};
  settings.altarVisibilityByTool=normalizeAltarVisibility(data.settings?.altarVisibilityByTool);
  if(data.environmentStart||(!Object.hasOwn(settings.altarVisibilityByTool,'card')&&altarToolKind(activeToolId())==='card'))rememberAltarVisibility(activeToolId());
@@ -6786,10 +6788,27 @@ const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':n
 const activeDiceSnapshot=()=>activeToolTable()?.diceSnapshot||(!dualSession?mainToolState.dice:null);
 // Experimental shared surface: independent card and dice state, one active tool.
 const sharedSurfaceEnabled=()=>!dualSession&&!transientLotTool;
-// Experimental retained card workspaces. The live workspace is authoritative;
-// parked cards remain session-local until the shared persistence contract lands.
+// The live workspace is authoritative; persist only parked snapshots alongside it.
 let parkedCardTools=TabulaSharedTable.create();
 let liveCardInstanceId='main-card';
+function serializeRetainedCards(){
+ const tools=parkedCardTools.tools.filter(t=>t.id!==liveCardInstanceId);
+ return tools.length||liveCardInstanceId!=='main-card'?{schema:1,liveId:liveCardInstanceId,tools}:null;
+}
+function restoreRetainedCards(saved){
+ const model=TabulaSharedTable;
+ let next=model.create();
+ if(saved!=null){
+  if(saved.schema!==1||typeof saved.liveId!=='string'||!saved.liveId.trim()||!Array.isArray(saved.tools))throw Error('Invalid retained cards');
+  for(const tool of saved.tools){
+   if(tool.kind!=='card'||tool.id===saved.liveId||tool.definitionId!==tool.state?.settings?.deckId)throw Error('Invalid retained card instance');
+   const w=model.cardWorkspace(tool.state),catalogue=catalogueFor(tool.definitionId);
+   if(!catalogue||!TabulaStorage.validateReading(w.state,catalogue))throw Error('Invalid retained card reading');
+   next=model.add(next,{...tool,state:w},{activate:false});
+  }
+ }
+ parkedCardTools=next;liveCardInstanceId=saved?.liveId||'main-card';
+}
 function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom})}
 function activateRetainedCard(instanceId,definitionId=null){
  if(!sharedSurfaceEnabled()||storageOperationBusy()||drag||TabulaObjectView.windowHost().any())return false;
@@ -6825,8 +6844,7 @@ function activateRetainedCard(instanceId,definitionId=null){
   lastRenderedSpread=settings.spread;clearTableUndo();finishedCache.clear();
   mainToolState={id:'card:'+settings.deckId,dice:previousMainTool.dice};
   sync();render();notifyTool();
-  // Persist only the visible card reading, as before. Parked states are
-  // intentionally not claimed to survive reload in this pilot.
+  // Save live and parked card readings in one workspace record.
   if(!saveLocal())throw Error('保存できませんでした');
   storeMainTool();setStatus('操作するカードデッキを切り替えました。');return true;
  }catch(e){
@@ -7152,7 +7170,9 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
    const next=cards.find(t=>t.id!==instanceId);
    if(!activateRetainedCard(next.id))return false;
   }
+  const before=parkedCardTools;
   if(parkedCardTools.tools.some(t=>t.id===instanceId))parkedCardTools=TabulaSharedTable.remove(parkedCardTools,instanceId);
+  if(!saveLocal()){parkedCardTools=before;renderRetainedCards();notifyTool();return false}
   renderRetainedCards();notifyTool();setStatus('カードデッキを片付けました。');return true;
  },
  selectSharedTool(instanceId){
