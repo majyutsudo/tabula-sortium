@@ -65,6 +65,13 @@
  }
  function renderSetChoices(){
   setChoices.replaceChildren();
+  const bridge=window.TabulaTableTools,ctx=bridge?.context(),saved=ctx?.dice;
+  if(!onChoose&&ctx?.tableId==='main'&&ctx.id.startsWith('card:')&&saved?.schema===1&&document.body.classList.contains('tabula-shared-surface')){
+   addChoice('卓上のダイスを使用','現在の位置・出目・設定を維持して操作を切り替える',()=>{
+    if(bridge.context().id!==chooseFor?.id||bridge.context().tableId!==chooseFor?.tableId)return;
+    if(bridge.switchTool('dice:'+saved.mode))setDialog.close();
+   });
+  }
   for(const set of builtInSets)addChoice(set.name,set.description,()=>applySet(set.mode,set.dice,undefined,set.darkRoom));
   for(const set of savedSets()){
    const row=document.createElement('div');row.className='dice-saved-set-row';
