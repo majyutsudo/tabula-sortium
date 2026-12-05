@@ -53,7 +53,7 @@ function fromStandalone({deckId,activeToolId,dice}){
 }
 // Store only card-local settings; the cloth, altar, camera and global
 // preferences remain owned by the tabletop. Keep this allowlist explicit.
-const cardSettingKeys=Object.freeze(['deckId','pool','cardDesign','cardBackColor','cardSize','deckPosition','spread','spreadFigureOverride','reversals','initialOrder','presetSnap','dealSkipFirst','dealSkipSchedule','spreadDealOrders','cardAppearance','playingBackColor','playingOrientationMarks','cardLanguage','tableCardLanguage','pipBackground','blueprintNameSets']);
+const cardSettingKeys=Object.freeze(['deckId','pool','cardDesign','cardBackColor','cardSize','deckPosition','spread','spreadFigureOverride','reversals','initialOrder','presetSnap','dealSkipFirst','dealSkipSchedule','spreadDealOrders','deckAppearance','playingBackColor','playingOrientationMarks','cardLanguage','tableCardLanguage','pipBackground','blueprintNameSets']);
 function cardWorkspace({settings,state,customIds,zoom}){
  if(!settings||typeof settings.deckId!=='string'||!Array.isArray(customIds)||!Number.isFinite(zoom)||zoom<=0)throw Error('Invalid card workspace');
  const reading=structuredClone(state);
@@ -66,5 +66,25 @@ function restoreCardWorkspace(saved,tableSettings){
  const copy=cardWorkspace(saved);
  return {...copy,settings:{...structuredClone(tableSettings),...copy.settings}};
 }
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,fromStandalone,cardWorkspace,restoreCardWorkspace,cardSettingKeys});
+// Transition atomically in the model: save the outgoing card workspace,
+// then either add a prepared new one or restore an existing instance.
+function switchCard(table,outgoingId,outgoing,targetId,tableSettings,prepared=null){
+ validate(table);
+ const prior=table.tools.find(t=>t.id===outgoingId);
+ if(prior?.kind!=='card')throw Error('Invalid outgoing card instance');
+ const saved=cardWorkspace(outgoing);
+ if(saved.settings.deckId!==prior.definitionId)throw Error('Card definition mismatch');
+ let next=update(table,outgoingId,saved);
+ let target=next.tools.find(t=>t.id===targetId);
+ if(!target){
+  if(!prepared)throw Error('Missing new card workspace');
+  const state=cardWorkspace(prepared);
+  next=add(next,{id:targetId,kind:'card',definitionId:state.settings.deckId,state},{activate:false});
+  target=next.tools.find(t=>t.id===targetId);
+ }
+ if(target.kind!=='card'||target.state?.settings?.deckId!==target.definitionId)throw Error('Invalid target card workspace');
+ const workspace=restoreCardWorkspace(target.state,tableSettings);
+ return {table:select(next,targetId),workspace};
+}
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,fromStandalone,cardWorkspace,restoreCardWorkspace,cardSettingKeys,switchCard});
 })(globalThis);
