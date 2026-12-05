@@ -1041,6 +1041,21 @@ function refreshToolbarDeckPicker(){
    menu.append(choice);
   }
  }
+ const inventory=window.TabulaTableTools?.sharedInventory();
+ if(inventory?.tools.length>1){
+  heading('卓上の占具');
+  for(const tool of inventory.tools){
+   const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
+   choice.setAttribute('role','menuitemradio');choice.tabIndex=-1;
+   const active=tool.id===inventory.activeId;
+   choice.setAttribute('aria-checked',String(active));choice.classList.toggle('selected',active);
+   choice.dataset.toolInstanceId=tool.id;
+   const diceNames={normal:'ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス',platonic:'プラトンダイス'};
+   choice.textContent=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||'カード'):(diceNames[tool.definitionId]||'ダイス');
+   choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.selectSharedTool(tool.id)});
+   menu.append(choice);
+  }
+ }
  appendDeckGroup('TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
   const tools=TabulaToolCapabilities.menuTools({additionalTable:!!dualSession});
@@ -6915,6 +6930,13 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
  },
  // Read-only inventory projection; existing workspace still owns physical state.
  sharedInventory(){return sharedSurfaceEnabled()?TabulaSharedTable.fromStandalone({deckId:settings.deckId,activeToolId:activeToolId(),dice:mainToolState.dice}):null},
+ selectSharedTool(instanceId){
+  const inventory=this.sharedInventory();
+  if(!inventory||!inventory.tools.some(t=>t.id===instanceId))return false;
+  if(inventory.activeId===instanceId)return true;
+  const selected=TabulaSharedTable.active(TabulaSharedTable.select(inventory,instanceId));
+  return this.switchTool(selected.kind+':'+selected.definitionId);
+ },
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;return dualSave()}else{mainToolState.dice=snapshot;syncSharedSurface();return storeMainTool()}},
  updateCard(id){if(transientLotTool||isDiceTool(activeToolId()))return;const t=activeToolTable();if(t)t.toolId='card:'+id;else{mainToolState.id='card:'+id;storeMainTool()}},
