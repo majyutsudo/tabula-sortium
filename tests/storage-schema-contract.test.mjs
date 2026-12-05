@@ -12,8 +12,8 @@ const css=read('css/tabula.css');
 const storage=read('js/storage-format.js');
 const identity=read('js/physical-identity.js');
 test('CSS and ordered JS dependencies resolve with cache-versioned paths',()=>{
- assert.match(html,/href="css\/tabula\.css(?:\?v=\d+)?"/);
- const scripts=[...html.matchAll(/<script[^>]+src="(js\/[^"?]+\.js)(?:\?v=\d+)?"[^>]*>/g)].map(m=>m[1]);
+ assert.match(html,/href="css\/tabula\.css(?:\?v=[A-Za-z0-9._-]+)?"/);
+ const scripts=[...html.matchAll(/<script[^>]+src="(js\/[^"?]+\.js)(?:\?v=[A-Za-z0-9._-]+)?"[^>]*>/g)].map(m=>m[1]);
  assert.ok(scripts.length>=40);
  assert.equal(new Set(scripts).size,scripts.length);
  for(const path of scripts)assert.doesNotThrow(()=>new Script(read(path)),path);
