@@ -1056,6 +1056,16 @@ function refreshToolbarDeckPicker(){
    menu.append(choice);
   }
  }
+ if(inventory&&!diceActive&&!lotActive){
+  heading('デッキを追加（実験・一時保持）');
+  for(const option of entries.filter(o=>standardIds.has(o.value))){
+   const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
+   choice.setAttribute('role','menuitem');choice.tabIndex=-1;choice.dataset.addSharedCard=option.value;
+   choice.textContent='＋ '+option.text;
+   choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.addSharedCard(option.value)});
+   menu.append(choice);
+  }
+ }
  appendDeckGroup('TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
   const tools=TabulaToolCapabilities.menuTools({additionalTable:!!dualSession});
@@ -6660,6 +6670,57 @@ const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':n
 const activeDiceSnapshot=()=>activeToolTable()?.diceSnapshot||(!dualSession?mainToolState.dice:null);
 // Experimental shared surface: independent card and dice state, one active tool.
 const sharedSurfaceEnabled=()=>!dualSession&&!transientLotTool;
+// Experimental retained card workspaces. The live workspace is authoritative;
+// parked cards remain session-local until the shared persistence contract lands.
+let parkedCardTools=TabulaSharedTable.create();
+let liveCardInstanceId='main-card';
+function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom})}
+function activateRetainedCard(instanceId,definitionId=null){
+ if(!sharedSurfaceEnabled()||storageOperationBusy()||drag||TabulaObjectView.windowHost().any())return false;
+ if(workspaceRestoreFailed)return false;
+ if(instanceId===liveCardInstanceId)return window.TabulaTableTools.switchTool('card:'+settings.deckId);
+ // First pilot is limited to card mode; dice/lot and additional-table
+ // transitions remain owned by the existing adapter.
+ if(isDiceTool(activeToolId()))return false;
+ const previous=sharedCardSnapshot(),previousId=liveCardInstanceId,previousInventory=parkedCardTools;
+ const model=TabulaSharedTable;
+ let inventory=parkedCardTools;
+ const live={id:previousId,kind:'card',definitionId:settings.deckId,state:previous};
+ if(inventory.tools.some(t=>t.id===previousId)){
+  // Ordinary deck replacement keeps the current slot identity.
+  inventory={...inventory,tools:inventory.tools.map(t=>t.id===previousId?live:t)};
+ }else inventory=model.add(inventory,live);
+ let prepared=null;
+ try{
+  if(!inventory.tools.some(t=>t.id===instanceId)){
+   if(!definitionId||!($('deckLibrarySelect')&&[...$('deckLibrarySelect').options].some(o=>o.value===definitionId)))return false;
+   const defaults=initialDeckSettings(definitionId),bp=blueprintFor(definitionId),deck=deckLibrary.find(d=>d.id===definitionId);
+   const ids=(bp?TabulaDeckBlueprint.generate(bp):cards).map(c=>c.id);
+   const config={...createDefaultSettings(),...defaults,deckId:definitionId,spread:'free',cardDesign:bp?'simple':deck?.faceStyle||'standard',cardBackColor:deck?.backColor||defaults.cardBackColor};
+   const selected=cardsForPool(definitionId,config.pool,ids,bp);
+   const stock=randomize(TabulaPhysicalIdentity.nextReading(null,selected,{reversals:config.reversals}));
+   prepared={settings:config,state:{deck:stock,placed:[],removed:[],tablePiles:[],cutStage:null,selected:null,completionShown:false,dealCheckpoint:null},customIds:ids,zoom:spreadCardSize('free')};
+  }
+  const result=model.switchCard(inventory,previousId,previous,instanceId,settings,prepared);
+  const w=result.workspace;
+  if(!TabulaStorage.validateReading(w.state,catalogueFor(w.settings.deckId)))throw Error('Invalid retained deck');
+  parkedCardTools=result.table;liveCardInstanceId=instanceId;
+  settings=w.settings;state=w.state;customIds=w.customIds;setCardSize(w.zoom,false);
+  lastRenderedSpread=settings.spread;clearTableUndo();finishedCache.clear();
+  mainToolState.id='card:'+settings.deckId;
+  sync();render();notifyTool();
+  // Persist only the visible card reading, as before. Parked states are
+  // intentionally not claimed to survive reload in this pilot.
+  if(!saveLocal())throw Error('保存できませんでした');
+  storeMainTool();setStatus('操作するカードデッキを切り替えました。');return true;
+ }catch(e){
+  parkedCardTools=previousInventory;liveCardInstanceId=previousId;
+  const w=model.restoreCardWorkspace(previous,settings);
+  settings=w.settings;state=w.state;customIds=w.customIds;setCardSize(w.zoom,false);
+  mainToolState.id='card:'+settings.deckId;lastRenderedSpread=settings.spread;
+  sync();render();notifyTool();setStatus('デッキを切り替えられませんでした：'+e.message);return false;
+ }
+}
 function syncSharedSurface(){
  const shared=sharedSurfaceEnabled();
  document.body.classList.toggle('tabula-shared-surface',shared);
@@ -6947,12 +7008,22 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   }catch(e){}
  },
  // Read-only inventory projection; existing workspace still owns physical state.
- sharedInventory(){return sharedSurfaceEnabled()?TabulaSharedTable.fromStandalone({deckId:settings.deckId,activeToolId:activeToolId(),dice:mainToolState.dice}):null},
+ sharedInventory(){
+  if(!sharedSurfaceEnabled())return null;
+  const model=TabulaSharedTable;
+  let inventory=model.create();
+  for(const t of parkedCardTools.tools)if(t.id!==liveCardInstanceId)inventory=model.add(inventory,{id:t.id,kind:t.kind,definitionId:t.definitionId},{activate:false});
+  inventory=model.add(inventory,{id:liveCardInstanceId,kind:'card',definitionId:settings.deckId});
+  if(mainToolState.dice||isDiceTool(activeToolId()))inventory=model.add(inventory,{id:'main-dice',kind:'dice',definitionId:isDiceTool(activeToolId())?activeToolId().slice(5):mainToolState.dice.mode},{activate:isDiceTool(activeToolId())});
+  return inventory;
+ },
+ addSharedCard(definitionId){return activateRetainedCard('card-'+TabulaContentIdentity.uuid(),definitionId)},
  selectSharedTool(instanceId){
   const inventory=this.sharedInventory();
   if(!inventory||!inventory.tools.some(t=>t.id===instanceId))return false;
   if(inventory.activeId===instanceId)return true;
   const selected=TabulaSharedTable.active(TabulaSharedTable.select(inventory,instanceId));
+  if(selected.kind==='card'&&selected.id!==liveCardInstanceId)return activateRetainedCard(selected.id);
   return this.switchTool(selected.kind+':'+selected.definitionId);
  },
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
