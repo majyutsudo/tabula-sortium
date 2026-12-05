@@ -40,5 +40,16 @@ function remove(table,id){
  validate(next);return next;
 }
 function active(table){validate(table);return structuredClone(table.tools.find(t=>t.id===table.activeId)??null)}
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active});
+// Transitional projection of the existing single card workspace and dice slot.
+ // The legacy workspace remains authoritative until both adapters can restore
+ // independent instances. Do not copy large live states during UI refresh.
+function fromStandalone({deckId,activeToolId,dice}){
+ let table=add(create(),{id:'main-card',kind:'card',definitionId:deckId});
+ if(dice||activeToolId.startsWith('dice:')){
+  const definitionId=activeToolId.startsWith('dice:')?activeToolId.slice(5):dice.mode;
+  table=add(table,{id:'main-dice',kind:'dice',definitionId},{activate:activeToolId.startsWith('dice:')});
+ }
+ return table;
+}
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,fromStandalone});
 })(globalThis);
