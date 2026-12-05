@@ -279,7 +279,7 @@
   felt.addEventListener(type,event=>event.stopPropagation());
  }
  function loadEngine(){
-  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=shared1').catch(err=>{
+  if(!loadPromise)loadPromise=import('./dice-table-engine.js?v=shared2').catch(err=>{
    loadPromise=null;
    document.getElementById('dice-status').textContent='ダイスの読み込みに失敗しました：'+err.message;
    throw err;
@@ -303,6 +303,7 @@
  function leaveDice(){
   activationToken++;appliedToken=-1;
   window.TabulaDiceTable?.cancelPendingRestore?.();
+  window.TabulaDiceTable?.setInspection(false);
   if(document.body.classList.contains('tabula-dice-mode'))configureInspector(false);
   if(document.body.classList.contains('tabula-dice-mode'))newReading.disabled=false;
   const wasDice=document.body.classList.contains('tabula-dice-mode');
@@ -353,7 +354,7 @@
   loadEngine().then(()=>{
    if(token!==activationToken||!document.body.classList.contains('tabula-shared-dice-present')||document.body.classList.contains('tabula-dice-mode'))return;
    const engine=window.TabulaDiceTable;
-   if(engine&&JSON.stringify(engine.snapshot())!==JSON.stringify(snapshot))engine.restore(snapshot,snapshot.mode);
+   if(engine&&JSON.stringify(engine.snapshot())!==JSON.stringify(snapshot))engine.restorePassive(snapshot,snapshot.mode);
    engine?.resize();
   }).catch(error=>console.warn('Passive dice presentation:',error));
  }
