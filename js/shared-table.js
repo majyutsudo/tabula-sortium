@@ -64,7 +64,9 @@ function cardWorkspace({settings,state,customIds,zoom}){
 }
 function restoreCardWorkspace(saved,tableSettings){
  const copy=cardWorkspace(saved);
- return {...copy,settings:{...structuredClone(tableSettings),...copy.settings}};
+ const globalSettings=structuredClone(tableSettings);
+ for(const key of cardSettingKeys)delete globalSettings[key];
+ return {...copy,settings:{...globalSettings,...copy.settings}};
 }
 // Transition atomically in the model: save the outgoing card workspace,
 // then either add a prepared new one or restore an existing instance.
@@ -86,5 +88,24 @@ function switchCard(table,outgoingId,outgoing,targetId,tableSettings,prepared=nu
  const workspace=restoreCardWorkspace(target.state,tableSettings);
  return {table:select(next,targetId),workspace};
 }
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,fromStandalone,cardWorkspace,restoreCardWorkspace,cardSettingKeys,switchCard});
+// Find a free stock rectangle, preferring the lower edge of the cloth.
+// Coordinates are unscaled surface pixels; existing objects never move.
+function stockPosition({width,height,cardWidth,cardHeight,occupied=[],inset=18,gap=12}){
+ const maxX=Math.max(inset,width-cardWidth-inset),maxY=Math.max(inset,height-cardHeight-inset);
+ const xs=new Set([inset,maxX]),ys=new Set([maxY,inset]);
+ for(const r of occupied){
+  xs.add(Math.max(inset,Math.min(maxX,r.x+r.w+gap)));
+  ys.add(Math.max(inset,Math.min(maxY,r.y-cardHeight-gap)));
+ }
+ for(let x=inset;x<=maxX;x+=cardWidth+gap)xs.add(x);
+ for(let y=maxY;y>=inset;y-=cardHeight+gap)ys.add(y);
+ let best={x:inset,y:maxY},cost=Infinity;
+ for(const y of [...ys].sort((a,b)=>b-a))for(const x of [...xs].sort((a,b)=>a-b)){
+  const overlap=occupied.reduce((sum,r)=>sum+Math.max(0,Math.min(x+cardWidth+gap,r.x+r.w+gap)-Math.max(x,r.x))*Math.max(0,Math.min(y+cardHeight+gap,r.y+r.h+gap)-Math.max(y,r.y)),0);
+  if(overlap===0)return {x:100*x/width,y:100*y/height};
+  if(overlap<cost){best={x,y};cost=overlap}
+ }
+ return {x:100*best.x/width,y:100*best.y/height};
+}
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,fromStandalone,cardWorkspace,restoreCardWorkspace,cardSettingKeys,switchCard,stockPosition});
 })(globalThis);
