@@ -6913,6 +6913,8 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
    return ()=>{try{const now=audioCtx.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now,.018);source.stop(now+.09)}catch(e){}};
   }catch(e){}
  },
+ // Read-only inventory projection; existing workspace still owns physical state.
+ sharedInventory(){return sharedSurfaceEnabled()?TabulaSharedTable.fromStandalone({deckId:settings.deckId,activeToolId:activeToolId(),dice:mainToolState.dice}):null},
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;return dualSave()}else{mainToolState.dice=snapshot;syncSharedSurface();return storeMainTool()}},
  updateCard(id){if(transientLotTool||isDiceTool(activeToolId()))return;const t=activeToolTable();if(t)t.toolId='card:'+id;else{mainToolState.id='card:'+id;storeMainTool()}},
