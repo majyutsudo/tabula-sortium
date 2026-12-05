@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../js/physical-identity.js';
+import '../js/storage-format.js';
 import '../js/shared-table.js';
 const M=globalThis.TabulaSharedTable;
 const tool=(id,kind,definitionId,state={})=>({id,kind,definitionId,state});
@@ -54,4 +56,24 @@ test('standalone projection exposes stable slots and preserves active identity',
  assert.equal(activeDice.activeId,'main-dice');
  assert.equal(M.fromStandalone({deckId:'builtin',activeToolId:'card:builtin',dice:null}).tools.length,1);
  assert.equal(M.fromStandalone({deckId:'builtin',activeToolId:'dice:normal',dice:null}).activeId,'main-dice');
+});
+
+test('card workspaces keep physical readings and local settings separate from tabletop preferences',()=>{
+ const tableSettings={deckId:'builtin',spread:'free',cardBackColor:'sepia',color:2,altar:true,cardSize:1.2};
+ const input={settings:tableSettings,state:{deck:[{id:'major_01',reversed:false}],placed:[{id:'major_02',x:30,y:40,faceUp:true,angle:0}],removed:[],tablePiles:[]},customIds:['major_01','major_02'],zoom:1.2};
+ const saved=M.cardWorkspace(input);
+ assert.equal(saved.settings.color,undefined);
+ assert.equal(saved.settings.altar,undefined);
+ assert.equal(saved.state.placed[0].instanceId,'A:major_02');
+ assert.equal(input.state.placed[0].instanceId,undefined);
+ const restored=M.restoreCardWorkspace(JSON.parse(JSON.stringify(saved)),{deckId:'other',spread:'three',color:4,altar:false,cardSize:0.8});
+ assert.equal(restored.settings.deckId,'builtin');
+ assert.equal(restored.settings.spread,'free');
+ assert.equal(restored.settings.color,4);
+ assert.equal(restored.settings.altar,false);
+ assert.equal(restored.zoom,1.2);
+ restored.state.placed[0].x=90;
+ assert.equal(saved.state.placed[0].x,30);
+ assert.throws(()=>M.cardWorkspace({...input,state:{...input.state,placed:[{id:'major_01',x:30,y:40}]}}));
+ assert.throws(()=>M.cardWorkspace({...input,state:{...input.state,placed:[{id:'major_03',x:Infinity,y:40}]}}));
 });
