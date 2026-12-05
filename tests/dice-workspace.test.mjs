@@ -125,7 +125,10 @@ test('dice state is serialized with actual physics poses and restored',()=>{
  const engine=file('js/dice-table-engine.js');
  assert.match(engine,/function captureDice\(/);
  assert.match(engine,/poses:objects\.map/);
- assert.match(engine,/function restoreDice\(saved,id,sizePercent\)/);
+ assert.match(engine,/function restoreDice\(saved,id,sizePercent,preservePositions=false\)/);
+ assert.match(engine,/const growing=!preservePositions&&sizePercent!==undefined&&diceScale>savedScale/);
+ assert.match(engine,/const \{x,z\}=growing\?body\.translation\(\):p/);
+ assert.match(engine,/restoreDice\(saved,saved\.mode,undefined,true\)/);
  assert.match(engine,/body\.setTranslation\(\{x,y:p\.y\*diceScale\/savedScale,z\}/);
  assert.match(engine,/body\.setRotation\(q,true\)/);
  assert.match(engine,/status\.textContent='THE DICE HAVE FALLEN';physicalChange\(pendingThrow\);pendingThrow=null;emitDice\(\)/);
