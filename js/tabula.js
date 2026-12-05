@@ -7770,5 +7770,7 @@ try{
 }
 if(initial&&!workspaceRestoreFailed&&!storedExtraWorkspace())restoreEmptyStandaloneStock();
 dualRefreshControls();
+// Restore passive layer visibility before the presentation adapters start.
+syncSharedSurface();
 document.documentElement.setAttribute('data-table-core-ready','');
 })();
