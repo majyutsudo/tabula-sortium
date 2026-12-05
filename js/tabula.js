@@ -2085,6 +2085,9 @@ function renderRetainedCards(){
  let layer=$('retainedCardLayer');
  if(!layer){layer=document.createElement('div');layer.id='retainedCardLayer';layer.className='table-zone';layer.inert=true;layer.setAttribute('aria-hidden','true');zone.before(layer)}
  layer.replaceChildren();
+ let stocks=$('retainedStockLayer');
+ if(!stocks){stocks=document.createElement('div');stocks.id='retainedStockLayer';stocks.inert=true;stocks.setAttribute('aria-hidden','true');zone.before(stocks)}
+ stocks.replaceChildren();
  if(!sharedSurfaceEnabled()||spreadWorkbench)return;
  // Match the active zone exactly, including layout-specific CSS.
  Object.assign(layer.style,{left:zone.offsetLeft+'px',top:zone.offsetTop+'px',width:zone.offsetWidth+'px',height:zone.offsetHeight+'px',transform:'none'});
@@ -2101,6 +2104,49 @@ function renderRetainedCards(){
    node.dataset.retainedToolId=tool.id;
    layer.append(node);
   }
+  // Nonempty physical piles preserve their top card, orientation and fan.
+  for(const pile of w.state.tablePiles||[]){
+   if(!pile.cards.length)continue;
+   const holder=document.createElement('div');holder.className='retained-pile';
+   holder.dataset.retainedToolId=tool.id;holder.dataset.retainedPileId=pile.id;
+   holder.style.left=pile.x+'%';holder.style.top=pile.y+'%';
+   holder.style.transform='translate(-50%,-50%) rotate('+(Number(pile.angle)||0)+'deg)';
+   const appearance=presentation.appearance(pile.cards[0]);
+   presentation.dimensions(holder,m,appearance);
+   const size={w:parseFloat(holder.style.width),h:parseFloat(holder.style.height)};
+   const fan=TabulaTablePiles.fanOf(pile),expanded=TabulaObjectEngine.fanExpanded(fan,pile.cards.length);
+   holder.classList.toggle('retained-stack-depth',pile.cards.length>1&&!expanded);
+   for(let i=(expanded?pile.cards.length-1:0);i>=0;i--){
+    const item=pile.cards[i],card=presentation.card(item);
+    if(!card)continue;
+    const face=document.createElement('div');face.className='table-pile-top'+(item.faceUp?' is-face-up':' is-face-down');
+    const offset=expanded?TabulaObjectEngine.fanOffset(fan,pile.cards.length,i,size):{x:0,y:0};
+    Object.assign(face.style,{left:offset.x+'px',top:offset.y+'px',zIndex:String(10+pile.cards.length-1-i)});
+    if(item.faceUp){
+     const artwork=document.createElement('div');artwork.className='table-pile-artwork';artwork.style.transform='rotate('+(item.reversed?180:0)+'deg)';
+     artwork.innerHTML=presentation.mark(card,appearance);face.append(artwork);
+    }else{face.innerHTML='<div class="face back"></div>';presentation.back(face.firstElementChild)}
+    holder.append(face);
+   }
+   layer.append(holder);
+  }
+  function stock(kind,list,position){
+   if(!list?.length)return;
+   const node=document.createElement('div');node.className='retained-stock retained-stack-depth';
+   node.dataset.retainedToolId=tool.id;node.dataset.retainedStock=kind;
+   const appearance=presentation.appearance(list[0]);
+   presentation.dimensions(node,m,appearance);
+   const sw=surface.offsetWidth||1,sh=surface.offsetHeight||1;
+   const width=parseFloat(node.style.width),height=parseFloat(node.style.height);
+   const x=Math.max(18,Math.min(position.x*sw/100,sw-width-18));
+   const y=Math.max(18,Math.min(position.y*sh/100,sh-height-18));
+   node.style.left=x+'px';node.style.top=y+'px';
+   node.innerHTML='<div class="face back"></div>';presentation.back(node.firstElementChild);
+   if(settings.labels){const count=document.createElement('span');count.className='retained-stock-count';count.textContent=(kind==='removed'?'除外 ':'山札 ')+list.length+'枚';node.append(count)}
+   stocks.append(node);
+  }
+  stock('deck',w.state.deck,w.settings.deckPosition||spreadDeckPosition(w.settings.spread)||{x:3.5,y:83});
+  stock('removed',w.state.removed,{x:6,y:5.8});
  }
 }
 function createCardPresentation(item,index,m,presentation=liveCardPresentation()) {const c=presentation.card(item);const node=document.createElement('div');node.className='card'+(item.faceUp?' faceup':'')+(item.reversed?' no-reversal-spin':'');if(c.lotItem)node.classList.add('lot-stock-card');node.dataset.index=index;node.dataset.appearance=presentation.appearance(item);presentation.dimensions(node,m,node.dataset.appearance);if(node.dataset.appearance==='worn'){node.dataset.wearVariant=wearVariant(item);if(wornMaterialAvailable(item.id))node.dataset.wornAsset='true'}if(item.sourceDeck){node.dataset.sourceDeck=item.sourceDeck;node.dataset.backTone=presentation.backTone(item.sourceDeck)}if(item.significator){node.dataset.significator='true';node.title='シグニフィケイター';}const crossOpen=presentation.spread==='celtic'&&item.slot===1&&item.faceUp&&!item.manualMoved;
@@ -6753,7 +6799,7 @@ function activateRetainedCard(instanceId,definitionId=null){
    if(!definitionId||!($('deckLibrarySelect')&&[...$('deckLibrarySelect').options].some(o=>o.value===definitionId)))return false;
    const defaults=initialDeckSettings(definitionId),bp=blueprintFor(definitionId),deck=deckLibrary.find(d=>d.id===definitionId);
    const ids=(bp?TabulaDeckBlueprint.generate(bp):cards).map(c=>c.id);
-   const config={...createDefaultSettings(),...defaults,deckId:definitionId,spread:'free',cardDesign:bp?'simple':deck?.faceStyle||'standard',cardBackColor:deck?.backColor||defaults.cardBackColor};
+   const config={...createDefaultSettings(),...defaults,deckId:definitionId,spread:'free',cardDesign:bp?'simple':deck?.faceStyle||'standard',cardBackColor:deck?.backColor||defaults.cardBackColor,deckPosition:{x:Math.min(75,3.5+inventory.tools.length*18),y:83}};
    const selected=cardsForPool(definitionId,config.pool,ids,bp);
    const stock=randomize(TabulaPhysicalIdentity.nextReading(null,selected,{reversals:config.reversals}));
    prepared={settings:config,state:{deck:stock,placed:[],removed:[],tablePiles:[],cutStage:null,selected:null,completionShown:false,dealCheckpoint:null},customIds:ids,zoom:spreadCardSize('free')};
@@ -6780,7 +6826,7 @@ function activateRetainedCard(instanceId,definitionId=null){
 }
 function syncSharedSurface(){
  const shared=sharedSurfaceEnabled();
- if($('retainedCardLayer'))$('retainedCardLayer').hidden=!shared;
+ for(const id of ['retainedCardLayer','retainedStockLayer'])if($(id))$(id).hidden=!shared;
  document.body.classList.toggle('tabula-shared-surface',shared);
  document.body.classList.toggle('tabula-shared-dice-present',shared&&!!mainToolState.dice?.poses?.some(p=>p.visible));
  const passive=shared&&isDiceTool(activeToolId());
