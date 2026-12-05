@@ -756,7 +756,7 @@ window.TabulaDiceTable={
   physicalChange(saved);emitDice();
   return true;
  },
- busy(){return rolling||mixing},
+ busy(){return rolling||mixing||!!manualDieDrag},
  resize(){if(renderer&&felt.clientWidth>0&&felt.clientHeight>0)updateDimensions()},
  isReady(){return ready},
  getMode(){return current.id}
@@ -2081,7 +2081,56 @@ bindMixHold(mixButton);
 bindMixHold(document.getElementById('diceQuickMix'));
 button.addEventListener('click',()=>releaseDice());
 const guide=diceDOM.getElementById('throwGuide'),startPoint=diceDOM.getElementById('startPoint'),line=diceDOM.getElementById('throwLine'),arrow=diceDOM.getElementById('throwArrow');
-let gesture=null,suppressClick=false;
+let gesture=null,suppressClick=false,manualDieDrag=null;
+function diePlanePoint(event,height){
+ const r=renderer.domElement.getBoundingClientRect();
+ if(!r.width||!r.height)return null;
+ diceRaycaster.setFromCamera({x:2*(event.clientX-r.left)/r.width-1,y:1-2*(event.clientY-r.top)/r.height},camera);
+ return diceRaycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-height),new THREE.Vector3());
+}
+function beginManualDieDrag(event){
+ if(!recordedResults||held)return false;
+ const index=pickTableDie(event),die=objects[index];
+ if(!die?.mesh.visible||!Number.isInteger(recordedResults[index]))return false;
+ const p=die.body.translation(),origin={x:p.x,y:p.y,z:p.z};
+ const point=diePlanePoint(event,origin.y);
+ if(!point)return false;
+ manualDieDrag={id:event.pointerId,die,origin,point,x:event.clientX,y:event.clientY,before:captureDice(),moved:false};
+ felt.setPointerCapture(event.pointerId);
+ return true;
+}
+function moveManualDieDrag(event){
+ const d=manualDieDrag;
+ if(!d||event.pointerId!==d.id)return false;
+ if(!d.moved&&Math.hypot(event.clientX-d.x,event.clientY-d.y)<8)return true;
+ const point=diePlanePoint(event,d.origin.y);
+ if(!point)return true;
+ d.moved=true;
+ const radius=d.die.radius,limitX=Math.max(0,width/2-radius),limitZ=Math.max(0,depth/2-radius);
+ const x=Math.max(-limitX,Math.min(limitX,d.origin.x+point.x-d.point.x));
+ const z=Math.max(-limitZ,Math.min(limitZ,d.origin.z+point.z-d.point.z));
+ // Leave other dice untouched; do not place two solids inside one another.
+ const blocked=objects.some(other=>other!==d.die&&other.mesh.visible&&Math.hypot(other.body.translation().x-x,other.body.translation().z-z)<(radius+other.radius)*.85);
+ if(!blocked){
+  d.die.body.setTranslation({x,y:d.origin.y,z},false);
+  syncMeshes();
+ }
+ felt.style.cursor='grabbing';
+ return true;
+}
+function finishManualDieDrag(event,cancel=false){
+ const d=manualDieDrag;
+ if(!d||event.pointerId!==d.id)return false;
+ if(!cancel)moveManualDieDrag(event);
+ manualDieDrag=null;felt.style.cursor='';
+ if(cancel){d.die.body.setTranslation(d.origin,false);syncMeshes();suppressClick=true;return true}
+ if(d.moved){
+  suppressClick=true;
+  physicalChange(d.before);
+  showResults(recordedResults);emitDice();
+ }
+ return true;
+}
 const diceRaycaster=new THREE.Raycaster();
 function pickTableDie(event) {
  const rect=renderer.domElement.getBoundingClientRect();
@@ -2115,15 +2164,18 @@ function drawGuide(x,y,dx,dy){
 }
 felt.addEventListener('pointerdown',event=>{
  if(event.isPrimary)suppressClick=false;
- if(inspectingDice||!ready||rolling||!held||mixing||!event.isPrimary||event.button!==0)return;
+ if(inspectingDice||!ready||rolling||mixing||!event.isPrimary||event.button!==0)return;
+ if(!held){beginManualDieDrag(event);return}
  const p=local(event);gesture={id:event.pointerId,x:event.clientX,y:event.clientY,localX:p.x,localY:p.y,time:performance.now()};
  felt.setPointerCapture(event.pointerId);drawGuide(p.x,p.y,0,0);
 });
 felt.addEventListener('pointermove',event=>{
+ if(moveManualDieDrag(event))return;
  if(!gesture||gesture.id!==event.pointerId)return;
  drawGuide(gesture.localX,gesture.localY,event.clientX-gesture.x,event.clientY-gesture.y);
 });
 felt.addEventListener('pointerup',event=>{
+ if(finishManualDieDrag(event))return;
  if(!gesture||gesture.id!==event.pointerId)return;
  const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
  const distance=Math.hypot(dx,dy),elapsed=Math.max(1,performance.now()-gesture.time);
@@ -2134,7 +2186,8 @@ felt.addEventListener('pointerup',event=>{
  const gestureBoost=Math.max(.72,Math.min(1.25,.8+distance/650+(distance/elapsed)*.08));
  suppressClick=true;releaseDice({direction:{x:dx/distance,y:dy/distance},gestureBoost});
 });
-felt.addEventListener('pointercancel',()=>{gesture=null;guide.style.display='none'});
+felt.addEventListener('pointercancel',event=>{finishManualDieDrag(event,true);gesture=null;guide.style.display='none'});
+felt.addEventListener('lostpointercapture',event=>{finishManualDieDrag(event,true)});
 felt.addEventListener('click',event=>{
  if(suppressClick){suppressClick=false;return}
  if(inspectingDice){
