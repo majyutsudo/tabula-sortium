@@ -273,7 +273,11 @@ test('full backup round trip preserves retained decks, active instance and settl
  });
  await select(lenId);
  const ids=await inventory();
- const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#exportAll').click()]);
+ const downloadPromise=page.waitForEvent('download',{timeout:15000});
+ const [download]=await Promise.all([downloadPromise,(async()=>{
+  await page.locator('#exportAll').click();
+  await expect(page.locator('#status')).toHaveText('全データのバックアップを書き出しました。');
+ })()]);
  const stream=await download.createReadStream();
  let raw='';for await(const chunk of stream)raw+=chunk.toString();
  const backup=JSON.parse(raw);
