@@ -122,3 +122,63 @@ test('shared tabletop resizing preserves card positions and settled dice in eith
  await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
  await verify(originalScale);
 });
+
+test('manual die drag preserves faces, other dice, card reading and undo',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await placed(page)).length).toBe(1);
+ const cards=await placed(page);
+ await page.evaluate(()=>window.TabulaDiceWorkspace.chooseSet());
+ await page.locator('#diceSetDialog').getByRole('button',{name:/^2ダイス/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ const before=await page.evaluate(()=>{
+  const engine=window.TabulaDiceTable,initial=engine.snapshot();
+  initial.held=false;delete initial.heldIndices;
+  initial.results=[1,1];
+  initial.poses=[-2,2].map(x=>({p:{x,y:.5,z:0},q:{x:0,y:0,z:0,w:1},visible:true}));
+  engine.restore(initial,'normal');
+  const settled=engine.snapshot();window.TabulaTableTools.saveDice(settled);return settled;
+ });
+ const snapshot=()=>page.evaluate(()=>window.TabulaDiceTable.snapshot());
+ // Locate a real rendered die using its existing screen-space hit test.
+ // Search the left half only: the fixture places the second die on the right.
+ const source=await page.evaluate(()=>{
+  const r=document.querySelector('#dice-felt canvas').getBoundingClientRect();
+  const engine=window.TabulaDiceTable;
+  for(let y=.35;y<=.65;y+=.015)for(let x=.12;x<=.45;x+=.015){
+   const p={x:r.left+r.width*x,y:r.top+r.height*y};
+   if(document.elementFromPoint(p.x,p.y)?.closest('#dice-felt')&&engine.hitsTableDie(p.x,p.y))return {...p,delta:r.height*.15};
+  }
+  return null;
+ });
+ expect(source).toBeTruthy();
+ await page.mouse.move(source.x,source.y);
+ await page.mouse.down();
+ await page.mouse.move(source.x,source.y+source.delta,{steps:12});
+ await page.mouse.up();
+ await expect.poll(async()=>Math.abs((await snapshot()).poses[0].p.z-before.poses[0].p.z)).toBeGreaterThan(.3);
+ const moved=await snapshot();
+ expect(moved.results).toEqual(before.results);
+ expect(moved.held).toBe(false);
+ expect(moved.poses[0].q).toEqual(before.poses[0].q);
+ expect(moved.poses[0].p.y).toBe(before.poses[0].p.y);
+ expect(moved.poses[1]).toEqual(before.poses[1]);
+ expect(await placed(page)).toEqual(cards);
+ await expect(page.locator('#tableUndo')).toBeEnabled();
+ await page.locator('#tableUndo').click();
+ await expect.poll(async()=>(await snapshot()).poses).toEqual(before.poses);
+ expect((await snapshot()).results).toEqual(before.results);
+ // Repeat the drag and ensure its final position survives a page reload.
+ await page.mouse.move(source.x,source.y);await page.mouse.down();
+ await page.mouse.move(source.x,source.y+source.delta,{steps:12});await page.mouse.up();
+ await expect.poll(async()=>Math.abs((await snapshot()).poses[0].p.z-before.poses[0].p.z)).toBeGreaterThan(.3);
+ const final=await snapshot();
+ await page.reload();
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ expect((await snapshot()).poses).toEqual(final.poses);
+ expect((await snapshot()).results).toEqual(before.results);
+ expect(await placed(page)).toEqual(cards);
+});
