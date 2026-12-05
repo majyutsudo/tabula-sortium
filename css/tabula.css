@@ -2288,6 +2288,15 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
 .toolbar-deck-option.secondary{color:#c4c0b3}
 .toolbar-deck-option:hover,.toolbar-deck-option:focus-visible{background:#45523e;outline:1px solid #ad9162}
 .toolbar-deck-option.selected{background:#554d36;color:#f9e8c4}
+/* Keep each retained instrument and its removal action on the same row. */
+.toolbar-shared-tool-row{display:flex;align-items:stretch;gap:3px;min-width:0}
+.toolbar-shared-tool-row>[data-tool-instance-id]{flex:1 1 0;min-width:0;width:auto}
+.toolbar-shared-tool-row>.toolbar-shared-remove{flex:0 0 34px;width:34px;min-width:0;padding:6px 0!important;text-align:center;font-size:18px;line-height:1;color:#c4b59b}
+.toolbar-shared-tool-row>.toolbar-shared-remove:hover,.toolbar-shared-tool-row>.toolbar-shared-remove:focus-visible{color:#f4d9be;background:#62413b}
+@media(max-width:780px){
+ .toolbar-shared-tool-row>.toolbar-shared-remove{flex-basis:44px;width:44px;min-height:44px}
+ .toolbar-shared-tool-row>[data-tool-instance-id]{min-height:44px}
+}
 #desktopTableViews{width:148px!important;flex-basis:148px!important;grid-template-columns:17px repeat(4,minmax(0,1fr));gap:1px}
 #desktopTableViews>button{height:34px}
 .toolbar-spread-shortcut>span{display:none!important}
