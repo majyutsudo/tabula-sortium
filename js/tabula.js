@@ -1630,7 +1630,7 @@ function captureTableUndo(){return dualSession||spreadWorkbench?null:{spread:set
 function syncTableUndo(){const b=$('tableUndo');if(b){if(window.TabulaLotWorkspace?.isActive()){b.disabled=!window.TabulaLotWorkspace.canUndo();return}if(document.body.classList.contains('tabula-dice-mode')){b.disabled=!TabulaToolCapabilities.forTool('dice:normal').undo||!window.TabulaDiceTable?.canUndo?.();return}const last=tableUndo.at(-1);b.disabled=!last||!!dualSession||!!spreadWorkbench||last.spread!==settings.spread||last.deckId!==settings.deckId}}
 function rememberTableUndo(before){if(!before||dualSession||spreadWorkbench||before.state===JSON.stringify(state))return;tableUndo.push(before,{state:JSON.stringify(state)});syncTableUndo()}
 function clearTableUndo(){tableUndo.clear();syncTableUndo()}
-function undoTableEdit(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.undo();return}if(document.body.classList.contains('tabula-dice-mode')){if(TabulaToolCapabilities.forTool('dice:normal').undo&&window.TabulaDiceTable?.undo?.())setStatus('直前のダイス操作を取り消しました。');syncTableUndo();return}if(TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()||openingBusy)return;if(!tableUndo.length||dualSession||spreadWorkbench)return;const before=tableUndo.at(-1);if(before.spread!==settings.spread||before.deckId!==settings.deckId){clearTableUndo();return}tableUndo.pop();state=JSON.parse(before.state);setCardSize(before.cardSize,false);render();saveLocal();syncTableUndo();setStatus('直前の卓上操作を取り消しました。')}
+function undoTableEdit(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.undo();return}if(document.body.classList.contains('tabula-dice-mode')){if(TabulaToolCapabilities.forTool('dice:normal').undo&&window.TabulaDiceTable?.undo?.())setStatus('直前のダイス操作を取り消しました。');syncTableUndo();return}if(TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()||openingBusy)return;if(!tableUndo.length||dualSession||spreadWorkbench)return;const before=tableUndo.at(-1);if(before.spread!==settings.spread||before.deckId!==settings.deckId){clearTableUndo();return}tableUndo.pop();state=JSON.parse(before.state);if(!sharedScaleLocked())setCardSize(before.cardSize,false);render();saveLocal();syncTableUndo();setStatus('直前の卓上操作を取り消しました。')}
 $('tableUndo').onclick=undoTableEdit;
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z'||e.target.closest('input,textarea,select,[contenteditable="true"]')||$('tableUndo')?.disabled||TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()||$('modalBg').classList.contains('open'))return;e.preventDefault();undoTableEdit()});
 let activeBodyRotation=null,ignoreRotationClickUntil=0;
@@ -2116,7 +2116,7 @@ function renderRetainedCards(){
  for(const tool of parkedCardTools.tools){
   if(tool.id===liveCardInstanceId)continue;
   const w=tool.state;if(!w?.state||!w.settings)continue;
-  const m={...base,w:base.w*w.zoom/zoom,h:base.h*w.zoom/zoom};
+  const m=base;
   const presentation=retainedCardPresentation(w.settings);
   for(const [index,item] of w.state.placed.entries()){
    if(!presentation.card(item))continue;
@@ -4088,7 +4088,7 @@ function restoreCardSnapshot(v){
  const layout=snapshotTableSettings(v);
  Object.assign(settings,layout);
  state=TabulaPhysicalIdentity.ensureSingle({...snapshotStockForTable(v,null),cutStage:null,selected:null,completionShown:false});
- setCardSize(validCardSize(v.settings?.cardSize)?v.settings.cardSize:spreadCardSize(settings.spread));
+ if(!sharedScaleLocked())setCardSize(validCardSize(v.settings?.cardSize)?v.settings.cardSize:spreadCardSize(settings.spread));
  sync();render();const persisted=saveLocal();closeModal();
  setStatus(persisted?'「'+v.name+'」を復元しました。':'卓には復元しましたが、自動保存に失敗しました。');
  window.scrollTo({top:0,behavior:'instant'});
@@ -4323,7 +4323,7 @@ function saveLocal(){
   settings.deckBackColors={builtin:settings.deckId==='builtin'&&settings.cardBackColor!=='green'&&Object.hasOwn(TABULA_BACK_PALETTE,settings.cardBackColor)?settings.cardBackColor:'sepia',[BUILTIN_LENORMAND.id]:'green'};
   if(settings.deckId==='builtin')settings.cardBackColor=settings.deckBackColors.builtin;
  }
- if(!catalogueFor(settings.deckId)){settings.deckId='builtin';settings.pool='all';settings.cardDesign='standard';customIds=cards.map(c=>c.id);sync();initialize();setStatus('標準デッキに切り替えました。');return}settings.dealSkipFirst=0;settings.dealSkipSchedule='';if(!settings.spreadDealOrders||typeof settings.spreadDealOrders!=='object')settings.spreadDealOrders={};workspaceRestoreFailed=false;state=restoredState;initializePresetFrames(state,settings.spread);customIds=data.customIds||customIds;if(Array.isArray(data.recipes)&&data.recipes.length){recipes=[recipes[0],...data.recipes.filter(r=>r.id!=='single'&&Array.isArray(r.steps))];const single=data.recipes.find(r=>r.id==='single');if(single&&Array.isArray(single.steps)&&single.steps.length)recipes[0]={...single,name:'単独シャッフル'};}recipeId=recipes.some(r=>r.id===data.recipeId)?data.recipeId:'single';setCardSize(data.environmentStart&&validCardSize(data.settings?.cardSize)?data.settings.cardSize:settings.spread==='grandStar'?spreadCardSize('grandStar'):((!state.deck.length||state.placed.length||(state.tablePiles||[]).some(pile=>pile.cards.length))?(validCardSize(data.settings?.cardSize)?data.settings.cardSize:zoom):spreadCardSize(settings.spread)));syncRecipes();sync();render();setStatus('保存した卓を復元しました。')}catch(e){workspaceRestoreFailed=true;setStatus(String(e?.message||'').includes('duplicate')?'保存データ内でカードのIDが重複しています。復元できません。':'保存データの復元に失敗しました。')}}function updateDealRuleSummary(){const n=Number(settings.dealSkipFirst)||0,s=(settings.dealSkipSchedule||'').trim(),el=$('dealRuleSummary');if(!el)return;el.textContent=(n||s)?[n?`最初に${n}枚`:null,s?'途中除外あり':null].filter(Boolean).join(' / '):'設定なし'}
+ if(!catalogueFor(settings.deckId)){settings.deckId='builtin';settings.pool='all';settings.cardDesign='standard';customIds=cards.map(c=>c.id);sync();initialize();setStatus('標準デッキに切り替えました。');return}settings.dealSkipFirst=0;settings.dealSkipSchedule='';if(!settings.spreadDealOrders||typeof settings.spreadDealOrders!=='object')settings.spreadDealOrders={};workspaceRestoreFailed=false;state=restoredState;initializePresetFrames(state,settings.spread);customIds=data.customIds||customIds;if(Array.isArray(data.recipes)&&data.recipes.length){recipes=[recipes[0],...data.recipes.filter(r=>r.id!=='single'&&Array.isArray(r.steps))];const single=data.recipes.find(r=>r.id==='single');if(single&&Array.isArray(single.steps)&&single.steps.length)recipes[0]={...single,name:'単独シャッフル'};}recipeId=recipes.some(r=>r.id===data.recipeId)?data.recipeId:'single';setCardSize((data.environmentStart||sharedScaleLocked())&&validCardSize(data.settings?.cardSize)?data.settings.cardSize:settings.spread==='grandStar'?spreadCardSize('grandStar'):((!state.deck.length||state.placed.length||(state.tablePiles||[]).some(pile=>pile.cards.length))?(validCardSize(data.settings?.cardSize)?data.settings.cardSize:zoom):spreadCardSize(settings.spread)));syncRecipes();sync();render();setStatus('保存した卓を復元しました。')}catch(e){workspaceRestoreFailed=true;setStatus(String(e?.message||'').includes('duplicate')?'保存データ内でカードのIDが重複しています。復元できません。':'保存データの復元に失敗しました。')}}function updateDealRuleSummary(){const n=Number(settings.dealSkipFirst)||0,s=(settings.dealSkipSchedule||'').trim(),el=$('dealRuleSummary');if(!el)return;el.textContent=(n||s)?[n?`最初に${n}枚`:null,s?'途中除外あり':null].filter(Boolean).join(' / '):'設定なし'}
 function updateStandaloneAvailability(){const cutting=!!document.getElementById('physicalCutOverlay');const noWash=settings.quickWashDirection==='none',noCut=Number(settings.cutCount)===0;const w=$('quickWash'),c=$('quickCut');if(w){w.disabled=noWash||cutting;w.title=cutting?'カット中はウォッシュできません':noWash?'単独ウォッシュは「なし」に設定されています':'単独ウォッシュを実行'}for(const id of ['quickShuffle']){const button=$(id);if(button)button.disabled=cutting||shuffleBusy}if(c){c.disabled=noCut||cutting;c.title=cutting?'カット中です':noCut?'カットは「なし」に設定されています':'山札をカット'}for(const id of ['quickDeal','quickOpen','quickRevealAll']){const button=$(id);if(button&&cutting)button.disabled=true}}function sync(){if(settings.deckId==='simple'){settings.deckId='builtin';settings.cardDesign='standard'}syncDeckReversals();if(activeBlueprint())settings.cardDesign='simple';else if(activeDeck())settings.cardDesign=activeDeck().faceStyle||'standard';else if(settings.deckId==='builtin')settings.cardDesign='standard';updateAppearanceControls();refreshDeckPicker();$('cardLanguage').value=effectiveCardLanguage();$('tableCardLanguage').value=settings.tableCardLanguage||'linked';$('pipBackground').value=effectivePipBackground();if(['cups','swords','wands','pentacles'].includes(settings.pool)){customIds=cards.filter(c=>c.suit===settings.pool).map(c=>c.id);settings.pool='custom'}$('cardDesign').value=settings.cardDesign==='standard'?'standard':'simple';const poolInput=$('pool');
  const poolOptions=cardPoolOptions(settings.deckId);
  syncCardPoolOptions(poolInput,poolOptions);
@@ -5255,7 +5255,8 @@ function syncCardSizeButtonState(){
  window.TabulaToolSize.paint({percent:Math.round(zoom*100),minReached:zoom<=.800001,maxReached:zoom>=2.299999});
 }
 function updateCardSizeQuickValue(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.syncToolbar();return}if(document.body.classList.contains('tabula-dice-mode'))return;window.TabulaToolSize.value(Math.round(zoom*100));}function setCardSize(value,persist=true){zoom=validCardSize(value)?value:defaultCardSize();updateCardSizeQuickValue();syncCardSizeButtonState();for(const id of ['cardSizeScale','spreadCardSize']){const input=$(id);if(input)input.value=zoom;}if(persist){settings.cardSize=zoom;try{localStorage.setItem('tabula_card_size_v2',String(zoom))}catch(e){}}}
-function applySpreadCardSize(id,persist=true){setCardSize(spreadCardSize(id),persist)}
+function sharedScaleLocked(){return sharedSurfaceEnabled()&&!spreadWorkbench&&(parkedCardTools.tools.some(t=>t.id!==liveCardInstanceId)||!!mainToolState.dice||isDiceTool(activeToolId()))}
+function applySpreadCardSize(id,persist=true){if(!sharedScaleLocked())setCardSize(spreadCardSize(id),persist)}
 
 /* Card magnification is distinct from the table-camera zoom. One shared entry
    handles desktop controls and applies the same value with or without tables. */
@@ -6853,16 +6854,16 @@ function activateRetainedCard(instanceId,definitionId=null){
    if(!definitionId||!($('deckLibrarySelect')&&[...$('deckLibrarySelect').options].some(o=>o.value===definitionId)))return false;
    const defaults=initialDeckSettings(definitionId),bp=blueprintFor(definitionId),deck=deckLibrary.find(d=>d.id===definitionId);
    const ids=(bp?TabulaDeckBlueprint.generate(bp):cards).map(c=>c.id);
-   const config={...createDefaultSettings(),...defaults,deckId:definitionId,spread:'free',cardDesign:bp?'simple':deck?.faceStyle||'standard',cardBackColor:deck?.backColor||defaults.cardBackColor,deckPosition:newSharedStockPosition(spreadCardSize('free'))};
+   const config={...createDefaultSettings(),...defaults,deckId:definitionId,spread:'free',cardDesign:bp?'simple':deck?.faceStyle||'standard',cardBackColor:deck?.backColor||defaults.cardBackColor,deckPosition:newSharedStockPosition(zoom)};
    const selected=cardsForPool(definitionId,config.pool,ids,bp);
    const stock=randomize(TabulaPhysicalIdentity.nextReading(null,selected,{reversals:config.reversals}));
-   prepared={settings:config,state:{deck:stock,placed:[],removed:[],tablePiles:[],cutStage:null,selected:null,completionShown:false,dealCheckpoint:null},customIds:ids,zoom:spreadCardSize('free')};
+   prepared={settings:config,state:{deck:stock,placed:[],removed:[],tablePiles:[],cutStage:null,selected:null,completionShown:false,dealCheckpoint:null},customIds:ids,zoom};
   }
   const result=model.switchCard(inventory,previousId,previous,instanceId,settings,prepared);
   const w=result.workspace;
   if(!TabulaStorage.validateReading(w.state,catalogueFor(w.settings.deckId)))throw Error('Invalid retained deck');
   parkedCardTools=result.table;liveCardInstanceId=instanceId;
-  settings=w.settings;state=w.state;customIds=w.customIds;setCardSize(w.zoom,false);
+  settings=w.settings;state=w.state;customIds=w.customIds;settings.cardSize=zoom;setCardSize(zoom,false);
   lastRenderedSpread=settings.spread;selectCardUndo(previousId,instanceId);finishedCache.clear();
   mainToolState={id:'card:'+settings.deckId,dice:previousMainTool.dice};
   sync();render();notifyTool();
@@ -6873,7 +6874,7 @@ function activateRetainedCard(instanceId,definitionId=null){
   if(liveCardInstanceId!==previousId)selectCardUndo(liveCardInstanceId,previousId);
   parkedCardTools=previousInventory;liveCardInstanceId=previousId;
   const w=model.restoreCardWorkspace(previous,settings);
-  settings=w.settings;state=w.state;customIds=w.customIds;setCardSize(w.zoom,false);
+  settings=w.settings;state=w.state;customIds=w.customIds;settings.cardSize=zoom;setCardSize(zoom,false);
   mainToolState=previousMainTool;lastRenderedSpread=settings.spread;
   sync();render();notifyTool();setStatus('デッキを切り替えられませんでした：'+e.message);return false;
  }
