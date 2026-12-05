@@ -181,3 +181,57 @@ test('card undo histories remain independent across retained deck switches',asyn
  await select('main-card');
  await expect(page.locator('#tableUndo')).toBeDisabled();
 });
+
+test('saved readings contain only the currently active instrument',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ const history=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('tabula_sortium_history_v034')||'[]'));
+ const save=async name=>{
+  await page.locator('#quickSnapshotSave').click();
+  await page.locator('#snapshotName').fill(name);
+  await page.locator('#snapConfirm').click();
+  await expect.poll(async()=>(await history()).some(r=>r.name===name)).toBe(true);
+  return (await history()).find(r=>r.name===name);
+ };
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+ const tarot=await reading(page);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+ const len=await reading(page);
+ const record=await save('isolated Lenormand');
+ expect(record.settings.deckId).toBe(len.settings.deckId);
+ expect(record.placed.map(c=>c.id)).toEqual(len.state.placed.map(c=>c.id));
+ expect(record.retainedCards).toBeUndefined();
+ expect(record.dice).toBeUndefined();
+ await page.evaluate(()=>window.TabulaDiceWorkspace.chooseSet());
+ await page.locator('#diceSetDialog').getByRole('button',{name:/^1ダイス/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ await page.evaluate(()=>{
+  const engine=window.TabulaDiceTable,snapshot=engine.snapshot();
+  snapshot.held=false;delete snapshot.heldIndices;
+  snapshot.results=[1];
+  snapshot.poses=[{p:{x:2,y:0.5,z:0},q:{x:0,y:0,z:0,w:1},visible:true}];
+  engine.restore(snapshot,'normal');
+  window.TabulaTableTools.saveDice(engine.snapshot());
+ });
+ const diceRecord=await save('isolated dice');
+ expect(diceRecord.kind).toBe('dice');
+ expect(diceRecord.placed).toEqual([]);
+ expect(diceRecord.deck).toEqual([]);
+ expect(diceRecord.dice.results).toEqual([1]);
+ expect(diceRecord.retainedCards).toBeUndefined();
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ const tarotRecord=await save('isolated Tarot');
+ expect(tarotRecord.settings.deckId).toBe(tarot.settings.deckId);
+ expect(tarotRecord.placed.map(c=>c.id)).toEqual(tarot.state.placed.map(c=>c.id));
+ expect(tarotRecord.dice).toBeUndefined();
+ expect(tarotRecord.retainedCards).toBeUndefined();
+ await expect(page.locator('#retainedCardLayer .card')).toHaveCount(1);
+});
