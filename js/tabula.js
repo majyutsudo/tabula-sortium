@@ -7436,7 +7436,13 @@ function independentTableWorkspace(selectedTool=$('independentDeckSelect').value
  w.backColors={A:settings.cardBackColor||'sepia',B:deckId===BUILTIN_PLAYING.id?playingBackPreference():registered?.backColor||'navy'};
  TabulaMultiWorkspace.validate(w);return w;
 }
+function canEnterLegacyTable(){
+ if(dualSession)return true;
+ if(serializeRetainedCards()?.tools.length||mainToolState.dice){setStatus('複数占具を保持中は追加卓・ダブルデッキを開始できません。必要ならバックアップを保存してから占具を片付けてください。');return false}
+ return true;
+}
 function beginIndependentTable(){
+ if(!canEnterLegacyTable())return;
  if(dualBusy()||(isDiceTool(activeToolId())&&window.TabulaDiceTable?.busy?.())){setStatus('ダイスの投擲・混合が終了してから追加卓を作成してください。');return}
  if(dualSession||storedExtraWorkspace()){setStatus('保存済みの追加卓を片付けてから操作してください。');return}
  if(isDiceTool($('independentDeckSelect').value)){
@@ -7446,6 +7452,7 @@ function beginIndependentTable(){
  createIndependentTable();
 }
 function createIndependentTable(tool,snapshot){
+ if(!canEnterLegacyTable())return false;
  try{
   const w=independentTableWorkspace(tool,snapshot);dualSingleBackup={state:dualClone(state),settings:dualClone(settings),zoom};
   dualSession=w;dualRestoreView();dualSave();dualSwitchTable('table2');
@@ -7482,7 +7489,7 @@ function sharedTableWorkspace(){
  return w;
 }
 function beginSharedTable(){
- if(dualBusy())return;
+ if(!canEnterLegacyTable()||dualBusy())return;
  if(dualSession){if(isSharedTables())dualSwitchTable('table2');else setStatus('二組のデッキを保管してから、共有卓を利用してください。');return}
  if(storedExtraWorkspace()){setStatus('追加卓を再開するか、片付けてください。');return}
  try{
@@ -7849,7 +7856,7 @@ function dualCollect(){
  setStatus('カードを各山札へ回収しました。');return true;
 }
 function dualToggle(){
- if(dualBusy())return;
+ if(!canEnterLegacyTable()||dualBusy())return;
  if(dualSession){
   if(isSharedTables()||isIndependentTables()){
    dualSwitchTable('table1');
@@ -7859,7 +7866,7 @@ function dualToggle(){
   dualSave();dualSession=null;
   const old=dualSingleBackup;dualSingleBackup=null;
   if(old){state=old.state;settings=old.settings;setCardSize(old.zoom,false)}
-  sync();render();dualRefreshControls();
+  sync();render();dualRefreshControls();notifyTool();
   setStatus('一組モードに戻りました（二組の状態は保存済み）。');
   return;
  }
