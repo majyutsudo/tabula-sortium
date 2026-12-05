@@ -153,3 +153,20 @@ body:has(#surface) [data-lenormand-back]::after{
  content:none!important;
  display:none!important;
 }
+
+/* Retained cards are visual only, independent of the active deck's theme. */
+#retainedCardLayer{pointer-events:none!important;z-index:3}
+#retainedCardLayer[hidden]{display:none!important}
+#retainedCardLayer *{pointer-events:none!important}
+body #retainedCardLayer .face.back[data-retained-back="image"]{
+ background-image:var(--retained-back-image)!important;
+ background-color:var(--retained-back-color)!important;
+ background-size:100% 100%!important;background-position:center!important;
+ background-repeat:no-repeat!important;border:0!important;
+}
+body #retainedCardLayer .face.back[data-retained-back="image"]::before,
+body #retainedCardLayer .face.back[data-retained-back="image"]::after{content:none!important;display:none!important}
+body #retainedCardLayer .face.back[data-retained-back="plain"]{
+ background-image:repeating-linear-gradient(45deg,#274740 0,#274740 4px,#19342f 4px,#19342f 8px)!important;
+ background-color:#274740!important;
+}
