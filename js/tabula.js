@@ -6886,12 +6886,11 @@ function activateRetainedCard(instanceId,definitionId=null){
   sync();render();notifyTool();setStatus('デッキを切り替えられませんでした：'+e.message);return false;
  }
 }
-// Probe retained objects without making their presentation layers interactive.
-function retainedCardAtPoint(x,y){
- const layers=['retainedCardLayer','retainedStockLayer'].map($).filter(n=>n&&!n.hidden);
- const objects=layers.flatMap(n=>[...n.querySelectorAll('[data-retained-tool-id]')]);
- if(!objects.length)return null;
- const candidates=objects.filter(n=>{const r=n.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
+// Read-only picking for passive card objects, using actual transformed DOM geometry.
+function passiveCardAtPoint(x,y,includeLive=false){
+ const layers=['retainedCardLayer','retainedStockLayer',...(includeLive?['zone','deck','removedPile']:[])].map($).filter(n=>n&&!n.hidden);
+ const objects=layers.flatMap(n=>n.id==='zone'?[...n.querySelectorAll('.card,.table-pile.pile-is-occupied')]:n.id==='deck'||n.id==='removedPile'?[n]:[...n.querySelectorAll('[data-retained-tool-id]')]);
+ const candidates=objects.filter(n=>{const r=n.getBoundingClientRect();return r.width&&r.height&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
  if(!candidates.length)return null;
  const previous=candidates.map(n=>[n,n.style.getPropertyValue('pointer-events'),n.style.getPropertyPriority('pointer-events')]);
  const inert=layers.map(n=>[n,n.inert]);
@@ -6899,21 +6898,50 @@ function retainedCardAtPoint(x,y){
   for(const [n] of inert)n.inert=false;
   for(const [n] of previous)n.style.setProperty('pointer-events','auto','important');
   const hit=document.elementsFromPoint(x,y).find(n=>candidates.includes(n));
-  return hit?.dataset.retainedToolId||null;
+  return hit?(hit.dataset.retainedToolId||liveCardInstanceId):null;
  }finally{
   for(const [n,value,priority] of previous){if(value)n.style.setProperty('pointer-events',value,priority);else n.style.removeProperty('pointer-events')}
   for(const [n,value] of inert)n.inert=value;
  }
 }
-$('surface').addEventListener('click',event=>{
- if(!sharedSurfaceEnabled()||spreadWorkbench||isDiceTool(activeToolId())||inspectionEnabled()||pilePlacementArmed||event.button!==0||event.detail===0)return;
- // Active objects and controls take precedence over objects drawn below them.
- if(event.target.closest('.card,.table-pile,#deck,#removedPile,.slot,.altar-object,button,input,select,textarea,a'))return;
- const id=retainedCardAtPoint(event.clientX,event.clientY);
+function sharedToolAtPoint(event){
+ if(!sharedSurfaceEnabled()||spreadWorkbench||inspectionEnabled()||pilePlacementArmed||TabulaObjectView.windowHost().any()||TabulaObjectView.revealActive()||window.TabulaDiceTable?.inspectionActive?.()||event.button!==0)return null;
+ if(event.target.closest('.altar-object,button,input,select,textarea,a,#placementTools'))return null;
+ const diceActive=isDiceTool(activeToolId());
+ const engine=window.TabulaDiceTable;
+ if(mainToolState.dice?.poses?.some(p=>p.visible)&&engine?.hitsTableDie?.(event.clientX,event.clientY))return diceActive?null:'main-dice';
+ if(!diceActive&&event.target.closest('.card,.table-pile,#deck,#removedPile,.slot'))return null;
+ // While holding dice, preserve the existing throw gesture and click-to-throw.
+ if(diceActive&&engine?.snapshot?.()?.held)return null;
+ return passiveCardAtPoint(event.clientX,event.clientY,diceActive);
+}
+// Consume the first tap before active card handlers can move, flip or deal.
+// A moved/cancelled pointer never activates a different instrument.
+let sharedTap=null;
+const sharedTapSurface=$('surface');
+sharedTapSurface.addEventListener('pointerdown',event=>{
+ if(!event.isPrimary){sharedTap=null;return}
+ sharedTap=null;
+ if(storageOperationBusy()||drag)return;
+ const id=sharedToolAtPoint(event);
  if(!id)return;
+ sharedTap={id,pointer:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
  event.preventDefault();event.stopImmediatePropagation();
- window.TabulaTableTools.selectSharedTool(id);
+ try{sharedTapSurface.setPointerCapture(event.pointerId)}catch(e){}
 },true);
+sharedTapSurface.addEventListener('pointermove',event=>{
+ if(sharedTap?.pointer!==event.pointerId)return;
+ if(Math.hypot(event.clientX-sharedTap.x,event.clientY-sharedTap.y)>8)sharedTap.moved=true;
+ event.stopImmediatePropagation();
+},true);
+sharedTapSurface.addEventListener('pointerup',event=>{
+ if(sharedTap?.pointer!==event.pointerId)return;
+ const tap=sharedTap;sharedTap=null;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(!tap.moved&&Math.hypot(event.clientX-tap.x,event.clientY-tap.y)<=8&&!storageOperationBusy())window.TabulaTableTools.selectSharedTool(tap.id);
+},true);
+sharedTapSurface.addEventListener('pointercancel',()=>{sharedTap=null},true);
+// A captured pointer's synthetic click targets the surface, not the newly active object.
 function syncSharedSurface(){
  const shared=sharedSurfaceEnabled();
  for(const id of ['retainedCardLayer','retainedStockLayer'])if($(id))$(id).hidden=!shared;
