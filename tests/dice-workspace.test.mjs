@@ -32,7 +32,7 @@ test('independent card state stays mounted during dice mode',()=>{
 test('native physics module is imported once and shares the selector',()=>{
  const adapter=file('js/dice-workspace.js');
  const engine=file('js/dice-table-engine.js');
- assert.match(adapter,/import\('\.\/dice-table-engine\.js\?v=\d+'\)/);
+ assert.match(adapter,/import\('\.\/dice-table-engine\.js\?v=(?:\d+|shared\d+)'\)/);
  assert.match(adapter,/window\.TabulaDiceTable\?\.restore\(snapshot,id\)/);
  assert.match(engine,/window\.TabulaDiceTable=/);
  assert.match(engine,/new THREE\.WebGLRenderer/);
@@ -65,7 +65,9 @@ test('one dice entry opens a set chooser with both fixed-role sets',()=>{
 test('the renderer skips zero-size resize while cards are active',()=>{
  const js=file('js/dice-table-engine.js');
  assert.match(js,/if\(w<80\|\|h<80\)return/);
- assert.match(js,/if\(!document\.body\.classList\.contains\('tabula-dice-mode'\)\)return/);
+ assert.match(js,/const active=document\.body\.classList\.contains\('tabula-dice-mode'\);/);
+ assert.match(js,/if\(!active\)\{/);
+ assert.match(js,/tabula-shared-dice-present/);
 });
 
 test('same TABULA toolbar and layout are kept, only five shortcut buttons swap',()=>{
