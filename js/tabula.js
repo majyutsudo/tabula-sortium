@@ -1056,7 +1056,7 @@ function refreshToolbarDeckPicker(){
    menu.append(choice);
   }
  }
- if(inventory&&!diceActive&&!lotActive){
+ if(inventory&&!lotActive){
   heading('デッキを追加（実験・一時保持）');
   for(const option of entries.filter(o=>standardIds.has(o.value))){
    const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
@@ -6782,9 +6782,9 @@ function activateRetainedCard(instanceId,definitionId=null){
  if(!sharedSurfaceEnabled()||storageOperationBusy()||drag||TabulaObjectView.windowHost().any())return false;
  if(workspaceRestoreFailed)return false;
  if(instanceId===liveCardInstanceId)return window.TabulaTableTools.switchTool('card:'+settings.deckId);
- // First pilot is limited to card mode; dice/lot and additional-table
- // transitions remain owned by the existing adapter.
- if(isDiceTool(activeToolId()))return false;
+ // Keep the settled dice snapshot before changing the active card instance.
+ const previousTool=activeToolId();
+ const previousMainTool={...mainToolState,dice:isDiceTool(previousTool)&&window.TabulaDiceWorkspace?.isContextReady?.()?window.TabulaDiceTable.snapshot():mainToolState.dice};
  const previous=sharedCardSnapshot(),previousId=liveCardInstanceId,previousInventory=parkedCardTools;
  const model=TabulaSharedTable;
  let inventory=parkedCardTools;
@@ -6810,7 +6810,7 @@ function activateRetainedCard(instanceId,definitionId=null){
   parkedCardTools=result.table;liveCardInstanceId=instanceId;
   settings=w.settings;state=w.state;customIds=w.customIds;setCardSize(w.zoom,false);
   lastRenderedSpread=settings.spread;clearTableUndo();finishedCache.clear();
-  mainToolState.id='card:'+settings.deckId;
+  mainToolState={id:'card:'+settings.deckId,dice:previousMainTool.dice};
   sync();render();notifyTool();
   // Persist only the visible card reading, as before. Parked states are
   // intentionally not claimed to survive reload in this pilot.
@@ -6820,7 +6820,7 @@ function activateRetainedCard(instanceId,definitionId=null){
   parkedCardTools=previousInventory;liveCardInstanceId=previousId;
   const w=model.restoreCardWorkspace(previous,settings);
   settings=w.settings;state=w.state;customIds=w.customIds;setCardSize(w.zoom,false);
-  mainToolState.id='card:'+settings.deckId;lastRenderedSpread=settings.spread;
+  mainToolState=previousMainTool;lastRenderedSpread=settings.spread;
   sync();render();notifyTool();setStatus('デッキを切り替えられませんでした：'+e.message);return false;
  }
 }
