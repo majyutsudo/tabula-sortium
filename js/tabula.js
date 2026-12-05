@@ -1617,7 +1617,15 @@ $('rotateDragMode').addEventListener('click',()=>{
 });
 // Rotation mode takes priority over ordinary card/pile dragging. Capture the
 // pointer before per-card listeners can flip, move, stack or withdraw cards.
-const tableUndo=TabulaUndoHistory.create({equal:(a,b)=>a.state===b.state});
+const makeCardUndo=()=>TabulaUndoHistory.create({equal:(a,b)=>a.state===b.state});
+let tableUndo=makeCardUndo();
+const retainedCardUndo=new Map();
+function selectCardUndo(previousId,nextId){
+ retainedCardUndo.set(previousId,tableUndo);
+ tableUndo=retainedCardUndo.get(nextId)||makeCardUndo();
+ retainedCardUndo.delete(nextId);
+ syncTableUndo();
+}
 function captureTableUndo(){return dualSession||spreadWorkbench?null:{spread:settings.spread,deckId:settings.deckId,cardSize:zoom,state:JSON.stringify(state)}}
 function syncTableUndo(){const b=$('tableUndo');if(b){if(window.TabulaLotWorkspace?.isActive()){b.disabled=!window.TabulaLotWorkspace.canUndo();return}if(document.body.classList.contains('tabula-dice-mode')){b.disabled=!TabulaToolCapabilities.forTool('dice:normal').undo||!window.TabulaDiceTable?.canUndo?.();return}const last=tableUndo.at(-1);b.disabled=!last||!!dualSession||!!spreadWorkbench||last.spread!==settings.spread||last.deckId!==settings.deckId}}
 function rememberTableUndo(before){if(!before||dualSession||spreadWorkbench||before.state===JSON.stringify(state))return;tableUndo.push(before,{state:JSON.stringify(state)});syncTableUndo()}
@@ -6813,6 +6821,7 @@ function parseRetainedCards(saved,blueprints,instruments){
 }
 function restoreRetainedCards(saved){
  const parsed=parseRetainedCards(saved);
+ retainedCardUndo.clear();tableUndo.clear();
  parkedCardTools=parsed.inventory;liveCardInstanceId=parsed.liveId;
 }
 function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom})}
@@ -6847,13 +6856,14 @@ function activateRetainedCard(instanceId,definitionId=null){
   if(!TabulaStorage.validateReading(w.state,catalogueFor(w.settings.deckId)))throw Error('Invalid retained deck');
   parkedCardTools=result.table;liveCardInstanceId=instanceId;
   settings=w.settings;state=w.state;customIds=w.customIds;setCardSize(w.zoom,false);
-  lastRenderedSpread=settings.spread;clearTableUndo();finishedCache.clear();
+  lastRenderedSpread=settings.spread;selectCardUndo(previousId,instanceId);finishedCache.clear();
   mainToolState={id:'card:'+settings.deckId,dice:previousMainTool.dice};
   sync();render();notifyTool();
   // Save live and parked card readings in one workspace record.
   if(!saveLocal())throw Error('保存できませんでした');
   storeMainTool();setStatus('操作するカードデッキを切り替えました。');return true;
  }catch(e){
+  if(liveCardInstanceId!==previousId)selectCardUndo(liveCardInstanceId,previousId);
   parkedCardTools=previousInventory;liveCardInstanceId=previousId;
   const w=model.restoreCardWorkspace(previous,settings);
   settings=w.settings;state=w.state;customIds=w.customIds;setCardSize(w.zoom,false);
@@ -7179,6 +7189,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   const before=parkedCardTools;
   if(parkedCardTools.tools.some(t=>t.id===instanceId))parkedCardTools=TabulaSharedTable.remove(parkedCardTools,instanceId);
   if(!saveLocal()){parkedCardTools=before;renderRetainedCards();notifyTool();return false}
+  retainedCardUndo.delete(instanceId);
   renderRetainedCards();notifyTool();setStatus('カードデッキを片付けました。');return true;
  },
  selectSharedTool(instanceId){
