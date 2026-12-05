@@ -514,10 +514,20 @@ test('registered spread can be opened in workbench, aligned, then cancelled with
 });
 
 test('new custom spread is created from a free table and is selectable after reload',async ({page})=>{
+  await page.setViewportSize({width:1440,height:1100});
   await page.locator('#spreadQuickSelect').selectOption('free');
+  // Deal two cards through the real UI, then fix the initial geometry so random
+  // free-table placement cannot make the workbench interaction untestable.
   await page.locator('#quickDeal').click();
   await page.locator('#quickDeal').click();
   await expect.poll(async()=>(await saved(page,WORKSPACE)).state.placed.length).toBe(2);
+  await page.evaluate(key=>{
+   const data=JSON.parse(localStorage.getItem(key));
+   data.state.placed.forEach((card,i)=>Object.assign(card,{x:i?38:30,y:50,angle:0,manualMoved:true,dragOrder:i+1}));
+   localStorage.setItem(key,JSON.stringify(data));
+  },WORKSPACE);
+  await page.reload();
+  await expect(page.locator('#zone .card')).toHaveCount(2);
   await page.locator('#spreadNotebook').click();
   await page.locator('#archiveCapture').click();
   await expect(page.locator('#spreadWorkbench')).toBeVisible();
