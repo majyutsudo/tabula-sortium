@@ -143,3 +143,39 @@ test('three card instances and settled dice retain their independent readings ac
  expect((await reading(page)).state.placed).toEqual(tarot);
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(0);
 });
+
+test('card undo histories remain independent across retained deck switches',async({page})=>{
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+ await expect(page.locator('#tableUndo')).toBeEnabled();
+ const tarot=(await reading(page)).state.placed;
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
+ await expect(page.locator('#tableUndo')).toBeDisabled();
+ const lenId=await page.evaluate(()=>window.TabulaTableTools.sharedInventory().activeId);
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+ await expect(page.locator('#tableUndo')).toBeEnabled();
+ const len=(await reading(page)).state.placed;
+ const select=async id=>{
+  await page.locator('#toolbarDeckButton').click();
+  await page.locator('[data-tool-instance-id="'+id+'"]').click();
+ };
+ await select('main-card');
+ expect((await reading(page)).state.placed).toEqual(tarot);
+ await expect(page.locator('#tableUndo')).toBeEnabled();
+ await page.locator('#tableUndo').click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
+ await expect(page.locator('#retainedCardLayer .card')).toHaveCount(1);
+ await select(lenId);
+ expect((await reading(page)).state.placed).toEqual(len);
+ await expect(page.locator('#tableUndo')).toBeEnabled();
+ await page.locator('#tableUndo').click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
+ await select('main-card');
+ await expect(page.locator('#tableUndo')).toBeDisabled();
+});
