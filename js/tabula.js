@@ -3696,6 +3696,8 @@ function exportAllData(){
     ?JSON.parse(localStorage.getItem(KEY)||'null')
     :{schemaVersion:STORAGE_SCHEMA_VERSION,settings,state,customIds,recipes,recipeId};
   const base=ordinary||{schemaVersion:STORAGE_SCHEMA_VERSION,settings,state,customIds,recipes,recipeId};
+  const retained=serializeRetainedCards();
+  if(retained)base.retainedCards=retained;
   downloadJSON({
    format:EXPORT_FORMAT,version:3,kind:'backup',exportedAt:new Date().toISOString(),
    workspace:base,multiWorkspace,
@@ -3733,7 +3735,7 @@ function validBackupWorkspace(w,blueprints,instruments){
  if(!w||!TabulaStorage.supportsSchema(w.schemaVersion)||!w.settings||!Array.isArray(w.state?.deck))return false;
  const catalogue=catalogueFor(w.settings.deckId,blueprints,instruments);
  if(!catalogue||!TabulaStorage.validateReading(w.state,catalogue))return false;
- try{TabulaPhysicalIdentity.ensureSingle(JSON.parse(JSON.stringify(w.state)))}catch{return false}
+ try{TabulaPhysicalIdentity.ensureSingle(JSON.parse(JSON.stringify(w.state)));parseRetainedCards(w.retainedCards,blueprints,instruments)}catch{return false}
  const knownIds=new Set([...cards,...catalogue].map(c=>c.id));
  return Array.isArray(w.customIds)&&w.customIds.every(id=>knownIds.has(id))
   &&Array.isArray(w.recipes)&&w.recipes.length<=100;
@@ -6795,19 +6797,23 @@ function serializeRetainedCards(){
  const tools=parkedCardTools.tools.filter(t=>t.id!==liveCardInstanceId);
  return tools.length||liveCardInstanceId!=='main-card'?{schema:1,liveId:liveCardInstanceId,tools}:null;
 }
-function restoreRetainedCards(saved){
+function parseRetainedCards(saved,blueprints,instruments){
  const model=TabulaSharedTable;
  let next=model.create();
  if(saved!=null){
   if(saved.schema!==1||typeof saved.liveId!=='string'||!saved.liveId.trim()||!Array.isArray(saved.tools))throw Error('Invalid retained cards');
   for(const tool of saved.tools){
    if(tool.kind!=='card'||tool.id===saved.liveId||tool.definitionId!==tool.state?.settings?.deckId)throw Error('Invalid retained card instance');
-   const w=model.cardWorkspace(tool.state),catalogue=catalogueFor(tool.definitionId);
+   const w=model.cardWorkspace(tool.state),catalogue=catalogueFor(tool.definitionId,blueprints,instruments);
    if(!catalogue||!TabulaStorage.validateReading(w.state,catalogue))throw Error('Invalid retained card reading');
    next=model.add(next,{...tool,state:w},{activate:false});
   }
  }
- parkedCardTools=next;liveCardInstanceId=saved?.liveId||'main-card';
+ return {inventory:next,liveId:saved?.liveId||'main-card'};
+}
+function restoreRetainedCards(saved){
+ const parsed=parseRetainedCards(saved);
+ parkedCardTools=parsed.inventory;liveCardInstanceId=parsed.liveId;
 }
 function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom})}
 function activateRetainedCard(instanceId,definitionId=null){
