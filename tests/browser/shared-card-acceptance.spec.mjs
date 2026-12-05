@@ -150,6 +150,7 @@ test('card undo histories remain independent across retained deck switches',asyn
  await page.locator('#spreadQuickSelect').selectOption('free');
  await page.locator('#quickDeal').click();
  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+ await page.locator('#zone .card').click({button:'right'});
  await expect(page.locator('#tableUndo')).toBeEnabled();
  const tarot=(await reading(page)).state.placed;
  await page.locator('#toolbarDeckButton').click();
@@ -159,6 +160,7 @@ test('card undo histories remain independent across retained deck switches',asyn
  const lenId=await page.evaluate(()=>window.TabulaTableTools.sharedInventory().activeId);
  await page.locator('#quickDeal').click();
  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+ await page.locator('#zone .card').click({button:'right'});
  await expect(page.locator('#tableUndo')).toBeEnabled();
  const len=(await reading(page)).state.placed;
  const select=async id=>{
@@ -169,13 +171,13 @@ test('card undo histories remain independent across retained deck switches',asyn
  expect((await reading(page)).state.placed).toEqual(tarot);
  await expect(page.locator('#tableUndo')).toBeEnabled();
  await page.locator('#tableUndo').click();
- await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
+ await expect.poll(async()=>(await reading(page)).state.placed[0].angle).not.toBe(tarot[0].angle);
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(1);
  await select(lenId);
  expect((await reading(page)).state.placed).toEqual(len);
  await expect(page.locator('#tableUndo')).toBeEnabled();
  await page.locator('#tableUndo').click();
- await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
+ await expect.poll(async()=>(await reading(page)).state.placed[0].angle).not.toBe(len[0].angle);
  await select('main-card');
  await expect(page.locator('#tableUndo')).toBeDisabled();
 });
