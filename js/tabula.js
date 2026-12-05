@@ -972,20 +972,20 @@ function setDeckReversals(enabled){
 }
 function isPlayingBlueprint(b){return !!b&&(b.id===BUILTIN_PLAYING.id||b.playingFamily===true)}
 function isLenormandBlueprint(b){return !!b&&(b.id===BUILTIN_LENORMAND.id||b.lenormandFamily===true)}
-function activeBlueprintNameSet(blueprint=activeBlueprint()){
+function activeBlueprintNameSet(blueprint=activeBlueprint(),preferences=settings){
  if(!blueprint)return 'primary';
- const selected=settings.blueprintNameSets?.[blueprint.id]||'primary';
+ const selected=preferences.blueprintNameSets?.[blueprint.id]||'primary';
  return TabulaDeckBlueprint.nameSets(blueprint).some(s=>s.id===selected)?selected:'primary';
 }
 function workingCards(){
  const blueprint=activeBlueprint();
  return blueprint?blueprintCards(blueprint):cards;
 }
-function blueprintCards(blueprint){
+function blueprintCards(blueprint,preferences=settings){
  if(blueprint.lotStock)return blueprint.cards.map(c=>({...c,group:'other',suit:null,symbol:'',rankLabel:String(c.number??'')}));
  const suits=new Map(blueprint.suits.map(s=>[s.id,s]));
  const ranks=new Map(blueprint.ranks.map(r=>[r.id,r]));
- const nameSet=activeBlueprintNameSet(blueprint);
+ const nameSet=activeBlueprintNameSet(blueprint,preferences);
  return TabulaDeckBlueprint.generate(blueprint).map(c=>{
   const suit=suits.get(c.suitId),rank=ranks.get(c.rankId);
   return {...c,name:isPlayingBlueprint(blueprint)?(c.names?.[nameSet]||(nameSet==='primary'?c.name:TabulaDeckBlueprint.playingName(c,nameSet))):TabulaDeckBlueprint.nameOf(c,nameSet),group:c.kind==='joker'?'joker':TabulaDeckBlueprint.isPlayingCourt(c)?'court':'minor',suit:c.suitId||null,symbol:c.symbol||suit?.symbol||'✦',
@@ -1471,13 +1471,13 @@ function cardMark(c,appearance='standard'){c=displayCard(c);if(activeBlueprint()
  if(settings.cardDesign==='standard' && TABULA_TAROT_IMAGES[c.id])return cardArtworkMarkup(finishedCardSource(c,true,appearance)).replace('class="card-art"','class="card-art tarot-face-art"');
  return simpleCardMarkup(c);
 }
-function blueprintCardMarkup(c,blueprint=activeBlueprint()){
+function blueprintCardMarkup(c,blueprint=activeBlueprint(),preferences=settings){
  if(c.lotItem)return TabulaObjectView.paperFace(c.lotItem).outerHTML;
  if(c.id.startsWith('lenormand-'))return TabulaLenormand.faceMarkup(c,facePrefs.lenormand);
  const originalRank=String(c.rankLabel??'');
  const playingRank=isPlayingBlueprint(blueprint)&&/^([2-9]|10)$/.test(originalRank)&&facePrefs.playing==='roman'
   ?romanValue(Number(originalRank)):originalRank;
- const artwork=TabulaDeckBlueprint.playingFaceMarkup(c,c.symbol,c.cardColor,playingRank,settings.playingOrientationMarks===true);
+ const artwork=TabulaDeckBlueprint.playingFaceMarkup(c,c.symbol,c.cardColor,playingRank,preferences.playingOrientationMarks===true);
  if(artwork)return artwork;
  const line=(!c.suitId&&!c.rankId&&typeof c.oracleLine==='string')?c.oracleLine.trim():'';
  const ink=TabulaDeckBlueprint.inkColor(c.cardColor);
@@ -2046,6 +2046,63 @@ function liveCardPresentation(){
   back:applyPlayingBack
  };
 }
+// Passive cards use explicit deck settings and never borrow the active
+// workspace, event handlers, selection indices or DOM identifiers.
+function retainedCardPresentation(config){
+ const bp=blueprintFor(config.deckId),definition=deckLibrary.find(d=>d.id===config.deckId)||null;
+ const catalogue=bp?blueprintCards(bp,config):cards;
+ const tone=Object.hasOwn(TABULA_BACK_PALETTE,config.cardBackColor)?config.cardBackColor:'sepia';
+ const playingTone=Object.hasOwn(TABULA_BACK_PALETTE,config.playingBackColor)?config.playingBackColor:'burgundy';
+ function back(element){
+  const family=isPlayingBlueprint(bp)?'tabula-playing-cards':isLenormandBlueprint(bp)?'tabula-lenormand':config.cardDesign==='standard'?'tabula-tarot':null;
+  const color=isPlayingBlueprint(bp)?playingTone:tone;
+  if(family){
+   element.dataset.retainedBack='image';
+   element.style.setProperty('--retained-back-image','url("images/decks/'+family+'/backs/'+color+'.webp")');
+   element.style.setProperty('--retained-back-color',TABULA_BACK_PALETTE[color]);
+  }else element.dataset.retainedBack='plain';
+ }
+ return {
+  card:item=>catalogue.find(c=>c.id===item.id),
+  appearance:()=>validAppearance(config.deckAppearance),
+  dimensions(element,m,appearance){
+   const scale=appearance==='pocket'?.82:1;
+   element.style.width=m.w*scale+'px';element.style.height=m.h*scale+'px';
+  },
+  backTone:()=>tone,spread:config.spread,
+  crossShift:m=>window.innerWidth<=780?Math.round(Math.min(30,m.h*.32)):76,
+  mark(c,appearance){
+   if(bp)return blueprintCardMarkup(c,bp,config);
+   if(config.cardDesign==='standard'&&TABULA_TAROT_IMAGES[c.id])return cardArtworkMarkup(finishedCardSource(c,true,appearance,definition,config)).replace('class="card-art"','class="card-art tarot-face-art"');
+   const display={...c,name:definition?.names?.[c.id]||TabulaDeckStore.translatedName(c,definition?.language||config.cardLanguage||'original'),number:c.group==='major'&&definition&&Object.hasOwn(definition.majorNumbers,c.id)?definition.majorNumbers[c.id]:c.number};
+   return simpleCardMarkup(display);
+  },back
+ };
+}
+function renderRetainedCards(){
+ const zone=$('zone'),surface=$('surface');
+ if(!zone||!surface)return;
+ let layer=$('retainedCardLayer');
+ if(!layer){layer=document.createElement('div');layer.id='retainedCardLayer';layer.className='table-zone';layer.inert=true;layer.setAttribute('aria-hidden','true');zone.before(layer)}
+ layer.replaceChildren();
+ if(!sharedSurfaceEnabled()||spreadWorkbench)return;
+ // Match the active zone exactly, including layout-specific CSS.
+ Object.assign(layer.style,{left:zone.offsetLeft+'px',top:zone.offsetTop+'px',width:zone.offsetWidth+'px',height:zone.offsetHeight+'px',transform:'none'});
+ const base=metrics();
+ for(const tool of parkedCardTools.tools){
+  if(tool.id===liveCardInstanceId)continue;
+  const w=tool.state;if(!w?.state||!w.settings)continue;
+  const m={...base,w:base.w*w.zoom/zoom,h:base.h*w.zoom/zoom};
+  const presentation=retainedCardPresentation(w.settings);
+  for(const [index,item] of w.state.placed.entries()){
+   if(!presentation.card(item))continue;
+   const {node}=createCardPresentation(item,index,m,presentation);
+   delete node.dataset.index;
+   node.dataset.retainedToolId=tool.id;
+   layer.append(node);
+  }
+ }
+}
 function createCardPresentation(item,index,m,presentation=liveCardPresentation()) {const c=presentation.card(item);const node=document.createElement('div');node.className='card'+(item.faceUp?' faceup':'')+(item.reversed?' no-reversal-spin':'');if(c.lotItem)node.classList.add('lot-stock-card');node.dataset.index=index;node.dataset.appearance=presentation.appearance(item);presentation.dimensions(node,m,node.dataset.appearance);if(node.dataset.appearance==='worn'){node.dataset.wearVariant=wearVariant(item);if(wornMaterialAvailable(item.id))node.dataset.wornAsset='true'}if(item.sourceDeck){node.dataset.sourceDeck=item.sourceDeck;node.dataset.backTone=presentation.backTone(item.sourceDeck)}if(item.significator){node.dataset.significator='true';node.title='シグニフィケイター';}const crossOpen=presentation.spread==='celtic'&&item.slot===1&&item.faceUp&&!item.manualMoved;
  const move=crossOpen?presentation.crossShift(m):0;
  node.style.left=item.x+'%';node.style.top=`calc(${item.y}% + ${move}px)`;
@@ -2586,7 +2643,7 @@ function render(){
   settings.deckPosition=spreadDeckPosition(settings.spread);
  }
  lastRenderedSpread=settings.spread;
- syncFreeSnapButton();updateNaturalTiltButton();syncSpreadDeckPositionButton();syncTabulaBack();$('surface').classList.toggle('celtic-spread',settings.spread==='celtic');$('surface').classList.toggle('four-seasons-spread',settings.spread==='fourSeasons');updateLiveResults();const m=metrics(),zone=$('zone');$('deck')?.style.setProperty('--deck-tool-size',Math.max(16,Math.min(30,Math.round(m.w*0.18)))+'px');zone.innerHTML='';zone.style.setProperty('--cw',m.w+'px');zone.style.setProperty('--ch',m.h+'px');const assigned=new Set([...occupiedSpreadSlots(),...(state.tablePiles||[]).map(pile=>pile.slot).filter(Number.isInteger)]);refreshSpreadFrames(zone);state.placed.forEach((p,i)=>{const card=cardHTML(p,i,m);if(spreadWorkbench&&spreadWorkbench.chosen.includes(i))card.classList.add('spread-numbered');zone.append(card)});if(spreadWorkbench){state.placed.forEach((p,i)=>{const b=document.createElement('span');b.className='spread-edit-badge'+(spreadWorkbench.chosen.includes(i)?'':' unassigned');const k=spreadWorkbench.chosen.indexOf(i);b.textContent=k<0?'?':String(k+1);b.style.left=`calc(${p.x}% + ${m.w*.48}px)`;b.style.top=`calc(${p.y}% - ${m.h*.48}px)`;zone.append(b)})}if(settings.labels&&!spreadWorkbench){state.placed.forEach(item=>{if(item.slot==null)return;const slot=getSlots()[item.slot];if(!slot)return;zone.append(createPlacedSlotLabel(item,slot,item.slot,m))});getSlots().forEach((p,i)=>{if(assigned.has(i))return;const t=document.createElement('span');t.className='zone-label';t.textContent=window.innerWidth<=780?String(i+1):`${i+1} ${compactGridPositionName(p.name)}`;t.title=`${i+1} ${gridPositionTitle(p.name)}`;if(window.innerWidth<=780)t.classList.add('mobile-num-label');const dist=window.innerWidth<=780?m.h*.52+5:m.h*.52+8;const rad=p.angle*Math.PI/180;t.style.left=`calc(${p.x}% + ${(Math.sin(rad)*dist).toFixed(1)}px)`;t.style.top=`calc(${p.y}% - ${(Math.cos(rad)*dist).toFixed(1)}px)`;t.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;t.style.zIndex=(settings.crossLabelLayer==='front'?'310':'2');zone.append(t)})}renderTablePiles(zone,m);updateCardSelection();const deck=$('deck');const renderedDeckSource=dualSession?.mixed?state.deck[0]?.sourceDeck:(isIndependentTables()?dualSession.activePile:'A');applyPlayingBack(deck,renderedDeckSource);deck.dataset.appearance=appearanceForPile(renderedDeckSource);if(deck.dataset.appearance==='worn')deck.dataset.wearVariant=wearVariant(dualSession?.mixed?state.deck[0]:(isIndependentTables()?state.deck[0]:(dualSession?.piles.A[0]||state.deck[0])));else delete deck.dataset.wearVariant;if(dualSession){deck.dataset.backTone=dualSession.mixed?dualBackTone(state.deck[0]?.sourceDeck):dualBackTone(isIndependentTables()?dualSession.activePile:'A')}else delete deck.dataset.backTone;deck.classList.toggle('empty',dualSession&&!dualSession.mixed&&!isIndependentTables()?dualSession.piles.A.length===0:state.deck.length===0);deck.style.setProperty('--cw',m.w+'px');deck.style.setProperty('--ch',m.h+'px');applyPhysicalCardDimensions(deck,m,deck.dataset.appearance);positionSecondDeck(m);$('surface').classList.toggle('compact-spread',settings.spread!=='celtic');$('spreadNotebook').hidden=!!spreadWorkbench;$('deckCount').textContent=`山札 ${state.deck.length}枚 / 配札 ${state.placed.filter(c=>!c.auxiliaryPile).length}枚 / 別札 ${state.placed.filter(c=>c.auxiliaryPile).length}枚 / 束 ${(state.tablePiles||[]).reduce((n,p)=>n+(p.cards?.length||0),0)}枚 / 除外 ${(state.removed||[]).length}枚`;applyDeckPosition();const removedSize=(state.removed||[]).length;const removedPile=$('removedPile');applyPlayingBack(removedPile.querySelector('.removed-pile-card'),state.removed?.at(-1)?.sourceDeck);removedPile.style.setProperty('--cw',m.w+'px');removedPile.style.setProperty('--ch',m.h+'px');applyPhysicalCardDimensions(removedPile,m,appearanceForCard(state.removed?.at(-1)));removedPile.classList.toggle('visible',removedSize>0);$('removedPileCount').textContent=removedSize+'枚';$('removedPileCount').hidden=!settings.labels;const s=state.selected;if(s!=null&&state.placed[s]){const p=state.placed[s],c=workingCard(p.id),pos=p.slot!=null?getSlots()[p.slot]:null;$('infoText').textContent=`${c.name}（${p.reversed?'逆位置':'正位置'}）${pos?` — ${p.slot+1}. ${pos.name}：${pos.detail}`:' — 自由配置'}`}else if(inspectionEnabled()){$('infoText').textContent='表向きのカードをクリックすると、完成形と説明が開きます。'}else{$('infoText').textContent='カードをクリックすると表裏が切り替わります。ドラッグで移動できます。基本の配札後も、山札から補助カードを自由に追加できます。右クリックで90°回転（PC）。'}$('altar').classList.toggle('hidden',!settings.altar);$('altar').hidden=!settings.altar;$('altar').style.display=settings.altar?'':'none';$('cloth').style.setProperty('--cloth',colors[settings.color][1]);$('clothName').textContent=colors[settings.color][0];$('swatches').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===settings.color));updateCompletionAppearance();}function parseDealSchedule(value){
+ syncFreeSnapButton();updateNaturalTiltButton();syncSpreadDeckPositionButton();syncTabulaBack();$('surface').classList.toggle('celtic-spread',settings.spread==='celtic');$('surface').classList.toggle('four-seasons-spread',settings.spread==='fourSeasons');updateLiveResults();const m=metrics(),zone=$('zone');$('deck')?.style.setProperty('--deck-tool-size',Math.max(16,Math.min(30,Math.round(m.w*0.18)))+'px');zone.innerHTML='';zone.style.setProperty('--cw',m.w+'px');zone.style.setProperty('--ch',m.h+'px');const assigned=new Set([...occupiedSpreadSlots(),...(state.tablePiles||[]).map(pile=>pile.slot).filter(Number.isInteger)]);refreshSpreadFrames(zone);state.placed.forEach((p,i)=>{const card=cardHTML(p,i,m);if(spreadWorkbench&&spreadWorkbench.chosen.includes(i))card.classList.add('spread-numbered');zone.append(card)});if(spreadWorkbench){state.placed.forEach((p,i)=>{const b=document.createElement('span');b.className='spread-edit-badge'+(spreadWorkbench.chosen.includes(i)?'':' unassigned');const k=spreadWorkbench.chosen.indexOf(i);b.textContent=k<0?'?':String(k+1);b.style.left=`calc(${p.x}% + ${m.w*.48}px)`;b.style.top=`calc(${p.y}% - ${m.h*.48}px)`;zone.append(b)})}if(settings.labels&&!spreadWorkbench){state.placed.forEach(item=>{if(item.slot==null)return;const slot=getSlots()[item.slot];if(!slot)return;zone.append(createPlacedSlotLabel(item,slot,item.slot,m))});getSlots().forEach((p,i)=>{if(assigned.has(i))return;const t=document.createElement('span');t.className='zone-label';t.textContent=window.innerWidth<=780?String(i+1):`${i+1} ${compactGridPositionName(p.name)}`;t.title=`${i+1} ${gridPositionTitle(p.name)}`;if(window.innerWidth<=780)t.classList.add('mobile-num-label');const dist=window.innerWidth<=780?m.h*.52+5:m.h*.52+8;const rad=p.angle*Math.PI/180;t.style.left=`calc(${p.x}% + ${(Math.sin(rad)*dist).toFixed(1)}px)`;t.style.top=`calc(${p.y}% - ${(Math.cos(rad)*dist).toFixed(1)}px)`;t.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;t.style.zIndex=(settings.crossLabelLayer==='front'?'310':'2');zone.append(t)})}renderTablePiles(zone,m);updateCardSelection();const deck=$('deck');const renderedDeckSource=dualSession?.mixed?state.deck[0]?.sourceDeck:(isIndependentTables()?dualSession.activePile:'A');applyPlayingBack(deck,renderedDeckSource);deck.dataset.appearance=appearanceForPile(renderedDeckSource);if(deck.dataset.appearance==='worn')deck.dataset.wearVariant=wearVariant(dualSession?.mixed?state.deck[0]:(isIndependentTables()?state.deck[0]:(dualSession?.piles.A[0]||state.deck[0])));else delete deck.dataset.wearVariant;if(dualSession){deck.dataset.backTone=dualSession.mixed?dualBackTone(state.deck[0]?.sourceDeck):dualBackTone(isIndependentTables()?dualSession.activePile:'A')}else delete deck.dataset.backTone;deck.classList.toggle('empty',dualSession&&!dualSession.mixed&&!isIndependentTables()?dualSession.piles.A.length===0:state.deck.length===0);deck.style.setProperty('--cw',m.w+'px');deck.style.setProperty('--ch',m.h+'px');applyPhysicalCardDimensions(deck,m,deck.dataset.appearance);positionSecondDeck(m);$('surface').classList.toggle('compact-spread',settings.spread!=='celtic');$('spreadNotebook').hidden=!!spreadWorkbench;$('deckCount').textContent=`山札 ${state.deck.length}枚 / 配札 ${state.placed.filter(c=>!c.auxiliaryPile).length}枚 / 別札 ${state.placed.filter(c=>c.auxiliaryPile).length}枚 / 束 ${(state.tablePiles||[]).reduce((n,p)=>n+(p.cards?.length||0),0)}枚 / 除外 ${(state.removed||[]).length}枚`;applyDeckPosition();const removedSize=(state.removed||[]).length;const removedPile=$('removedPile');applyPlayingBack(removedPile.querySelector('.removed-pile-card'),state.removed?.at(-1)?.sourceDeck);removedPile.style.setProperty('--cw',m.w+'px');removedPile.style.setProperty('--ch',m.h+'px');applyPhysicalCardDimensions(removedPile,m,appearanceForCard(state.removed?.at(-1)));removedPile.classList.toggle('visible',removedSize>0);$('removedPileCount').textContent=removedSize+'枚';$('removedPileCount').hidden=!settings.labels;const s=state.selected;if(s!=null&&state.placed[s]){const p=state.placed[s],c=workingCard(p.id),pos=p.slot!=null?getSlots()[p.slot]:null;$('infoText').textContent=`${c.name}（${p.reversed?'逆位置':'正位置'}）${pos?` — ${p.slot+1}. ${pos.name}：${pos.detail}`:' — 自由配置'}`}else if(inspectionEnabled()){$('infoText').textContent='表向きのカードをクリックすると、完成形と説明が開きます。'}else{$('infoText').textContent='カードをクリックすると表裏が切り替わります。ドラッグで移動できます。基本の配札後も、山札から補助カードを自由に追加できます。右クリックで90°回転（PC）。'}$('altar').classList.toggle('hidden',!settings.altar);$('altar').hidden=!settings.altar;$('altar').style.display=settings.altar?'':'none';$('cloth').style.setProperty('--cloth',colors[settings.color][1]);$('clothName').textContent=colors[settings.color][0];$('swatches').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===settings.color));updateCompletionAppearance();renderRetainedCards();}function parseDealSchedule(value){
  const plan=new Map(),raw=String(value||'').trim();if(!raw)return plan;
  for(const token of raw.split(/[,，、;；\n]+/)){
   const t=token.trim();if(!t)continue;
@@ -5759,15 +5816,15 @@ function wornMaterialMarkup(id){
  if(!wornMaterialAvailable(id))return '';
  return '<image class="worn-material-layer" href="'+WORN_MATERIAL_ASSETS[id]+'" x="0" y="0" width="300" height="450" preserveAspectRatio="none" pointer-events="none"/>';
 }
-function finishedCardSource(c,tabletop=false,appearance='standard',deckOverride=undefined){
+function finishedCardSource(c,tabletop=false,appearance='standard',deckOverride=undefined,preferences=settings){
  // A gallery-only deck is passed explicitly. Never change settings or the
  // active deck merely to render an illustration in the encyclopedia.
  const d=deckOverride===undefined?activeDeck():deckOverride;
- const language=deckOverride===undefined?effectiveCardLanguage():(d?.language||settings.cardLanguage||'original');
+ const language=deckOverride===undefined?effectiveCardLanguage():(d?.language||preferences.cardLanguage||'original');
  c=deckOverride===undefined?displayCard(c):{...c,
   name:d?.names?.[c.id]||TabulaDeckStore.translatedName(c,language),
   number:c.group==='major'&&d&&Object.hasOwn(d.majorNumbers,c.id)?d.majorNumbers[c.id]:c.number};
- const pipPlain=(deckOverride===undefined?effectivePipBackground():d?.pipBackground||settings.pipBackground||'landscape')==='none';
+ const pipPlain=(deckOverride===undefined?effectivePipBackground():d?.pipBackground||preferences.pipBackground||'landscape')==='none';
  const wornMaterial=appearance==='worn'&&wornMaterialAvailable(c.id);
  const finishOverlay=wornMaterial?wornMaterialMarkup(c.id):'';
  const wornInk=wornMaterial?'#795a40':null;
@@ -6723,6 +6780,7 @@ function activateRetainedCard(instanceId,definitionId=null){
 }
 function syncSharedSurface(){
  const shared=sharedSurfaceEnabled();
+ if($('retainedCardLayer'))$('retainedCardLayer').hidden=!shared;
  document.body.classList.toggle('tabula-shared-surface',shared);
  document.body.classList.toggle('tabula-shared-dice-present',shared&&!!mainToolState.dice?.poses?.some(p=>p.visible));
  const passive=shared&&isDiceTool(activeToolId());
