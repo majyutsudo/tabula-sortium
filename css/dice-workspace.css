@@ -17,6 +17,12 @@ body.tabula-dice-mode .dice-dark-room #dice-felt .corner{visibility:hidden}
 #dice-throwGuide polygon{fill:#ead5a3}
 /* Hide entire card-only layers, including descendants with explicit visibility:visible. */
 body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.table-zone,body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.deck,body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.deck-label,body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.shuffle-layer,body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.removed-pile{display:none!important}
+/* Shared tabletop: dice remain above flat objects, regardless of active tool.
+   Altar (2700) and transient opening/shuffle effects remain above the dice.
+   Isolate the live card zone so its local drag/pile z-values cannot escape. */
+body.tabula-shared-surface #surface>#zone{isolation:isolate;z-index:4}
+body.tabula-shared-surface #surface>#dice-felt{z-index:2600}
+body.tabula-shared-surface.tabula-dice-mode.tabula-shared-dice-present .dice-dark-room #dice-felt{background:transparent}
 /* Experimental passive tool layers must not intercept the active tool. */
 body.tabula-shared-surface.tabula-dice-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile),body.tabula-shared-surface.tabula-dice-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile) *{pointer-events:none!important}
 body.tabula-shared-dice-present:not(.tabula-dice-mode) #dice-felt{display:block;pointer-events:none!important;cursor:default;background:transparent}
