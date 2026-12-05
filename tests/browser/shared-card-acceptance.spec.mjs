@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+const KEY='tabula_sortium_v01';
+const reading=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);
+test('retained card decks restore their own readings when selected by instance',async({page})=>{
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+ const tarot=await reading(page);
+ const target=await page.locator('#deckLibrarySelect option').evaluateAll(options=>options.find(o=>o.textContent.includes('LENORMAND')).value);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
+ await expect.poll(async()=>(await reading(page)).settings.deckId).toBe(target);
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+ const lenormand=await reading(page);
+ const id=await page.evaluate(()=>window.TabulaTableTools.sharedInventory().activeId);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ await expect.poll(async()=>(await reading(page)).settings.deckId).toBe(tarot.settings.deckId);
+ expect((await reading(page)).state.placed).toEqual(tarot.state.placed);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="'+id+'"]').click();
+ await expect.poll(async()=>(await reading(page)).settings.deckId).toBe(target);
+ expect((await reading(page)).state.placed).toEqual(lenormand.state.placed);
+});
