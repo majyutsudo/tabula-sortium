@@ -100,4 +100,28 @@ test('three card instances and settled dice retain their independent readings ac
  expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().poses)).toEqual(dice.poses);
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(2);
  await expect(page.locator('#zone .card')).toHaveCount(1);
+ const remove=async(id,accept=true)=>{
+  await page.locator('#toolbarDeckButton').click();
+  page.once('dialog',dialog=>accept?dialog.accept():dialog.dismiss());
+  await page.locator('[data-remove-shared-tool="'+id+'"]').click();
+ };
+ const inventory=()=>page.evaluate(()=>window.TabulaTableTools.sharedInventory().tools.map(t=>t.id));
+ await remove(lenId,false);
+ expect(await inventory()).toContain(lenId);
+ await remove(lenId);
+ await expect.poll(inventory).not.toContain(lenId);
+ expect(await active()).toBe('main-dice');
+ expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().results)).toEqual(dice.results);
+ await expect(page.locator('#retainedCardLayer .card')).toHaveCount(1);
+ await remove('main-dice');
+ await expect.poll(active).toBe(playId);
+ await expect.poll(inventory).not.toContain('main-dice');
+ expect((await reading(page)).state.placed).toEqual(playing);
+ await remove(playId);
+ await expect.poll(active).toBe('main-card');
+ expect((await reading(page)).state.placed).toEqual(tarot);
+ expect(await inventory()).toEqual(['main-card']);
+ await expect(page.locator('#retainedCardLayer .card')).toHaveCount(0);
+ await page.locator('#toolbarDeckButton').click();
+ await expect(page.locator('[data-remove-shared-tool="main-card"]')).toHaveCount(0);
 });
