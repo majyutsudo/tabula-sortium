@@ -235,3 +235,81 @@ test('saved readings contain only the currently active instrument',async({page})
  expect(tarotRecord.retainedCards).toBeUndefined();
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(1);
 });
+
+test('full backup round trip preserves retained decks, active instance and settled dice',async({page})=>{
+ test.setTimeout(90000);
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ const active=()=>page.evaluate(()=>window.TabulaTableTools.sharedInventory().activeId);
+ const inventory=()=>page.evaluate(()=>window.TabulaTableTools.sharedInventory().tools.map(t=>t.id).sort());
+ const select=async id=>{
+  await page.locator('#toolbarDeckButton').click();
+  await page.locator('[data-tool-instance-id="'+id+'"]').click();
+  await expect.poll(active).toBe(id);
+ };
+ const deal=async()=>{
+  await page.locator('#quickDeal').click();
+  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+  await expect(page.locator('#quickDeal')).toBeEnabled();
+  return (await reading(page)).state.placed;
+ };
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ const tarot=await deal();
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
+ await expect.poll(active).not.toBe('main-card');
+ const lenId=await active(),len=await deal();
+ await page.evaluate(()=>window.TabulaDiceWorkspace.chooseSet());
+ await page.locator('#diceSetDialog').getByRole('button',{name:/^1ダイス/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ const dice=await page.evaluate(()=>{
+  const engine=window.TabulaDiceTable,snapshot=engine.snapshot();
+  snapshot.held=false;delete snapshot.heldIndices;
+  snapshot.results=[1];
+  snapshot.poses=[{p:{x:2,y:0.5,z:0},q:{x:0,y:0,z:0,w:1},visible:true}];
+  engine.restore(snapshot,'normal');
+  const settled=engine.snapshot();window.TabulaTableTools.saveDice(settled);
+  return settled;
+ });
+ await select(lenId);
+ const ids=await inventory();
+ const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#exportAll').click()]);
+ const stream=await download.createReadStream();
+ let raw='';for await(const chunk of stream)raw+=chunk.toString();
+ const backup=JSON.parse(raw);
+ expect(backup.workspace.retainedCards.liveId).toBe(lenId);
+ expect(backup.workspace.retainedCards.tools.find(t=>t.id==='main-card').state.state.placed).toEqual(tarot);
+ expect(backup.workspace.state.placed).toEqual(len);
+ expect(backup.mainToolState.dice.results).toEqual(dice.results);
+ expect(backup.mainToolState.dice.poses).toEqual(dice.poses);
+ // Remove the parked cards and dice before importing, so that the assertions
+ // cannot accidentally pass using the original in-memory state.
+ for(const id of ['main-card','main-dice']){
+  await page.locator('#toolbarDeckButton').click();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('[data-remove-shared-tool="'+id+'"]').click();
+ }
+ await expect.poll(inventory).toEqual([lenId]);
+ // Reject a corrupted retained reading before touching the existing workspace.
+ const bad=JSON.parse(raw);
+ bad.workspace.retainedCards.tools[0].state.state.placed[0].x='invalid';
+ const before=await reading(page);
+ const rejection=page.waitForEvent('dialog').then(async d=>{expect(d.type()).toBe('alert');expect(d.message()).toContain('不正');await d.accept()});
+ await page.locator('#externalFile').setInputFiles({name:'bad-retained.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+ await rejection;
+ expect(await reading(page)).toEqual(before);
+ const confirmation=page.waitForEvent('dialog').then(async d=>{expect(d.type()).toBe('confirm');await d.accept()});
+ const reload=page.waitForEvent('framenavigated',{predicate:f=>f===page.mainFrame()});
+ await page.locator('#externalFile').setInputFiles({name:'shared-table-backup.json',mimeType:'application/json',buffer:Buffer.from(raw)});
+ await confirmation;await reload;
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ await expect.poll(inventory).toEqual(ids);
+ await expect.poll(active).toBe(lenId);
+ expect((await reading(page)).state.placed).toEqual(len);
+ await select('main-card');
+ expect((await reading(page)).state.placed).toEqual(tarot);
+ await select('main-dice');
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().results)).toEqual(dice.results);
+ expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().poses)).toEqual(dice.poses);
+});
