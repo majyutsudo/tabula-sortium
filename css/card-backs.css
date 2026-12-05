@@ -158,15 +158,23 @@ body:has(#surface) [data-lenormand-back]::after{
 #retainedCardLayer{pointer-events:none!important;z-index:3}
 #retainedCardLayer[hidden]{display:none!important}
 #retainedCardLayer *{pointer-events:none!important}
-body #retainedCardLayer .face.back[data-retained-back="image"]{
+body :is(#retainedCardLayer,#retainedStockLayer) .face.back[data-retained-back="image"]{
  background-image:var(--retained-back-image)!important;
  background-color:var(--retained-back-color)!important;
  background-size:100% 100%!important;background-position:center!important;
  background-repeat:no-repeat!important;border:0!important;
 }
-body #retainedCardLayer .face.back[data-retained-back="image"]::before,
-body #retainedCardLayer .face.back[data-retained-back="image"]::after{content:none!important;display:none!important}
-body #retainedCardLayer .face.back[data-retained-back="plain"]{
+body :is(#retainedCardLayer,#retainedStockLayer) .face.back[data-retained-back="image"]::before,
+body :is(#retainedCardLayer,#retainedStockLayer) .face.back[data-retained-back="image"]::after{content:none!important;display:none!important}
+body :is(#retainedCardLayer,#retainedStockLayer) .face.back[data-retained-back="plain"]{
  background-image:repeating-linear-gradient(45deg,#274740 0,#274740 4px,#19342f 4px,#19342f 8px)!important;
  background-color:#274740!important;
 }
+
+/* Display-only physical objects: never enter active stock or pile selectors. */
+#retainedStockLayer{position:absolute;inset:0;z-index:3;pointer-events:none!important}
+#retainedStockLayer[hidden]{display:none!important}
+#retainedStockLayer *{pointer-events:none!important}
+.retained-stock,.retained-pile{position:absolute;border-radius:4px;filter:drop-shadow(2px 5px 3px #000a)}
+.retained-stack-depth{box-shadow:3px 3px 0 #b1aa98,6px 6px 0 #5e615b}
+.retained-stock-count{position:absolute;bottom:-17px;left:0;white-space:nowrap;color:#eeddb7;font:10px sans-serif;text-shadow:0 1px 3px #000}
