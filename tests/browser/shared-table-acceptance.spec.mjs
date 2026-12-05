@@ -30,6 +30,18 @@ test('shared table keeps cards and dice when selecting either existing instrumen
   return settled.results;
  });
  expect(dice).toEqual([1]);
+ // The physical layers must not depend on the selected instrument.
+ const verifyLayers=async()=>{
+  const layers=await page.evaluate(()=>{
+   const index=id=>Number(getComputedStyle(document.getElementById(id)).zIndex);
+   return {dice:index('dice-felt'),cards:index('zone'),retained:index('retainedCardLayer'),stock:index('retainedStockLayer'),deck:index('deck'),altar:index('altar'),isolation:getComputedStyle(document.getElementById('zone')).isolation};
+  });
+  for(const layer of ['cards','retained','stock','deck'])expect(layers.dice).toBeGreaterThan(layers[layer]);
+  expect(layers.altar).toBeGreaterThan(layers.dice);
+  expect(layers.isolation).toBe('isolate');
+  return layers;
+ };
+ const activeLayers=await verifyLayers();
  await expect(page.locator('#zone .card')).toHaveCount(1);
  await expect(page.locator('#zone .card')).toBeVisible();
  expect(await page.locator('#zone').evaluate(n=>n.inert)).toBe(true);
@@ -38,6 +50,7 @@ test('shared table keeps cards and dice when selecting either existing instrumen
  await expect(page.locator('#quickDeal')).toBeVisible();
  await expect(page.locator('#dice-felt')).toBeVisible();
  await expect(page.locator('#dice-felt')).toHaveCSS('pointer-events','none');
+ expect(await verifyLayers()).toEqual(activeLayers);
  expect(await page.locator('#zone').evaluate(n=>n.inert)).toBe(false);
  expect(await placed(page)).toEqual(cards);
  expect(await page.evaluate(()=>window.TabulaTableTools.sharedInventory().activeId)).toBe('main-card');
@@ -45,6 +58,7 @@ test('shared table keeps cards and dice when selecting either existing instrumen
  await expect(page.locator('#quickDeal')).toBeVisible();
  await expect(page.locator('#dice-felt')).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>window.TabulaDiceTable?.snapshot()?.results),{timeout:20000}).toEqual(dice);
+ expect(await verifyLayers()).toEqual(activeLayers);
  await selectExisting(page,'main-dice');
  await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
  expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().results)).toEqual(dice);
