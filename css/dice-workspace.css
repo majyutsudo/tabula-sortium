@@ -28,7 +28,8 @@ body.tabula-shared-surface.tabula-dice-mode #surface>:is(.table-zone,.deck,.deck
 body.tabula-shared-dice-present:not(.tabula-dice-mode) #dice-felt{display:block;pointer-events:none!important;cursor:default;background:transparent}
 body.tabula-shared-dice-present:not(.tabula-dice-mode) #dice-felt *{pointer-events:none!important}
 body.tabula-shared-dice-present:not(.tabula-dice-mode) #dice-felt :is(.corner,#dice-corner-result,#dice-throwGuide){display:none!important}
-body.tabula-dice-mode #surface>.altar{z-index:8;pointer-events:none}
+body.tabula-dice-mode #surface>.altar{pointer-events:none}
+body.tabula-dice-mode:not(.tabula-shared-surface) #surface>.altar{z-index:8}
 
 body.tabula-dice-mode #instrumentChoiceSection{display:block!important}
 
