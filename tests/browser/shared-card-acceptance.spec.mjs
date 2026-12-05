@@ -324,7 +324,7 @@ test('full backup round trip preserves retained decks, active instance and settl
 test('shared card scale is preserved by deck addition, spread selection and instance switching',async({page})=>{
  await page.goto('/table.html');
  await expect(page.locator('#quickDeal')).toBeVisible();
- await page.locator('#spreadQuickSelect').selectOption('grandFigure');
+ await page.locator('#spreadQuickSelect').selectOption('foliGrandFigure');
  const initial=await reading(page);
  const scale=initial.settings.cardSize;
  await page.locator('#toolbarDeckButton').click();
@@ -342,7 +342,7 @@ test('shared card scale is preserved by deck addition, spread selection and inst
  await page.locator('#toolbarDeckButton').click();
  await page.locator('[data-tool-instance-id="main-card"]').click();
  expect((await reading(page)).settings.cardSize).toBe(updated);
- expect((await reading(page)).settings.spread).toBe('grandFigure');
+ expect((await reading(page)).settings.spread).toBe('foliGrandFigure');
  await page.reload();
  await expect(page.locator('#quickDeal')).toBeVisible();
  expect((await reading(page)).settings.cardSize).toBe(updated);
