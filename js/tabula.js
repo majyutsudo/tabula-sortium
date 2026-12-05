@@ -6825,6 +6825,13 @@ function restoreRetainedCards(saved){
  parkedCardTools=parsed.inventory;liveCardInstanceId=parsed.liveId;
 }
 function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom})}
+function newSharedStockPosition(cardZoom){
+ const surface=$('surface'),base=metrics(),width=surface.offsetWidth||1,height=surface.offsetHeight||1;
+ const occupied=[...surface.querySelectorAll('#deck,#removedPile,#retainedStockLayer .retained-stock')]
+  .filter(el=>el.getClientRects().length&&el.offsetWidth>0&&el.offsetHeight>0&&getComputedStyle(el).visibility!=='hidden')
+  .map(el=>({x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}));
+ return TabulaSharedTable.stockPosition({width,height,cardWidth:Math.max(1,base.w*cardZoom/zoom),cardHeight:Math.max(1,base.h*cardZoom/zoom),occupied});
+}
 function activateRetainedCard(instanceId,definitionId=null){
  if(!sharedSurfaceEnabled()||storageOperationBusy()||drag||TabulaObjectView.windowHost().any())return false;
  if(workspaceRestoreFailed)return false;
@@ -6846,7 +6853,7 @@ function activateRetainedCard(instanceId,definitionId=null){
    if(!definitionId||!($('deckLibrarySelect')&&[...$('deckLibrarySelect').options].some(o=>o.value===definitionId)))return false;
    const defaults=initialDeckSettings(definitionId),bp=blueprintFor(definitionId),deck=deckLibrary.find(d=>d.id===definitionId);
    const ids=(bp?TabulaDeckBlueprint.generate(bp):cards).map(c=>c.id);
-   const config={...createDefaultSettings(),...defaults,deckId:definitionId,spread:'free',cardDesign:bp?'simple':deck?.faceStyle||'standard',cardBackColor:deck?.backColor||defaults.cardBackColor,deckPosition:{x:Math.min(75,3.5+inventory.tools.length*18),y:83}};
+   const config={...createDefaultSettings(),...defaults,deckId:definitionId,spread:'free',cardDesign:bp?'simple':deck?.faceStyle||'standard',cardBackColor:deck?.backColor||defaults.cardBackColor,deckPosition:newSharedStockPosition(spreadCardSize('free'))};
    const selected=cardsForPool(definitionId,config.pool,ids,bp);
    const stock=randomize(TabulaPhysicalIdentity.nextReading(null,selected,{reversals:config.reversals}));
    prepared={settings:config,state:{deck:stock,placed:[],removed:[],tablePiles:[],cutStage:null,selected:null,completionShown:false,dealCheckpoint:null},customIds:ids,zoom:spreadCardSize('free')};
