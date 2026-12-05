@@ -273,6 +273,9 @@ test('full backup round trip preserves retained decks, active instance and settl
  });
  await select(lenId);
  const ids=await inventory();
+ const settingsToggle=page.locator('aside .section').filter({has:page.locator('#exportAll')}).locator('.section-toggle');
+ if(await settingsToggle.getAttribute('aria-expanded')!=='true')await settingsToggle.click();
+ await expect(page.locator('#exportAll')).toBeVisible();
  const downloadPromise=page.waitForEvent('download',{timeout:15000});
  const [download]=await Promise.all([downloadPromise,(async()=>{
   await page.locator('#exportAll').click();
