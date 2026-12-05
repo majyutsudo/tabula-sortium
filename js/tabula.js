@@ -1056,6 +1056,19 @@ function refreshToolbarDeckPicker(){
    menu.append(choice);
   }
  }
+ if(inventory?.tools.length>1){
+  heading('占具を片付ける');
+  const cardCount=inventory.tools.filter(t=>t.kind==='card').length;
+  for(const tool of inventory.tools){
+   if(tool.kind==='card'&&cardCount===1)continue;
+   const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
+   choice.setAttribute('role','menuitem');choice.tabIndex=-1;choice.dataset.removeSharedTool=tool.id;
+   const label=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||'カード'):'ダイス';
+   choice.textContent='− '+label+(tool.id===inventory.activeId?'（操作中）':'');
+   choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.removeSharedTool(tool.id,label)});
+   menu.append(choice);
+  }
+ }
  if(inventory&&!lotActive){
   heading('デッキを追加（実験・一時保持）');
   for(const option of entries.filter(o=>standardIds.has(o.value))){
@@ -7122,6 +7135,26 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   return inventory;
  },
  addSharedCard(definitionId){return activateRetainedCard('card-'+TabulaContentIdentity.uuid(),definitionId)},
+ removeSharedTool(instanceId,label='占具'){
+  if(!sharedSurfaceEnabled()||storageOperationBusy()||drag||TabulaObjectView.windowHost().any()||workspaceRestoreFailed)return false;
+  const inventory=this.sharedInventory(),target=inventory?.tools.find(t=>t.id===instanceId);
+  if(!target)return false;
+  const cards=inventory.tools.filter(t=>t.kind==='card');
+  if(target.kind==='card'&&cards.length===1)return false;
+  if(!confirm(label+'を卓から片付けます。現在の配札・出目は失われます。続けますか？'))return false;
+  if(target.kind==='dice'){
+   const before=mainToolState;
+   mainToolState={id:'card:'+settings.deckId,dice:null};
+   if(!storeMainTool()){mainToolState=before;return false}
+   notifyTool();setStatus('ダイスを片付けました。');return true;
+  }
+  if(instanceId===liveCardInstanceId){
+   const next=cards.find(t=>t.id!==instanceId);
+   if(!activateRetainedCard(next.id))return false;
+  }
+  if(parkedCardTools.tools.some(t=>t.id===instanceId))parkedCardTools=TabulaSharedTable.remove(parkedCardTools,instanceId);
+  renderRetainedCards();notifyTool();setStatus('カードデッキを片付けました。');return true;
+ },
  selectSharedTool(instanceId){
   const inventory=this.sharedInventory();
   if(!inventory||!inventory.tools.some(t=>t.id===instanceId))return false;
