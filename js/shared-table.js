@@ -51,5 +51,20 @@ function fromStandalone({deckId,activeToolId,dice}){
  }
  return table;
 }
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,fromStandalone});
+// Store only card-local settings; the cloth, altar, camera and global
+// preferences remain owned by the tabletop. Keep this allowlist explicit.
+const cardSettingKeys=Object.freeze(['deckId','pool','cardDesign','cardBackColor','cardSize','deckPosition','spread','spreadFigureOverride','reversals','initialOrder','presetSnap','dealSkipFirst','dealSkipSchedule','spreadDealOrders','cardAppearance','playingBackColor','playingOrientationMarks','cardLanguage','tableCardLanguage','pipBackground','blueprintNameSets']);
+function cardWorkspace({settings,state,customIds,zoom}){
+ if(!settings||typeof settings.deckId!=='string'||!Array.isArray(customIds)||!Number.isFinite(zoom)||zoom<=0)throw Error('Invalid card workspace');
+ const reading=structuredClone(state);
+ root.TabulaPhysicalIdentity.ensureSingle(reading);
+ if(!root.TabulaStorage.validateReading(reading))throw Error('Invalid card reading');
+ const localSettings=Object.fromEntries(cardSettingKeys.filter(key=>Object.hasOwn(settings,key)).map(key=>[key,structuredClone(settings[key])]));
+ return {settings:localSettings,state:reading,customIds:structuredClone(customIds),zoom};
+}
+function restoreCardWorkspace(saved,tableSettings){
+ const copy=cardWorkspace(saved);
+ return {...copy,settings:{...structuredClone(tableSettings),...copy.settings}};
+}
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,fromStandalone,cardWorkspace,restoreCardWorkspace,cardSettingKeys});
 })(globalThis);
