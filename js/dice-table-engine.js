@@ -735,6 +735,8 @@ window.TabulaDiceTable={
  editNormalDraft(host,settings){renderNormalEditor(host,settings,apply=>apply())},
  defaultNormalDie,
  restore:enterDice,
+ // Passive presentation must not replace the active tool's undo context.
+ restorePassive(saved,id){restoreDice(saved,id)},
  cancelPendingRestore(){pendingRestore=null;},
  reset(id){
   if(!ready||rolling||mixing||current.id!==id)return false;
