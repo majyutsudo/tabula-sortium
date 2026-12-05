@@ -44,3 +44,14 @@ test('round-trip and detached states preserve inventory',()=>{
  assert.equal(M.validate(JSON.parse(JSON.stringify(t))),true);
  assert.throws(()=>M.validate({...t,activeId:'missing'}));
 });
+
+test('standalone projection exposes stable slots and preserves active identity',()=>{
+ const dice={schema:1,mode:'astro',results:[1,4,7]};
+ const card=M.fromStandalone({deckId:'builtin',activeToolId:'card:builtin',dice});
+ const activeDice=M.fromStandalone({deckId:'builtin',activeToolId:'dice:astro',dice});
+ assert.deepEqual(card.tools,activeDice.tools);
+ assert.equal(card.activeId,'main-card');
+ assert.equal(activeDice.activeId,'main-dice');
+ assert.equal(M.fromStandalone({deckId:'builtin',activeToolId:'card:builtin',dice:null}).tools.length,1);
+ assert.equal(M.fromStandalone({deckId:'builtin',activeToolId:'dice:normal',dice:null}).activeId,'main-dice');
+});
