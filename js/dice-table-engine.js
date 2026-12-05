@@ -1857,7 +1857,14 @@ function updateMirrorReflections(time){
 }
 function render(time){
  requestAnimationFrame(render);
- if(!document.body.classList.contains('tabula-dice-mode'))return;
+ const active=document.body.classList.contains('tabula-dice-mode');
+ if(!active){
+  lastTime=0;
+  if(ready&&renderer&&document.body.classList.contains('tabula-shared-dice-present')){
+   positionFloatingLabels();syncDiceRenderResolution();renderer.render(scene,camera);
+  }
+  return;
+ }
  const dt=Math.min(.05,lastTime?(time-lastTime)/1000:0);lastTime=time;
  if(ready&&mixing)animateMix(dt);
  if(ready&&rolling){
