@@ -15,6 +15,9 @@ test('retained card decks restore their own readings when selected by instance',
  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
  await page.locator('#quickDeal').click();
  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+ await expect(page.locator('#retainedStockLayer [data-retained-stock="deck"]')).toHaveCount(1);
+ await expect(page.locator('#retainedStockLayer [data-retained-stock="deck"]')).toBeVisible();
+ await expect(page.locator('#retainedStockLayer [data-retained-stock="deck"]')).toHaveCSS('pointer-events','none');
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(1);
  await expect(page.locator('#retainedCardLayer .card')).toBeVisible();
  await expect(page.locator('#retainedCardLayer .card')).toHaveCSS('pointer-events','none');
@@ -33,4 +36,68 @@ test('retained card decks restore their own readings when selected by instance',
  await page.locator('[data-tool-instance-id="'+id+'"]').click();
  await expect.poll(async()=>(await reading(page)).settings.deckId).toBe(target);
  expect((await reading(page)).state.placed).toEqual(lenormand.state.placed);
+});
+
+test('three card instances and settled dice retain their independent readings across direct switches',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ const active=()=>page.evaluate(()=>window.TabulaTableTools.sharedInventory().activeId);
+ const select=async id=>{
+  await page.locator('#toolbarDeckButton').click();
+  await page.locator('[data-tool-instance-id="'+id+'"]').click();
+  await expect.poll(active).toBe(id);
+ };
+ const add=async name=>{
+  await page.locator('#toolbarDeckButton').click();
+  await page.locator('[data-add-shared-card]').filter({hasText:name}).click();
+ };
+ const deal=async()=>{
+  await page.locator('#quickDeal').click();
+  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
+  await expect(page.locator('#quickDeal')).toBeEnabled();
+  return (await reading(page)).state.placed;
+ };
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ const tarot=await deal();
+ await add('LENORMAND');
+ await expect.poll(active).not.toBe('main-card');
+ const lenId=await active(),len=await deal();
+ await page.evaluate(()=>window.TabulaDiceWorkspace.chooseSet());
+ await page.locator('#diceSetDialog').getByRole('button',{name:/^1ダイス/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ const dice=await page.evaluate(()=>{
+  const engine=window.TabulaDiceTable,bridge=window.TabulaTableTools;
+  const snapshot=engine.snapshot();
+  snapshot.held=false;delete snapshot.heldIndices;
+  snapshot.results=[1];
+  snapshot.poses=[{p:{x:2,y:0.5,z:0},q:{x:0,y:0,z:0,w:1},visible:true}];
+  engine.restore(snapshot,'normal');
+  const settled=engine.snapshot();bridge.saveDice(settled);
+  return settled;
+ });
+ await expect(page.locator('#zone .card')).toBeVisible();
+ await expect(page.locator('#retainedCardLayer .card')).toBeVisible();
+ expect(await page.locator('#zone').evaluate(n=>n.inert)).toBe(true);
+ await select('main-card');
+ expect((await reading(page)).state.placed).toEqual(tarot);
+ await expect(page.locator('#dice-felt')).toBeVisible();
+ await expect(page.locator('#dice-felt')).toHaveCSS('pointer-events','none');
+ await select('main-dice');
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ await add('PLAYING CARD');
+ await expect.poll(active).not.toBe('main-dice');
+ const playId=await active(),playing=await deal();
+ await expect(page.locator('#retainedCardLayer .card')).toHaveCount(2);
+ await expect(page.locator('#retainedStockLayer [data-retained-stock="deck"]')).toHaveCount(2);
+ await select(lenId);
+ expect((await reading(page)).state.placed).toEqual(len);
+ await select(playId);
+ expect((await reading(page)).state.placed).toEqual(playing);
+ await select('main-dice');
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().results)).toEqual(dice.results);
+ expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().poses)).toEqual(dice.poses);
+ await expect(page.locator('#retainedCardLayer .card')).toHaveCount(2);
+ await expect(page.locator('#zone .card')).toHaveCount(1);
 });
