@@ -77,3 +77,23 @@ test('card workspaces keep physical readings and local settings separate from ta
  assert.throws(()=>M.cardWorkspace({...input,state:{...input.state,placed:[{id:'major_01',x:30,y:40}]}}));
  assert.throws(()=>M.cardWorkspace({...input,state:{...input.state,placed:[{id:'major_03',x:Infinity,y:40}]}}));
 });
+
+test('card instance switches save outgoing state and restore target without mutating the input inventory',()=>{
+ const make=(deckId,face,x)=>({settings:{deckId,spread:'free',deckAppearance:'pocket'},state:{deck:[],placed:[{id:face,x,y:40,angle:0}],removed:[],tablePiles:[]},customIds:[face],zoom:1});
+ const a=make('builtin','major_01',20),b=make('lenormand','lenormand-01',80);
+ const initial=M.add(M.create(),tool('a','card','builtin',M.cardWorkspace(a)));
+ const first=M.switchCard(initial,'a',a,'b',{color:3},b);
+ assert.equal(first.table.activeId,'b');
+ assert.equal(first.workspace.settings.color,3);
+ assert.equal(first.workspace.settings.deckAppearance,'pocket');
+ assert.equal(first.workspace.state.placed[0].x,80);
+ first.workspace.state.placed[0].x=75;
+ const second=M.switchCard(first.table,'b',first.workspace,'a',{color:4});
+ assert.equal(second.table.activeId,'a');
+ assert.equal(second.workspace.state.placed[0].x,20);
+ assert.equal(second.table.tools.find(t=>t.id==='b').state.state.placed[0].x,75);
+ assert.equal(initial.tools.length,1);
+ assert.equal(first.table.tools.find(t=>t.id==='b').state.state.placed[0].x,80);
+ assert.throws(()=>M.switchCard(initial,'a',b,'b',{},b));
+ assert.throws(()=>M.switchCard(initial,'a',a,'missing',{}));
+});
