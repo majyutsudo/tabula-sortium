@@ -3,7 +3,7 @@ name: TABULA validation
 # Validate development pushes automatically; retain manual and labeled PR runs.
 on:
   push:
-    branches: [cleanup/schema-v1]
+    branches: [cleanup/schema-v1, experiment/shared-table]
   pull_request:
     types: [labeled]
   workflow_dispatch:
