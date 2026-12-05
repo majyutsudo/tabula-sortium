@@ -6928,14 +6928,17 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   if(dualBusy())return false;
   if(dualSession&&!isIndependentTables()){setStatus('共有山札・ダブルデッキはカード専用です。独立追加卓を利用してください。');return false}
   if(isDiceTool(previous)&&window.TabulaDiceTable?.busy?.()){setStatus('投擲・混合が終了してから切り替えてください。');return false}
-  if(sharedSurfaceEnabled()&&isDiceTool(previous)!==isDiceTool(target)){
+  if(sharedSurfaceEnabled()){
    if(TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()){setStatus('表示中の詳細を閉じてから占具を切り替えてください。');return false;}
-   if(isDiceTool(previous)){
-    const saved=window.TabulaDiceTable?.isReady()&&window.TabulaDiceWorkspace?.isContextReady?.()?window.TabulaDiceTable.snapshot():mainToolState.dice;
+   if(isDiceTool(target)){
+    const saved=mainToolState.dice;
+    const reuse=!replaceDice&&saved?.mode===target.slice(5);
+    if(!reuse&&(saved?.held||saved?.results?.some(Number.isInteger)||saved?.poses?.some(p=>p.visible))&&!confirm('現在のダイスを片付けて新しいセットを使用します。カードはそのまま残ります。続けますか？'))return false;
+    mainToolState={id:target,dice:reuse?saved:snapshot};
+   }else{
+    const saved=isDiceTool(previous)&&window.TabulaDiceWorkspace?.isContextReady?.()?window.TabulaDiceTable.snapshot():mainToolState.dice;
     if(target.slice(5)!==settings.deckId&&!activateDeck(target.slice(5),true))return false;
     mainToolState={id:'card:'+settings.deckId,dice:saved};
-   }else{
-    mainToolState={id:target,dice:replaceDice?snapshot:mainToolState.dice?.mode===target.slice(5)?mainToolState.dice:snapshot};
    }
    storeMainTool();saveLocal();notifyTool();setStatus('操作する占具を切り替えました。');return true;
   }
