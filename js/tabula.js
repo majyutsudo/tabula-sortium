@@ -6886,6 +6886,34 @@ function activateRetainedCard(instanceId,definitionId=null){
   sync();render();notifyTool();setStatus('デッキを切り替えられませんでした：'+e.message);return false;
  }
 }
+// Probe retained objects without making their presentation layers interactive.
+function retainedCardAtPoint(x,y){
+ const layers=['retainedCardLayer','retainedStockLayer'].map($).filter(n=>n&&!n.hidden);
+ const objects=layers.flatMap(n=>[...n.querySelectorAll('[data-retained-tool-id]')]);
+ if(!objects.length)return null;
+ const candidates=objects.filter(n=>{const r=n.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
+ if(!candidates.length)return null;
+ const previous=candidates.map(n=>[n,n.style.getPropertyValue('pointer-events'),n.style.getPropertyPriority('pointer-events')]);
+ const inert=layers.map(n=>[n,n.inert]);
+ try{
+  for(const [n] of inert)n.inert=false;
+  for(const [n] of previous)n.style.setProperty('pointer-events','auto','important');
+  const hit=document.elementsFromPoint(x,y).find(n=>candidates.includes(n));
+  return hit?.dataset.retainedToolId||null;
+ }finally{
+  for(const [n,value,priority] of previous){if(value)n.style.setProperty('pointer-events',value,priority);else n.style.removeProperty('pointer-events')}
+  for(const [n,value] of inert)n.inert=value;
+ }
+}
+$('surface').addEventListener('click',event=>{
+ if(!sharedSurfaceEnabled()||spreadWorkbench||isDiceTool(activeToolId())||inspectionEnabled()||pilePlacementArmed||event.button!==0||event.detail===0)return;
+ // Active objects and controls take precedence over objects drawn below them.
+ if(event.target.closest('.card,.table-pile,#deck,#removedPile,.slot,.altar-object,button,input,select,textarea,a'))return;
+ const id=retainedCardAtPoint(event.clientX,event.clientY);
+ if(!id)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ window.TabulaTableTools.selectSharedTool(id);
+},true);
 function syncSharedSurface(){
  const shared=sharedSurfaceEnabled();
  for(const id of ['retainedCardLayer','retainedStockLayer'])if($(id))$(id).hidden=!shared;
