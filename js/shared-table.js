@@ -1,0 +1,44 @@
+/* Shared tabletop inventory. Tool identity is independent of its definition.
+   Pure model: no DOM, renderer, storage or global tool state dependencies. */
+(function(root){'use strict';
+const kinds=new Set(['card','dice','lot']);
+function validate(table){
+ if(!table||table.schema!==1||!Array.isArray(table.tools))throw Error('Invalid shared table');
+ const ids=new Set();
+ for(const t of table.tools){
+  if(!t||typeof t.id!=='string'||!t.id.trim()||ids.has(t.id)||!kinds.has(t.kind)||typeof t.definitionId!=='string'||!t.definitionId.trim())throw Error('Invalid tool instance');
+  ids.add(t.id);
+ }
+ if(table.tools.length? !ids.has(table.activeId):table.activeId!==null)throw Error('Invalid active tool');
+ return true;
+}
+function create(){return {schema:1,activeId:null,tools:[]}}
+function add(table,tool,{activate=true}={}){
+ validate(table);
+ const next=structuredClone(table);
+ next.tools.push(structuredClone(tool));
+ if(activate||next.activeId===null)next.activeId=tool.id;
+ validate(next);return next;
+}
+function select(table,id){
+ validate(table);
+ if(!table.tools.some(t=>t.id===id))throw Error('Unknown tool instance');
+ return {...structuredClone(table),activeId:id};
+}
+function update(table,id,state){
+ validate(table);
+ if(!table.tools.some(t=>t.id===id))throw Error('Unknown tool instance');
+ return {...structuredClone(table),tools:table.tools.map(t=>t.id===id?{...structuredClone(t),state:structuredClone(state)}:structuredClone(t))};
+}
+function remove(table,id){
+ validate(table);
+ const index=table.tools.findIndex(t=>t.id===id);
+ if(index<0)throw Error('Unknown tool instance');
+ const next=structuredClone(table);
+ next.tools.splice(index,1);
+ if(next.activeId===id)next.activeId=next.tools[Math.min(index,next.tools.length-1)]?.id??null;
+ validate(next);return next;
+}
+function active(table){validate(table);return structuredClone(table.tools.find(t=>t.id===table.activeId)??null)}
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active});
+})(globalThis);
