@@ -101,8 +101,9 @@ let width=10,depth=6.6,lastTime=0,accumulator=0,rollTime=0,stableTime=0,ready=fa
 const BASE_DICE_SCALE=0.56,FIXED_STEP=1/60;
 const MIN_DICE_SIZE=100,MAX_DICE_SIZE=400,DEFAULT_DICE_SIZE=160;
 const STANDARD_DICE_SCALE=BASE_DICE_SCALE*DEFAULT_DICE_SIZE/100;
-let diceScale=STANDARD_DICE_SCALE;
-const diceSizePercent=()=>Math.round(diceScale/BASE_DICE_SCALE*100);
+let diceScale=STANDARD_DICE_SCALE, intrinsicDicePercent=DEFAULT_DICE_SIZE;
+const tableScale=()=>window.TabulaTableTools?.diceTableScale?.()||1;
+const diceSizePercent=()=>intrinsicDicePercent;
 const cubeSize=()=>1.05*diceScale;
 const up=new THREE.Vector3(0,1,0);
 const faceNormals=[
@@ -608,7 +609,7 @@ function switchPreset(id,definition=null){
 let activeDiceMetadata={};
 function captureDice(){
  if(!ready)return null;
- return {schema:1,mode:current.id,scale:diceScale,metadata:structuredClone(activeDiceMetadata),
+ return {schema:1,mode:current.id,scale:diceScale,intrinsicScale:BASE_DICE_SCALE*intrinsicDicePercent/100,metadata:structuredClone(activeDiceMetadata),
   definition:{id:current.id,title:current.title,subtitle:current.subtitle,description:current.description,method:current.method,result:current.result,dice:structuredClone(diceSettings)},
   ...(current.id==='normal'?{resultMode:normalResultMode,cornerMode:normalCornerMode}:{}),
   ...(current.id==='calendar'?{calendarYear}:{}),darkRoom:darkRoom.checked,
@@ -643,16 +644,18 @@ function alignBuiltinDiceOrder(saved,id){
  if(Array.isArray(saved.heldIndices))next.heldIndices=saved.heldIndices.map(i=>order.indexOf(i)).filter(i=>i>=0);
  return next;
 }
-function restoreDice(saved,id,sizePercent){
+function restoreDice(saved,id,sizePercent,preservePositions=false){
  saved=alignBuiltinDiceOrder(saved,id);
- if(!ready){pendingRestore={saved,id};return}
+ if(!ready){pendingRestore={saved,id,sizePercent,preservePositions};return}
  if(rolling||mixing)return;
  const valid=saved&&saved.schema===1&&saved.mode===id&&Array.isArray(saved.settings);
  activeDiceMetadata=valid?(window.TabulaInstrumentData?.setMetadata(saved.metadata)||{}):{};
  const savedScale=valid&&Number.isFinite(saved.scale)&&saved.scale>0?saved.scale:STANDARD_DICE_SCALE;
- const percent=sizePercent??Math.round(savedScale/BASE_DICE_SCALE*100);
- diceScale=BASE_DICE_SCALE*Math.max(MIN_DICE_SIZE,Math.min(MAX_DICE_SIZE,percent))/100;
- const growing=sizePercent!==undefined&&diceScale>savedScale;
+ const intrinsic=valid&&Number.isFinite(saved.intrinsicScale)&&saved.intrinsicScale>0?saved.intrinsicScale:savedScale;
+ const percent=sizePercent??Math.round(intrinsic/BASE_DICE_SCALE*100);
+ intrinsicDicePercent=Math.max(MIN_DICE_SIZE,Math.min(MAX_DICE_SIZE,percent));
+ diceScale=BASE_DICE_SCALE*intrinsicDicePercent/100*tableScale();
+ const growing=!preservePositions&&sizePercent!==undefined&&diceScale>savedScale;
  // Table changes must not leak another table's customized astrological palette.
  astroDiceColors=valid&&id==='astro'&&Array.isArray(saved.colors)?saved.colors.slice():null;
  ichingColorScheme=valid&&id==='iching'&&saved.scheme==='redUpper'?'redUpper':'blackUpper';
@@ -730,6 +733,11 @@ window.TabulaDiceTable={
  sizePercent:diceSizePercent,
  sizeLimits:{min:MIN_DICE_SIZE,max:MAX_DICE_SIZE,standard:DEFAULT_DICE_SIZE},
  changeSize:changeDiceSize,
+ syncTableScale(saved){
+  if(!ready||rolling||mixing||inspectingDice||!saved)return null;
+  restoreDice(saved,saved.mode,undefined,true);
+  return captureDice();
+ },
  setInspection:setDiceInspection,
  inspectionActive:()=>inspectingDice,
  editNormalDraft(host,settings){renderNormalEditor(host,settings,apply=>apply())},
@@ -2054,7 +2062,7 @@ async function init(){
   ready=true;collectButton.disabled=false;mixButton.disabled=true;button.disabled=true;status.textContent='READY TO COLLECT';
   requestAnimationFrame(render);
   new ResizeObserver(updateDimensions).observe(felt);
-  if(pendingRestore){const request=pendingRestore;pendingRestore=null;restoreDice(request.saved,request.id)}
+  if(pendingRestore){const request=pendingRestore;pendingRestore=null;restoreDice(request.saved,request.id,request.sizePercent,request.preservePositions)}
  }catch(error){
   console.error(error);
   status.textContent=stage+'の初期化に失敗しました';
