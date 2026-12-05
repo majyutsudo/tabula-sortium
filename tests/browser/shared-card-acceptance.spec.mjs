@@ -39,7 +39,7 @@ test('retained card decks restore their own readings when selected by instance',
 });
 
 test('three card instances and settled dice retain their independent readings across direct switches',async({page})=>{
- test.setTimeout(60000);
+ test.setTimeout(90000);
  await page.goto('/table.html');
  await expect(page.locator('#quickDeal')).toBeVisible();
  const active=()=>page.evaluate(()=>window.TabulaTableTools.sharedInventory().activeId);
@@ -100,6 +100,20 @@ test('three card instances and settled dice retain their independent readings ac
  expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().poses)).toEqual(dice.poses);
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(2);
  await expect(page.locator('#zone .card')).toHaveCount(1);
+ // Reload with dice active and all three card readings retained.
+ await page.reload();
+ await expect.poll(active).toBe('main-dice');
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().results)).toEqual(dice.results);
+ await expect(page.locator('#retainedCardLayer .card')).toHaveCount(2);
+ await select(lenId);
+ expect((await reading(page)).state.placed).toEqual(len);
+ await select('main-card');
+ expect((await reading(page)).state.placed).toEqual(tarot);
+ await select(playId);
+ expect((await reading(page)).state.placed).toEqual(playing);
+ await select('main-dice');
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
  const remove=async(id,accept=true)=>{
   await page.locator('#toolbarDeckButton').click();
   page.once('dialog',dialog=>accept?dialog.accept():dialog.dismiss());
@@ -124,4 +138,8 @@ test('three card instances and settled dice retain their independent readings ac
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(0);
  await page.locator('#toolbarDeckButton').click();
  await expect(page.locator('[data-remove-shared-tool="main-card"]')).toHaveCount(0);
+ await page.reload();
+ await expect.poll(inventory).toEqual(['main-card']);
+ expect((await reading(page)).state.placed).toEqual(tarot);
+ await expect(page.locator('#retainedCardLayer .card')).toHaveCount(0);
 });
