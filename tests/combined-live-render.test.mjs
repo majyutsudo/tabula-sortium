@@ -20,3 +20,7 @@ test('stock and animation backs use the physical source and clear stale styling'
 test('detail and revelation use physical source context rather than active deck',()=>{
  for(const snippet of ['const detail=physicalCardDetail(card);','cardRevelationFace(detail.display,detail.options)','const detail=physicalCardDetail(p);','renderDetailText($(\'tableCardText\'),detail.c,detail.deckId)','preferences:config','presentation.mark(detail.c,presentation.appearance(p),p)'])assert.ok(js.includes(snippet),snippet);
 });
+
+test('physical picker and labels distinguish repeated catalogue faces',()=>{
+ for(const snippet of ['chosenPhysicalCardId=entry.instanceId||entry.id','(c.instanceId||c.id)===chosenPhysicalCardId','physicalCardName(entry,{sourceLabel:true})','physicalCardName(item,{table:true})','physicalCardName(first,{table:true})','physicalCardDetail(card)?.c'])assert.ok(js.includes(snippet),snippet);
+});

@@ -1624,9 +1624,9 @@ function updateCardSelection(){
  toggle.title=rotationDragMode?'通常のカード移動に戻る':'回転モード中はカード・束を直接ドラッグして回す';
  if(!(cardValid||pile))return;
  const target=pile||state.placed[i];
- const definition=!pile?workingCard(target.id):null;
+ const definition=!pile?physicalCardDetail(target):null;
  $('cardSelectionName').textContent=pile?'選択中：'+(pile.slot!=null?'配置 '+(pile.slot+1)+' · ':'')+'束 '+pile.id.replace('pile-',''):
-  '選択中：'+(target.faceUp&&definition?definition.name:'伏せ札');
+  '選択中：'+(target.faceUp&&definition?definition.display.name:'伏せ札');
  $('cardAngle').textContent=((Number(target.angle||0)%360)+360)%360+'°';
 }
 function selectCard(index){selectedPileId=null;state.selected=index;updateCardSelection()}
@@ -2292,11 +2292,11 @@ const openedCross=settings.spread==='celtic'&&item.slot===1&&item.faceUp&&!item.
 const moveCross=openedCross?celticCrossShift():0;
 node.style.top=`calc(${item.y}% + ${moveCross}px)`;
 node.classList.toggle('no-reversal-spin',!!item.reversed);node.style.setProperty('--rotation',cardDisplayRotation(item)+'deg');if(dragMoved)refreshSpreadFrames();refreshDraggedSlotLabel(item);
-const cardData=workingCard(item.id),position=item.slot!=null?getSlots()[item.slot]:null;
+const cardData=physicalCardDetail(item)?.display||{name:item.id},position=item.slot!=null?getSlots()[item.slot]:null;
 $('infoText').textContent=`${cardData.name}（${item.reversed?'逆位置':'正位置'}）${position?` — ${item.slot+1}. ${position.name}：${position.detail}`:' — 自由配置'}`;
 if(!item.faceUp)$('infoText').textContent='伏せ札'+(position?' — '+position.name:'');updateLiveResults();maybeTriggerCompletionEffect(flipped&&item.faceUp);rememberTableUndo(releasedDrag.beforeUndo);saveLocal();if(dragMoved&&!snappedToPreset)startHandGlide(item,node,releasedDrag)}function cancelPlaced(){if(!drag||drag.type!=='placed'||drag.idx!==index)return;cancelCardLongPress();clearPileDropTarget();clearStackIntent(drag);node.classList.remove('dragging');drag=null}node.addEventListener('contextmenu',e=>{e.preventDefault();if(inspectionEnabled()||e.pointerType==='touch')return;const before=captureTableUndo();item.angle=(item.angle+90)%360;rememberTableUndo(before);render();saveLocal()});if(inspectionEnabled()){node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label',item.faceUp?c.name+(inspectSelectionMode==='multi'?'を比較選択':'を拡大する'):'伏せ札');}node.addEventListener('click',()=>{if(inspectionEnabled())inspectTableCard(index,node)});node.addEventListener('keydown',e=>{if(inspectionEnabled()&&(e.key==='Enter'||e.key===' ')){e.preventDefault();inspectTableCard(index,node)}});return node}const RESULTS_VIS_KEY='tabula_sortium_results_visible';let resultsVisible=false;try{resultsVisible=localStorage.getItem(RESULTS_VIS_KEY)==='1'}catch(e){};
 function syncResultsVisibility(){window.TabulaToolResults.syncDefault(resultsVisible)}
-function updateLiveResults(){const root=$('liveResultsRows');if(!root)return;if(window.TabulaLotWorkspace?.isActive()){syncResultsVisibility();root.replaceChildren();const rows=window.TabulaLotWorkspace.resultRows();for(const entry of rows){const row=document.createElement('div');row.className='live-result-row lot-live-result-row';const left=document.createElement('div');left.className='live-result-pos';left.textContent=entry.label;const right=document.createElement('div');right.className='live-result-card'+(entry.revealed?'':' unrevealed');right.textContent=entry.text;row.append(left,right);if(entry.body?.length){const poem=document.createElement('div');poem.className='lot-live-poem';for(const line of entry.body){const part=document.createElement('span');part.textContent=line;poem.append(part)}row.append(poem)}root.append(row)}$('liveResultsCount').textContent=rows.filter(r=>r.revealed).length+' / '+rows.length;return}syncResultsVisibility();if(!resultsVisible)return;const spread=getSlots(),all=Array.isArray(state.placed)?state.placed:[];const entries=[];if(settings.spread!=='free'){spread.forEach((slot,i)=>entries.push({label:`${i+1}. ${slot.name}`,item:all.find(p=>p.slot===i)||(state.tablePiles||[]).find(p=>p.slot===i)?.cards[0]}));}all.filter(p=>p.slot==null||settings.spread==='free').forEach((item,i)=>entries.push({label:item.significator?'シグニフィケイター':`${settings.spread==='free'?i+1+'. 自由配置':'補助 '+(i+1)}`,item}));root.replaceChildren();entries.forEach(({label,item})=>{const row=document.createElement('div');row.className='live-result-row';const left=document.createElement('div');left.className='live-result-pos';left.textContent=label;const right=document.createElement('div');right.className='live-result-card';if(!item){right.classList.add('unrevealed');right.textContent='未配札'}else if(!item.faceUp){right.classList.add('unrevealed');right.textContent='裏向き'}else{right.textContent=`${displayCard(workingCard(item.id)||workingCards()[0]).name}（${item.reversed?'逆位置':'正位置'}）`;}row.append(left,right);root.append(row)});$('liveResultsCount').textContent=`${entries.filter(e=>e.item?.faceUp&&!e.item.significator).length} / ${entries.filter(e=>e.item&&!e.item.significator).length}枚公開`;if(!entries.length){const empty=document.createElement('div');empty.className='mini';empty.textContent='まだカードがありません。';root.append(empty)}}
+function updateLiveResults(){const root=$('liveResultsRows');if(!root)return;if(window.TabulaLotWorkspace?.isActive()){syncResultsVisibility();root.replaceChildren();const rows=window.TabulaLotWorkspace.resultRows();for(const entry of rows){const row=document.createElement('div');row.className='live-result-row lot-live-result-row';const left=document.createElement('div');left.className='live-result-pos';left.textContent=entry.label;const right=document.createElement('div');right.className='live-result-card'+(entry.revealed?'':' unrevealed');right.textContent=entry.text;row.append(left,right);if(entry.body?.length){const poem=document.createElement('div');poem.className='lot-live-poem';for(const line of entry.body){const part=document.createElement('span');part.textContent=line;poem.append(part)}row.append(poem)}root.append(row)}$('liveResultsCount').textContent=rows.filter(r=>r.revealed).length+' / '+rows.length;return}syncResultsVisibility();if(!resultsVisible)return;const spread=getSlots(),all=Array.isArray(state.placed)?state.placed:[];const entries=[];if(settings.spread!=='free'){spread.forEach((slot,i)=>entries.push({label:`${i+1}. ${slot.name}`,item:all.find(p=>p.slot===i)||(state.tablePiles||[]).find(p=>p.slot===i)?.cards[0]}));}all.filter(p=>p.slot==null||settings.spread==='free').forEach((item,i)=>entries.push({label:item.significator?'シグニフィケイター':`${settings.spread==='free'?i+1+'. 自由配置':'補助 '+(i+1)}`,item}));root.replaceChildren();entries.forEach(({label,item})=>{const row=document.createElement('div');row.className='live-result-row';const left=document.createElement('div');left.className='live-result-pos';left.textContent=label;const right=document.createElement('div');right.className='live-result-card';if(!item){right.classList.add('unrevealed');right.textContent='未配札'}else if(!item.faceUp){right.classList.add('unrevealed');right.textContent='裏向き'}else{right.textContent=`${physicalCardName(item)}（${item.reversed?'逆位置':'正位置'}）`;}row.append(left,right);root.append(row)});$('liveResultsCount').textContent=`${entries.filter(e=>e.item?.faceUp&&!e.item.significator).length} / ${entries.filter(e=>e.item&&!e.item.significator).length}枚公開`;if(!entries.length){const empty=document.createElement('div');empty.className='mini';empty.textContent='まだカードがありません。';root.append(empty)}}
 $('toggleResults').addEventListener('click',()=>{resultsVisible=!resultsVisible;try{localStorage.setItem(RESULTS_VIS_KEY,resultsVisible?'1':'0')}catch(e){}updateLiveResults()});syncResultsVisibility();
 const BACK_COLOR_LABELS={"sepia":"セピア","green":"緑","burgundy":"深紅","navy":"紺","purple":"紫","black":"黒","ivory":"象牙色"};
 const TABULA_BACK_PALETTE={green:'#0d3428',burgundy:'#651622',navy:'#11234b',purple:'#3b2458',black:'#18191a',sepia:'#55331d',ivory:'#e6d6b1'};
@@ -2768,7 +2768,7 @@ function render(){
   settings.deckPosition=spreadDeckPosition(settings.spread);
  }
  lastRenderedSpread=settings.spread;
- syncFreeSnapButton();updateNaturalTiltButton();syncSpreadDeckPositionButton();syncTabulaBack();$('surface').classList.toggle('celtic-spread',settings.spread==='celtic');$('surface').classList.toggle('four-seasons-spread',settings.spread==='fourSeasons');updateLiveResults();const m=metrics(),zone=$('zone');$('deck')?.style.setProperty('--deck-tool-size',Math.max(16,Math.min(30,Math.round(m.w*0.18)))+'px');zone.innerHTML='';zone.style.setProperty('--cw',m.w+'px');zone.style.setProperty('--ch',m.h+'px');const assigned=new Set([...occupiedSpreadSlots(),...(state.tablePiles||[]).map(pile=>pile.slot).filter(Number.isInteger)]);refreshSpreadFrames(zone);state.placed.forEach((p,i)=>{const card=cardHTML(p,i,m);if(spreadWorkbench&&spreadWorkbench.chosen.includes(i))card.classList.add('spread-numbered');zone.append(card)});if(spreadWorkbench){state.placed.forEach((p,i)=>{const b=document.createElement('span');b.className='spread-edit-badge'+(spreadWorkbench.chosen.includes(i)?'':' unassigned');const k=spreadWorkbench.chosen.indexOf(i);b.textContent=k<0?'?':String(k+1);b.style.left=`calc(${p.x}% + ${m.w*.48}px)`;b.style.top=`calc(${p.y}% - ${m.h*.48}px)`;zone.append(b)})}if(settings.labels&&!spreadWorkbench){state.placed.forEach(item=>{if(item.slot==null)return;const slot=getSlots()[item.slot];if(!slot)return;zone.append(createPlacedSlotLabel(item,slot,item.slot,m))});getSlots().forEach((p,i)=>{if(assigned.has(i))return;const t=document.createElement('span');t.className='zone-label';t.textContent=window.innerWidth<=780?String(i+1):`${i+1} ${compactGridPositionName(p.name)}`;t.title=`${i+1} ${gridPositionTitle(p.name)}`;if(window.innerWidth<=780)t.classList.add('mobile-num-label');const dist=window.innerWidth<=780?m.h*.52+5:m.h*.52+8;const rad=p.angle*Math.PI/180;t.style.left=`calc(${p.x}% + ${(Math.sin(rad)*dist).toFixed(1)}px)`;t.style.top=`calc(${p.y}% - ${(Math.cos(rad)*dist).toFixed(1)}px)`;t.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;t.style.zIndex=(settings.crossLabelLayer==='front'?'310':'2');zone.append(t)})}renderTablePiles(zone,m);updateCardSelection();const deck=$('deck');const renderedDeckSource=dualSession?.mixed?state.deck[0]?.sourceDeck:(isIndependentTables()?dualSession.activePile:'A');physicalBackPresentation(deck,state.deck[0],renderedDeckSource);deck.dataset.appearance=appearanceForCard(state.deck[0]);if(!liveCombinedRegistry())deck.dataset.appearance=appearanceForPile(renderedDeckSource);if(deck.dataset.appearance==='worn')deck.dataset.wearVariant=wearVariant(dualSession?.mixed?state.deck[0]:(isIndependentTables()?state.deck[0]:(dualSession?.piles.A[0]||state.deck[0])));else delete deck.dataset.wearVariant;if(dualSession){deck.dataset.backTone=dualSession.mixed?dualBackTone(state.deck[0]?.sourceDeck):dualBackTone(isIndependentTables()?dualSession.activePile:'A')}else delete deck.dataset.backTone;deck.classList.toggle('empty',dualSession&&!dualSession.mixed&&!isIndependentTables()?dualSession.piles.A.length===0:state.deck.length===0);deck.style.setProperty('--cw',m.w+'px');deck.style.setProperty('--ch',m.h+'px');physicalPresentationSize(deck,m,state.deck[0],deck.dataset.appearance);positionSecondDeck(m);$('surface').classList.toggle('compact-spread',settings.spread!=='celtic');$('spreadNotebook').hidden=!!spreadWorkbench;$('deckCount').textContent=`山札 ${state.deck.length}枚 / 配札 ${state.placed.filter(c=>!c.auxiliaryPile).length}枚 / 別札 ${state.placed.filter(c=>c.auxiliaryPile).length}枚 / 束 ${(state.tablePiles||[]).reduce((n,p)=>n+(p.cards?.length||0),0)}枚 / 除外 ${(state.removed||[]).length}枚`;applyDeckPosition();const removedSize=(state.removed||[]).length;const removedPile=$('removedPile');physicalBackPresentation(removedPile.querySelector('.removed-pile-card'),state.removed?.at(-1));removedPile.style.setProperty('--cw',m.w+'px');removedPile.style.setProperty('--ch',m.h+'px');physicalPresentationSize(removedPile,m,state.removed?.at(-1),appearanceForCard(state.removed?.at(-1)));removedPile.classList.toggle('visible',removedSize>0);$('removedPileCount').textContent=removedSize+'枚';$('removedPileCount').hidden=!settings.labels;const s=state.selected;if(s!=null&&state.placed[s]){const p=state.placed[s],c=workingCard(p.id),pos=p.slot!=null?getSlots()[p.slot]:null;$('infoText').textContent=`${c.name}（${p.reversed?'逆位置':'正位置'}）${pos?` — ${p.slot+1}. ${pos.name}：${pos.detail}`:' — 自由配置'}`}else if(inspectionEnabled()){$('infoText').textContent='表向きのカードをクリックすると、完成形と説明が開きます。'}else{$('infoText').textContent='カードをクリックすると表裏が切り替わります。ドラッグで移動できます。基本の配札後も、山札から補助カードを自由に追加できます。右クリックで90°回転（PC）。'}$('altar').classList.toggle('hidden',!settings.altar);$('altar').hidden=!settings.altar;$('altar').style.display=settings.altar?'':'none';$('cloth').style.setProperty('--cloth',colors[settings.color][1]);$('clothName').textContent=colors[settings.color][0];$('swatches').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===settings.color));updateCompletionAppearance();renderRetainedCards();refreshSharedObjectOrder();}function parseDealSchedule(value){
+ syncFreeSnapButton();updateNaturalTiltButton();syncSpreadDeckPositionButton();syncTabulaBack();$('surface').classList.toggle('celtic-spread',settings.spread==='celtic');$('surface').classList.toggle('four-seasons-spread',settings.spread==='fourSeasons');updateLiveResults();const m=metrics(),zone=$('zone');$('deck')?.style.setProperty('--deck-tool-size',Math.max(16,Math.min(30,Math.round(m.w*0.18)))+'px');zone.innerHTML='';zone.style.setProperty('--cw',m.w+'px');zone.style.setProperty('--ch',m.h+'px');const assigned=new Set([...occupiedSpreadSlots(),...(state.tablePiles||[]).map(pile=>pile.slot).filter(Number.isInteger)]);refreshSpreadFrames(zone);state.placed.forEach((p,i)=>{const card=cardHTML(p,i,m);if(spreadWorkbench&&spreadWorkbench.chosen.includes(i))card.classList.add('spread-numbered');zone.append(card)});if(spreadWorkbench){state.placed.forEach((p,i)=>{const b=document.createElement('span');b.className='spread-edit-badge'+(spreadWorkbench.chosen.includes(i)?'':' unassigned');const k=spreadWorkbench.chosen.indexOf(i);b.textContent=k<0?'?':String(k+1);b.style.left=`calc(${p.x}% + ${m.w*.48}px)`;b.style.top=`calc(${p.y}% - ${m.h*.48}px)`;zone.append(b)})}if(settings.labels&&!spreadWorkbench){state.placed.forEach(item=>{if(item.slot==null)return;const slot=getSlots()[item.slot];if(!slot)return;zone.append(createPlacedSlotLabel(item,slot,item.slot,m))});getSlots().forEach((p,i)=>{if(assigned.has(i))return;const t=document.createElement('span');t.className='zone-label';t.textContent=window.innerWidth<=780?String(i+1):`${i+1} ${compactGridPositionName(p.name)}`;t.title=`${i+1} ${gridPositionTitle(p.name)}`;if(window.innerWidth<=780)t.classList.add('mobile-num-label');const dist=window.innerWidth<=780?m.h*.52+5:m.h*.52+8;const rad=p.angle*Math.PI/180;t.style.left=`calc(${p.x}% + ${(Math.sin(rad)*dist).toFixed(1)}px)`;t.style.top=`calc(${p.y}% - ${(Math.cos(rad)*dist).toFixed(1)}px)`;t.style.transform=`translate(-50%,-50%) rotate(${p.angle}deg)`;t.style.zIndex=(settings.crossLabelLayer==='front'?'310':'2');zone.append(t)})}renderTablePiles(zone,m);updateCardSelection();const deck=$('deck');const renderedDeckSource=dualSession?.mixed?state.deck[0]?.sourceDeck:(isIndependentTables()?dualSession.activePile:'A');physicalBackPresentation(deck,state.deck[0],renderedDeckSource);deck.dataset.appearance=appearanceForCard(state.deck[0]);if(!liveCombinedRegistry())deck.dataset.appearance=appearanceForPile(renderedDeckSource);if(deck.dataset.appearance==='worn')deck.dataset.wearVariant=wearVariant(dualSession?.mixed?state.deck[0]:(isIndependentTables()?state.deck[0]:(dualSession?.piles.A[0]||state.deck[0])));else delete deck.dataset.wearVariant;if(dualSession){deck.dataset.backTone=dualSession.mixed?dualBackTone(state.deck[0]?.sourceDeck):dualBackTone(isIndependentTables()?dualSession.activePile:'A')}else delete deck.dataset.backTone;deck.classList.toggle('empty',dualSession&&!dualSession.mixed&&!isIndependentTables()?dualSession.piles.A.length===0:state.deck.length===0);deck.style.setProperty('--cw',m.w+'px');deck.style.setProperty('--ch',m.h+'px');physicalPresentationSize(deck,m,state.deck[0],deck.dataset.appearance);positionSecondDeck(m);$('surface').classList.toggle('compact-spread',settings.spread!=='celtic');$('spreadNotebook').hidden=!!spreadWorkbench;$('deckCount').textContent=`山札 ${state.deck.length}枚 / 配札 ${state.placed.filter(c=>!c.auxiliaryPile).length}枚 / 別札 ${state.placed.filter(c=>c.auxiliaryPile).length}枚 / 束 ${(state.tablePiles||[]).reduce((n,p)=>n+(p.cards?.length||0),0)}枚 / 除外 ${(state.removed||[]).length}枚`;applyDeckPosition();const removedSize=(state.removed||[]).length;const removedPile=$('removedPile');physicalBackPresentation(removedPile.querySelector('.removed-pile-card'),state.removed?.at(-1));removedPile.style.setProperty('--cw',m.w+'px');removedPile.style.setProperty('--ch',m.h+'px');physicalPresentationSize(removedPile,m,state.removed?.at(-1),appearanceForCard(state.removed?.at(-1)));removedPile.classList.toggle('visible',removedSize>0);$('removedPileCount').textContent=removedSize+'枚';$('removedPileCount').hidden=!settings.labels;const s=state.selected;if(s!=null&&state.placed[s]){const p=state.placed[s],c=physicalCardDetail(p)?.display||{name:p.id},pos=p.slot!=null?getSlots()[p.slot]:null;$('infoText').textContent=`${c.name}（${p.reversed?'逆位置':'正位置'}）${pos?` — ${p.slot+1}. ${pos.name}：${pos.detail}`:' — 自由配置'}`}else if(inspectionEnabled()){$('infoText').textContent='表向きのカードをクリックすると、完成形と説明が開きます。'}else{$('infoText').textContent='カードをクリックすると表裏が切り替わります。ドラッグで移動できます。基本の配札後も、山札から補助カードを自由に追加できます。右クリックで90°回転（PC）。'}$('altar').classList.toggle('hidden',!settings.altar);$('altar').hidden=!settings.altar;$('altar').style.display=settings.altar?'':'none';$('cloth').style.setProperty('--cloth',colors[settings.color][1]);$('clothName').textContent=colors[settings.color][0];$('swatches').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===settings.color));updateCompletionAppearance();renderRetainedCards();refreshSharedObjectOrder();}function parseDealSchedule(value){
  const plan=new Map(),raw=String(value||'').trim();if(!raw)return plan;
  for(const token of raw.split(/[,，、;；\n]+/)){
   const t=token.trim();if(!t)continue;
@@ -2912,14 +2912,14 @@ function installPhysicalCardPicker(){
   const q=filter.value.trim().toLocaleLowerCase();
   if(pickerMode==='order'){
    const entries=state.deck.map((entry,index)=>({entry,index})).filter(({entry})=>{
-    const card=workingCard(entry.id),name=card?displayCard(card).name:entry.id;
+    const name=physicalCardName(entry,{sourceLabel:true});
     return !q||name.toLocaleLowerCase().includes(q)||entry.id.toLocaleLowerCase().includes(q);
    });
    orderCount.textContent='山札 '+state.deck.length+'枚 ／ 表示 '+entries.length+'枚（上が最初に配るカード）';
    let draggingId=null;
    const keyOf=e=>e.instanceId||e.id;
    for(const {entry,index} of entries){
-    const id=keyOf(entry),card=workingCard(entry.id),name=card?displayCard(card).name:entry.id;
+    const id=keyOf(entry),name=physicalCardName(entry,{sourceLabel:true});
     const row=document.createElement('div');
     row.dataset.deckCardId=id;
     row.style.cssText='display:flex;align-items:center;gap:7px;min-width:0;padding:6px;border:1px solid #75684e;border-radius:5px;background:#27392f;color:#e9dec9;font-size:12px;';
@@ -2969,17 +2969,17 @@ function installPhysicalCardPicker(){
    return;
   }
   for(const entry of state.deck){
-   const card=workingCard(entry.id);if(!card)continue;
-   const name=displayCard(card).name;
+   if(!physicalCardDetail(entry))continue;
+   const name=physicalCardName(entry,{sourceLabel:true});
    if(q&&!name.toLocaleLowerCase().includes(q)&&!entry.id.toLocaleLowerCase().includes(q))continue;
    const b=document.createElement('button');b.type='button';b.textContent=name;b.style.cssText=buttonStyle;
-   b.onclick=()=>{chosenPhysicalCardId=entry.id;chosenPhysicalRole=signifyCheck.checked?'significator':'ordinary';panel.style.display='none';setStatus('「'+name+'」を'+(chosenPhysicalRole==='significator'?'シグニフィケイターとして':'')+'選択中。卓上をクリックして配置（Escで解除）。');};
+   b.onclick=()=>{chosenPhysicalCardId=entry.instanceId||entry.id;chosenPhysicalRole=signifyCheck.checked?'significator':'ordinary';panel.style.display='none';setStatus('「'+name+'」を'+(chosenPhysicalRole==='significator'?'シグニフィケイターとして':'')+'選択中。卓上をクリックして配置（Escで解除）。');};
    list.append(b)
   }
   if(!list.childElementCount){const empty=document.createElement('span');empty.textContent='該当するカードは山札にありません。';list.append(empty)}
   for(const item of state.placed.filter(c=>c.physicalSelection)){
-   const card=workingCard(item.id);const b=document.createElement('button');b.type='button';
-   b.textContent=(card?displayCard(card).name:item.id)+' ↩';b.style.cssText=buttonStyle;
+   const b=document.createElement('button');b.type='button';
+   b.textContent=physicalCardName(item,{sourceLabel:true})+' ↩';b.style.cssText=buttonStyle;
    b.onclick=()=>{
     const idx=state.placed.findIndex(c=>c.physicalSelection&&(item.instanceId?c.instanceId===item.instanceId:c.id===item.id));
     if(idx<0)return;
@@ -2996,7 +2996,7 @@ function installPhysicalCardPicker(){
  $('zone').addEventListener('click',e=>{
   if(!chosenPhysicalCardId||panel.style.display==='flex')return;
   e.preventDefault();e.stopImmediatePropagation();
-  const idx=state.deck.findIndex(c=>c.id===chosenPhysicalCardId);
+  const idx=state.deck.findIndex(c=>(c.instanceId||c.id)===chosenPhysicalCardId);
   if(idx<0){chosenPhysicalCardId=null;setStatus('選択したカードは山札にありません。');return}
   const rect=$('zone').getBoundingClientRect();
   const x=(e.clientX-rect.left)/rect.width*100,y=(e.clientY-rect.top)/rect.height*100;
@@ -3134,8 +3134,8 @@ function chooseSpreadDealCard(step){
   function populate(){
    entries.replaceChildren();const q=search.value.trim().toLocaleLowerCase();
    const recommended=step.recommendations||[];
-   const available=state.deck.filter(card=>TabulaSpreadDeal.eligible(workingCard(card.id),step.allowed))
-    .map((card,index)=>({card,index,name:displayCard(workingCard(card.id)||{id:card.id,name:card.id}).name||card.id}));
+   const available=state.deck.filter(card=>TabulaSpreadDeal.eligible(physicalCardDetail(card)?.c,step.allowed))
+    .map((card,index)=>({card,index,name:physicalCardName(card,{sourceLabel:true})}));
    available.sort((a,b)=>{const ar=recommended.indexOf(a.card.id),br=recommended.indexOf(b.card.id);return (ar<0?999:ar)-(br<0?999:br)||a.index-b.index});
    for(const {card,name} of available){
     if(q&&!name.toLocaleLowerCase().includes(q)&&!card.id.toLocaleLowerCase().includes(q))continue;
@@ -6140,8 +6140,7 @@ function refreshTableLabels(){
   let text=num;
   if(positionLabel&&slot)text+=(text?' · ':'')+compactGridPositionName(slot.name);
   if(labelMode==='card'&&item?.faceUp){
-   const c=workingCard(item.id);
-   text+=(text?' · ':'')+(c?tableCardName(c):'カード')+(item.reversed?'〈逆〉':'');
+   text+=(text?' · ':'')+physicalCardName(item,{table:true})+(item.reversed?'〈逆〉':'');
   }
   if(!text)return;
   t.textContent=text;t.title=positionLabel&&slot?text+'（'+gridPositionTitle(slot.name)+'）':text;
@@ -6166,14 +6165,14 @@ function refreshTableLabels(){
  // Labels are independent of movement handles and are never hit targets.
  for(const pile of state.tablePiles||[]){
   const slot=Number.isInteger(pile.slot)?slots[pile.slot]:null;
-  const first=pile.cards[0],definition=first?workingCard(first.id):null;
+  const first=pile.cards[0];
   const roleNames={pile:'束',tableau:'場札',foundation:'組札',waste:'タロン',discard:'捨て札'};
   const role=roleNames[TabulaTablePiles.roleOf(pile)]||'束';
   const number=slot?String(pile.slot+1):pile.id.replace('pile-','');
   let label='';
   if(labelMode==='number')label=number;
   else if(labelMode==='position'||labelMode==='positionPlain')label=slot?(labelMode==='position'?number+' · ':'')+compactGridPositionName(slot.name):labelMode==='position'?role+' '+number:role;
-  else if(labelMode==='card'&&first?.faceUp)label=(definition?tableCardName(definition):'カード')+(first.reversed?'〈逆〉':'');
+  else if(labelMode==='card'&&first?.faceUp)label=physicalCardName(first,{table:true})+(first.reversed?'〈逆〉':'');
   if(!label)continue;
   const t=document.createElement('span');t.className='zone-label unified-label pile-label';
   t.textContent=label;t.title=label;
@@ -6231,6 +6230,16 @@ function cardPresentation(c,{blueprint=activeBlueprint(),deck=undefined,appearan
 }
 // Resolve detail artwork and text together. The same physical source is
 // used even when several cards share a catalogue face ID.
+function physicalCardName(item,{table=false,sourceLabel=false}={}){
+ const detail=physicalCardDetail(item);
+ if(!detail)return item.id;
+ const registry=liveCombinedRegistry();
+ if(!registry)return table?tableCardName(detail.c):detail.display.name;
+ const source=registry.sources.find(s=>s.id===item.sourceDeck),config=source.original.settings;
+ const lang=config.tableCardLanguage||'linked',bp=detail.options.blueprint;
+ const name=!table||lang==='linked'?detail.display.name:bp?(bp.id===BUILTIN_PLAYING.id?TabulaDeckBlueprint.playingName(detail.c,lang):detail.display.name):TabulaDeckStore.translatedName(detail.c,lang);
+ return sourceLabel?name+'（組 '+(registry.sources.indexOf(source)+1)+'）':name;
+}
 function physicalCardDetail(item){
  const combined=liveCombinedRegistry();
  if(!combined){const c=workingCard(item.id);return c?{c,display:displayCard(c),deckId:settings.deckId,options:{appearance:appearanceForCard(item)}}:null}
@@ -6319,7 +6328,7 @@ function refreshInspectionTray(){
  inspectCompare.hidden=!multi;
  inspectClear.hidden=!multi;
  inspectCount.textContent=count+'枚選択';
- inspectAll.disabled=lot?!lot.available:!state.placed.some(p=>p.faceUp&&workingCard(p.id));
+ inspectAll.disabled=lot?!lot.available:!state.placed.some(p=>p.faceUp&&physicalCardDetail(p));
  inspectCompare.disabled=count<2;
  inspectClear.disabled=!count;
 }
@@ -8268,7 +8277,7 @@ dualRefreshControls();
 globalThis.TabulaPlacementPrintData=()=>({
  cards:state.placed.map(item=>({
   ...item,
-  label:tableCardName(workingCard(item.id)||{id:item.id,name:item.id})
+  label:physicalCardName(item,{table:true})
  }))
 });
 installTableActionSettings();
