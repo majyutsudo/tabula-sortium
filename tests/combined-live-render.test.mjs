@@ -32,3 +32,7 @@ test('live combined registry accompanies the standalone reading and parked works
 test('combined decks cannot be selected as ordinary definitions or reset by pool controls',()=>{
  for(const snippet of ["definitions=entries.filter(o=>!o.value.startsWith('combined:'))","if(id.startsWith('combined:'))return false","poolInput.disabled=!!liveCombinedRegistry()","if(liveCombinedRegistry()&&liveCardPresent)"])assert.ok(js.includes(snippet),snippet);
 });
+
+test('composition menu delegates to atomic model transitions',()=>{
+ for(const snippet of ['function applyCardComposition(next)','M.combineCardTools(inventory','TabulaSharedTable.separateCardTool(currentCardInventory()','function openCardComposition()','結合デッキを分離…','カードデッキを結合…','if(!saveLocal())throw Error'])assert.ok(js.includes(snippet),snippet);
+});

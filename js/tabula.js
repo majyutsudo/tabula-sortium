@@ -1116,6 +1116,10 @@ function refreshToolbarDeckPicker(){
   }
   menu.append(group);
  }
+ if(inventory&&!diceActive&&!lotActive&&!empty){
+  const combined=liveCombinedRegistry(),ordinary=inventory.tools.filter(t=>t.kind==='card'&&!t.definitionId.startsWith('combined:'));
+  if(combined||ordinary.length>=2){const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.setAttribute('role','menuitem');choice.tabIndex=-1;choice.textContent=combined?'結合デッキを分離…':'カードデッキを結合…';choice.onclick=()=>{closeToolbarDeckMenu(true);openCardComposition()};menu.append(choice)}
+ }
 }
 function closeToolbarDeckMenu(restoreFocus=false){
  const root=$('toolbarDeckPicker'),menu=$('toolbarDeckMenu'),button=$('toolbarDeckButton');
@@ -7030,6 +7034,71 @@ function newSharedStockPosition(cardZoom){
   .filter(el=>el.getClientRects().length&&el.offsetWidth>0&&el.offsetHeight>0&&getComputedStyle(el).visibility!=='hidden')
   .map(el=>({x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}));
  return TabulaSharedTable.stockPosition({width,height,cardWidth:Math.max(1,base.w*cardZoom/zoom),cardHeight:Math.max(1,base.h*cardZoom/zoom),occupied});
+}
+function collectedCardWorkspace(w){return w.state.deck.length>0&&!w.state.placed.length&&!(w.state.removed||[]).length&&!(w.state.tablePiles||[]).some(p=>p.cards.length)}
+function currentCardInventory(){
+ const M=TabulaSharedTable,w=sharedCardSnapshot(),tool={id:liveCardInstanceId,kind:'card',definitionId:settings.deckId,state:w};
+ let inventory=parkedCardTools;
+ if(inventory.tools.some(t=>t.id===tool.id))inventory={...inventory,tools:inventory.tools.map(t=>t.id===tool.id?tool:t)};
+ else inventory=M.add(inventory,tool);
+ return M.select(inventory,tool.id);
+}
+function cardCompositionAvailable(){return sharedSurfaceEnabled()&&liveCardPresent&&!isDiceTool(activeToolId())&&!transientLotTool&&!spreadWorkbench&&!storageOperationBusy()&&!drag&&!openingBusy&&!shuffleBusy&&!workspaceRestoreFailed&&!TabulaObjectView.windowHost().any()}
+function applyCardComposition(next){
+ const M=TabulaSharedTable,target=M.active(next),w=validateCardWorkspaceCatalogue(M.cardWorkspace(target.state));
+ const before={inventory:parkedCardTools,id:liveCardInstanceId,settings,state,customIds,zoom,main:mainToolState,spread:lastRenderedSpread,order:sharedObjectOrder.slice()};
+ try{
+  const restored=M.restoreCardWorkspace(w,settings);
+  parkedCardTools=next;liveCardInstanceId=target.id;settings=restored.settings;state=restored.state;customIds=restored.customIds;
+  settings.cardSize=zoom;lastRenderedSpread=settings.spread;mainToolState={...mainToolState,id:'card:'+settings.deckId};
+  initializePresetFrames(state,settings.spread);finishedCache.clear();sync();render();notifyTool();
+  if(!saveLocal())throw Error('保存できませんでした');
+  storeMainTool();
+  clearTableUndo();retainedCardUndo.clear();return true;
+ }catch(e){
+  parkedCardTools=before.inventory;liveCardInstanceId=before.id;settings=before.settings;state=before.state;customIds=before.customIds;mainToolState=before.main;lastRenderedSpread=before.spread;sharedObjectOrder=before.order;setCardSize(before.zoom,false);sync();render();notifyTool();setStatus('占具の構成を変更できませんでした：'+e.message);return false;
+ }
+}
+function combineSharedCards(ids){
+ if(!cardCompositionAvailable())return false;
+ try{
+  const inventory=currentCardInventory(),M=TabulaSharedTable;
+  if(!ids.includes(liveCardInstanceId))throw Error('操作中のデッキを含めて選択してください。');
+  const presentations=Object.fromEntries(inventory.tools.filter(t=>ids.includes(t.id)).map(t=>[t.id,{definitionId:t.definitionId,backTone:validBackTone(t.state.settings.cardBackColor,'sepia'),appearance:validAppearance(t.state.settings.deckAppearance)}]));
+  const next=M.combineCardTools(inventory,{toolIds:[liveCardInstanceId,...ids.filter(id=>id!==liveCardInstanceId)],id:'mix-'+TabulaContentIdentity.uuid(),presentations});
+  if(!applyCardComposition(next))return false;
+  setStatus(ids.length+'組のカードを結合しました。山札 '+state.deck.length+'枚。');return true;
+ }catch(e){setStatus('結合できませんでした：'+e.message);return false}
+}
+function separateSharedCards(){
+ if(!cardCompositionAvailable()||!liveCombinedRegistry())return false;
+ try{
+  const next=TabulaSharedTable.separateCardTool(currentCardInventory(),liveCardInstanceId);
+  if(!applyCardComposition(next))return false;
+  setStatus('結合デッキを元の組に分離しました。');return true;
+ }catch(e){setStatus('分離できませんでした：'+e.message);return false}
+}
+function openCardComposition(){
+ if(!cardCompositionAvailable())return;
+ const inventory=currentCardInventory(),live=inventory.tools.find(t=>t.id===liveCardInstanceId);
+ if(live.state.combined){
+  if(!collectedCardWorkspace(live.state)){setStatus('分離する前にカードをすべて回収してください。');return}
+  if(confirm('結合デッキを元の'+live.state.combined.sources.length+'組に分離しますか？'))separateSharedCards();
+  return;
+ }
+ const candidates=inventory.tools.filter(t=>!t.state.combined&&collectedCardWorkspace(t.state));
+ if(!candidates.some(t=>t.id===live.id)||candidates.length<2){setStatus('結合するカードデッキを2組以上用意し、カードをすべて回収してください。');return}
+ modal('<h2>カードデッキを結合</h2><p class="note">操作中のデッキと結合する山札を選択してください。各カードの図柄・裏面は維持されます。</p><div id="combineCardChoices" class="stack"></div><div class="row"><button id="combineCancel" type="button">キャンセル</button><button id="combineConfirm" class="primary" type="button">結合する</button></div>');
+ const inputs=[];
+ for(const [i,t] of candidates.entries()){
+  const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=t.id;input.checked=t.id===live.id;input.disabled=t.id===live.id;
+  const name=[...$('deckLibrarySelect').options].find(o=>o.value===t.definitionId)?.text||t.definitionId;
+  label.append(input,document.createTextNode(' '+(i+1)+'. '+name+' / '+t.state.state.deck.length+'枚'+(input.disabled?'（操作中）':'')));$('combineCardChoices').append(label);inputs.push(input);
+ }
+ const button=$('combineConfirm');const refresh=()=>button.disabled=inputs.filter(i=>i.checked).length<2;
+ inputs.forEach(i=>i.onchange=refresh);refresh();
+ $('combineCancel').onclick=closeModal;
+ button.onclick=()=>{const ids=inputs.filter(i=>i.checked).map(i=>i.value);closeModal();combineSharedCards(ids)};
 }
 function activateRetainedCard(instanceId,definitionId=null){
  if(transientLotTool&&!window.TabulaTableTools.switchTool('card:'+settings.deckId))return false;
