@@ -36,10 +36,8 @@ function applyContext(detail){
  // Card dimensions depend on the visible card layer. Repaint only after
  // the outgoing adapter has removed its display:none mode and capabilities
  // have been applied; rendering during model replacement can measure zero.
- if(next==='card'){
-  bridge.refreshCardPresentation();
-  if(document.body.classList.contains('tabula-shared-dice-present'))dice.showPassiveDice(ctx.dice);
- }
+ if(next==='card'||(next==='lot'&&document.body.classList.contains('tabula-shared-surface')))bridge.refreshCardPresentation();
+ if(next!=='dice'&&document.body.classList.contains('tabula-shared-dice-present'))dice.showPassiveDice(ctx.dice);
  lot.syncPassivePresentation?.(document.body.classList.contains('tabula-shared-surface'));
  bridge.refreshToolbar();
 }
