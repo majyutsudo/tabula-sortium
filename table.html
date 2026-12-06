@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
 <script src="js/undo-history.js?v=0926" defer></script>
 <script src="js/card-bridge.js?v=combined1" defer></script>
 <script src="js/shared-table.js?v=combined10" defer></script>
-<script src="js/tabula.js?v=shared52" defer></script>
+<script src="js/tabula.js?v=shared53" defer></script>
 <script src="js/dice-labels.js?v=0812" defer></script>
 <script src="js/placement-print.js?v=0991" defer></script>
 <script src="js/sidebar-notice.js?v=10" defer></script>
@@ -85,9 +85,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
  <div class="table-current-chip"><strong id="tableMenuCurrent">メイン卓</strong><span id="tableMenuSwatch" class="table-cloth-swatch" role="img" aria-label="現在のクロス色"></span></div>
  <button type="button" id="tableAddOpen" aria-controls="tableAddPanel" aria-expanded="false">＋ 卓を追加</button>
  <div id="tableAddPanel" class="table-add-panel" hidden>
-  <label class="field">卓の追加方法<select id="tableAddMode"><option value="independent">独立した道具を持つ卓</option><option value="shared">山札を共有する卓</option><option value="double">ダブルデッキモード</option></select></label>
+  <label class="field">卓の追加方法<select id="tableAddMode"><option value="independent">独立した道具を持つ卓</option><option value="shared">山札を共有する卓</option></select></label>
   <div class="table-shared-setup" hidden><div class="mini">メイン卓と同じ山札からカードを引きます。</div><button type="button" id="sharedTableAdd">共有する山札で卓を追加</button></div>
-  <div class="independent-deck-setup"><label class="field">追加卓の道具<select id="independentDeckSelect"><option value="builtin">TABULA TAROT（78枚）</option></select></label><label class="field" id="independentDeckPoolField">カード構成<select id="independentDeckPool"></select></label><button type="button" id="independentCustomPoolEdit" hidden>カードの選択を編集</button><button type="button" id="independentTableAdd">独立した卓を追加</button></div><div class="table-double-setup" hidden><div class="mini">通常の追加卓とは別の作業環境で、二組のデッキを選択・混合できます。メイン卓の配札は維持されます。</div><button type="button" id="dualToggle">ダブルデッキモードを開始</button></div>
+  <div class="independent-deck-setup"><label class="field">追加卓の道具<select id="independentDeckSelect"><option value="builtin">TABULA TAROT（78枚）</option></select></label><label class="field" id="independentDeckPoolField">カード構成<select id="independentDeckPool"></select></label><button type="button" id="independentCustomPoolEdit" hidden>カードの選択を編集</button><button type="button" id="independentTableAdd">独立した卓を追加</button></div>
  </div>
 <div class="deck-setting-group table-display-settings" id="tableDisplaySettings">
  <div class="deck-setting-heading">卓の表示</div>
