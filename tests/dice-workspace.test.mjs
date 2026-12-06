@@ -440,16 +440,17 @@ test('tabletop clicks inspect the frontmost die or leave the table unchanged in 
    assert.equal(origin,felt);calls.push(detail);
   }}};
   Function('felt','window','inspectingDice','recordedResults','pickTableDie','dieDetail',
-   'held','collectDice','releaseDice','suppressClick',source.slice(start,end))(
+   'held','collectDice','releaseDice','suppressClick','movableDieAt',source.slice(start,end))(
     felt,window,inspecting,results,()=>hit,i=>'die '+results[i],
-    held,()=>calls.push('collect'),()=>calls.push('roll'),suppressed);
+    held,()=>calls.push('collect'),()=>calls.push('roll'),suppressed,()=>!held&&Number.isInteger(results[hit]));
  }
  click({inspecting:true,hit:1});
  click({inspecting:true,hit:-1});
  click({inspecting:true,results:[null]});
  click({inspecting:true,held:true,hit:-1});
  click({inspecting:true,suppressed:true});
- click({inspecting:false});
+ click({inspecting:false}); // a settled die must not collect
+ click({inspecting:false,hit:-1});
  click({inspecting:false,held:true});
  assert.deepEqual(calls,['die 2','collect','roll']);
 });
