@@ -3182,3 +3182,5 @@ body.tabula-shared-no-card #surface>:is(.table-zone,.deck,.deck-label,.shuffle-l
 /* An empty table has no instrument-specific commands, but retains the altar and camera. */
 body.tabula-empty-table :is(.table-shortcuts,.table-active-recipe,.table-action-settings,#spreadQuickSelect,#spreadInfoButton,#inspectCards,#newSessionStandalone,#placementTools,#operations,#liveResults,#toggleResults,#spreadNotebook,#cardGalleryOpen,#dualToggle,#dualModeBar){display:none!important}
 body.tabula-empty-table #instrumentChoiceSection .instrument-preparation{display:none!important}
+
+body.tabula-empty-table :is(.table-utility-actions,.results-toggle-bar,.info,#quickSnapshotSave,#printPlacement){display:none!important}
