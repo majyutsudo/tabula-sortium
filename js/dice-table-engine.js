@@ -735,6 +735,9 @@ window.TabulaDiceTable={
   if(!ready||rolling||mixing||manualDieDrag)return captureDice();
   if(!held)return captureDice();
   clearDiceFinale();
+  // The bodies retain the last thrown poses even while the held meshes are hidden.
+  syncMeshes();
+  objects.forEach((die,i)=>{if(diceSettings[i].enabled!==false)alignStoredDie(die,i,recordedResults?.[i]??topFace(die))});
   held=false;heldSelection=null;
   showResults(null);
   layoutDiceSupply();
@@ -1325,7 +1328,7 @@ function numberedMesh(sides,color,dieIndex){
  const source=getSolid(sides),scale=polyScale(sides);
  const solid={vertices:source.vertices.map(v=>v.map(x=>x*scale)),faces:source.faces};
  const {vertices,faces}=solid;
- const positions=[],uvs=[],groups=[],faceNormals=[],rings=[],corners=[];
+ const positions=[],uvs=[],groups=[],faceNormals=[],faceUprights=[],rings=[],corners=[];
  const customTetra=sides===4&&diceSettings[dieIndex].faceStyle==='custom';
  faces.forEach((faceIds,index)=>{
   // Keep the rendered front face winding outward, including the upper
@@ -1343,6 +1346,7 @@ function numberedMesh(sides,color,dieIndex){
   const upright=customTetra?(missing+1)%4:ids[0];
   const a=vectorFrom(vertices[upright]).sub(centre).normalize();
   const b=normal.clone().cross(a).normalize();
+  faceUprights.push((customTetra?a:b).clone());
   const maxR=Math.max(...ids.map(k=>vectorFrom(vertices[k]).sub(centre).length()));
   // Estimate the radius of the largest circle wholly inside each face.
   // This handles triangular D8/D20, narrow D10 kites and D12 pentagons.
@@ -1388,7 +1392,7 @@ function numberedMesh(sides,color,dieIndex){
   roughness:die.markings==='engraved'?.42:die.markings==='astro'?.84:die.surface==='brass'?.34:die.surface==='ivory'?.31:isRing?.88:.49,metalness:die.surface==='brass'?.5:0,side:THREE.DoubleSide
  }));
  const mesh=new THREE.Mesh(geometry,materials);
- return {mesh,solid,normals:faceNormals,values:mappedValues};
+ return {mesh,solid,normals:faceNormals,uprights:faceUprights,values:mappedValues};
 }
 // RoundedBoxGeometry-style vertex shaping using the standard Three.js
 // face groups and UV maps. This avoids a new dependency and keeps the
@@ -1518,7 +1522,7 @@ function skeletonMesh(solid,half,settings){
 function makeDie(i){
  const settings=diceSettings[i],sides=settings.sides;
  const half=cubeSize()/2,dieSpacing=1.65*diceScale;
- let mesh,solid=null,normals,faceNumbers;
+ let mesh,solid=null,normals,faceNumbers,uprights;
  if(sides===6){
   const geometry=settings.markings==='blank'?new THREE.BoxGeometry(cubeSize(),cubeSize(),cubeSize()):wornCubeGeometry(settings.markings==='number'?'standard':settings.surface);
   const materials=faceValues.map(n=>makeFaceMaterial(settings.surface,{
@@ -1527,9 +1531,10 @@ function makeDie(i){
    roughness:settings.markings==='engraved'?.42:settings.surface==='brass'?.34:settings.surface==='ivory'?.31:settings.surface==='standard'?.47:.88,metalness:settings.surface==='brass'?.5:0
   }));
   mesh=new THREE.Mesh(geometry,materials);normals=faceNormals;faceNumbers=faceValues;
+  uprights=[new THREE.Vector3(0,1,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,1,0)];
  }else{
   const poly=numberedMesh(sides,resinColor(settings),i);
-  mesh=poly.mesh;solid=poly.solid;normals=poly.normals;faceNumbers=poly.values;
+  mesh=poly.mesh;solid=poly.solid;normals=poly.normals;faceNumbers=poly.values;uprights=poly.uprights;
  }
  if(settings.markings==='blank'&&settings.form==='skeleton'){
   mesh.geometry.dispose();for(const m of mesh.material){m.map?.dispose();m.dispose()}
@@ -1557,7 +1562,7 @@ function makeDie(i){
  const halo=settings.surface==='glow'?createGlowHalo(radius,glowPalette(settings).halo):null;
  const reflection=settings.surface==='silver'?new THREE.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}):null;
  const reflectionCamera=reflection?new THREE.CubeCamera(.03,100,reflection):null;
- return {mesh,body,normals,faceNumbers,sides,radius,halo,reflection,reflectionCamera,blank:settings.markings==='blank'};
+ return {mesh,body,normals,faceNumbers,uprights,solid,sides,radius,halo,reflection,reflectionCamera,blank:settings.markings==='blank'};
 }
 function replaceDieAppearance(index,keepPose=true){
  const previous=objects[index];
@@ -1592,6 +1597,30 @@ function createDice(){
 // Supply positions are percentages of the shared physical table, not pixels.
 function sharedDiceSupply(){return !!window.TabulaTableTools?.sharedInventory?.()}
 function storedDice(){return sharedDiceSupply()&&!held&&!rolling&&!mixing&&!recordedResults?.some(Number.isInteger)}
+// Orient the face associated with the existing reading, without changing it.
+function alignStoredDie(die,index,value){
+ const tetra=die.sides===4,custom=tetra&&diceSettings[index].faceStyle==='custom';
+ const supportValue=custom?(value%4+1):value;
+ const face=die.faceNumbers.indexOf(supportValue);
+ if(face<0)return;
+ const target=up.clone().multiplyScalar(tetra?-1:1);
+ const rotation=new THREE.Quaternion().setFromUnitVectors(die.normals[face],target);
+ let upright=die.uprights[face];
+ if(custom){
+  const visible=die.faceNumbers.indexOf(value);
+  if(visible>=0)upright=die.uprights[visible];
+ }
+ const direction=upright.clone().applyQuaternion(rotation);
+ if(Math.hypot(direction.x,direction.z)>1e-6){
+  const yaw=Math.atan2(direction.x,-direction.z);
+  rotation.premultiply(new THREE.Quaternion().setFromAxisAngle(up,yaw));
+ }
+ const p=die.body.translation();
+ const vertices=die.solid?.vertices;
+ const low=vertices?Math.min(...vertices.map(v=>new THREE.Vector3(...v).applyQuaternion(rotation).y)):-cubeSize()/2;
+ die.body.setRotation(rotation,false);
+ die.body.setTranslation({x:p.x,y:-low+.02,z:p.z},false);
+}
 function layoutDiceSupply(position=supplyPosition){
  const dice=objects.filter((_,i)=>diceSettings[i].enabled!==false);
  if(!dice.length)return;
