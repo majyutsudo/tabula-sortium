@@ -2832,7 +2832,7 @@ body:is([data-visual-theme="minimal"],[data-visual-theme="lovely"]) #tableManage
 .instrument-home-section{border:1px solid #867554;border-radius:5px;padding:12px;display:grid;gap:8px;min-width:0}.instrument-home-section h3,.instrument-home-section p{margin:0;overflow-wrap:anywhere}.instrument-home-section button{width:100%;margin-top:4px}.instrument-management[hidden]{display:none!important}
 
 /* Experimental lot surface. Card and dice runtime remain intact underneath. */
-body.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile,#dice-felt),body.tabula-lot-mode .main>.table-shortcuts:not(.lot-quick-actions),body.tabula-lot-mode .main>:is(.table-active-recipe,.table-utility-actions,.table-action-settings,.info),body.tabula-lot-mode #instrumentChoiceSection>:not(h2):not(.instrument-picker),body.tabula-lot-mode #operations>:not(h2),body.tabula-lot-mode :is(#dualToggle,#dualModeBar,#spreadQuickSelect,#spreadInfoButton,#cardGalleryOpen,#placementTools){display:none!important}
+body.tabula-lot-mode:not(.tabula-shared-surface) #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile,#dice-felt),body.tabula-lot-mode .main>.table-shortcuts:not(.lot-quick-actions),body.tabula-lot-mode .main>:is(.table-active-recipe,.table-utility-actions,.table-action-settings,.info),body.tabula-lot-mode #instrumentChoiceSection>:not(h2):not(.instrument-picker),body.tabula-lot-mode #operations>:not(h2),body.tabula-lot-mode :is(#dualToggle,#dualModeBar,#spreadQuickSelect,#spreadInfoButton,#cardGalleryOpen,#placementTools){display:none!important}
 .lot-table-layer{position:absolute;inset:5%;z-index:6;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:10px}
 .lot-table-layer[hidden],.lot-quick-actions[hidden],.lot-table-options[hidden],.lot-set-picker[hidden]{display:none!important}
 .lot-table-title{text-align:center;color:#e9d8ae;font-size:1.1em;text-shadow:0 1px 4px #000}
@@ -3163,3 +3163,10 @@ body.table-presentation .table-surface .altar-object[aria-pressed="true"]{outlin
 .candle-custom-color{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:inherit}
 .candle-custom-color input[type="color"]{width:64px;height:34px;min-height:34px;padding:3px;cursor:pointer}
 .candle-custom-color input[type="color"]:disabled{opacity:.45;cursor:default}
+
+/* Shared lots occupy only their physical objects, not the entire cloth. */
+body.tabula-shared-surface #lotTableLayer{z-index:5;pointer-events:none}
+body.tabula-shared-surface #lotTableLayer .lot-table-title{visibility:hidden}
+body.tabula-shared-surface #lotTableLayer:not(.lot-passive) :is(.lot-vessel,.instrument-lot-paper,.lot-bundle){pointer-events:auto}
+body.tabula-shared-surface #lotTableLayer.lot-passive *{pointer-events:none!important}
+body.tabula-shared-surface.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile),body.tabula-shared-surface.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile) *{pointer-events:none!important}
