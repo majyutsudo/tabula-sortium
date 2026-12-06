@@ -145,15 +145,20 @@ test('manual die drag preserves faces, other dice, card reading and undo',async(
  const snapshot=()=>page.evaluate(()=>window.TabulaDiceTable.snapshot());
  // Locate a real rendered die using its existing screen-space hit test.
  // Search the left half only: the fixture places the second die on the right.
- const source=await page.evaluate(()=>{
-  const r=document.querySelector('#dice-felt canvas').getBoundingClientRect();
-  const engine=window.TabulaDiceTable;
-  for(let y=.35;y<=.65;y+=.015)for(let x=.12;x<=.45;x+=.015){
-   const p={x:r.left+r.width*x,y:r.top+r.height*y};
-   if(document.elementFromPoint(p.x,p.y)?.closest('#dice-felt')&&engine.hitsTableDie(p.x,p.y))return {...p,delta:r.height*.15};
-  }
-  return null;
- });
+ await page.locator('#dice-felt').scrollIntoViewIfNeeded();
+ let source;
+ await expect.poll(async()=>{
+  source=await page.evaluate(()=>{
+   const r=document.querySelector('#dice-felt canvas').getBoundingClientRect();
+   const engine=window.TabulaDiceTable;
+   for(let y=.35;y<=.65;y+=.01)for(let x=.12;x<=.45;x+=.01){
+    const p={x:r.left+r.width*x,y:r.top+r.height*y};
+    if(document.elementFromPoint(p.x,p.y)?.closest('#dice-felt')&&engine.hitsTableDie(p.x,p.y))return {...p,delta:r.height*.15};
+   }
+   return null;
+  });
+  return Boolean(source);
+ },{timeout:10000}).toBe(true);
  expect(source).toBeTruthy();
  await page.mouse.move(source.x,source.y);
  await page.mouse.down();
