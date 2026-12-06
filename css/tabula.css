@@ -3172,3 +3172,6 @@ body.tabula-shared-surface #lotTableLayer .lot-table-content{min-height:0;width:
 body.tabula-shared-surface #lotTableLayer:not(.lot-passive) :is(.lot-vessel,.instrument-lot-paper,.lot-bundle){pointer-events:auto}
 body.tabula-shared-surface #lotTableLayer.lot-passive *{pointer-events:none!important}
 body.tabula-shared-surface.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile),body.tabula-shared-surface.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile) *{pointer-events:none!important}
+
+/* Hidden shortcuts must not occupy a grid cell even when buttons use flex. */
+.table-shortcuts button[hidden]{display:none!important}
