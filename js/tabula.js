@@ -6839,7 +6839,7 @@ let liveCardPresent=true;
 let sharedObjectOrder=[];
 // Reconcile authoritative card and lot states, not temporary DOM layers.
 function refreshSharedObjectOrder(){
- if(!sharedSurfaceEnabled()||spreadWorkbench)return sharedObjectOrder.slice();
+ if(!sharedSurfaceEnabled()||spreadWorkbench){document.body.classList.remove('tabula-shared-flat-order');return sharedObjectOrder.slice()}
  const model=TabulaSharedTable,keys=[];
  function collect(id,reading){
   for(const card of reading?.placed||[])keys.push(model.objectKey(id,'card',card.instanceId||card.id));
@@ -6849,12 +6849,26 @@ function refreshSharedObjectOrder(){
  if(liveCardPresent)collect(liveCardInstanceId,state);
  keys.push(...(window.TabulaLotWorkspace?.tableObjectKeys?.()||[]));
  sharedObjectOrder=model.reconcileObjectOrder(sharedObjectOrder,keys);
+ applySharedObjectLayers();
  return sharedObjectOrder.slice();
 }
 function raiseSharedObject(key){
  if(!key||!sharedSurfaceEnabled()||spreadWorkbench)return;
  refreshSharedObjectOrder();
- if(sharedObjectOrder.includes(key))sharedObjectOrder=TabulaSharedTable.raiseObject(sharedObjectOrder,key);
+ if(sharedObjectOrder.includes(key)){sharedObjectOrder=TabulaSharedTable.raiseObject(sharedObjectOrder,key);applySharedObjectLayers()}
+}
+function applySharedObjectLayers(){
+ const owners=new Set(sharedObjectOrder.map(key=>JSON.parse(key)[0]));
+ // Preserve the established single-instrument stacking and animation rules.
+ const mixed=owners.size>1;
+ document.body.classList.toggle('tabula-shared-flat-order',mixed);
+ if(!mixed)return;
+ const rank=new Map(sharedObjectOrder.map((key,i)=>[key,100+Math.floor(i*1700/Math.max(1700,sharedObjectOrder.length))]));
+ for(const el of $('surface').querySelectorAll('[data-table-object-key]')){
+  const z=rank.get(el.dataset.tableObjectKey);
+  if(z!==undefined)el.style.setProperty('--shared-object-z',String(z));
+ }
+ $('surface').style.setProperty('--shared-lot-vessel-limit',Math.round($('surface').clientHeight*.42)+'px');
 }
 function serializeRetainedCards(){
  const tools=parkedCardTools.tools.filter(t=>t.id!==liveCardInstanceId);
@@ -6970,6 +6984,12 @@ function sharedToolAtPoint(event){
  // Holding dice reserves the tabletop for the throw gesture.
  if(diceActive&&engine?.snapshot?.()?.held)return null;
  if(mainToolState.dice?.poses?.some(p=>p.visible)&&engine?.hitsTableDie?.(event.clientX,event.clientY))return diceActive?null:'main-dice';
+ if(document.body.classList.contains('tabula-shared-flat-order')){
+  const layers=['retainedCardLayer','zone','lotTableLayer','retainedStockLayer','deck','removedPile'].map($).filter(n=>n&&!n.hidden);
+  const objects=layers.flatMap(n=>n.id==='lotTableLayer'?[...n.querySelectorAll('.lot-vessel,.lot-object-cell>.instrument-lot-paper:not(.sealed),.lot-object-cell>.sealed .lot-stick,.lot-bundle')]:n.id==='deck'||n.id==='removedPile'?[n]:[...n.querySelectorAll('[data-table-object-key],.retained-stock')]);
+  const hit=pickPassiveObject(layers,objects,event.clientX,event.clientY);
+  if(hit){const owner=hit.closest('#lotTableLayer')?'main-lot':hit.dataset.retainedToolId||liveCardInstanceId;return owner===window.TabulaTableTools.sharedInventory()?.activeId?null:owner;}
+ }
  if(lotActive&&event.target.closest('.instrument-lot-paper,.lot-vessel,.lot-bundle'))return null;
  if(!lotActive&&passiveLotAtPoint(event.clientX,event.clientY))return 'main-lot';
  if(!diceActive&&!lotActive&&event.target.closest('.card,.table-pile,#deck,#removedPile,.slot'))return null;

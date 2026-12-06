@@ -514,3 +514,34 @@ test('shared object order follows additions and survives switching and redraws',
  await page.locator('[data-tool-instance-id="main-lot"]').click();
  await expect.poll(order).toEqual([second,third,first]);
 });
+
+test('mixed flat objects use one stacking context and rendered order',async({page})=>{
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ const card=page.locator('#zone .card');
+ await expect(card).toHaveCount(1);
+ await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
+ await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
+ await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
+ const paper=page.locator('#lotTableLayer .lot-object-cell > .instrument-lot-paper');
+ await expect(paper).toHaveCount(1);
+ await expect(page.locator('body')).toHaveClass(/tabula-shared-flat-order/);
+ await expect(page.locator('#zone')).toHaveCSS('isolation','auto');
+ await expect(page.locator('#zone')).toHaveCSS('z-index','auto');
+ await expect(page.locator('#lotTableLayer')).toHaveCSS('z-index','auto');
+ const z=locator=>locator.evaluate(n=>Number(getComputedStyle(n).zIndex));
+ expect(await z(paper)).toBeGreaterThan(await z(card));
+ await expect.poll(()=>page.evaluate(()=>window.TabulaLotWorkspace.preferencesBusy())).toBe(false);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ await page.locator('#quickDeal').click();
+ await expect(card).toHaveCount(2);
+ expect(await z(card.nth(1))).toBeGreaterThan(await z(paper));
+ expect(await z(paper)).toBeGreaterThan(await z(card.first()));
+ const top=await card.nth(1).getAttribute('data-table-object-key');
+ await page.evaluate(key=>window.TabulaTableTools.raiseSharedObject(key),await card.first().getAttribute('data-table-object-key'));
+ expect(await z(card.first())).toBeGreaterThan(await z(card.nth(1)));
+ expect(await z(card.nth(1))).toBeLessThan(2600);
+});

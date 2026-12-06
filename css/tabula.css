@@ -3189,3 +3189,22 @@ body.tabula-empty-table :is(#toggleResults,#quickSnapshotSave,#printPlacement):d
 .toolbar-add-tools{border-top:1px solid var(--ui-border,#514b3a);padding-top:5px;margin-top:5px}
 .toolbar-add-tools>summary{cursor:pointer;padding:9px 8px;color:inherit;font-size:12px}
 .toolbar-add-tools>.toolbar-deck-option{display:block;width:100%;text-align:left;padding-left:16px}
+
+/* Mixed flat instruments share a stacking context without reparenting nodes.
+   The existing wrappers still own geometry, input and local pile contents. */
+body.tabula-shared-surface.tabula-shared-flat-order #surface>:is(#zone,#retainedCardLayer,#lotTableLayer){
+ z-index:auto;isolation:auto;transform:none;
+}
+body.tabula-shared-surface.tabula-shared-flat-order #lotTableLayer .lot-table-content{container-type:normal}
+body.tabula-shared-surface.tabula-shared-flat-order #lotTableLayer .lot-vessel{
+ width:min(clamp(110px,30%,250px),var(--shared-lot-vessel-limit,250px));z-index:90;
+}
+body.tabula-shared-surface.tabula-shared-flat-order #surface [data-table-object-key]{
+ z-index:var(--shared-object-z,100);
+}
+body.tabula-shared-surface.tabula-shared-flat-order #surface [data-table-object-key]:is(.dragging,.object-dragging,.pile-drag-active){
+ z-index:2200!important;
+}
+body.tabula-shared-surface.tabula-shared-flat-order #surface [data-table-object-key]:is(.deck-stack-hover,.pile-drop-target){
+ z-index:1900!important;
+}
