@@ -4,6 +4,7 @@ let state=null,key=null,opened=new Set(),mixed=false,busy=false,previous='card:b
 const S=root.TabulaInstrumentStore,I=root.TabulaContentIdentity;
 const $=id=>document.getElementById(id);
 let saved=null;try{saved=S.readLot(localStorage)}catch(e){console.warn('籤の卓を復元できませんでした',e)}
+let present=!!saved?.present;
 if(saved){state=saved.state;key=state?I.key(state.set.identity):null;opened=new Set(saved.opened);openMode=saved.openMode||'revelation';paperScale=saved.paperScale||1;}
 function resultFace(item,{tabletop=true}={}){
  if(!state?.set.catalogueRef)return V.paperFace(item);
@@ -13,7 +14,7 @@ function resultFace(item,{tabletop=true}={}){
  return a;
 }
 function resultName(item){return state?.set.catalogueRef?item.name||'カード':item.fortune||''}
-function snapshot(){return S.lotSnapshot({version:1,active,openMode,paperScale,count:Math.max(1,Math.min(400,Math.floor(Number(count.value)||1))),state,opened:[...opened]})}
+function snapshot(){return S.lotSnapshot({version:1,active,present,openMode,paperScale,count:Math.max(1,Math.min(400,Math.floor(Number(count.value)||1))),state,opened:[...opened]})}
 const undoHistory=TabulaUndoHistory.create();
 let lastPhysical=null,historyReady=false;
 function physicalSnapshot(){return {state:state?JSON.parse(JSON.stringify(state)):null,opened:[...opened],mixed}}
@@ -62,6 +63,7 @@ const focusButton=node('button','籤筒を手に取る','lot-focus-trigger');foc
 let focusItem=null,selectedId=null,rotating=false,inspecting=false,inspectionMode='single',inspectionIds=[],comparisonIds=null;
 const displayed=new Map();
 function syncSelection(){
+ if(!active)return;
  if(selectedId&&!displayed.has(selectedId))selectedId=null;
  $('cardControls').hidden=!selectedId;
  if($('enlargeSelected'))$('enlargeSelected').hidden=true;
@@ -173,10 +175,10 @@ select.onchange=()=>{if(busy||V.revealActive()){select.value=key;syncSetPicker()
 quickSet.onchange=()=>{select.value=quickSet.value;select.onchange()};
 function longPaperUnit(){return Math.min(150,Math.max(40,layer.clientHeight*.90/3))*paperScale}
 function syncToolbar(){
- if(!active)return;
- root.TabulaTableTools.refreshUndo();
  layer.style.setProperty('--lot-paper-unit',(150*paperScale)+'px');
  layer.style.setProperty('--lot-long-unit',longPaperUnit()+'px');
+ if(!active)return;
+ root.TabulaTableTools.refreshUndo();
  root.TabulaToolSize.paint({percent:Math.round(paperScale*100),minReached:paperScale<=.8,maxReached:paperScale>=2.3});
  root.TabulaToolSize.caption('籤',['籤紙そのものの大きさを調整','籤紙サイズ倍率','籤紙を小さくする','籤紙を大きくする','籤紙を標準サイズに戻す']);
  $('inspectCards').disabled=busy||!opened.size;$('inspectCards').setAttribute('aria-pressed',String(inspecting));
@@ -333,8 +335,17 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
   attach(a,{kind:'bundle',id:bundle.id},bundle,'選択中：束 '+bundle.items.length+'枚');
  }
  wrap.append(papers);layer.append(wrap);layer.scrollTop=scrollTop;
- count.max=String(Math.max(1,state.remaining.length));if(Number(count.value)>Number(count.max))count.value=count.max;draw.disabled=mix.disabled=!state.remaining.length;reveal.disabled=state.drawn.every(id=>opened.has(id));collect.disabled=!state.drawn.length;detail.disabled=!opened.size;focusButton.disabled=false;syncSelection();syncInspection();paintFocus();root.TabulaTableTools.refreshResults();
+ count.max=String(Math.max(1,state.remaining.length));if(Number(count.value)>Number(count.max))count.value=count.max;draw.disabled=mix.disabled=!state.remaining.length;reveal.disabled=state.drawn.every(id=>opened.has(id));collect.disabled=!state.drawn.length;detail.disabled=!opened.size;focusButton.disabled=false;if(active){syncSelection();syncInspection();paintFocus();root.TabulaTableTools.refreshResults()}
 }
 function resetPreferences(){if(busy||V.revealActive())return false;openMode='revelation';mode.value=openMode;paperScale=1;count.value='1';if(active)paint();return persist()}
-root.TabulaLotWorkspace={resetPreferences,preferencesBusy:()=>busy,snapshot,resultRows,restoreReading,canUndo,undo,isActive:()=>active,syncSelection,rotateSelected,toggleRotation,syncToolbar,changeSize,applyLabelMode,rememberPrevious:id=>{if(id!=='lot:draw')previous=id},inspect,inspectionActive:()=>inspecting,inspectionState,chooseInspectionMode,clearInspection,selectAllInspection,compareInspection,setInspection,newReading,guide,activate(){active=true;document.body.classList.add('tabula-lot-mode');layer.hidden=bar.hidden=picker.hidden=false;configureToolbar(true);historyReady=false;refresh();paint();if(!lastPhysical||JSON.stringify(lastPhysical)!==JSON.stringify(physicalSnapshot()))resetHistory();historyReady=true;root.TabulaTableTools.refreshUndo()},deactivate(){if(!active)return;if(inspecting)setInspection(false);W.close(viewerOwner,{force:true,restore:false});W.close(utilityOwner,{force:true,restore:false});active=false;selectedId=null;rotating=false;document.body.classList.remove('tabula-lot-mode');root.TabulaTableTools.refreshSelection();layer.hidden=bar.hidden=picker.hidden=true;configureToolbar(false);persist();root.TabulaTableTools.refreshUndo();root.TabulaTableTools.refreshResults()},leave(){return !busy&&!V.revealActive()},previous:()=>previous,restoreActive(){if(saved?.active){previous=root.TabulaTableTools.context().id;root.TabulaTableTools.switchTool('lot:draw')}}};
+// Passive presentation never enables lot actions or alters the active toolbar.
+function syncPassivePresentation(shared){
+ if(active){layer.inert=false;return}
+ const visible=!!(shared&&present&&state);
+ const repaint=visible&&layer.hidden;
+ layer.inert=true;layer.hidden=!visible;
+ layer.classList.toggle('lot-passive',visible);
+ if(repaint)paint();
+}
+root.TabulaLotWorkspace={isPresent:()=>present&&!!state,syncPassivePresentation,resetPreferences,preferencesBusy:()=>busy,snapshot,resultRows,restoreReading,canUndo,undo,isActive:()=>active,syncSelection,rotateSelected,toggleRotation,syncToolbar,changeSize,applyLabelMode,rememberPrevious:id=>{if(id!=='lot:draw')previous=id},inspect,inspectionActive:()=>inspecting,inspectionState,chooseInspectionMode,clearInspection,selectAllInspection,compareInspection,setInspection,newReading,guide,activate(){active=true;present=true;layer.inert=false;layer.classList.remove('lot-passive');document.body.classList.add('tabula-lot-mode');layer.hidden=bar.hidden=picker.hidden=false;configureToolbar(true);historyReady=false;refresh();paint();if(!lastPhysical||JSON.stringify(lastPhysical)!==JSON.stringify(physicalSnapshot()))resetHistory();historyReady=true;root.TabulaTableTools.refreshUndo()},deactivate(){if(!active)return;if(inspecting)setInspection(false);W.close(viewerOwner,{force:true,restore:false});W.close(utilityOwner,{force:true,restore:false});active=false;selectedId=null;rotating=false;document.body.classList.remove('tabula-lot-mode');root.TabulaTableTools.refreshSelection();layer.hidden=bar.hidden=picker.hidden=true;configureToolbar(false);persist();root.TabulaTableTools.refreshUndo();root.TabulaTableTools.refreshResults()},leave(){return !busy&&!V.revealActive()},previous:()=>previous,restoreActive(){if(saved?.active){previous=root.TabulaTableTools.context().id;root.TabulaTableTools.switchTool('lot:draw')}}};
 })(globalThis);
