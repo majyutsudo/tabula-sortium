@@ -76,7 +76,8 @@ function raiseObject(order,key){
 // Store only card-local settings; the cloth, altar, camera and global
 // preferences remain owned by the tabletop. Keep this allowlist explicit.
 const cardSettingKeys=Object.freeze(['deckId','pool','cardDesign','cardBackColor','cardSize','deckPosition','spread','spreadFigureOverride','reversals','initialOrder','presetSnap','dealSkipFirst','dealSkipSchedule','spreadDealOrders','deckAppearance','playingBackColor','playingOrientationMarks','cardLanguage','tableCardLanguage','pipBackground','blueprintNameSets']);
-function cardWorkspace({settings,state,customIds,zoom}){
+function cardWorkspace({settings,state,customIds,zoom,combined}){
+ if(combined!==undefined&&combined!==null)return combinedCardWorkspace({settings,state,customIds,zoom,combined});
  if(!settings||typeof settings.deckId!=='string'||!Array.isArray(customIds)||!Number.isFinite(zoom)||zoom<=0)throw Error('Invalid card workspace');
  const reading=structuredClone(state);
  root.TabulaPhysicalIdentity.ensureSingle(reading);
@@ -89,7 +90,7 @@ function cardWorkspace({settings,state,customIds,zoom}){
 // Kept opt-in until the live adapter supports duplicate catalogue faces.
 function combinedCardWorkspace({settings,state,customIds=[],zoom,combined}){
  if(!settings||typeof settings.deckId!=='string'||!Array.isArray(customIds)||!Number.isFinite(zoom)||zoom<=0)throw Error('Invalid combined card workspace');
- if(!combined||combined.schema!==1||typeof combined.id!=='string'||!combined.id.trim()||!Array.isArray(combined.sources))throw Error('Invalid combined source registry');
+ if(!combined||combined.schema!==1||typeof combined.id!=='string'||!combined.id.trim()||settings.deckId!=='combined:'+combined.id||!Array.isArray(combined.sources))throw Error('Invalid combined source registry');
  const reading=structuredClone(state),registry=structuredClone(combined);
  // Geometry and per-list storage limits remain those of the current UI.
  if(reading?.kind&&reading.kind!=='card'||!root.TabulaStorage.validateReading(reading))throw Error('Invalid combined reading');
@@ -100,9 +101,8 @@ function combinedCardWorkspace({settings,state,customIds=[],zoom,combined}){
  return {settings:localSettings,state:reading,customIds:structuredClone(customIds),zoom,combined:registry};
 }
 function restoreCombinedCardWorkspace(saved,tableSettings){
- const copy=combinedCardWorkspace(saved),globalSettings=structuredClone(tableSettings);
- for(const key of cardSettingKeys)delete globalSettings[key];
- return {...copy,settings:{...globalSettings,...copy.settings}};
+ if(!saved?.combined)throw Error('Missing combined registry');
+ return restoreCardWorkspace(saved,tableSettings);
 }
 // Inventory transitions are atomic. Require all cards in stock so no
 // spread positions, pile geometry or partial reading is silently discarded.

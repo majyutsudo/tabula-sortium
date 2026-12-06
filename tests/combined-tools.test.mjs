@@ -49,3 +49,26 @@ test('inactive combination leaves unrelated active instrument selected',()=>{
  assert.equal(mixed.activeId,'dice');
  assert.equal(M.separateCardTool(mixed,'mix').activeId,'dice');
 });
+
+test('ordinary and combined tools use the same switch and snapshot path',()=>{
+ let t=M.combineCardTools(fresh(),{toolIds:['a','b'],id:'pair',presentations});
+ t=M.select(t,'pair');
+ const mixed=M.active(t).state;
+ mixed.state.placed.push({...mixed.state.deck.shift(),x:20,y:30,slot:0,faceUp:true});
+ const before=JSON.stringify(mixed);
+ const switched=M.switchCard(t,'pair',mixed,'c',{color:5,altar:true});
+ assert.equal(switched.table.activeId,'c');
+ assert.equal(switched.workspace.combined,undefined);
+ assert.equal(switched.workspace.settings.color,5);
+ const back=M.switchCard(switched.table,'c',switched.workspace,'pair',{color:7,altar:false});
+ assert.equal(back.table.activeId,'pair');
+ assert.equal(back.workspace.settings.color,7);
+ assert.equal(back.workspace.settings.altar,false);
+ assert.deepEqual(back.workspace.state,mixed.state);
+ assert.deepEqual(back.workspace.combined,mixed.combined);
+ assert.equal(back.workspace.state.deck.length,155);
+ assert.equal(JSON.stringify(mixed),before);
+ assert.deepEqual(back.table.tools.find(t=>t.id==='dice'),t.tools.find(t=>t.id==='dice'));
+ const wrong=structuredClone(mixed);wrong.settings.deckId='builtin';
+ assert.throws(()=>M.cardWorkspace(wrong));
+});
