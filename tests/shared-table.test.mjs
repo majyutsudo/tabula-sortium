@@ -116,3 +116,26 @@ test('inventory projection covers empty, parked cards, dice and lots without cop
  assert.deepEqual(onlyDice.tools,[expected[2]]);
  assert.equal(onlyDice.activeId,'main-dice');
 });
+
+test('tabletop identities distinguish copies, piles and lots with the same local ID',()=>{
+ const keys=[M.objectKey('card-a','card','A:1'),M.objectKey('card-b','card','A:1'),M.objectKey('card-a','pile','A:1'),M.objectKey('main-lot','paper','A:1')];
+ assert.equal(new Set(keys).size,4);
+ assert.equal(M.objectKey('card-a','card','A:1'),keys[0]);
+ assert.throws(()=>M.objectKey('','card','A:1'));
+});
+test('tabletop order survives redraw and adapter switches; new objects go on top',()=>{
+ const a=M.objectKey('card-a','card','1'),b=M.objectKey('main-lot','paper','1'),c=M.objectKey('card-b','card','1');
+ const initial=M.reconcileObjectOrder([],[a,b]);
+ assert.deepEqual(M.reconcileObjectOrder(initial,[b,a]),[a,b]);
+ const added=M.reconcileObjectOrder(initial,[c,b,a]);
+ assert.deepEqual(added,[a,b,c]);
+ const lifted=M.raiseObject(added,a);
+ assert.deepEqual(lifted,[b,c,a]);
+ assert.deepEqual(added,[a,b,c]);
+ assert.deepEqual(M.reconcileObjectOrder(JSON.parse(JSON.stringify(lifted)),[a,c,b]),lifted);
+ assert.deepEqual(M.reconcileObjectOrder(lifted,[a,c]),[c,a]);
+ assert.deepEqual(M.reconcileObjectOrder(lifted,[]),[]);
+ assert.throws(()=>M.raiseObject(added,'missing'));
+ assert.throws(()=>M.reconcileObjectOrder([a,a],[a]));
+ assert.throws(()=>M.reconcileObjectOrder([],[b,b]));
+});

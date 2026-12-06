@@ -52,6 +52,27 @@ function projectInventory({parkedCards=[],liveId='main-card',livePresent=true,de
  if(lotPresent||lotActive)table=add(table,{id:'main-lot',kind:'lot',definitionId:'draw'},{activate:lotActive});
  return table;
 }
+// Physical object identities are scoped to their instrument instance, never
+// to the active adapter or a DOM index. Order runs from bottom to top.
+function objectKey(instrumentId,kind,physicalId){
+ const parts=[instrumentId,kind,physicalId];
+ if(parts.some(p=>typeof p!=='string'||!p.trim()))throw Error('Invalid tabletop object identity');
+ return JSON.stringify(parts);
+}
+function validateObjectOrder(order){
+ if(!Array.isArray(order)||order.some(k=>typeof k!=='string'||!k.trim())||new Set(order).size!==order.length)throw Error('Invalid tabletop object order');
+ return true;
+}
+function reconcileObjectOrder(order,present){
+ validateObjectOrder(order);validateObjectOrder(present);
+ const live=new Set(present),known=new Set(order);
+ return [...order.filter(k=>live.has(k)),...present.filter(k=>!known.has(k))];
+}
+function raiseObject(order,key){
+ validateObjectOrder(order);
+ if(!order.includes(key))throw Error('Unknown tabletop object');
+ return [...order.filter(k=>k!==key),key];
+}
 // Store only card-local settings; the cloth, altar, camera and global
 // preferences remain owned by the tabletop. Keep this allowlist explicit.
 const cardSettingKeys=Object.freeze(['deckId','pool','cardDesign','cardBackColor','cardSize','deckPosition','spread','spreadFigureOverride','reversals','initialOrder','presetSnap','dealSkipFirst','dealSkipSchedule','spreadDealOrders','deckAppearance','playingBackColor','playingOrientationMarks','cardLanguage','tableCardLanguage','pipBackground','blueprintNameSets']);
@@ -108,5 +129,5 @@ function stockPosition({width,height,cardWidth,cardHeight,occupied=[],inset=18,g
  }
  return {x:100*best.x/width,y:100*best.y/height};
 }
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,cardWorkspace,restoreCardWorkspace,cardSettingKeys,switchCard,stockPosition});
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,objectKey,validateObjectOrder,reconcileObjectOrder,raiseObject,cardWorkspace,restoreCardWorkspace,cardSettingKeys,switchCard,stockPosition});
 })(globalThis);
