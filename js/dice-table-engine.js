@@ -2088,15 +2088,23 @@ function diePlanePoint(event,height){
  diceRaycaster.setFromCamera({x:2*(event.clientX-r.left)/r.width-1,y:1-2*(event.clientY-r.top)/r.height},camera);
  return diceRaycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-height),new THREE.Vector3());
 }
-function beginManualDieDrag(event){
- if(!recordedResults||held)return false;
+function movableDieAt(event){
+ if(!ready||!renderer||held||rolling||mixing||inspectingDice)return null;
  const index=pickTableDie(event),die=objects[index];
- if(!die?.mesh.visible||!Number.isInteger(recordedResults[index]))return false;
+ return die?.mesh.visible&&Number.isInteger(recordedResults?.[index])?die:null;
+}
+function updateDicePointer(event){
+ felt.style.cursor=manualDieDrag?'grabbing':movableDieAt(event)?'grab':'';
+}
+function beginManualDieDrag(event){
+ const die=movableDieAt(event);
+ if(!die)return false;
  const p=die.body.translation(),origin={x:p.x,y:p.y,z:p.z};
  const point=diePlanePoint(event,origin.y);
  if(!point)return false;
  manualDieDrag={id:event.pointerId,die,origin,point,x:event.clientX,y:event.clientY,before:captureDice(),moved:false};
  felt.setPointerCapture(event.pointerId);
+ felt.style.cursor='grabbing';
  return true;
 }
 function moveManualDieDrag(event){
@@ -2123,12 +2131,14 @@ function finishManualDieDrag(event,cancel=false){
  if(!d||event.pointerId!==d.id)return false;
  if(!cancel)moveManualDieDrag(event);
  manualDieDrag=null;felt.style.cursor='';
+ // A tap on a settled die is not a request to collect the entire set.
+ suppressClick=true;
  if(cancel){d.die.body.setTranslation(d.origin,false);syncMeshes();suppressClick=true;return true}
  if(d.moved){
-  suppressClick=true;
   physicalChange(d.before);
   showResults(recordedResults);emitDice();
  }
+ updateDicePointer(event);
  return true;
 }
 const diceRaycaster=new THREE.Raycaster();
@@ -2173,7 +2183,7 @@ felt.addEventListener('pointerdown',event=>{
 });
 felt.addEventListener('pointermove',event=>{
  if(moveManualDieDrag(event))return;
- if(!gesture||gesture.id!==event.pointerId)return;
+ if(!gesture||gesture.id!==event.pointerId){updateDicePointer(event);return}
  drawGuide(gesture.localX,gesture.localY,event.clientX-gesture.x,event.clientY-gesture.y);
 });
 felt.addEventListener('pointerup',event=>{
@@ -2188,6 +2198,7 @@ felt.addEventListener('pointerup',event=>{
  const gestureBoost=Math.max(.72,Math.min(1.25,.8+distance/650+(distance/elapsed)*.08));
  suppressClick=true;releaseDice({direction:{x:dx/distance,y:dy/distance},gestureBoost});
 });
+felt.addEventListener('pointerleave',()=>{if(!manualDieDrag)felt.style.cursor=''});
 felt.addEventListener('pointercancel',event=>{finishManualDieDrag(event,true);gesture=null;guide.style.display='none'});
 felt.addEventListener('lostpointercapture',event=>{finishManualDieDrag(event,true)});
 felt.addEventListener('click',event=>{
@@ -2197,7 +2208,7 @@ felt.addEventListener('click',event=>{
   if(Number.isInteger(recordedResults?.[index]))window.TabulaTableTools?.openDiceDetail(dieDetail(index),felt);
   return;
  }
- if(held)releaseDice();else collectDice();
+ if(held)releaseDice();else if(!movableDieAt(event))collectDice();
 });
 felt.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();if(inspectingDice)return;if(held)releaseDice();else collectDice()}});
 init();
