@@ -109,6 +109,62 @@ function restoreCombinedCardWorkspace(saved,tableSettings){
  for(const key of cardSettingKeys)delete globalSettings[key];
  return {...copy,settings:{...globalSettings,...copy.settings}};
 }
+// Inventory transitions are atomic. Require all cards in stock so no
+// spread positions, pile geometry or partial reading is silently discarded.
+function requireCollected(state){
+ if(!Array.isArray(state.deck)||state.placed.length||(state.removed||[]).length||(state.tablePiles||[]).some(p=>p.cards.length))throw Error('Collect cards before combining or separating');
+}
+function combineCardTools(table,{toolIds,id,presentations}){
+ validate(table);
+ if(typeof id!=='string'||!id.trim()||table.tools.some(t=>t.id===id)||!Array.isArray(toolIds)||toolIds.length<2||new Set(toolIds).size!==toolIds.length)throw Error('Invalid combined tool');
+ const originals=toolIds.map(key=>{
+  const t=table.tools.find(t=>t.id===key);
+  if(t?.kind!=='card'||!t.state||t.state.combined)throw Error('Select ordinary card tools');
+  const saved=cardWorkspace(t.state);
+  if(saved.settings.deckId!==t.definitionId)throw Error('Card definition mismatch');
+  requireCollected(saved.state);
+  const presentation=presentations?.[key];
+  if(!presentation||presentation.definitionId!==t.definitionId)throw Error('Missing source presentation');
+  return {tool:t,saved,presentation};
+ });
+ const sources=originals.map(({tool,saved,presentation})=>({
+  id:tool.id,presentation:structuredClone(presentation),
+  original:{definitionId:tool.definitionId,settings:saved.settings,customIds:saved.customIds,zoom:saved.zoom},
+  instances:saved.state.deck.map(c=>({id:c.id,instanceId:JSON.stringify([tool.id,c.instanceId]),originalInstanceId:c.instanceId}))
+ }));
+ const deck=originals.flatMap(({tool,saved},i)=>saved.state.deck.map((c,j)=>({...c,instanceId:sources[i].instances[j].instanceId,sourceDeck:tool.id})));
+ const base=originals[0].saved,definitionId='combined:'+id;
+ const state=combinedCardWorkspace({settings:{...base.settings,deckId:definitionId},zoom:base.zoom,customIds:[],state:{deck,placed:[],removed:[],tablePiles:[]},combined:{schema:1,id,sources}});
+ const next=structuredClone(table),selected=new Set(toolIds),first=next.tools.findIndex(t=>selected.has(t.id));
+ next.tools=next.tools.filter(t=>!selected.has(t.id));
+ next.tools.splice(first,0,{id,kind:'card',definitionId,state});
+ if(selected.has(next.activeId))next.activeId=id;
+ validate(next);return next;
+}
+function separateCardTool(table,id){
+ validate(table);
+ const tool=table.tools.find(t=>t.id===id);
+ if(tool?.kind!=='card'||!tool.state?.combined)throw Error('Unknown combined tool');
+ const saved=combinedCardWorkspace(tool.state);
+ requireCollected(saved.state);
+ const restored=saved.combined.sources.map(source=>{
+  const original=source.original;
+  if(!original||original.settings?.deckId!==original.definitionId)throw Error('Missing original tool settings');
+  const ids=new Map(source.instances.map(c=>[c.instanceId,c.originalInstanceId]));
+  const deck=saved.state.deck.filter(c=>c.sourceDeck===source.id).map(c=>{
+   const instanceId=ids.get(c.instanceId);
+   if(typeof instanceId!=='string'||!instanceId)throw Error('Missing original physical identity');
+   const {sourceDeck,...rest}=c;
+   return {...rest,instanceId};
+  });
+  const state=cardWorkspace({settings:original.settings,customIds:original.customIds,zoom:original.zoom,state:{deck,placed:[],removed:[],tablePiles:[]}});
+  return {id:source.id,kind:'card',definitionId:original.definitionId,state};
+ });
+ const next=structuredClone(table),index=next.tools.findIndex(t=>t.id===id);
+ next.tools.splice(index,1,...restored);
+ if(next.activeId===id)next.activeId=restored[0].id;
+ validate(next);return next;
+}
 function restoreCardWorkspace(saved,tableSettings){
  const copy=cardWorkspace(saved);
  const globalSettings=structuredClone(tableSettings);
@@ -154,5 +210,5 @@ function stockPosition({width,height,cardWidth,cardHeight,occupied=[],inset=18,g
  }
  return {x:100*best.x/width,y:100*best.y/height};
 }
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,objectKey,validateObjectOrder,reconcileObjectOrder,raiseObject,cardWorkspace,restoreCardWorkspace,combinedCardWorkspace,restoreCombinedCardWorkspace,cardSettingKeys,switchCard,stockPosition});
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,objectKey,validateObjectOrder,reconcileObjectOrder,raiseObject,cardWorkspace,restoreCardWorkspace,combinedCardWorkspace,restoreCombinedCardWorkspace,combineCardTools,separateCardTool,cardSettingKeys,switchCard,stockPosition});
 })(globalThis);

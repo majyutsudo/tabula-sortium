@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import '../js/pool-engine.js';
+import '../js/physical-identity.js';
+import '../js/card-engine.js';
+import '../js/card-bridge.js';
+import '../js/storage-format.js';
+import '../js/shared-table.js';
+const M=globalThis.TabulaSharedTable;
+const colors={a:'sepia',b:'navy',c:'green'};
+const presentations=Object.fromEntries(Object.entries(colors).map(([id,backTone])=>[id,{definitionId:'builtin',backTone,appearance:'standard'}]));
+const cardTool=id=>({id,kind:'card',definitionId:'builtin',state:{settings:{deckId:'builtin',cardBackColor:colors[id]},customIds:[],zoom:100,state:{deck:Array.from({length:78},(_,i)=>({id:i===15?'devil':'card-'+i,instanceId:'A:'+i,reversed:i===15})),placed:[],removed:[],tablePiles:[]}}});
+function fresh(){
+ let t=M.create();
+ for(const id of ['a','b','c'])t=M.add(t,cardTool(id));
+ return M.add(t,{id:'dice',kind:'dice',definitionId:'normal',state:{results:[6]}},{activate:false});
+}
+test('three identical decks combine into one tool and separate without touching dice',()=>{
+ const original=fresh(),before=JSON.stringify(original);
+ let t=M.combineCardTools(original,{toolIds:['a','b','c'],id:'triple',presentations});
+ assert.equal(JSON.stringify(original),before);
+ assert.equal(t.tools.length,2);assert.equal(t.activeId,'triple');
+ const mixed=t.tools[0].state;
+ assert.equal(mixed.state.deck.length,234);
+ assert.equal(new Set(mixed.state.deck.map(c=>c.instanceId)).size,234);
+ assert.equal(mixed.state.deck.filter(c=>c.id==='devil').length,3);
+ mixed.state.deck.reverse();
+ t=JSON.parse(JSON.stringify(t));
+ t=M.separateCardTool(t,'triple');
+ assert.equal(t.activeId,'a');assert.equal(t.tools.length,4);
+ for(const tool of t.tools.slice(0,3)){
+  assert.equal(tool.state.state.deck.length,78);
+  assert.equal(tool.state.settings.cardBackColor,colors[tool.id]);
+  assert.equal(tool.state.state.deck.find(c=>c.id==='devil').instanceId,'A:15');
+  assert.equal(tool.state.state.deck.find(c=>c.id==='devil').reversed,true);
+ }
+ assert.deepEqual(t.tools[3],original.tools[3]);
+});
+test('invalid combination is atomic and cannot discard placed cards',()=>{
+ const t=fresh();const before=JSON.stringify(t);
+ for(const toolIds of [['a','a'],['a','dice'],['a','missing']])assert.throws(()=>M.combineCardTools(t,{toolIds,id:'mix',presentations}));
+ assert.equal(JSON.stringify(t),before);
+ const a=t.tools[0].state.state;a.placed.push({...a.deck.pop(),x:20,y:20});
+ assert.throws(()=>M.combineCardTools(t,{toolIds:['a','b'],id:'mix',presentations}),/Collect cards/);
+});
+test('inactive combination leaves unrelated active instrument selected',()=>{
+ const t=M.select(fresh(),'dice');
+ const mixed=M.combineCardTools(t,{toolIds:['a','b'],id:'mix',presentations});
+ assert.equal(mixed.activeId,'dice');
+ assert.equal(M.separateCardTool(mixed,'mix').activeId,'dice');
+});
