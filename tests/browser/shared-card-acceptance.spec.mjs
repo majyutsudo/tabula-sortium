@@ -449,3 +449,36 @@ test('instrument menu separates selection, replacement and optional addition',as
  expect(await headings()).toContain('占具を交換');
  await expect(menu.locator('[data-tool-instance-id]')).toHaveCount(2);
 });
+
+test('physical tabletop identities survive card adapter switches and lot redraws',async({page})=>{
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ const live=page.locator('#zone .card');
+ await expect(live).toHaveCount(1);
+ const original=await live.getAttribute('data-table-object-key');
+ expect(JSON.parse(original).slice(0,2)).toEqual(['main-card','card']);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('.toolbar-add-tools > summary').click();
+ await page.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
+ await expect(page.locator('#retainedCardLayer .card')).toHaveAttribute('data-table-object-key',original);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ await expect(live).toHaveAttribute('data-table-object-key',original);
+ await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
+ await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
+ await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
+ const paper=page.locator('#lotTableLayer .lot-object-cell > .instrument-lot-paper');
+ await expect(paper).toHaveCount(1);
+ const lotKey=await paper.getAttribute('data-table-object-key');
+ expect(JSON.parse(lotKey).slice(0,2)).toEqual(['main-lot','paper']);
+ await expect.poll(()=>page.evaluate(()=>window.TabulaLotWorkspace.preferencesBusy())).toBe(false);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ await expect(live).toHaveAttribute('data-table-object-key',original);
+ await expect(paper).toHaveAttribute('data-table-object-key',lotKey);
+ await page.reload();
+ await expect(live).toHaveAttribute('data-table-object-key',original);
+ await expect(paper).toHaveAttribute('data-table-object-key',lotKey);
+});

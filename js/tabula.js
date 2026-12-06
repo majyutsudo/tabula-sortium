@@ -2144,6 +2144,7 @@ function renderRetainedCards(){
    const {node}=createCardPresentation(item,index,m,presentation);
    delete node.dataset.index;
    node.dataset.retainedToolId=tool.id;
+   node.dataset.tableObjectKey=TabulaSharedTable.objectKey(tool.id,'card',item.instanceId||item.id);
    layer.append(node);
   }
   // Nonempty physical piles preserve their top card, orientation and fan.
@@ -2151,6 +2152,7 @@ function renderRetainedCards(){
    if(!pile.cards.length)continue;
    const holder=document.createElement('div');holder.className='retained-pile';
    holder.dataset.retainedToolId=tool.id;holder.dataset.retainedPileId=pile.id;
+   holder.dataset.tableObjectKey=TabulaSharedTable.objectKey(tool.id,'pile',pile.id);
    holder.style.left=pile.x+'%';holder.style.top=pile.y+'%';
    holder.style.transform='translate(-50%,-50%) rotate('+(Number(pile.angle)||0)+'deg)';
    const appearance=presentation.appearance(pile.cards[0]);
@@ -2199,6 +2201,7 @@ node.innerHTML=`<div class="card-inner"><div class="face back"></div><div class=
 }
 function cardHTML(item,index,m){
  const {node,c,crossOpen}=createCardPresentation(item,index,m);
+ if(sharedSurfaceEnabled()&&!spreadWorkbench)node.dataset.tableObjectKey=TabulaSharedTable.objectKey(liveCardInstanceId,'card',item.instanceId||item.id);
 if(inspectMode&&inspectSelectionMode==='multi'){
  const selectedNumber=inspectSelection.indexOf(index);
  if(selectedNumber>=0){node.classList.add('inspection-picked');node.setAttribute('data-inspection-order',String(selectedNumber+1));}
@@ -2378,6 +2381,7 @@ function renderTablePiles(zone,m){
  if(spreadWorkbench)return;
  for(const pile of TabulaTablePiles.piles(state)){
   const el=document.createElement('div');el.className='table-pile';el.dataset.pileId=pile.id;
+  if(sharedSurfaceEnabled()&&pile.cards.length)el.dataset.tableObjectKey=TabulaSharedTable.objectKey(liveCardInstanceId,'pile',pile.id);
    // Empty physical piles are placement frames, not cards. Their layer never depends on creation order.
    el.classList.toggle('pile-is-occupied',pile.cards.length>0);
    el.classList.toggle('pile-is-empty',pile.cards.length===0);

@@ -251,6 +251,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
  }
  function attach(a,ref,initial,label){
   const id=ref.kind==='bundle'?'bundle:'+ref.id:'object:'+ref.id;
+  a.dataset.tableObjectKey=root.TabulaSharedTable.objectKey('main-lot',ref.kind==='bundle'?'bundle':'paper',ref.id);
   let position=initial;
   function current(){if(position)return {...position};const r=a.getBoundingClientRect(),rect=wrap.getBoundingClientRect();return {...root.TabulaObjectSnap.screenPoint({x:r.left+r.width/2,y:r.top+r.height/2},rect,{min:4,max:96}),angle:0}}
   function showPosition(p){a.classList.add('object-free-position');a.style.left=p.x+'%';a.style.top=p.y+'%';a.style.setProperty('--object-angle',(p.angle??position?.angle??0)+'deg')}
