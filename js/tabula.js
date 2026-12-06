@@ -1068,7 +1068,7 @@ function refreshToolbarDeckPicker(){
    choice.textContent=label;choice.title=active?'操作中：'+label:'操作対象にする：'+label;
    choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.selectSharedTool(tool.id)});
    row.append(choice);
-   if(tool.kind!=='card'||cardCount>1){
+   if(inventory.tools.length>1){
     const remove=document.createElement('button');remove.type='button';remove.className='toolbar-deck-option toolbar-shared-remove';
     remove.setAttribute('role','menuitem');remove.tabIndex=-1;remove.dataset.removeSharedTool=tool.id;
     remove.textContent='×';remove.title=label+'を片付ける';remove.setAttribute('aria-label',remove.title);
@@ -6816,9 +6816,10 @@ const sharedSurfaceEnabled=()=>!dualSession;
 // The live workspace is authoritative; persist only parked snapshots alongside it.
 let parkedCardTools=TabulaSharedTable.create();
 let liveCardInstanceId='main-card';
+let liveCardPresent=true;
 function serializeRetainedCards(){
  const tools=parkedCardTools.tools.filter(t=>t.id!==liveCardInstanceId);
- return tools.length||liveCardInstanceId!=='main-card'?{schema:1,liveId:liveCardInstanceId,tools}:null;
+ return tools.length||liveCardInstanceId!=='main-card'||!liveCardPresent?{schema:1,liveId:liveCardInstanceId,livePresent:liveCardPresent,tools}:null;
 }
 function parseRetainedCards(saved,blueprints,instruments){
  const model=TabulaSharedTable;
@@ -6832,12 +6833,12 @@ function parseRetainedCards(saved,blueprints,instruments){
    next=model.add(next,{...tool,state:w},{activate:false});
   }
  }
- return {inventory:next,liveId:saved?.liveId||'main-card'};
+ return {inventory:next,liveId:saved?.liveId||'main-card',livePresent:saved?.livePresent!==false};
 }
 function restoreRetainedCards(saved){
  const parsed=parseRetainedCards(saved);
  retainedCardUndo.clear();tableUndo.clear();
- parkedCardTools=parsed.inventory;liveCardInstanceId=parsed.liveId;
+ parkedCardTools=parsed.inventory;liveCardInstanceId=parsed.liveId;liveCardPresent=parsed.livePresent;
 }
 function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom})}
 function newSharedStockPosition(cardZoom){
@@ -6966,8 +6967,9 @@ function syncSharedSurface(){
  const shared=sharedSurfaceEnabled();
  for(const id of ['retainedCardLayer','retainedStockLayer'])if($(id))$(id).hidden=!shared;
  document.body.classList.toggle('tabula-shared-surface',shared);
+ document.body.classList.toggle('tabula-shared-no-card',shared&&!liveCardPresent);
  document.body.classList.toggle('tabula-shared-dice-present',shared&&!!mainToolState.dice?.poses?.some(p=>p.visible));
- const passive=shared&&!activeToolId().startsWith('card:');
+ const passive=shared&&(!liveCardPresent||!activeToolId().startsWith('card:'));
  for(const id of ['zone','deck','deckCount','removedPile','shuffleLayer']){const el=$(id);if(el)el.inert=passive;}
 }
 function storeMainTool(){try{localStorage.setItem(TOOL_STORAGE_KEY,JSON.stringify(mainToolState));return true}catch(e){setStatus('占具設定を保存できませんでした。');return false}}
@@ -7255,29 +7257,37 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   const model=TabulaSharedTable;
   let inventory=model.create();
   for(const t of parkedCardTools.tools)if(t.id!==liveCardInstanceId)inventory=model.add(inventory,{id:t.id,kind:t.kind,definitionId:t.definitionId},{activate:false});
-  inventory=model.add(inventory,{id:liveCardInstanceId,kind:'card',definitionId:settings.deckId});
+  if(liveCardPresent)inventory=model.add(inventory,{id:liveCardInstanceId,kind:'card',definitionId:settings.deckId});
   if(mainToolState.dice||isDiceTool(activeToolId()))inventory=model.add(inventory,{id:'main-dice',kind:'dice',definitionId:isDiceTool(activeToolId())?activeToolId().slice(5):mainToolState.dice.mode},{activate:isDiceTool(activeToolId())});
   if(transientLotTool||window.TabulaLotWorkspace?.isPresent?.())inventory=model.add(inventory,{id:'main-lot',kind:'lot',definitionId:'draw'},{activate:transientLotTool});
   return inventory;
  },
- addSharedCard(definitionId){return activateRetainedCard('card-'+TabulaContentIdentity.uuid(),definitionId)},
+ addSharedCard(definitionId){if(!liveCardPresent)return this.switchTool('card:'+definitionId);return activateRetainedCard('card-'+TabulaContentIdentity.uuid(),definitionId)},
  removeSharedTool(instanceId,label='占具'){
   if(!sharedSurfaceEnabled()||storageOperationBusy()||drag||TabulaObjectView.windowHost().any()||workspaceRestoreFailed)return false;
   const inventory=this.sharedInventory(),target=inventory?.tools.find(t=>t.id===instanceId);
   if(!target)return false;
   const cards=inventory.tools.filter(t=>t.kind==='card');
-  if(target.kind==='card'&&cards.length===1)return false;
+  if(inventory.tools.length===1)return false;
   if(!confirm(label+'を卓から片付けます。現在の配札・出目・抽出結果は失われます。続けますか？'))return false;
   if(target.kind==='lot'){
-   if(transientLotTool&&!this.switchTool(window.TabulaLotWorkspace.previous()))return false;
+   if(transientLotTool&&!this.switchTool(liveCardPresent?'card:'+settings.deckId:'dice:'+mainToolState.dice.mode))return false;
    if(!window.TabulaLotWorkspace?.removeFromTable?.())return false;
    notifyTool();setStatus('籤を片付けました。');return true;
   }
   if(target.kind==='dice'){
+   if(!liveCardPresent&&!transientLotTool&&!this.switchTool('lot:draw'))return false;
    const before=mainToolState;
    mainToolState={id:'card:'+settings.deckId,dice:null};
    if(!storeMainTool()){mainToolState=before;return false}
    notifyTool();setStatus('ダイスを片付けました。');return true;
+  }
+  if(instanceId===liveCardInstanceId&&cards.length===1){
+   const fallback=inventory.tools.find(t=>t.kind==='dice')||inventory.tools.find(t=>t.kind==='lot');
+   if(inventory.activeId===instanceId&&!this.selectSharedTool(fallback.id))return false;
+   liveCardPresent=false;
+   if(!saveLocal()){liveCardPresent=true;notifyTool();return false}
+   clearTableUndo();retainedCardUndo.delete(instanceId);notifyTool();setStatus('カードデッキを片付けました。');return true;
   }
   if(instanceId===liveCardInstanceId){
    const next=cards.find(t=>t.id!==instanceId);
@@ -7324,7 +7334,10 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
     mainToolState={id:target,dice:reuse?saved:snapshot};
    }else{
     const saved=isDiceTool(previous)&&window.TabulaDiceWorkspace?.isContextReady?.()?(window.TabulaDiceTable.parkForSwitch?.()||window.TabulaDiceTable.snapshot()):mainToolState.dice;
-    if(target.slice(5)!==settings.deckId&&!activateDeck(target.slice(5),true))return false;
+    if(!liveCardPresent){
+     liveCardPresent=true;settings.deckPosition=null;
+     if(!activateDeck(target.slice(5),false)){liveCardPresent=false;return false}
+    }else if(target.slice(5)!==settings.deckId&&!activateDeck(target.slice(5),true))return false;
     mainToolState={id:'card:'+settings.deckId,dice:saved};
    }
    storeMainTool();saveLocal();notifyTool();setStatus('操作する占具を切り替えました。');return true;
