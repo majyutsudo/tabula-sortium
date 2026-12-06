@@ -139,3 +139,13 @@ test('tabletop order survives redraw and adapter switches; new objects go on top
  assert.throws(()=>M.reconcileObjectOrder([a,a],[a]));
  assert.throws(()=>M.reconcileObjectOrder([],[b,b]));
 });
+
+test('same-definition deck numbers follow persistent identity order, not active selection',()=>{
+ const parkedCards=[tool('a','card','builtin'),tool('b','card','builtin'),tool('c','card','builtin')];
+ for(const liveId of ['a','b','c','a']){
+  const inventory=M.projectInventory({parkedCards,liveId,deckId:'builtin',activeToolId:'card:builtin',cardOrder:['a','b','c']});
+  assert.deepEqual(inventory.tools.map(t=>t.id),['a','b','c']);assert.equal(inventory.activeId,liveId);
+ }
+ const reloaded=M.projectInventory({parkedCards:parkedCards.filter(t=>t.id!=='b'),liveId:'b',deckId:'builtin',activeToolId:'card:builtin',cardOrder:['a','b','c']});
+ assert.deepEqual(reloaded.tools.map(t=>t.id),['a','b','c']);
+});

@@ -1081,6 +1081,10 @@ function refreshToolbarDeckPicker(){
    menu.append(row);
   }
  }
+ if(inventory&&!diceActive&&!lotActive&&!empty){
+  const combined=liveCombinedRegistry(),ordinary=inventory.tools.filter(t=>t.kind==='card'&&!t.definitionId.startsWith('combined:'));
+  if(combined||ordinary.length>=2){const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.setAttribute('role','menuitem');choice.tabIndex=-1;choice.textContent=combined?'結合デッキを分離…':'カードデッキを結合…';choice.onclick=()=>{closeToolbarDeckMenu(true);openCardComposition()};menu.append(choice)}
+ }
  appendDeckGroup(empty?'占具を選択':inventory?'占具を交換':'TABULA DECKS',definitions.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
   const tools=TabulaToolCapabilities.menuTools({additionalTable:!!dualSession});
@@ -1116,10 +1120,6 @@ function refreshToolbarDeckPicker(){
   }
   menu.append(group);
  }
- if(inventory&&!diceActive&&!lotActive&&!empty){
-  const combined=liveCombinedRegistry(),ordinary=inventory.tools.filter(t=>t.kind==='card'&&!t.definitionId.startsWith('combined:'));
-  if(combined||ordinary.length>=2){const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.setAttribute('role','menuitem');choice.tabIndex=-1;choice.textContent=combined?'結合デッキを分離…':'カードデッキを結合…';choice.onclick=()=>{closeToolbarDeckMenu(true);openCardComposition()};menu.append(choice)}
- }
 }
 function closeToolbarDeckMenu(restoreFocus=false){
  const root=$('toolbarDeckPicker'),menu=$('toolbarDeckMenu'),button=$('toolbarDeckButton');
@@ -1130,7 +1130,7 @@ function installToolbarDeckPicker(){
  const root=document.createElement('div');root.id='toolbarDeckPicker';root.className='toolbar-deck-picker';
  root.innerHTML='<button type="button" id="toolbarDeckButton" aria-haspopup="menu" aria-expanded="false" aria-controls="toolbarDeckMenu" aria-label="使用する道具を選択"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="12" height="16" rx="2"/><rect x="7" y="2" width="12" height="16" rx="2"/></svg><span id="toolbarDeckName"></span><span class="toolbar-deck-chevron" aria-hidden="true">▾</span></button><div id="toolbarDeckMenu" class="toolbar-deck-menu" role="menu" aria-label="使用する道具" hidden></div>';
  const button=root.querySelector('button'),menu=root.querySelector('[role="menu"]');
- button.addEventListener('click',()=>{if(button.disabled)return;const opening=menu.hidden;closeToolbarDeckMenu();if(opening){refreshToolbarDeckPicker();menu.hidden=false;button.setAttribute('aria-expanded','true');(menu.querySelector('.selected')||menu.querySelector('button'))?.focus();}});
+ button.addEventListener('click',()=>{if(button.disabled)return;const opening=menu.hidden;closeToolbarDeckMenu();if(opening){refreshToolbarDeckPicker();menu.hidden=false;button.setAttribute('aria-expanded','true');menu.scrollTop=0;(menu.querySelector('.selected')||menu.querySelector('button'))?.focus({preventScroll:true});}});
  root.addEventListener('keydown',e=>{if(menu.hidden)return;const options=[...menu.querySelectorAll('button, summary')].filter(n=>!n.disabled&&(!n.closest('details:not([open])')||n.tagName==='SUMMARY'));const index=options.indexOf(document.activeElement);
   if(e.key==='Escape'){e.preventDefault();closeToolbarDeckMenu(true);}
   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();options[(index+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();}
@@ -6932,6 +6932,7 @@ let parkedCardTools=TabulaSharedTable.create();
 let liveCardInstanceId='main-card';
 let liveCardPresent=true;
 let sharedObjectOrder=[];
+let sharedCardMenuOrder=[];
 function readSharedObjectOrder(value){
  if(value===undefined)return [];
  TabulaSharedTable.validateObjectOrder(value);
@@ -6987,7 +6988,8 @@ function applySharedObjectLayers(){
 function serializeRetainedCards(){
  const tools=parkedCardTools.tools.filter(t=>t.id!==liveCardInstanceId);
  const liveCombined=liveCombinedRegistry();
- return tools.length||liveCardInstanceId!=='main-card'||!liveCardPresent||liveCombined?{schema:1,liveId:liveCardInstanceId,livePresent:liveCardPresent,tools,...(liveCombined?{liveCombined}: {})}:null;
+ const cardOrder=[...new Set([...sharedCardMenuOrder,...parkedCardTools.tools.map(t=>t.id),...(liveCardPresent?[liveCardInstanceId]:[])])].filter(id=>tools.some(t=>t.id===id)||liveCardPresent&&id===liveCardInstanceId);
+ return tools.length||liveCardInstanceId!=='main-card'||!liveCardPresent||liveCombined?{schema:1,liveId:liveCardInstanceId,livePresent:liveCardPresent,tools,cardOrder,...(liveCombined?{liveCombined}: {})}:null;
 }
 function validateCardWorkspaceCatalogue(w,blueprints,instruments){
  if(w.combined){
@@ -7026,6 +7028,7 @@ function restoreRetainedCards(saved,live){
  const parsed=parseRetainedCards(saved,undefined,undefined,live);
  retainedCardUndo.clear();tableUndo.clear();
  parkedCardTools=parsed.inventory;liveCardInstanceId=parsed.liveId;liveCardPresent=parsed.livePresent;
+ sharedCardMenuOrder=Array.isArray(saved?.cardOrder)?[...new Set(saved.cardOrder.filter(id=>typeof id==='string'))]:[];
 }
 function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom,combined:liveCombinedRegistry()})}
 function newSharedStockPosition(cardZoom){
@@ -7515,11 +7518,13 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
  // Read-only inventory projection; existing workspace still owns physical state.
  sharedInventory(){
   if(!sharedSurfaceEnabled())return null;
-  return TabulaSharedTable.projectInventory({
-   parkedCards:parkedCardTools.tools,liveId:liveCardInstanceId,livePresent:liveCardPresent,
+  const inventory=TabulaSharedTable.projectInventory({
+   cardOrder:sharedCardMenuOrder,parkedCards:parkedCardTools.tools,liveId:liveCardInstanceId,livePresent:liveCardPresent,
    deckId:settings.deckId,activeToolId:activeToolId(),dice:mainToolState.dice,
    lotPresent:transientLotTool||window.TabulaLotWorkspace?.isPresent?.()
   });
+  sharedCardMenuOrder=inventory.tools.filter(t=>t.kind==='card').map(t=>t.id);
+  return inventory;
  },
  replaceSharedTool(target,snapshot=null){
   const inventory=this.sharedInventory();

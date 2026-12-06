@@ -42,10 +42,13 @@ function remove(table,id){
 function active(table){validate(table);return structuredClone(table.tools.find(t=>t.id===table.activeId)??null)}
 // Project the live adapters and parked cards to lightweight menu identities.
  // Never copy readings or physical poses during a presentation refresh.
-function projectInventory({parkedCards=[],liveId='main-card',livePresent=true,deckId,activeToolId,dice=null,lotPresent=false}){
+function projectInventory({parkedCards=[],liveId='main-card',livePresent=true,deckId,activeToolId,dice=null,lotPresent=false,cardOrder=[]}){
  let table=create();
- for(const t of parkedCards)if(t.id!==liveId)table=add(table,{id:t.id,kind:t.kind,definitionId:t.definitionId},{activate:false});
- if(livePresent)table=add(table,{id:liveId,kind:'card',definitionId:deckId});
+ const cards=parkedCards.filter(t=>t.id!==liveId).map(t=>({id:t.id,kind:t.kind,definitionId:t.definitionId}));
+ if(livePresent)cards.push({id:liveId,kind:'card',definitionId:deckId});
+ const byId=new Map(cards.map(t=>[t.id,t]));
+ const order=[...new Set([...cardOrder,...parkedCards.map(t=>t.id),...cards.map(t=>t.id)])].filter(id=>byId.has(id));
+ for(const id of order)table=add(table,byId.get(id),{activate:id===liveId});
  const diceActive=activeToolId.startsWith('dice:');
  if(dice||diceActive)table=add(table,{id:'main-dice',kind:'dice',definitionId:diceActive?activeToolId.slice(5):dice.mode},{activate:diceActive});
  const lotActive=activeToolId==='lot:draw';
