@@ -17,6 +17,10 @@ function validate(w){
  }
  for(const [id,d] of Object.entries(w.decks)){
   if(d.id!==id||!Array.isArray(d.instanceIds))fail('invalid deck');
+  if(d.presentation!==undefined){
+   const p=d.presentation;
+   if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.definitionId!=='string'||!p.definitionId.trim()||typeof p.backTone!=='string'||!p.backTone.trim()||typeof p.appearance!=='string'||!p.appearance.trim())fail('invalid deck presentation');
+  }
   distinct(d.instanceIds,'deck card');for(const key of d.instanceIds)if(w.cards[key]?.deckId!==id)fail('deck membership mismatch');
   const stock=w.containers['stock:'+id];if(!stock||stock.kind!=='stock'||stock.deckId!==id)fail('stock missing');
  }
@@ -51,7 +55,7 @@ function create({decks=[],tables=[]}={}){
  for(const d of decks){
   const id=requireId(d.id,'deck id');if(w.decks[id]||!Array.isArray(d.cardIds)||d.instanceIds!==undefined&&(!Array.isArray(d.instanceIds)||d.instanceIds.length!==d.cardIds.length))fail('invalid deck definition');
   const keys=d.cardIds.map((cardId,i)=>{requireId(cardId,'card id');const key=d.instanceIds===undefined?id+':'+i:requireId(d.instanceIds[i],'instance id');if(w.cards[key])fail('duplicate instance id');w.cards[key]={instanceId:key,cardId,deckId:id,faceUp:false,reversed:false,angle:0};return key});
-  w.decks[id]={id,instanceIds:keys};w.containers['stock:'+id]={id:'stock:'+id,kind:'stock',deckId:id,cards:keys.slice()};
+  w.decks[id]={id,instanceIds:keys,...(d.presentation===undefined?{}:{presentation:clone(d.presentation)})};w.containers['stock:'+id]={id:'stock:'+id,kind:'stock',deckId:id,cards:keys.slice()};
  }
  for(const t of tables){
   const id=requireId(t.id,'table id');if(w.tables[id]||!Array.isArray(t.slots))fail('invalid table definition');
@@ -209,7 +213,24 @@ function separateStocks(w,id){
   delete n.containers[key];
  });
 }
-const api=Object.freeze({combineStocks,separateStocks,create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation,fanVector,fanExpanded,fanOffset,setFan});
+// Resolve appearance by physical identity, never by face or active deck.
+// The UI adapter supplies resolved definition and appearance settings.
+function cardPresentation(w,instanceId){
+ const card=w.cards[instanceId];
+ if(!Object.hasOwn(w.cards,instanceId)||!card)fail('unknown physical card');
+ const deck=w.decks[card.deckId];
+ return {instanceId:card.instanceId,cardId:card.cardId,deckId:card.deckId,presentation:deck.presentation===undefined?null:clone(deck.presentation)};
+}
+// Existing animation sample spacing is retained, but the visual payload
+// is resolved separately for every sampled physical card.
+function stockPresentation(w,containerId,count){
+ validate(w);
+ const stock=w.containers[containerId];
+ if(!stock||!['stock','combined'].includes(stock.kind)||!Number.isSafeInteger(count)||count<0)fail('invalid stock preview');
+ const n=Math.min(count,stock.cards.length);
+ return Array.from({length:n},(_,i)=>cardPresentation(w,stock.cards[Math.floor(i*stock.cards.length/n)]));
+}
+const api=Object.freeze({cardPresentation,stockPresentation,combineStocks,separateStocks,create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation,fanVector,fanExpanded,fanOffset,setFan});
 root.TabulaObjectEngine=api;
 root.TabulaCardEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
