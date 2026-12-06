@@ -3175,3 +3175,6 @@ body.tabula-shared-surface.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-
 
 /* Hidden shortcuts must not occupy a grid cell even when buttons use flex. */
 .table-shortcuts button[hidden]{display:none!important}
+
+/* The legacy card workspace may be absent from the shared inventory. */
+body.tabula-shared-no-card #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile,#deckCount,#retainedCardLayer,#retainedStockLayer){display:none!important}
