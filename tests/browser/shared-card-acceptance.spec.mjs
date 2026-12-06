@@ -391,3 +391,46 @@ test('shared card scale is preserved by deck addition, spread selection and inst
  expect((await reading(page)).state.placed).toEqual(three);
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(78);
 });
+
+
+test('instrument menu separates selection, replacement and optional addition',async({page})=>{
+ await page.goto('/table.html');
+ const menu=page.locator('#toolbarDeckMenu'),picker=page.locator('#toolbarDeckButton');
+ const inventory=()=>page.evaluate(()=>window.TabulaTableTools.sharedInventory());
+ const headings=()=>menu.locator('.toolbar-deck-group').allTextContents();
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ await picker.click();
+ expect(await headings()).toContain('現在の占具');
+ expect(await headings()).toContain('占具を交換');
+ expect(await headings()).not.toContain('その他の占具');
+ await expect(menu.locator('details.toolbar-add-tools')).not.toHaveAttribute('open','');
+ const summary=menu.locator('details > summary');
+ await page.keyboard.press('End');
+ await expect(summary).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(menu.locator('details.toolbar-add-tools')).toHaveAttribute('open','');
+ await page.keyboard.press('ArrowDown');
+ await expect(menu.locator('[data-add-shared-card]').first()).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(picker).toBeFocused();
+ await picker.click();
+ page.once('dialog',d=>d.accept());
+ await menu.locator('[data-remove-shared-tool="main-card"]').click();
+ await expect.poll(async()=>(await inventory()).tools.length).toBe(0);
+ await picker.click();
+ expect(await headings()).toContain('占具を選択');
+ expect(await headings()).not.toContain('占具を交換');
+ expect(await headings()).not.toContain('その他の占具');
+ await expect(menu.locator('.toolbar-add-tools')).toHaveCount(0);
+ await menu.locator('[data-deck-id="builtin"]').click();
+ await expect.poll(async()=>(await inventory()).tools.length).toBe(1);
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ await picker.click();
+ await menu.locator('details > summary').click();
+ await menu.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
+ await expect.poll(async()=>(await inventory()).tools.length).toBe(2);
+ await picker.click();
+ expect(await headings()).toContain('卓上の占具');
+ expect(await headings()).toContain('占具を交換');
+ await expect(menu.locator('[data-tool-instance-id]')).toHaveCount(2);
+});

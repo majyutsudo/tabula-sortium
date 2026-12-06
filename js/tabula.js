@@ -1100,21 +1100,20 @@ function refreshToolbarDeckPicker(){
   }
  }
  appendDeckGroup('ユーザー作成占具',entries.filter(o=>o.value!=='simple'&&!standardIds.has(o.value)));
- if(inventory){
+ if(inventory&&!empty){
   const group=document.createElement('details');group.className='toolbar-add-tools';
-  const summary=document.createElement('summary');summary.textContent=empty?'カードを追加':'＋ 別の占具を追加…';group.append(summary);
+  const summary=document.createElement('summary');summary.textContent='＋ 別の占具を追加…';group.append(summary);
   for(const option of entries.filter(o=>o.value!=='simple')){
    const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.dataset.addSharedCard=option.value;
    choice.textContent='＋ '+option.text;choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.addSharedCard(option.value)});group.append(choice);
   }
-  if(!empty&&!inventory.tools.some(t=>t.kind==='dice')){
+  if(!inventory.tools.some(t=>t.kind==='dice')){
    const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.textContent='＋ ダイスを追加…';choice.onclick=()=>{closeToolbarDeckMenu(true);window.TabulaDiceWorkspace.chooseSet()};group.append(choice);
   }
-  if(!empty&&!inventory.tools.some(t=>t.kind==='lot')){
+  if(!inventory.tools.some(t=>t.kind==='lot')){
    const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.textContent='＋ 籤を追加';choice.onclick=()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.switchTool('lot:draw')};group.append(choice);
   }
-  // Empty tables already have one unambiguous selection list.
-  if(!empty)menu.append(group);
+  menu.append(group);
  }
 }
 function closeToolbarDeckMenu(restoreFocus=false){
@@ -1127,7 +1126,7 @@ function installToolbarDeckPicker(){
  root.innerHTML='<button type="button" id="toolbarDeckButton" aria-haspopup="menu" aria-expanded="false" aria-controls="toolbarDeckMenu" aria-label="使用する道具を選択"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="12" height="16" rx="2"/><rect x="7" y="2" width="12" height="16" rx="2"/></svg><span id="toolbarDeckName"></span><span class="toolbar-deck-chevron" aria-hidden="true">▾</span></button><div id="toolbarDeckMenu" class="toolbar-deck-menu" role="menu" aria-label="使用する道具" hidden></div>';
  const button=root.querySelector('button'),menu=root.querySelector('[role="menu"]');
  button.addEventListener('click',()=>{if(button.disabled)return;const opening=menu.hidden;closeToolbarDeckMenu();if(opening){refreshToolbarDeckPicker();menu.hidden=false;button.setAttribute('aria-expanded','true');(menu.querySelector('.selected')||menu.querySelector('button'))?.focus();}});
- root.addEventListener('keydown',e=>{if(menu.hidden)return;const options=[...menu.querySelectorAll('button')];const index=options.indexOf(document.activeElement);
+ root.addEventListener('keydown',e=>{if(menu.hidden)return;const options=[...menu.querySelectorAll('button, summary')].filter(n=>!n.disabled&&(!n.closest('details:not([open])')||n.tagName==='SUMMARY'));const index=options.indexOf(document.activeElement);
   if(e.key==='Escape'){e.preventDefault();closeToolbarDeckMenu(true);}
   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();options[(index+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();}
   else if(e.key==='Home'||e.key==='End'){e.preventDefault();options[e.key==='Home'?0:options.length-1]?.focus();}
