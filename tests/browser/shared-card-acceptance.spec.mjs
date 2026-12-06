@@ -633,3 +633,34 @@ test('empty main table and independent extra survive environment export and impo
  await page.reload();
  await expect(page.locator('#deck')).toBeVisible();
 });
+
+test('passive stock and face-down cards keep loadable original back artwork',async({page})=>{
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ await expect(page.locator('#zone .card:not(.faceup)')).toHaveCount(1);
+ const picker=page.locator('#toolbarDeckButton');
+ for(const name of ['PLAYING CARD','LENORMAND']){
+  await picker.click();
+  await page.locator('.toolbar-add-tools > summary').click();
+  await page.locator('[data-add-shared-card]').filter({hasText:name}).first().click();
+  await page.locator('#spreadQuickSelect').selectOption('free');
+  await page.locator('#quickDeal').click();
+  await expect(page.locator('#zone .card:not(.faceup)')).toHaveCount(1);
+ }
+ await picker.click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ const backs=page.locator('#retainedCardLayer .card:not(.faceup) .face.back,#retainedStockLayer .retained-stock .face.back');
+ await expect(backs).toHaveCount(4);
+ const images=await backs.evaluateAll(async nodes=>Promise.all(nodes.map(async n=>{
+  const css=getComputedStyle(n).backgroundImage;
+  const url=css.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+  if(!url)return {css,loaded:false};
+  const img=new Image();img.src=url;
+  try{await img.decode();return {url,loaded:img.naturalWidth>0}}catch{return {url,loaded:false}}
+ })));
+ expect(images.every(i=>i.loaded)).toBe(true);
+ expect(images.filter(i=>i.url.includes('/tabula-playing-cards/backs/'))).toHaveLength(2);
+ expect(images.filter(i=>i.url.includes('/tabula-lenormand/backs/'))).toHaveLength(2);
+});
