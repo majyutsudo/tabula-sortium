@@ -3369,7 +3369,7 @@ function environmentSettings(source){
  }
  if(Array.isArray(source.candles))out.candles=normalizeCandleSettings(source.candles);
  if(source.altarVisibilityByTool)out.altarVisibilityByTool=normalizeAltarVisibility(source.altarVisibilityByTool);
- if(source.spreadFigureOverride?.id===source.spread&&source.spreadFigureOverride.figure)out.spreadFigureOverride={id:source.spread,figure:TabulaClothFigures.normalize(source.spreadFigureOverride.figure.clothFigure,source.spreadFigureOverride.figure.clothFigureSize)};
+ if(source.spreadFigureOverride?.id===source.spread&&source.spreadFigureOverride?.figure)out.spreadFigureOverride={id:source.spread,figure:TabulaClothFigures.normalize(source.spreadFigureOverride.figure.clothFigure,source.spreadFigureOverride.figure.clothFigureSize)};
  for(const key of ['reversalsByDeck','deckBackColors','compactShortcutVisibility','refillShortcutVisibility']){
   const map=source[key];
   if(map&&typeof map==='object'&&!Array.isArray(map)){
