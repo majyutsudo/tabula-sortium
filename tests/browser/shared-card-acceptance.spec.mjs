@@ -690,3 +690,46 @@ test('passive stock and face-down cards keep loadable original back artwork',asy
  expect(images.filter(i=>i.url.includes('/tabula-playing-cards/backs/'))).toHaveLength(2);
  expect(images.filter(i=>i.url.includes('/tabula-lenormand/backs/'))).toHaveLength(2);
 });
+
+test('moving an occupied card pile raises the entire pile above a retained lot',async({page})=>{
+ await page.setViewportSize({width:1440,height:1100});
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.evaluate(key=>{
+  const data=JSON.parse(localStorage.getItem(key));
+  data.state.tablePiles=[{id:'pile-1',x:35,y:45,role:'tableau',cards:data.state.deck.splice(0,3)}];
+  localStorage.setItem(key,JSON.stringify(data));
+ },KEY);
+ await page.reload();
+ const pile=page.locator('#zone .table-pile.pile-is-occupied');
+ await expect(pile).toHaveCount(1);
+ const pileKey=await pile.getAttribute('data-table-object-key');
+ const order=()=>page.evaluate(()=>window.TabulaTableTools.sharedObjectOrder());
+ await expect.poll(order).toEqual([pileKey]);
+ await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
+ await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
+ await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
+ const paper=page.locator('#lotTableLayer .lot-object-cell > .instrument-lot-paper');
+ await expect(paper).toHaveCount(1);
+ const paperKey=await paper.getAttribute('data-table-object-key');
+ await expect.poll(()=>page.evaluate(()=>window.TabulaLotWorkspace.preferencesBusy())).toBe(false);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ await expect.poll(order).toEqual([pileKey,paperKey]);
+ const handle=await pile.locator('.table-pile-handle').boundingBox();
+ const x=handle.x+handle.width/2,y=handle.y+handle.height/2;
+ const before=(await reading(page)).state.tablePiles[0];
+ await page.mouse.move(x,y);await page.mouse.down();
+ await page.mouse.move(x+55,y+30,{steps:10});
+ await expect(pile).toHaveClass(/pile-drag-active/);
+ await page.mouse.up();
+ await expect.poll(order).toEqual([paperKey,pileKey]);
+ const after=(await reading(page)).state.tablePiles[0];
+ expect(after.cards).toEqual(before.cards);
+ expect(after.x).toBeGreaterThan(before.x);
+ expect((await reading(page)).sharedObjectOrder).toEqual([paperKey,pileKey]);
+ await page.reload();
+ await expect.poll(order).toEqual([paperKey,pileKey]);
+ await expect(pile).toHaveCount(1);
+});
