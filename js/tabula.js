@@ -5254,25 +5254,25 @@ function syncCardSizeButtonState(){
  if(document.body.classList.contains("tabula-dice-mode"))return;
  window.TabulaToolSize.paint({percent:Math.round(zoom*100),minReached:zoom<=.800001,maxReached:zoom>=2.299999});
 }
-function updateCardSizeQuickValue(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.syncToolbar();return}if(document.body.classList.contains('tabula-dice-mode'))return;window.TabulaToolSize.value(Math.round(zoom*100));}function setCardSize(value,persist=true){const previousZoom=zoom;zoom=validCardSize(value)?value:defaultCardSize();if(previousZoom!==zoom&&persist&&sharedScaleLocked())syncSharedDiceScale();updateCardSizeQuickValue();syncCardSizeButtonState();for(const id of ['cardSizeScale','spreadCardSize']){const input=$(id);if(input)input.value=zoom;}if(persist){settings.cardSize=zoom;try{localStorage.setItem('tabula_card_size_v2',String(zoom))}catch(e){}}}
+function updateCardSizeQuickValue(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.syncToolbar();return}if(document.body.classList.contains('tabula-dice-mode'))return;window.TabulaToolSize.value(Math.round(zoom*100));}function setCardSize(value,persist=true){const previousZoom=zoom;zoom=validCardSize(value)?value:defaultCardSize();if(previousZoom!==zoom&&persist&&sharedScaleLocked()){syncSharedDiceScale();window.TabulaLotWorkspace?.syncTableScale?.()}updateCardSizeQuickValue();syncCardSizeButtonState();for(const id of ['cardSizeScale','spreadCardSize']){const input=$(id);if(input)input.value=zoom;}if(persist){settings.cardSize=zoom;try{localStorage.setItem('tabula_card_size_v2',String(zoom))}catch(e){}}}
 function syncSharedDiceScale(){
  const saved=mainToolState.dice;
  if(!saved)return;
  const next=window.TabulaDiceTable?.syncTableScale?.(saved);
  if(next){mainToolState.dice=next;storeMainTool()}
 }
-function sharedScaleLocked(){return sharedSurfaceEnabled()&&!spreadWorkbench&&(parkedCardTools.tools.some(t=>t.id!==liveCardInstanceId)||!!mainToolState.dice||isDiceTool(activeToolId()))}
+function sharedScaleLocked(){return sharedSurfaceEnabled()&&!spreadWorkbench&&(parkedCardTools.tools.some(t=>t.id!==liveCardInstanceId)||!!mainToolState.dice||isDiceTool(activeToolId())||transientLotTool||window.TabulaLotWorkspace?.isPresent?.())}
 function applySpreadCardSize(id,persist=true){if(!sharedScaleLocked())setCardSize(spreadCardSize(id),persist)}
 
 /* Card magnification is distinct from the table-camera zoom. One shared entry
    handles desktop controls and applies the same value with or without tables. */
 function changeDesktopCardSize(delta,reset=false){
- if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.changeSize(delta,reset);return}
+ if(window.TabulaLotWorkspace?.isActive()&&!sharedScaleLocked()){window.TabulaLotWorkspace.changeSize(delta,reset);return}
  if(document.body.classList.contains('tabula-dice-mode')&&!sharedScaleLocked()){
   window.TabulaDiceTable?.changeSize(Math.round(delta*200),reset);
   return;
  }
- if(sharedScaleLocked()&&(window.TabulaDiceTable?.busy?.()||window.TabulaDiceTable?.inspectionActive?.()))return;
+ if(sharedScaleLocked()&&(window.TabulaDiceTable?.busy?.()||window.TabulaDiceTable?.inspectionActive?.()||window.TabulaLotWorkspace?.preferencesBusy?.()||window.TabulaLotWorkspace?.inspectionActive?.()||TabulaObjectView.revealActive()))return;
  const before=zoom;
  const next=reset?(sharedScaleLocked()?1:spreadCardSize(settings.spread)):
   Math.max(.8,Math.min(2.3,Math.round((zoom+delta)*100)/100));
