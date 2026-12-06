@@ -1658,7 +1658,7 @@ function captureTableUndo(){return dualSession||spreadWorkbench?null:{spread:set
 function syncTableUndo(){const b=$('tableUndo');if(b){if(window.TabulaLotWorkspace?.isActive()){b.disabled=!window.TabulaLotWorkspace.canUndo();return}if(document.body.classList.contains('tabula-dice-mode')){b.disabled=!TabulaToolCapabilities.forTool('dice:normal').undo||!window.TabulaDiceTable?.canUndo?.();return}const last=tableUndo.at(-1);b.disabled=!last||!!dualSession||!!spreadWorkbench||last.spread!==settings.spread||last.deckId!==settings.deckId}}
 function rememberTableUndo(before){if(!before||dualSession||spreadWorkbench||before.state===JSON.stringify(state))return;tableUndo.push(before,{state:JSON.stringify(state)});syncTableUndo()}
 function clearTableUndo(){tableUndo.clear();syncTableUndo()}
-function undoTableEdit(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.undo();return}if(document.body.classList.contains('tabula-dice-mode')){if(TabulaToolCapabilities.forTool('dice:normal').undo&&window.TabulaDiceTable?.undo?.())setStatus('直前のダイス操作を取り消しました。');syncTableUndo();return}if(TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()||openingBusy)return;if(!tableUndo.length||dualSession||spreadWorkbench)return;const before=tableUndo.at(-1);if(before.spread!==settings.spread||before.deckId!==settings.deckId){clearTableUndo();return}tableUndo.pop();state=JSON.parse(before.state);if(!sharedScaleLocked())setCardSize(before.cardSize,false);render();saveLocal();syncTableUndo();setStatus('直前の卓上操作を取り消しました。')}
+function undoTableEdit(){if(window.TabulaLotWorkspace?.isActive()){window.TabulaLotWorkspace.undo();return}if(document.body.classList.contains('tabula-dice-mode')){if(TabulaToolCapabilities.forTool('dice:normal').undo&&window.TabulaDiceTable?.undo?.())setStatus('直前のダイス操作を取り消しました。');syncTableUndo();return}if(TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()||openingBusy)return;if(!tableUndo.length||dualSession||spreadWorkbench)return;const before=tableUndo.at(-1);if(before.spread!==settings.spread||before.deckId!==settings.deckId){clearTableUndo();return}const candidate=JSON.parse(before.state);const combined=liveCombinedRegistry();if(combined){try{TabulaPhysicalIdentity.combinedInventory(candidate,combined.sources)}catch(e){setStatus('個体の整合性を確認できず、UNDOを中止しました。');return}}tableUndo.pop();state=candidate;if(!sharedScaleLocked())setCardSize(before.cardSize,false);render();saveLocal();syncTableUndo();setStatus('直前の卓上操作を取り消しました。')}
 $('tableUndo').onclick=undoTableEdit;
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z'||e.target.closest('input,textarea,select,[contenteditable="true"]')||$('tableUndo')?.disabled||TabulaObjectView.revealActive()||TabulaObjectView.windowHost().any()||$('modalBg').classList.contains('open'))return;e.preventDefault();undoTableEdit()});
 let activeBodyRotation=null,ignoreRotationClickUntil=0;
@@ -3781,7 +3781,7 @@ function exportAllData(){
   setStatus('全データのバックアップを書き出しました。');
  }catch(e){setStatus('バックアップを作成できませんでした：'+e.message)}
 }
-const validateReading=v=>TabulaStorage.validateReading(v);
+const validateReading=v=>{if(!TabulaStorage.validateReading(v))return false;if(v?.combined||v?.settings?.deckId?.startsWith('combined:')){try{TabulaSharedTable.combinedReadingWorkspace(v);return true}catch{return false}}return true};
 function isLotStockId(id){return typeof id==='string'&&id.startsWith('instrument:')}
 function lotStockSets(instruments=TabulaInstrumentStore.read(localStorage)){return TabulaInstrumentStore.allSets(localStorage,instruments).filter(v=>v.type==='lot'&&TabulaInstrumentData.extractionMethods(v.type,v).includes('stock'))}
 function lotStockBlueprint(id,instruments){const set=lotStockSets(instruments).find(v=>'instrument:'+TabulaContentIdentity.key(v.identity)===id);if(!set)return null;return {id,name:set.name,description:set.description,lotStock:true,suits:[],ranks:[],nameSets:[{id:'primary',label:'基本名称'}],cards:set.items.map(item=>({...item,id:id+'/'+item.id,name:item.name||'第'+item.number+'番'+(item.fortune?'　'+item.fortune:''),lotItem:item,kind:'oracle'}))}}
@@ -4002,12 +4002,13 @@ function diceSnapshotPanel(v){
 }
 
 function currentReadingSnapshot(id,name){
- const names=new Map(workingCards().map(c=>[c.id,c]));
- const cardNames=state.placed.map(p=>names.has(p.id)?tableCardName(names.get(p.id)):'不明');
+ const combined=liveCombinedRegistry();
+ const cardNames=state.placed.map(p=>physicalCardName(p,{table:true}));
  const selection=isIndependentTables()&&settings.pool==='custom'
   ?dualSession.instances.filter(card=>card.sourceDeck===dualSession.activePile).map(card=>card.id)
   :customIds;
  const obj=TabulaReadingHistory.createSnapshot({id,name,time:new Date().toISOString(),settings:{...settings,...cardFigureConfig()},state,slots:getSlots(),customIds:selection,recipeId,cardNames});
+ if(combined){obj.combined=structuredClone(combined);obj.combinedCardNames=Object.fromEntries([...state.placed,...(state.tablePiles||[]).flatMap(p=>p.cards)].map(p=>[p.instanceId,physicalCardName(p,{table:true})]));}
  if(dualSession){
  obj.multiTableReading=true;
  obj.tableName=dualSession.tables[dualSession.activeTable]?.name||dualSession.activeTable;
@@ -4040,7 +4041,7 @@ const readingAdapters={
   restart(saved){const engine=window.TabulaDiceTable;if(!saved&&(!engine?.isReady()||engine.busy()||engine.inspectionActive()))return false;if(engine?.reset?.(activeToolId().slice(5))!==true)return false;if(saved)setStatus('ダイスの占例を保存し、新しい投擲の準備ができました。')}
  },
  card:{
-  ready(stage){if(liveCombinedRegistry()){setStatus('結合デッキの占例保存は準備中です。全データのバックアップをご利用ください。');return false}if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus(stage==='capture'?'結果がありません。まずカードを配ってください。':'保存する占例がありません。');return false}return stage!=='capture'||!dualBusy()},
+  ready(stage){if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus(stage==='capture'?'結果がありません。まずカードを配ってください。':'保存する占例がありません。');return false}return stage!=='capture'||!dualBusy()},
   capture:currentReadingSnapshot,success:'占例を保存しました。',
   restore:restoreCardSnapshot,
   restart(saved){if(workspaceRestoreFailed){if(!confirm('保存した卓を復元できませんでした。現在の保存データを上書きして新しい占いを始めますか？'))return false;workspaceRestoreFailed=false;}initialize();if(saved)setStatus('占例を保存し、同じ設定で新しい占いを開始しました。')}
@@ -4054,7 +4055,7 @@ function captureSnapshot(name,adapter=activeReadingAdapter()){
 function saveSnapshotModal(){if(!activeReadingAdapter().ready('dialog'))return;modal('<h2>占例を保存</h2><p class="note">現在の配置を固定して記録します。続けて占いをしても上書きされません。</p><label class="field">記録名（省略すると日時）<input id="snapshotName" maxlength="100" placeholder="'+freshName()+'"></label><div class="row"><button type="button" id="snapCancel">キャンセル</button><button type="button" id="snapConfirm" class="primary">占例を保存</button></div>');$('snapCancel').onclick=closeModal;$('snapConfirm').onclick=()=>{if(captureSnapshot($('snapshotName').value.trim()))closeModal()}}
 function saveAndAgain(){const adapter=activeReadingAdapter();return TabulaToolReadings.saveAndRestart(()=>captureSnapshot('',adapter),adapter)}
 const snapshotSummary=TabulaUiFormat.snapshotSummary;
-const snapshotFace=(v,p)=>v.cardNames?.[p.originalIndex]??TabulaUiFormat.snapshotFace(p,cards);
+const snapshotFace=(v,p)=>v.combinedCardNames?.[p.instanceId]??v.cardNames?.[p.originalIndex]??TabulaUiFormat.snapshotFace(p,cards);
 function snapshotPanel(v){
  if(!v)return '<p class="note">記録を選択してください。</p>';
  if(v.kind==='dice')return diceSnapshotPanel(v);
@@ -4139,7 +4140,28 @@ function restoreDiceSnapshot(v){
   notifyTool();closeModal();setStatus(settingsSaved&&diceSaved?'「'+v.name+'」のダイス占例を復元しました。':'卓には復元しましたが、自動保存に失敗しました。');
   window.scrollTo({top:0,behavior:'instant'});return;
 }
+function restoreCombinedReading(v){
+ const registry=liveCombinedRegistry(),M=TabulaSharedTable;
+ if(!registry||isDiceTool(activeToolId())||transientLotTool||dualSession||!M.sameCombinedInventory(registry,v.combined)){alert('この占例を保存した結合デッキを操作対象にしてから復元してください。');return}
+ let w;try{w=validateCardWorkspaceCatalogue(M.combinedReadingWorkspace(v))}catch(e){alert('結合デッキの占例を復元できません：'+e.message);return}
+ if(!confirm('記録「'+v.name+'」を使用中の結合デッキへ復元しますか？ 他の占具は維持されます。'))return;
+ const before={settings,state,customIds,inventory:parkedCardTools,zoom,order:sharedObjectOrder.slice(),spread:lastRenderedSpread};
+ try{
+  const restored=M.restoreCardWorkspace(w,settings);
+  parkedCardTools=M.update(parkedCardTools,liveCardInstanceId,w);
+  settings=restored.settings;state=restored.state;customIds=restored.customIds;
+  lastRenderedSpread=settings.spread;
+  if(!sharedScaleLocked())setCardSize(validCardSize(w.zoom)?w.zoom:spreadCardSize(settings.spread),false);
+  sync();render();
+  if(!saveLocal())throw Error('保存できませんでした');
+  clearTableUndo();closeModal();setStatus('「'+v.name+'」を結合デッキへ復元しました。');
+ }catch(e){
+  settings=before.settings;state=before.state;customIds=before.customIds;parkedCardTools=before.inventory;sharedObjectOrder=before.order;lastRenderedSpread=before.spread;setCardSize(before.zoom,false);sync();render();setStatus('占例を復元できませんでした：'+e.message);
+ }
+}
 function restoreCardSnapshot(v){
+ if(v.combined)return restoreCombinedReading(v);
+ if(liveCombinedRegistry()){alert('通常デッキの占例は、対応する通常デッキへ切り替えてから復元してください。');return}
  if(isDiceTool(activeToolId())){alert('カード占例はカードを使用する卓に切り替えてから復元してください。');return}
  if((dualSession&&!isIndependentTables())||(v.multiTableReading&&!v.independentTable)){
   alert('共有卓・ダブルデッキモードの占例は記録一覧で閲覧できます。卓への直接復元には対応していません。');return;

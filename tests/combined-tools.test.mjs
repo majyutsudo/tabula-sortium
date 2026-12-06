@@ -72,3 +72,21 @@ test('ordinary and combined tools use the same switch and snapshot path',()=>{
  const wrong=structuredClone(mixed);wrong.settings.deckId='builtin';
  assert.throws(()=>M.cardWorkspace(wrong));
 });
+
+test('combined reading round trip retains three identical faces and rejects wrong membership',()=>{
+ const t=M.combineCardTools(fresh(),{toolIds:['a','b','c'],id:'triple',presentations});
+ const w=M.active(t).state;
+ const devils=w.state.deck.filter(c=>c.id==='devil');
+ w.state.deck=w.state.deck.filter(c=>c.id!=='devil');
+ w.state.placed=devils.map((c,i)=>({...c,x:20+i*20,y:50,slot:i,faceUp:true}));
+ const record=JSON.parse(JSON.stringify({...w.state,settings:{...w.settings,cardSize:1.3},combined:w.combined,customIds:[]}));
+ const restored=M.combinedReadingWorkspace(record);
+ assert.equal(restored.state.placed.length,3);
+ assert.equal(new Set(restored.state.placed.map(c=>c.instanceId)).size,3);
+ assert.ok(M.sameCombinedInventory(w.combined,restored.combined));
+ assert.equal(restored.state.deck.length,231);
+ const broken=structuredClone(record);broken.placed[1].instanceId=broken.placed[0].instanceId;
+ assert.throws(()=>M.combinedReadingWorkspace(broken));
+ const foreign=structuredClone(record.combined);foreign.id='other';assert.equal(M.sameCombinedInventory(w.combined,foreign),false);
+ assert.deepEqual(t.tools.find(x=>x.kind==='dice').state,{results:[6]});
+});

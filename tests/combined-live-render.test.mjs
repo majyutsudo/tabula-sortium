@@ -30,5 +30,5 @@ test('live combined registry accompanies the standalone reading and parked works
 });
 
 test('combined decks cannot be selected as ordinary definitions or reset by pool controls',()=>{
- for(const snippet of ["definitions=entries.filter(o=>!o.value.startsWith('combined:'))","if(id.startsWith('combined:'))return false","poolInput.disabled=!!liveCombinedRegistry()","if(liveCombinedRegistry()&&liveCardPresent)","if(liveCombinedRegistry()){setStatus('結合デッキの占例保存は準備中です。"])assert.ok(js.includes(snippet),snippet);
+ for(const snippet of ["definitions=entries.filter(o=>!o.value.startsWith('combined:'))","if(id.startsWith('combined:'))return false","poolInput.disabled=!!liveCombinedRegistry()","if(liveCombinedRegistry()&&liveCardPresent)"])assert.ok(js.includes(snippet),snippet);
 });

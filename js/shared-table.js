@@ -126,6 +126,17 @@ function cardPresentationRouter(workspace,makeAdapter){
   crossShift:m=>sources.values().next().value.crossShift(m)
  };
 }
+// Reading records carry the original registry but never other tabletop tools.
+function combinedReadingWorkspace(record){
+ if(!record?.combined||!record.settings)throw Error('Missing combined reading registry');
+ const state={deck:record.deck,placed:record.placed,removed:record.removed||[],tablePiles:record.tablePiles||[],dealCheckpoint:record.dealCheckpoint??null,selected:null,cutStage:null,completionShown:false};
+ return combinedCardWorkspace({settings:record.settings,state,customIds:record.customIds||[],zoom:record.settings.cardSize||1,combined:record.combined});
+}
+function sameCombinedInventory(a,b){
+ if(!a||!b||a.id!==b.id)return false;
+ const keys=r=>r.sources.flatMap(s=>s.instances.map(c=>JSON.stringify([s.id,s.original?.definitionId,c.id,c.instanceId,c.originalInstanceId]))).sort();
+ return JSON.stringify(keys(a))===JSON.stringify(keys(b));
+}
 function restoreCombinedCardWorkspace(saved,tableSettings){
  if(!saved?.combined)throw Error('Missing combined registry');
  return restoreCardWorkspace(saved,tableSettings);
@@ -231,5 +242,5 @@ function stockPosition({width,height,cardWidth,cardHeight,occupied=[],inset=18,g
  }
  return {x:100*best.x/width,y:100*best.y/height};
 }
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,objectKey,validateObjectOrder,reconcileObjectOrder,raiseObject,cardWorkspace,restoreCardWorkspace,combinedCardWorkspace,restoreCombinedCardWorkspace,cardPresentationRouter,combineCardTools,separateCardTool,cardSettingKeys,switchCard,stockPosition});
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,objectKey,validateObjectOrder,reconcileObjectOrder,raiseObject,cardWorkspace,restoreCardWorkspace,combinedCardWorkspace,combinedReadingWorkspace,sameCombinedInventory,restoreCombinedCardWorkspace,cardPresentationRouter,combineCardTools,separateCardTool,cardSettingKeys,switchCard,stockPosition});
 })(globalThis);
