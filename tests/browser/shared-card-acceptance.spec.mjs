@@ -596,9 +596,15 @@ test('empty main table and independent extra survive environment export and impo
  await page.evaluate(()=>{document.querySelector('#independentDeckSelect').value='builtin';document.querySelector('#independentDeckSelect').dispatchEvent(new Event('change'));document.querySelector('#independentTableAdd').click()});
  const selector=page.locator('#workspaceTable');
  await expect(selector).toHaveValue('table2');
- const download=page.waitForEvent('download');
- await page.evaluate(()=>document.querySelector('#exportEnvironment').click());
- const stream=await (await download).createReadStream();
+ const toggle=page.locator('aside .section').filter({has:page.locator('#exportEnvironment')}).locator('.section-toggle');
+ if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+ await expect(page.locator('#exportEnvironment')).toBeVisible();
+ const download=page.waitForEvent('download',{timeout:15000});
+ const [file]=await Promise.all([download,(async()=>{
+  await page.locator('#exportEnvironment').click();
+  await expect(page.locator('#status')).toHaveText('作業環境を書き出しました。');
+ })()]);
+ const stream=await file.createReadStream();
  let raw='';for await(const chunk of stream)raw+=chunk.toString();
  const env=JSON.parse(raw);
  expect(env.mainTool.id).toBe('empty:');
