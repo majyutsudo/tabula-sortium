@@ -4146,8 +4146,33 @@ function restoreDiceSnapshot(v){
 }
 function restoreCombinedReading(v){
  const registry=liveCombinedRegistry(),M=TabulaSharedTable;
- if(!registry||isDiceTool(activeToolId())||transientLotTool||dualSession||!M.sameCombinedInventory(registry,v.combined)){alert('この占例を保存した結合デッキを操作対象にしてから復元してください。');return}
+ if(!sharedSurfaceEnabled()||dualSession||spreadWorkbench||storageOperationBusy()||drag||openingBusy||shuffleBusy||workspaceRestoreFailed||TabulaObjectView.windowHost().any()){alert('通常卓で操作が終了してから復元してください。');return}
+ if(isDiceTool(activeToolId())||transientLotTool){alert('カードを操作対象にするか、空の卓で復元してください。');return}
  let w;try{w=validateCardWorkspaceCatalogue(M.combinedReadingWorkspace(v))}catch(e){alert('結合デッキの占例を復元できません：'+e.message);return}
+ if(!registry||!M.sameCombinedInventory(registry,v.combined)){
+  if(!confirm('記録「'+v.name+'」の結合デッキを新たに卓へ追加しますか？ 現在の占具は維持されます。'))return;
+  const wasPresent=liveCardPresent;
+  try{
+   const id='mix-'+TabulaContentIdentity.uuid(),mapping=new Map();
+   w.combined.id=id;w.settings.deckId='combined:'+id;
+   for(const source of w.combined.sources){
+    source.id='card-'+TabulaContentIdentity.uuid();
+    for(const c of source.instances){
+     const instanceId=JSON.stringify([source.id,c.originalInstanceId]);
+     mapping.set(c.instanceId,{instanceId,sourceDeck:source.id});c.instanceId=instanceId;
+    }
+   }
+   for(const c of [...w.state.deck,...w.state.placed,...(w.state.removed||[]),...(w.state.tablePiles||[]).flatMap(p=>p.cards),...(w.state.dealCheckpoint||[])])Object.assign(c,mapping.get(c.instanceId));
+   if(wasPresent)w.settings.deckPosition=newSharedStockPosition(zoom);
+   w=validateCardWorkspaceCatalogue(M.cardWorkspace(w));
+   const inventory=wasPresent?currentCardInventory():parkedCardTools;
+   const next=M.add(inventory,{id,kind:'card',definitionId:w.settings.deckId,state:w});
+   liveCardPresent=true;
+   if(!applyCardComposition(next)){liveCardPresent=wasPresent;sync();render();notifyTool();return}
+   closeModal();setStatus('「'+v.name+'」の結合デッキを卓へ追加しました。');
+  }catch(e){liveCardPresent=wasPresent;alert('結合デッキの占例を復元できません：'+e.message)}
+  return;
+ }
  if(!confirm('記録「'+v.name+'」を使用中の結合デッキへ復元しますか？ 他の占具は維持されます。'))return;
  const before={settings,state,customIds,inventory:parkedCardTools,zoom,order:sharedObjectOrder.slice(),spread:lastRenderedSpread};
  try{
