@@ -2081,6 +2081,10 @@ function vacantDropSlot(item,index){
 // The renderer receives its deck-specific inputs explicitly. The live adapter
 // preserves all current appearance policies, including legacy mixed decks.
 function liveCardPresentation(){
+ // Combined registry travels with the selected inventory entry. The live
+ // state adapter will activate these entries only after storage integration.
+ const combined=sharedSurfaceEnabled()&&!spreadWorkbench?parkedCardTools.tools.find(t=>t.id===liveCardInstanceId)?.state?.combined:null;
+ if(combined)return TabulaSharedTable.cardPresentationRouter({settings,combined},retainedCardPresentation);
  return {
   card:item=>workingCard(item.id)||workingCards()[0],
   appearance:appearanceForCard,
@@ -2394,7 +2398,8 @@ function renderTablePiles(zone,m){
    el.classList.toggle('pile-has-multiple',pile.cards.length>1);
   el.style.setProperty('--pile-tool-size',Math.max(16,Math.min(30,Math.round(m.w*0.18)))+'px');
   el.style.left=pile.x+'%';el.style.top=pile.y+'%';
-  const pileSize=applyPhysicalCardDimensions(el,m,appearanceForCard(pile.cards[0]));el.style.transform='translate(-50%,-50%) rotate('+(Number(pile.angle)||0)+'deg)';
+  const presentation=liveCardPresentation(),top=pile.cards[0];
+ const pileSize=top?presentation.dimensions(el,m,presentation.appearance(top),top):applyPhysicalCardDimensions(el,m,appearanceForCard(top));el.style.transform='translate(-50%,-50%) rotate('+(Number(pile.angle)||0)+'deg)';
   
   const title=TabulaObjectDrag.pileTool('handle');
   const roleLabels={pile:'束',tableau:'場札',foundation:'組札',waste:'タロン',discard:'捨て札'};
@@ -2441,7 +2446,7 @@ function renderTablePiles(zone,m){
    // Closed piles render only their top card. The first fan gesture lazily
    // creates every lower face before applying the initial spread distance.
    function makePileFace(i){
-    const item=pile.cards[i],card=workingCard(item.id);
+    const item=pile.cards[i],card=presentation.card(item);
     const face=document.createElement('div');
     face.className='table-pile-top'+(item.faceUp?' is-face-up':' is-face-down');
     face.dataset.instanceId=item.instanceId||'';
@@ -2459,9 +2464,9 @@ function renderTablePiles(zone,m){
      const artwork=document.createElement('div');
      artwork.className='table-pile-artwork';
      artwork.style.transform='rotate('+(item.reversed?180:0)+'deg)';
-     artwork.innerHTML=cardMark(card,appearanceForCard(item));
+     artwork.innerHTML=presentation.mark(card,presentation.appearance(item),item);
      face.append(artwork);
-    }else{face.innerHTML='<div class="face back"></div>';applyPlayingBack(face.firstElementChild,item.sourceDeck);}
+    }else{face.innerHTML='<div class="face back"></div>';presentation.back(face.firstElementChild,item.sourceDeck);}
     el.append(face);faces.push(face);
     return face;
    }
