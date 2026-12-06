@@ -841,7 +841,7 @@ function installTableCamera(){
    }
    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(touches.size===1){blocked=false;const card=e.target.closest('.card');const index=card?Number(card.dataset.index):-1;const p=state.placed[index];firstCard=p?{index,x:p.x,y:p.y,manualMoved:p.manualMoved}:null;}
-   if(touches.size===1&&tableCamera.scale>1&&!e.target.closest('.card,.table-pile,#deck,.slot,.altar-object,.instrument-lot-paper,.lot-bundle,button,input,select,textarea,a')){oneFingerPan={id:e.pointerId,x:e.clientX,y:e.clientY,viewX:tableCamera.x,viewY:tableCamera.y,moved:false};stage.setPointerCapture(e.pointerId);stopEvent(e);}
+   if(touches.size===1&&tableCamera.scale>1&&!e.target.closest('.card,.table-pile,#deck,.slot,.altar-object,.instrument-lot-paper,.lot-bundle,button,input,select,textarea,a')&&!instrumentOwnsPointer(e)){oneFingerPan={id:e.pointerId,x:e.clientX,y:e.clientY,viewX:tableCamera.x,viewY:tableCamera.y,moved:false};stage.setPointerCapture(e.pointerId);stopEvent(e);}
    if(touches.size>=2){oneFingerPan=null;blocked=true;cancelCardGesture();startPair();stage.classList.add('camera-moving');for(const id of touches.keys()){try{stage.setPointerCapture(id)}catch(e){}}stopEvent(e)}
   }else if(e.button===1){cancelCardGesture();mousePan={id:e.pointerId,x:e.clientX,y:e.clientY,viewX:tableCamera.x,viewY:tableCamera.y};stage.setPointerCapture(e.pointerId);stage.classList.add('camera-moving');stopEvent(e)}
  },true);
@@ -898,6 +898,13 @@ function applyDesktopTableView(){
  const base=Math.min(740,Math.max(260,window.innerWidth-340));document.body.style.setProperty('--desktop-table-width',base+'px');
  const group=$('desktopTableViews');if(group){group.hidden=!enabled;group.querySelectorAll('button[data-distance]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.distance)===desktopZoomStep)));}
 }
+// Camera capture runs before the instrument's own pointer handlers.
+function instrumentOwnsPointer(e){
+ const engine=window.TabulaDiceTable;
+ return !!(document.body.classList.contains('tabula-dice-mode')&&engine?.snapshot?.()?.held)
+  ||!!(document.body.classList.contains('tabula-shared-dice-present')&&engine?.hitsTableDie?.(e.clientX,e.clientY))
+  ||!!sharedToolAtPoint(e);
+}
 function installDesktopTableViews(){
  const group=document.createElement('div');group.id='desktopTableViews';group.setAttribute('role','group');group.setAttribute('aria-label','卓を見る距離');const viewLabel=document.createElement('span');viewLabel.className='table-view-label';viewLabel.textContent='卓';viewLabel.setAttribute('aria-hidden','true');group.append(viewLabel);
  const labels=['卓全体（100%）','少し近づく（130%）','近づく（160%）','細部を見る（200%）'];
@@ -913,7 +920,7 @@ function installDesktopTableViews(){
  const stage=$('stage');let backgroundPan=null,backgroundMoved=false;
  stage.addEventListener('pointerdown',e=>{
   backgroundMoved=false;
-  if(e.button!==0||e.pointerType==='touch'||!desktopTableEnabled()||desktopTableScale()<=1||e.target.closest('.card,.table-pile,#deck,.slot,.altar-object,.instrument-lot-paper,.lot-bundle,button,input,select,textarea,a'))return;
+  if(e.button!==0||e.pointerType==='touch'||!desktopTableEnabled()||desktopTableScale()<=1||e.target.closest('.card,.table-pile,#deck,.slot,.altar-object,.instrument-lot-paper,.lot-bundle,button,input,select,textarea,a')||instrumentOwnsPointer(e))return;
   backgroundPan={id:e.pointerId,x:e.clientX,y:e.clientY,panX:desktopTablePan.x,panY:desktopTablePan.y};stage.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();
  },true);
  stage.addEventListener('pointermove',e=>{
