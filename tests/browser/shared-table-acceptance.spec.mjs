@@ -253,3 +253,83 @@ test('three shared instruments preserve readings, common scale and independent r
  expect((await lot()).state.drawn).toEqual([]);
  expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().results)).toEqual(dice.results);
 });
+
+test('tabletop taps activate parked dice, lots and cards without performing their actions',async({page})=>{
+ test.setTimeout(90000);
+ await page.setViewportSize({width:1440,height:1000});
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await placed(page)).length).toBe(1);
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ // Keep fixtures well apart, so the test measures switching rather than overlap.
+ await page.evaluate(key=>{
+  const data=JSON.parse(localStorage.getItem(key));
+  Object.assign(data.state.placed[0],{x:45,y:22,angle:0,manualMoved:true});
+  localStorage.setItem(key,JSON.stringify(data));
+ },WORKSPACE);
+ await page.reload();
+ await expect(page.locator('#zone .card')).toHaveCount(1);
+ const cards=await placed(page);
+ await page.evaluate(()=>window.TabulaDiceWorkspace.chooseSet());
+ await page.locator('#diceSetDialog').getByRole('button',{name:/^1ダイス/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ const dice=await page.evaluate(()=>{
+  const engine=window.TabulaDiceTable,initial=engine.snapshot();
+  initial.held=false;delete initial.heldIndices;
+  initial.results=[1];initial.poses=[{p:{x:2,y:.5,z:0},q:{x:0,y:0,z:0,w:1},visible:true}];
+  engine.restore(initial,'normal');
+  const settled=engine.snapshot();window.TabulaTableTools.saveDice(settled);return settled;
+ });
+ await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
+ await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
+ await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
+ const lot=()=>page.evaluate(()=>window.TabulaLotWorkspace.snapshot());
+ await expect.poll(async()=>(await lot()).state.drawn.length).toBe(1);
+ await expect.poll(()=>page.evaluate(()=>window.TabulaLotWorkspace.preferencesBusy())).toBe(false);
+ const drawn=await lot();
+ await selectExisting(page,'main-card');
+ const active=()=>page.evaluate(()=>window.TabulaTableTools.sharedInventory().activeId);
+ const verify=async id=>{
+  await expect.poll(active).toBe(id);
+  expect(await placed(page)).toEqual(cards);
+  const currentLot=await lot();
+  expect(currentLot.state).toEqual(drawn.state);
+  expect(currentLot.opened).toEqual(drawn.opened);
+  const currentDice=await page.evaluate(()=>window.TabulaDiceTable.snapshot());
+  expect(currentDice.results).toEqual(dice.results);
+  expect(currentDice.held).toBe(false);
+  expect(currentDice.poses).toEqual(dice.poses);
+ };
+ // Find the rendered die through the engine's actual hit test, then tap it.
+ let point;
+ await expect.poll(async()=>{
+  point=await page.evaluate(()=>{
+   const r=document.querySelector('#dice-felt canvas').getBoundingClientRect();
+   for(let y=.35;y<=.65;y+=.01)for(let x=.55;x<=.88;x+=.01){
+    const p={x:r.left+r.width*x,y:r.top+r.height*y};
+    if(window.TabulaDiceTable.hitsTableDie(p.x,p.y))return p;
+   }
+   return null;
+  });
+  return !!point;
+ },{timeout:10000}).toBe(true);
+ await page.mouse.click(point.x,point.y);
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ await verify('main-dice');
+ // Passive elements are intentionally inert; use actual screen coordinates.
+ const vessel=await page.locator('#lotTableLayer .lot-vessel-art').boundingBox();
+ expect(vessel).toBeTruthy();
+ await page.mouse.click(vessel.x+vessel.width*.5,vessel.y+vessel.height*.5);
+ await verify('main-lot');
+ const card=await page.locator('#zone .card').boundingBox();
+ expect(card).toBeTruthy();
+ await page.mouse.click(card.x+card.width*.5,card.y+card.height*.5);
+ await verify('main-card');
+ // A second visit to the lot workspace must not draw another lot.
+ const paper=await page.locator('#lotTableLayer .lot-stick').boundingBox();
+ expect(paper).toBeTruthy();
+ await page.mouse.click(paper.x+paper.width*.5,paper.y+paper.height*.5);
+ await verify('main-lot');
+});
