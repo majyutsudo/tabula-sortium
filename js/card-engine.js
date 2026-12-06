@@ -10,7 +10,7 @@ function requireId(v,label){if(typeof v!=='string'||!v.trim())fail('invalid '+la
 function distinct(items,label){if(new Set(items).size!==items.length)fail('duplicate '+label)}
 function validate(w){
  if(!w||w.schemaVersion!==1||!w.cards||!w.containers||!w.tables||!w.decks)fail('invalid workspace');
- const ids=Object.keys(w.cards),seen=new Set();
+ const ids=Object.keys(w.cards),seen=new Set(),combinedMembers=new Set();
  for(const [id,c] of Object.entries(w.cards)){
   if(c.instanceId!==id||typeof c.cardId!=='string'||!w.decks[c.deckId])fail('invalid physical card');
   if(typeof c.faceUp!=='boolean'||typeof c.reversed!=='boolean'||!Number.isFinite(c.angle))fail('invalid card state');
@@ -28,7 +28,15 @@ function validate(w){
  }
  for(const [id,c] of Object.entries(w.containers)){
   if(c.id!==id||!Array.isArray(c.cards))fail('invalid container');
-  if(!['stock','slot','pile'].includes(c.kind))fail('invalid container kind');
+  if(!['stock','slot','pile','combined'].includes(c.kind))fail('invalid container kind');
+  if(c.kind==='combined'){
+   if(!id.startsWith('combined:')||!Array.isArray(c.deckIds)||c.deckIds.length<2)fail('invalid combined stock');
+   for(const d of c.deckIds){
+    if(!Object.hasOwn(w.decks,d)||combinedMembers.has(d)||w.containers['stock:'+d].cards.length)fail('invalid combined membership');
+    combinedMembers.add(d);
+   }
+   if(c.cards.some(k=>!c.deckIds.includes(w.cards[k]?.deckId)))fail('foreign card in combined stock');
+  }
   if(c.kind==='pile'&&(!w.tables[c.tableId]||!Number.isFinite(c.x)||!Number.isFinite(c.y)))fail('invalid pile');
   if(c.kind==='slot'&&!(w.tables[c.tableId]?.slots.some(s=>s.id===c.slotId)))fail('orphan slot');
   for(const key of c.cards){if(!w.cards[key]||seen.has(key))fail('unknown or duplicate physical card');seen.add(key)}
@@ -172,7 +180,36 @@ function splitLocation(w,{from,id,count,x,y,angle=0}){
  const next=addPile(w,{id,tableId:source.tableId,x,y,angle});
  return move(next,{from,to:'pile:'+id,count});
 }
-const api=Object.freeze({create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation,fanVector,fanExpanded,fanOffset,setFan});
+// A combined stock is a physical container, not a new card catalogue.
+// Original deck membership remains immutable, even while cards are dealt.
+function combineStocks(w,{id,deckIds}){
+ return change(w,n=>{
+  const key='combined:'+requireId(id,'combined stock id');
+  if(n.containers[key]||!Array.isArray(deckIds)||deckIds.length<2)fail('invalid combined stock');
+  distinct(deckIds,'source deck');
+  const members=new Set(deckIds);
+  for(const c of Object.values(n.containers))if(c.kind==='combined'&&c.deckIds.some(d=>members.has(d)))fail('source already combined');
+  const stocks=deckIds.map(d=>{
+   if(!Object.hasOwn(n.decks,d))fail('unknown source deck');
+   const stock=n.containers['stock:'+d];
+   if(stock.cards.length!==n.decks[d].instanceIds.length||stock.cards.some(k=>n.cards[k].deckId!==d))fail('collect source deck first');
+   return stock;
+  });
+  n.containers[key]={id:key,kind:'combined',deckIds:deckIds.slice(),cards:stocks.flatMap(c=>c.cards)};
+  for(const stock of stocks)stock.cards=[];
+ });
+}
+function separateStocks(w,id){
+ return change(w,n=>{
+  const key='combined:'+id,c=n.containers[key];
+  if(c?.kind!=='combined')fail('unknown combined stock');
+  const expected=c.deckIds.reduce((sum,d)=>sum+n.decks[d].instanceIds.length,0);
+  if(c.cards.length!==expected)fail('collect combined deck first');
+  for(const k of c.cards)n.containers['stock:'+n.cards[k].deckId].cards.push(k);
+  delete n.containers[key];
+ });
+}
+const api=Object.freeze({combineStocks,separateStocks,create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation,fanVector,fanExpanded,fanOffset,setFan});
 root.TabulaObjectEngine=api;
 root.TabulaCardEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
