@@ -92,9 +92,16 @@ function nextReading(previous,selected,{reversals=false,random=Math.random}={}){
 }
 // Start a fresh reading with every existing physical member, in registry
 // order. The ordinary shuffle engine may then permute the returned stock.
-function nextCombinedReading(state,sources,{reversals=false,random=Math.random}={}){
+function nextCombinedReading(state,sources,{reversals=false,random=Math.random,orderedIds=null}={}){
  const registry=combinedInventory(state,sources);
- return Array.from(registry,([instanceId,c])=>({...c,instanceId,reversed:reversals?random()<.5:false}));
+ const stock=Array.from(registry,([instanceId,c])=>({...c,instanceId,reversed:reversals?random()<.5:false}));
+ if(!orderedIds)return stock;
+ const groups=new Map(sources.map(source=>[source.id,[]]));
+ for(const c of stock)groups.get(c.sourceDeck).push(c);
+ return sources.flatMap(source=>{
+  const rank=new Map(orderedIds(source).map((id,i)=>[id,i]));
+  return groups.get(source.id).sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity));
+ });
 }
 root.TabulaPhysicalIdentity=Object.freeze({preserveCard,ensureSingle,nextReading,recoveredStock,combinedInventory,nextCombinedReading});
 })(typeof globalThis!=='undefined'?globalThis:this);

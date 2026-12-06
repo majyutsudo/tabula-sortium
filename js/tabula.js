@@ -1254,7 +1254,7 @@ function soundAtAnimationEnd(node,animationName,volume=1){
 function freshStandaloneStock(){
  const randomOrder=settings.initialOrder==='random';
  const combined=liveCombinedRegistry();
- if(combined){const stock=TabulaPhysicalIdentity.nextCombinedReading(state,combined.sources,{reversals:randomOrder&&settings.reversals});return randomOrder?randomize(stock):stock}
+ if(combined){const stock=TabulaPhysicalIdentity.nextCombinedReading(state,combined.sources,{reversals:randomOrder&&settings.reversals,orderedIds:randomOrder?null:source=>orderedCardIds('ordered',source.original.definitionId)});return randomOrder?randomize(stock):stock}
  const stock=TabulaPhysicalIdentity.nextReading(state,selectedCards(),{reversals:randomOrder&&settings.reversals});
  return randomOrder?randomize(stock):sortPhysicalCards(stock,settings.initialOrder);
 }
@@ -4427,6 +4427,7 @@ function updateStandaloneAvailability(){const cutting=!!document.getElementById(
  // Keep the saved pool (including a custom subset) when refreshing the UI.
  if(!poolOptions.some(([id])=>id===settings.pool))settings.pool='all';
  poolInput.value=settings.pool;$('spread').value=settings.spread;syncSpreadShortcut();syncDealOrderField();const initialOrderSelect=$('initialOrder');
+ initialOrderSelect.disabled=false;
  const initialChoices=isPlayingBlueprint(activeBlueprint())
   ?[['random','ランダム（標準）'],['ordered','新品NDO'],['suitOrder','スート順（整列）']]
   :[['random','ランダム（標準）'],['ordered','新品（整列）']];
@@ -7076,6 +7077,9 @@ function combineSharedCards(ids){
   if(!ids.includes(liveCardInstanceId))throw Error('操作中のデッキを含めて選択してください。');
   const presentations=Object.fromEntries(inventory.tools.filter(t=>ids.includes(t.id)).map(t=>[t.id,{definitionId:t.definitionId,backTone:validBackTone(t.state.settings.cardBackColor,'sepia'),appearance:validAppearance(t.state.settings.deckAppearance)}]));
   const next=M.combineCardTools(inventory,{toolIds:[liveCardInstanceId,...ids.filter(id=>id!==liveCardInstanceId)],id:'mix-'+TabulaContentIdentity.uuid(),presentations});
+  // Combining is stacking existing stocks, never an implicit shuffle.
+  const mixed=next.tools.find(t=>t.id===next.activeId).state;
+  mixed.settings.initialOrder=ids.every(id=>inventory.tools.find(t=>t.id===id).state.settings.initialOrder==='ordered')?'ordered':settings.initialOrder==='ordered'?'ordered':'random';
   if(!applyCardComposition(next))return false;
   setStatus(ids.length+'組のカードを結合しました。山札 '+state.deck.length+'枚。');return true;
  }catch(e){setStatus('結合できませんでした：'+e.message);return false}
@@ -7135,7 +7139,7 @@ function activateRetainedCard(instanceId,definitionId=null){
    const ids=(bp?TabulaDeckBlueprint.generate(bp):cards).map(c=>c.id);
    const config={...createDefaultSettings(),...defaults,deckId:definitionId,spread:'free',cardDesign:bp?'simple':deck?.faceStyle||'standard',cardBackColor:deck?.backColor||defaults.cardBackColor,deckPosition:newSharedStockPosition(zoom)};
    const selected=cardsForPool(definitionId,config.pool,ids,bp);
-   const stock=randomize(TabulaPhysicalIdentity.nextReading(null,selected,{reversals:config.reversals}));
+   const stock=config.initialOrder==='random'?randomize(TabulaPhysicalIdentity.nextReading(null,selected,{reversals:config.reversals})):sortPhysicalCards(TabulaPhysicalIdentity.nextReading(null,selected),config.initialOrder,definitionId);
    prepared={settings:config,state:{deck:stock,placed:[],removed:[],tablePiles:[],cutStage:null,selected:null,completionShown:false,dealCheckpoint:null},customIds:ids,zoom};
   }
   const result=model.switchCard(inventory,previousId,previous,instanceId,settings,prepared);

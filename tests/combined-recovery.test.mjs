@@ -26,3 +26,12 @@ test('combined inventory rejects missing and duplicated cards and corrupted chec
  const wrong=fresh();wrong.dealCheckpoint[0].sourceDeck='b';assert.throws(()=>I.recoveredStock(wrong,{sources,checkpoint:true}));
  assert.throws(()=>I.recoveredStock(fresh()));
 });
+
+test('new ordered combined reading sorts each source independently even if registry was shuffled',()=>{
+ const sources=['a','b'].map(id=>({id,instances:['devil','fool','magician'].map(face=>({id:face,instanceId:id+':'+face}))}));
+ const deck=sources.flatMap(source=>source.instances.map(c=>({...c,sourceDeck:source.id,reversed:true})));
+ const state={deck,placed:[],removed:[],tablePiles:[]};
+ const result=globalThis.TabulaPhysicalIdentity.nextCombinedReading(state,sources,{orderedIds:()=>['fool','magician','devil']});
+ assert.deepEqual(result.map(c=>c.instanceId),['a:fool','a:magician','a:devil','b:fool','b:magician','b:devil']);
+ assert.ok(result.every(c=>!c.reversed));
+});
