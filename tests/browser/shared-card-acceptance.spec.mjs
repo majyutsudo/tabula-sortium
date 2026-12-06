@@ -543,5 +543,12 @@ test('mixed flat objects use one stacking context and rendered order',async({pag
  const top=await card.nth(1).getAttribute('data-table-object-key');
  await page.evaluate(key=>window.TabulaTableTools.raiseSharedObject(key),await card.first().getAttribute('data-table-object-key'));
  expect(await z(card.first())).toBeGreaterThan(await z(card.nth(1)));
- expect(await z(card.nth(1))).toBeLessThan(2600);
+ const vessel=page.locator('#lotTableLayer .lot-vessel');
+ expect(await z(vessel)).toBeGreaterThan(await z(card.first()));
+ expect(await z(vessel)).toBeGreaterThan(await z(paper));
+ expect(await z(vessel)).toBeLessThan(2600);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-lot"]').click();
+ expect(await z(vessel)).toBeGreaterThan(await z(card.first()));
+ expect(await z(vessel)).toBeGreaterThan(await z(paper));
 });
