@@ -6854,7 +6854,7 @@ function activateRetainedCard(instanceId,definitionId=null){
  if(instanceId===liveCardInstanceId)return window.TabulaTableTools.switchTool('card:'+settings.deckId);
  // Keep the settled dice snapshot before changing the active card instance.
  const previousTool=activeToolId();
- const previousMainTool={...mainToolState,dice:isDiceTool(previousTool)&&window.TabulaDiceWorkspace?.isContextReady?.()?window.TabulaDiceTable.snapshot():mainToolState.dice};
+ const previousMainTool={...mainToolState,dice:isDiceTool(previousTool)&&window.TabulaDiceWorkspace?.isContextReady?.()?(window.TabulaDiceTable.parkForSwitch?.()||window.TabulaDiceTable.snapshot()):mainToolState.dice};
  const previous=sharedCardSnapshot(),previousId=liveCardInstanceId,previousInventory=parkedCardTools;
  const model=TabulaSharedTable;
  let inventory=parkedCardTools;
@@ -7306,7 +7306,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
    if(transientLotTool)return true;
    if(dualSession||dualBusy()||window.TabulaDiceTable?.busy?.()){setStatus('籤は現在、通常卓で使用できます。');return false}
    const previous=activeToolId();if(TabulaObjectView.windowHost().any()||TabulaObjectView.revealActive())return false;
-   if(isDiceTool(previous)&&window.TabulaDiceWorkspace?.isContextReady?.()){mainToolState.dice=window.TabulaDiceTable.snapshot();storeMainTool()}
+   if(isDiceTool(previous)&&window.TabulaDiceWorkspace?.isContextReady?.()){mainToolState.dice=(window.TabulaDiceTable.parkForSwitch?.()||window.TabulaDiceTable.snapshot());storeMainTool()}
    window.TabulaLotWorkspace?.rememberPrevious(previous);transientLotTool=true;switchToolAltarVisibility(previous,target);notifyTool();return true;
   }
   if(transientLotTool){if(!window.TabulaLotWorkspace?.leave())return false;if(!(isDiceTool(target)||target.startsWith('card:')))return false;const underlying=window.TabulaLotWorkspace.previous();if(target===underlying&&!replaceDice){transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);notifyTool();return true;}transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);const ok=this.switchTool(target,{replaceDice,snapshot});if(!ok){transientLotTool=true;switchToolAltarVisibility(underlying,'lot:draw');notifyTool()}return ok;}
@@ -7323,7 +7323,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
     if(!reuse&&(saved?.held||saved?.results?.some(Number.isInteger)||saved?.poses?.some(p=>p.visible))&&!confirm('現在のダイスを片付けて新しいセットを使用します。カードはそのまま残ります。続けますか？'))return false;
     mainToolState={id:target,dice:reuse?saved:snapshot};
    }else{
-    const saved=isDiceTool(previous)&&window.TabulaDiceWorkspace?.isContextReady?.()?window.TabulaDiceTable.snapshot():mainToolState.dice;
+    const saved=isDiceTool(previous)&&window.TabulaDiceWorkspace?.isContextReady?.()?(window.TabulaDiceTable.parkForSwitch?.()||window.TabulaDiceTable.snapshot()):mainToolState.dice;
     if(target.slice(5)!==settings.deckId&&!activateDeck(target.slice(5),true))return false;
     mainToolState={id:'card:'+settings.deckId,dice:saved};
    }
