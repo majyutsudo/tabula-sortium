@@ -5273,9 +5273,8 @@ function syncOpenMode(){const el=$('tableOpenMode');if(el){el.value=effectiveOpe
 function singleRevelationEligible(card){return !spreadWorkbench&&!inspectionEnabled()&&!card.faceUp&&effectiveOpenMode()==='revelation'}
 function revealSingleCard(card,node,beforeUndo,onDone=null){
  if(!singleRevelationEligible(card)||!node||TabulaObjectView.revealActive())return false;
- const data=workingCard(card.id);if(!data)return false;
- const appearance=appearanceForCard(card);
- const face=cardRevelationFace(displayCard(data),{appearance});
+ const detail=physicalCardDetail(card);if(!detail)return false;
+ const face=cardRevelationFace(detail.display,detail.options);
  const back=TabulaObjectView.element('div','card-revelation-back');
  const original=node.querySelector('.face.back');
  if(original){const copy=original.cloneNode(true);copy.classList.add('card-revelation-back-art');back.append(copy)}
@@ -6225,10 +6224,23 @@ function showCardViewer(content,origin){
  W.dialog.replaceChildren(close,content);W.focusClose(cardViewerOwner);return true;
 }
 // Shared card presentation: extraction mode does not determine the artwork.
-function cardPresentation(c,{blueprint=activeBlueprint(),deck=undefined,appearance='standard',tabletop=false}={}){
- if(blueprint)return blueprintCardMarkup(c,blueprint);
- if((deck===undefined?settings.cardDesign==='standard':deck?.faceStyle!=='simple')&&TABULA_TAROT_IMAGES[c.id])return cardArtworkMarkup(finishedCardSource(c,tabletop,appearance,deck));
+function cardPresentation(c,{blueprint=activeBlueprint(),deck=undefined,appearance='standard',tabletop=false,preferences=null}={}){
+ if(blueprint)return blueprintCardMarkup(c,blueprint,preferences||settings);
+ if((preferences?preferences.cardDesign==='standard':deck===undefined?settings.cardDesign==='standard':deck?.faceStyle!=='simple')&&TABULA_TAROT_IMAGES[c.id])return cardArtworkMarkup(finishedCardSource(c,tabletop,appearance,deck,preferences||settings));
  return simpleCardMarkup(c);
+}
+// Resolve detail artwork and text together. The same physical source is
+// used even when several cards share a catalogue face ID.
+function physicalCardDetail(item){
+ const combined=liveCombinedRegistry();
+ if(!combined){const c=workingCard(item.id);return c?{c,display:displayCard(c),deckId:settings.deckId,options:{appearance:appearanceForCard(item)}}:null}
+ const source=combined.sources.find(s=>s.id===item.sourceDeck);
+ if(!source)throw Error('Unknown card detail source');
+ const config=source.original.settings,blueprint=blueprintFor(config.deckId),deck=deckLibrary.find(d=>d.id===config.deckId)||null;
+ const c=liveCardPresentation().card(item);
+ if(!c)return null;
+ const display=blueprint?c:{...c,name:deck?.names?.[c.id]||TabulaDeckStore.translatedName(c,deck?.language||config.cardLanguage||'original'),number:c.group==='major'&&deck&&Object.hasOwn(deck.majorNumbers,c.id)?deck.majorNumbers[c.id]:c.number};
+ return {c,display,deckId:config.deckId,options:{blueprint,deck,preferences:config,appearance:appearanceForCard(item)}};
 }
 function cardRevelationFace(c,options={}){
  if(c.lotItem)return TabulaObjectView.paperFace(c.lotItem);
@@ -6236,14 +6248,14 @@ function cardRevelationFace(c,options={}){
  face.innerHTML=cardPresentation(c,{...options,tabletop:false});
  return face;
 }
-function renderCardDetailFrame(frame,c,{blueprint=activeBlueprint(),deck=undefined,appearance='standard',reversed=false,physical=null}={}){
+function renderCardDetailFrame(frame,c,{blueprint=activeBlueprint(),deck=undefined,appearance='standard',reversed=false,physical=null,preferences=null}={}){
  if(c.lotItem){const paper=TabulaObjectView.paperFace(c.lotItem);paper.id='tableCardLarge';frame.replaceChildren(paper);frame.style.transform=reversed?'rotate(180deg)':'';return}
  frame.replaceChildren();frame.style.transform='';frame.classList.toggle('worn-artwork',appearance==='worn');frame.dataset.appearance=appearance;
  frame.dataset.wornAsset=String(appearance==='worn'&&wornMaterialAvailable(c.id));
  if(appearance==='worn'&&physical)frame.dataset.wearVariant=wearVariant(physical);else delete frame.dataset.wearVariant;
  const visual=document.createElement(blueprint?'div':'template');
- if(blueprint){visual.className='blueprint-card-view';visual.innerHTML=cardPresentation(c,{blueprint,deck,appearance});frame.append(visual);visual.style.transform=reversed?'rotate(180deg)':''}
- else{visual.innerHTML=cardPresentation(c,{blueprint:null,deck,appearance});const art=visual.content.firstElementChild;if(art){art.id='tableCardLarge';art.setAttribute('aria-label',c.name);frame.append(art);if(appearance==='worn')frame.style.transform=reversed?'rotate(180deg)':'';else art.style.transform=reversed?'rotate(180deg)':''}}
+ if(blueprint){visual.className='blueprint-card-view';visual.innerHTML=cardPresentation(c,{blueprint,deck,appearance,preferences});frame.append(visual);visual.style.transform=reversed?'rotate(180deg)':''}
+ else{visual.innerHTML=cardPresentation(c,{blueprint:null,deck,appearance,preferences});const art=visual.content.firstElementChild;if(art){art.id='tableCardLarge';art.setAttribute('aria-label',c.name);frame.append(art);if(appearance==='worn')frame.style.transform=reversed?'rotate(180deg)':'';else art.style.transform=reversed?'rotate(180deg)':''}}
 }
 function catalogueCardContext(ref,id){
  const deckId=ref.startsWith('deck:')?ref.slice(5):null;if(!deckId)return null;
@@ -6254,7 +6266,8 @@ function catalogueCardContext(ref,id){
 }
 function openTableCard(index,{returnToComparison=false,origin=null}={}){
  const p=state.placed[index];if(!p)return;if(!p.faceUp){setStatus('表向きのカードを選ぶと拡大できます。');return}
- const c=workingCard(p.id);if(!c)return;
+ const detail=physicalCardDetail(p);if(!detail)return;
+ const c=detail.display;
  const position=p.slot!=null?getSlots()[p.slot]:null,V=TabulaObjectView;
  let context=null;
  if(position){context=V.element('section','table-reading-context');context.setAttribute('aria-label','位置の意味');context.append(V.element('strong','',String(p.slot+1)+'. '+position.name));if(position.detail)context.append(V.element('p','',position.detail));}
@@ -6268,10 +6281,10 @@ function openTableCard(index,{returnToComparison=false,origin=null}={}){
  const content=V.element('div','object-viewer-content');
  V.mountViewer(content,{title:c.name+(p.reversed?'〈逆位置〉':'〈正位置〉'),context,body,footer});
  if(!showCardViewer(content,origin))return;
- const update=()=>{renderCardDetailFrame($('tableCardArtFrame'),displayCard(c),{appearance:appearanceForCard(p),reversed:p.reversed,physical:p});renderDetailText($('tableCardText'),c);
+ const update=()=>{renderCardDetailFrame($('tableCardArtFrame'),c,{...detail.options,reversed:p.reversed,physical:p});renderDetailText($('tableCardText'),detail.c,detail.deckId);
  };update();
 
- const copyToggle=document.createElement('button');copyToggle.type='button';copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';copyToggle.hidden=false;copyToggle.onclick=()=>{detailTextVisible=!detailTextVisible;copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';renderDetailText($('tableCardText'),c)};$('tableCardNext').parentElement.after(copyToggle);
+ const copyToggle=document.createElement('button');copyToggle.type='button';copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';copyToggle.hidden=false;copyToggle.onclick=()=>{detailTextVisible=!detailTextVisible;copyToggle.textContent=detailTextVisible?'文章：表示':'文章：非表示';renderDetailText($('tableCardText'),detail.c,detail.deckId)};$('tableCardNext').parentElement.after(copyToggle);
 }
 enlarge.onclick=()=>openTableCard(state.selected,{origin:enlarge});
 const inspectionButton=document.createElement('button');
@@ -6324,7 +6337,7 @@ inspectClear.onclick=()=>{if(TabulaToolInspection.run('clear'))return;inspectSel
   if(TabulaToolInspection.run('all'))return;
   // Select only visible, inspectable cards without revealing or moving them.
   inspectSelection=state.placed.map((card,index)=>({card,index}))
-   .filter(({card})=>card.faceUp&&workingCard(card.id))
+   .filter(({card})=>card.faceUp&&physicalCardDetail(card))
    // Bulk selection follows the spread's reading positions, not the order
    // in which cards were physically dealt (Significators may be placed first).
    // Free-position cards follow numbered positions in their existing order.
@@ -6337,16 +6350,16 @@ inspectClear.onclick=()=>{if(TabulaToolInspection.run('clear'))return;inspectSel
   setStatus(inspectSelection.length+'枚の表向きカードを選択しました。「比較表示」で一覧を確認できます。');
  };
 function openInspectionComparison(){
- const entries=inspectSelection.map(i=>({index:i,card:state.placed[i]})).filter(x=>x.card?.faceUp&&workingCard(x.card.id));
+ const entries=inspectSelection.map(i=>({index:i,card:state.placed[i]})).filter(x=>x.card?.faceUp&&physicalCardDetail(x.card));
  if(entries.length<2){setStatus('比較する表向きのカードを2枚以上選んでください。');return}
  const originalFocus=document.activeElement,V=TabulaObjectView;
  const panel=V.element('div','inspection-comparison'),lead=V.element('p','inspection-comparison-lead','選択順に表示しています。カードを押すと一枚の詳細を確認できます。');
  const grid=V.resultGrid(entries.map(({card:p,index},n)=>{
-  const c=workingCard(p.id);const position=Number.isInteger(p.slot)?getSlots()[p.slot]:null;
+  const detail=physicalCardDetail(p);const position=Number.isInteger(p.slot)?getSlots()[p.slot]:null;
   const visual=V.element('div','inspection-comparison-face');
-  visual.innerHTML=cardMark(c,appearanceForCard(p));
+  const presentation=liveCardPresentation();visual.innerHTML=presentation.mark(detail.c,presentation.appearance(p),p);
   if(p.reversed)visual.style.transform='rotate(180deg)';
-  return {ordinal:n+1,label:position?(p.slot+1)+'. '+position.name:'自由配置 '+(index+1),name:displayCard(c).name+(p.reversed?'〈逆〉':''),face:visual,onSelect:()=>{detailTextVisible=true;openTableCard(index,{returnToComparison:true,origin:originalFocus})}};
+  return {ordinal:n+1,label:position?(p.slot+1)+'. '+position.name:'自由配置 '+(index+1),name:detail.display.name+(p.reversed?'〈逆〉':''),face:visual,onSelect:()=>{detailTextVisible=true;openTableCard(index,{returnToComparison:true,origin:originalFocus})}};
  }));
  grid.id='inspectionComparisonGrid';
  V.mountViewer(panel,{title:'カード比較',context:lead,body:grid,mode:'comparison'});

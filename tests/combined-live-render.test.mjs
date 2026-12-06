@@ -16,3 +16,7 @@ test('live card renderer and active piles use the source presentation adapter',(
 test('stock and animation backs use the physical source and clear stale styling',()=>{
  for(const snippet of ['physicalBackPresentation(deck,state.deck[0],renderedDeckSource)','physicalBackPresentation(removedPile.querySelector(\'.removed-pile-card\'),state.removed?.at(-1))','physicalBackPresentation(c,sample)','physicalBackPresentation(card,sample)','physicalBackPresentation(deckPreview.firstElementChild,state.deck[0],source)','clearSourceBack(element)'])assert.ok(js.includes(snippet),snippet);
 });
+
+test('detail and revelation use physical source context rather than active deck',()=>{
+ for(const snippet of ['const detail=physicalCardDetail(card);','cardRevelationFace(detail.display,detail.options)','const detail=physicalCardDetail(p);','renderDetailText($(\'tableCardText\'),detail.c,detail.deckId)','preferences:config','presentation.mark(detail.c,presentation.appearance(p),p)'])assert.ok(js.includes(snippet),snippet);
+});
