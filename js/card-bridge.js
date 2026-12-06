@@ -5,10 +5,11 @@
 (function(root){'use strict';
 function fail(s){throw Error('Card bridge: '+s)}
 function copy(v){return JSON.parse(JSON.stringify(v))}
-function project({decks,tables,stocks,placed,removed,extraPiles=[],preserveIds=false}){
+function project({decks,tables,stocks,placed,removed,extraPiles=[],preserveIds=false,combined=null}){
  const E=root.TabulaCardEngine;if(!E)fail('card engine unavailable');
- const deckDefs=decks.map(d=>({id:d.id,cardIds:d.instances.map(c=>c.id),...(preserveIds?{instanceIds:d.instances.map(c=>{if(typeof c.instanceId!=='string'||!c.instanceId)fail('missing persistent instanceId');return c.instanceId})}:{})}));
- const w=E.create({decks:deckDefs,tables:tables.map(t=>({id:t.id,slots:t.slots}))});
+ const deckDefs=decks.map(d=>({id:d.id,cardIds:d.instances.map(c=>c.id),...(d.presentation===undefined?{}:{presentation:d.presentation}),...(preserveIds?{instanceIds:d.instances.map(c=>{if(typeof c.instanceId!=='string'||!c.instanceId)fail('missing persistent instanceId');return c.instanceId})}:{})}));
+ let w=E.create({decks:deckDefs,tables:tables.map(t=>({id:t.id,slots:t.slots}))});
+ if(combined)w=E.combineStocks(w,{id:combined.id,deckIds:decks.map(d=>d.id)});
  const registry={},payloads={},lookup=new Map();
  for(const d of decks){
   const keys=w.decks[d.id].instanceIds;
@@ -25,6 +26,7 @@ function project({decks,tables,stocks,placed,removed,extraPiles=[],preserveIds=f
  }
  // Clear initial stock positions before locating every physical card exactly once.
  for(const d of decks)w.containers['stock:'+d.id].cards=[];
+ if(combined)w.containers['combined:'+combined.id].cards=[];
  const occupied=new Set();let serial=0;
  const place=(c,target)=>{
   if(!c||typeof c.id!=='string')fail('invalid physical card');
@@ -45,7 +47,7 @@ function project({decks,tables,stocks,placed,removed,extraPiles=[],preserveIds=f
   return 'pile:'+id;
  };
  for(const stock of stocks){
-  let target='stock:'+stock.deckId;
+  let target=combined?'combined:'+combined.id:'stock:'+stock.deckId;
   if(stock.name){target=ensurePile(stock.name,stock.tableId,stock.x??50,stock.y??50,'stock-group')}
   if(!w.containers[target])fail('unknown stock');
   for(const c of stock.cards)place(c,target);
@@ -151,5 +153,24 @@ function multi(workspace,slotDefinitions={}){
  const removed=Object.fromEntries(tables.map(t=>[t.id,workspace.tables[t.id].removed||[]]));
  return project({decks,tables,stocks,placed,removed});
 }
-root.TabulaCardBridge=Object.freeze({single,singleStable,multi});
+// A combined reading carries a source registry independent of current card
+// locations. Never infer membership from the remaining stock or catalogue id.
+function combinedStable(state,slots,{id='mix',tableId='main',sources}={}){
+ if(!state||!Array.isArray(state.deck)||!Array.isArray(state.placed)||!Array.isArray(slots)||!Array.isArray(sources)||sources.length<2)fail('invalid combined reading');
+ const all=[...state.deck,...state.placed,...(state.removed||[]),...(state.tablePiles||[]).flatMap(p=>p.cards||[])];
+ const seen=new Set();
+ for(const c of all){
+  if(!c||typeof c.id!=='string'||typeof c.instanceId!=='string'||!c.instanceId||typeof c.sourceDeck!=='string'||!c.sourceDeck||seen.has(c.instanceId))fail('invalid combined physical identity');
+  seen.add(c.instanceId);
+ }
+ const projected=project({
+  decks:sources.map(d=>({id:d.id,presentation:d.presentation,instances:d.instances.map(c=>({...c,sourceDeck:d.id}))})),
+  tables:[{id:tableId,slots:slots.map((slot,i)=>({id:String(i),...slot}))}],
+  stocks:[{cards:state.deck}],placed:{[tableId]:state.placed},removed:{[tableId]:state.removed||[]},
+  extraPiles:(state.tablePiles||[]).map(p=>({id:p.id,tableId,x:p.x,y:p.y,role:p.role||'pile',slot:p.slot,cards:p.cards,fan:p.fan})),
+  preserveIds:true,combined:{id}
+ });
+ return projected;
+}
+root.TabulaCardBridge=Object.freeze({single,singleStable,multi,combinedStable});
 })(typeof globalThis!=='undefined'?globalThis:this);
