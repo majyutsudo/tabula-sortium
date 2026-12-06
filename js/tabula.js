@@ -7966,28 +7966,6 @@ function beginSharedTable(){
   setStatus('共有の追加卓Ⅰを作成しました。');
  }catch(e){setStatus('追加卓を作れませんでした：'+e.message)}
 }
-function dualFresh(){
- const ids=selectedCards().map(c=>c.id);
- let w=TabulaMultiWorkspace.table(TabulaMultiWorkspace.create(ids,ids,{spread:settings.spread}),'table2','卓Ⅱ');
- for(const p of ['A','B']){
-  w.piles[p]=settings.initialOrder==='random'
-   ?randomize(w.piles[p].map(c=>({...c,reversed:settings.reversals?Math.random()<.5:false})))
-   :sortPhysicalCards(w.piles[p],settings.initialOrder);
- }
- w.backColors={...DUAL_BACK_DEFAULTS};
- if(usesPlayingBack())w.backColors.A=playingBackPreference();
- w.appearances={A:'standard',B:'standard'};
- w.tables.table1.spread=settings.spread;w.tables.table1.cardSize=zoom;
- initializePresetFrames(w.tables.table1,settings.spread);
- w.tables.table2.spread='free';w.tables.table2.cardSize=spreadCardSize('free');
- // Give each physical table its own persistent visual identity.
- w.tables.table1.name='卓Ⅰ';w.tables.table1.color=settings.color;
- w.tables.table1.clothFigure=settings.clothFigure;w.tables.table1.clothFigureSize=settings.clothFigureSize;
- w.tables.table1.altar=!!settings.altar;w.tables.table1.candles=dualClone(altarCandles());
- w.tables.table2.name='卓Ⅱ';w.tables.table2.color=colors.findIndex(([name])=>name==='ダークレッド');
- w.tables.table2.altar=!!settings.altar;w.tables.table2.candles=dualClone(altarCandles());
- return w;
-}
 function dualCapture(){
  if(!dualSession)return;
  dualSession.piles[dualSession.activePile]=dualClone(state.deck);
@@ -8206,7 +8184,6 @@ function dualRefreshControls(){
  $('dualDeckFieldsA').hidden=activeDice||diceA||emptyA;
  $('dualDeckFieldsB').hidden=shared||activeDice||diceB||emptyB;
  $('dualDeckSettings').hidden=activeDice||(diceA&&(shared||diceB));
- $('dualNew').hidden=shared||independent;
  const selected=$('dualPile');
  selected.value=dualSession.activePile;
  $('dualBackA').value=dualBackTone('A');$('dualBackB').value=dualBackTone('B');updateAppearanceControls();
@@ -8444,10 +8421,6 @@ $('dualTableName').onchange=e=>{
 };
 $('dualMix').onclick=()=>dualMixOrSeparate(false);
 $('dualSeparate').onclick=()=>dualMixOrSeparate(true);
-$('dualNew').onclick=()=>{
- if(!dualSession||dualBusy()||!confirm('現在の二組の山札と両方の卓を初期化しますか？'))return;
- dualSession=dualFresh();dualRestoreView();dualSave();setStatus('二組のデッキと卓を新しく用意しました。');
-};
 dualRefreshControls();
 
 // Read-only bridge for print exports: use the current workspace and the same
