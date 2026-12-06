@@ -1,3 +1,28 @@
+/* One asset catalogue for live, retained and legacy dual-table backs. */
+:root{
+ --back-art-tabula-tarot-sepia:url("../images/decks/tabula-tarot/backs/sepia.webp?v=0186");
+ --back-art-tabula-tarot-green:url("../images/decks/tabula-tarot/backs/green.webp?v=0186");
+ --back-art-tabula-tarot-burgundy:url("../images/decks/tabula-tarot/backs/burgundy.webp?v=0517");
+ --back-art-tabula-tarot-navy:url("../images/decks/tabula-tarot/backs/navy.webp?v=0186");
+ --back-art-tabula-tarot-purple:url("../images/decks/tabula-tarot/backs/purple.webp?v=0186");
+ --back-art-tabula-tarot-black:url("../images/decks/tabula-tarot/backs/black.webp?v=0186");
+ --back-art-tabula-tarot-ivory:url("../images/decks/tabula-tarot/backs/ivory.webp?v=0186");
+ --back-art-tabula-playing-cards-sepia:url("../images/decks/tabula-playing-cards/backs/sepia.webp?v=0364");
+ --back-art-tabula-playing-cards-green:url("../images/decks/tabula-playing-cards/backs/green.webp?v=0364");
+ --back-art-tabula-playing-cards-burgundy:url("../images/decks/tabula-playing-cards/backs/burgundy.webp?v=0364");
+ --back-art-tabula-playing-cards-navy:url("../images/decks/tabula-playing-cards/backs/navy.webp?v=0364");
+ --back-art-tabula-playing-cards-purple:url("../images/decks/tabula-playing-cards/backs/purple.webp?v=0364");
+ --back-art-tabula-playing-cards-black:url("../images/decks/tabula-playing-cards/backs/black.webp?v=0364");
+ --back-art-tabula-playing-cards-ivory:url("../images/decks/tabula-playing-cards/backs/ivory.webp?v=0364");
+ --back-art-tabula-lenormand-sepia:url("../images/decks/tabula-lenormand/backs/sepia.webp?v=0519");
+ --back-art-tabula-lenormand-green:url("../images/decks/tabula-lenormand/backs/green.webp?v=0519");
+ --back-art-tabula-lenormand-burgundy:url("../images/decks/tabula-lenormand/backs/burgundy.webp?v=0519");
+ --back-art-tabula-lenormand-navy:url("../images/decks/tabula-lenormand/backs/navy.webp?v=0519");
+ --back-art-tabula-lenormand-purple:url("../images/decks/tabula-lenormand/backs/purple.webp?v=0519");
+ --back-art-tabula-lenormand-black:url("../images/decks/tabula-lenormand/backs/black.webp?v=0519");
+ --back-art-tabula-lenormand-ivory:url("../images/decks/tabula-lenormand/backs/ivory.webp?v=0519");
+}
+
 /* TABULA TAROT: one textured, 180-degree-symmetric image for each back color.
    These selectors intentionally override all visual-theme backgrounds. */
 body[data-tabula-back="on"] :is(.face.back, .table-surface .deck, .removed-pile-card, .shuffle-card, .cut-stack){
@@ -8,25 +33,25 @@ body[data-tabula-back="on"] :is(.face.back, .table-surface .deck, .removed-pile-
  border-color:#cda96f!important;
 }
 body[data-tabula-back="on"][data-tabula-back-tone="sepia"] :is(.face.back, .table-surface .deck, .removed-pile-card, .shuffle-card, .cut-stack){
- background-image:url("../images/decks/tabula-tarot/backs/sepia.webp?v=0186")!important;
+ background-image:var(--back-art-tabula-tarot-sepia)!important;
 }
 body[data-tabula-back="on"][data-tabula-back-tone="green"] :is(.face.back, .table-surface .deck, .removed-pile-card, .shuffle-card, .cut-stack){
- background-image:url("../images/decks/tabula-tarot/backs/green.webp?v=0186")!important;
+ background-image:var(--back-art-tabula-tarot-green)!important;
 }
 body[data-tabula-back="on"][data-tabula-back-tone="burgundy"] :is(.face.back, .table-surface .deck, .removed-pile-card, .shuffle-card, .cut-stack){
- background-image:url("../images/decks/tabula-tarot/backs/burgundy.webp?v=0517")!important;
+ background-image:var(--back-art-tabula-tarot-burgundy)!important;
 }
 body[data-tabula-back="on"][data-tabula-back-tone="navy"] :is(.face.back, .table-surface .deck, .removed-pile-card, .shuffle-card, .cut-stack){
- background-image:url("../images/decks/tabula-tarot/backs/navy.webp?v=0186")!important;
+ background-image:var(--back-art-tabula-tarot-navy)!important;
 }
 body[data-tabula-back="on"][data-tabula-back-tone="purple"] :is(.face.back, .table-surface .deck, .removed-pile-card, .shuffle-card, .cut-stack){
- background-image:url("../images/decks/tabula-tarot/backs/purple.webp?v=0186")!important;
+ background-image:var(--back-art-tabula-tarot-purple)!important;
 }
 body[data-tabula-back="on"][data-tabula-back-tone="black"] :is(.face.back, .table-surface .deck, .removed-pile-card, .shuffle-card, .cut-stack){
- background-image:url("../images/decks/tabula-tarot/backs/black.webp?v=0186")!important;
+ background-image:var(--back-art-tabula-tarot-black)!important;
 }
 body[data-tabula-back="on"][data-tabula-back-tone="ivory"] :is(.face.back, .table-surface .deck, .removed-pile-card, .shuffle-card, .cut-stack){
- background-image:url("../images/decks/tabula-tarot/backs/ivory.webp?v=0186")!important;
+ background-image:var(--back-art-tabula-tarot-ivory)!important;
 }
 /* Remove the old star-and-linework overlays, so they cannot cover the artwork. */
 body[data-tabula-back="on"] :is(.face.back, .table-surface .deck, .removed-pile-card)::before,
@@ -45,44 +70,44 @@ body[data-tabula-back="on"] .cut-piles .cut-stack :is(span,small){background:#21
 /* Dual mode: each physical card retains its origin's original TABULA back design.
    Overrides the global single-deck tone without modifying the face art. */
 body[data-tabula-back="on"].dual-enabled .card[data-back-tone="sepia"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="sepia"]{background-image:url("../images/decks/tabula-tarot/backs/sepia.webp?v=0186")!important;background-color:#55331d!important}
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="sepia"]{background-image:var(--back-art-tabula-tarot-sepia)!important;background-color:#55331d!important}
 body[data-tabula-back="on"].dual-enabled .card[data-back-tone="green"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="green"]{background-image:url("../images/decks/tabula-tarot/backs/green.webp?v=0186")!important;background-color:#0d3428!important}
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="green"]{background-image:var(--back-art-tabula-tarot-green)!important;background-color:#0d3428!important}
 body[data-tabula-back="on"].dual-enabled .card[data-back-tone="burgundy"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="burgundy"]{background-image:url("../images/decks/tabula-tarot/backs/burgundy.webp?v=0517")!important;background-color:#651622!important}
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="burgundy"]{background-image:var(--back-art-tabula-tarot-burgundy)!important;background-color:#651622!important}
 body[data-tabula-back="on"].dual-enabled .card[data-back-tone="navy"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="navy"]{background-image:url("../images/decks/tabula-tarot/backs/navy.webp?v=0186")!important;background-color:#11234b!important}
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="navy"]{background-image:var(--back-art-tabula-tarot-navy)!important;background-color:#11234b!important}
 body[data-tabula-back="on"].dual-enabled .card[data-back-tone="purple"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="purple"]{background-image:url("../images/decks/tabula-tarot/backs/purple.webp?v=0186")!important;background-color:#3b2458!important}
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="purple"]{background-image:var(--back-art-tabula-tarot-purple)!important;background-color:#3b2458!important}
 body[data-tabula-back="on"].dual-enabled .card[data-back-tone="black"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="black"]{background-image:url("../images/decks/tabula-tarot/backs/black.webp?v=0186")!important;background-color:#18191a!important}
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="black"]{background-image:var(--back-art-tabula-tarot-black)!important;background-color:#18191a!important}
 body[data-tabula-back="on"].dual-enabled .card[data-back-tone="ivory"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="ivory"]{background-image:url("../images/decks/tabula-tarot/backs/ivory.webp?v=0186")!important;background-color:#e6d6b1!important}
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="ivory"]{background-image:var(--back-art-tabula-tarot-ivory)!important;background-color:#e6d6b1!important}
 
 /* The card dragged from B keeps B's color during the preview animation. */
-body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="sepia"] .face.back{background-image:url("../images/decks/tabula-tarot/backs/sepia.webp?v=0186")!important;background-color:#55331d!important}
-body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="green"] .face.back{background-image:url("../images/decks/tabula-tarot/backs/green.webp?v=0186")!important;background-color:#0d3428!important}
-body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="burgundy"] .face.back{background-image:url("../images/decks/tabula-tarot/backs/burgundy.webp?v=0517")!important;background-color:#651622!important}
-body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="navy"] .face.back{background-image:url("../images/decks/tabula-tarot/backs/navy.webp?v=0186")!important;background-color:#11234b!important}
-body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="purple"] .face.back{background-image:url("../images/decks/tabula-tarot/backs/purple.webp?v=0186")!important;background-color:#3b2458!important}
-body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="black"] .face.back{background-image:url("../images/decks/tabula-tarot/backs/black.webp?v=0186")!important;background-color:#18191a!important}
-body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="ivory"] .face.back{background-image:url("../images/decks/tabula-tarot/backs/ivory.webp?v=0186")!important;background-color:#e6d6b1!important}
+body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="sepia"] .face.back{background-image:var(--back-art-tabula-tarot-sepia)!important;background-color:#55331d!important}
+body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="green"] .face.back{background-image:var(--back-art-tabula-tarot-green)!important;background-color:#0d3428!important}
+body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="burgundy"] .face.back{background-image:var(--back-art-tabula-tarot-burgundy)!important;background-color:#651622!important}
+body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="navy"] .face.back{background-image:var(--back-art-tabula-tarot-navy)!important;background-color:#11234b!important}
+body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="purple"] .face.back{background-image:var(--back-art-tabula-tarot-purple)!important;background-color:#3b2458!important}
+body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="black"] .face.back{background-image:var(--back-art-tabula-tarot-black)!important;background-color:#18191a!important}
+body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="ivory"] .face.back{background-image:var(--back-art-tabula-tarot-ivory)!important;background-color:#e6d6b1!important}
 
 /* A deck's individual backs stay visible while shuffling and cutting. */
 body[data-tabula-back="on"].dual-enabled .shuffle-card[data-back-tone="sepia"],
-body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="sepia"]{background-image:url("../images/decks/tabula-tarot/backs/sepia.webp?v=0186")!important;background-color:#55331d!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="sepia"]{background-image:var(--back-art-tabula-tarot-sepia)!important;background-color:#55331d!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
 body[data-tabula-back="on"].dual-enabled .shuffle-card[data-back-tone="green"],
-body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="green"]{background-image:url("../images/decks/tabula-tarot/backs/green.webp?v=0186")!important;background-color:#0d3428!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="green"]{background-image:var(--back-art-tabula-tarot-green)!important;background-color:#0d3428!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
 body[data-tabula-back="on"].dual-enabled .shuffle-card[data-back-tone="burgundy"],
-body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="burgundy"]{background-image:url("../images/decks/tabula-tarot/backs/burgundy.webp?v=0517")!important;background-color:#651622!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="burgundy"]{background-image:var(--back-art-tabula-tarot-burgundy)!important;background-color:#651622!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
 body[data-tabula-back="on"].dual-enabled .shuffle-card[data-back-tone="navy"],
-body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="navy"]{background-image:url("../images/decks/tabula-tarot/backs/navy.webp?v=0186")!important;background-color:#11234b!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="navy"]{background-image:var(--back-art-tabula-tarot-navy)!important;background-color:#11234b!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
 body[data-tabula-back="on"].dual-enabled .shuffle-card[data-back-tone="purple"],
-body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="purple"]{background-image:url("../images/decks/tabula-tarot/backs/purple.webp?v=0186")!important;background-color:#3b2458!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="purple"]{background-image:var(--back-art-tabula-tarot-purple)!important;background-color:#3b2458!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
 body[data-tabula-back="on"].dual-enabled .shuffle-card[data-back-tone="black"],
-body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="black"]{background-image:url("../images/decks/tabula-tarot/backs/black.webp?v=0186")!important;background-color:#18191a!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="black"]{background-image:var(--back-art-tabula-tarot-black)!important;background-color:#18191a!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
 body[data-tabula-back="on"].dual-enabled .shuffle-card[data-back-tone="ivory"],
-body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="ivory"]{background-image:url("../images/decks/tabula-tarot/backs/ivory.webp?v=0186")!important;background-color:#e6d6b1!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="ivory"]{background-image:var(--back-art-tabula-tarot-ivory)!important;background-color:#e6d6b1!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
 
 /* TABULA back artwork already contains its ornamental border.
    Avoid a second CSS border consuming pixels around that artwork.
@@ -103,25 +128,25 @@ body:has(#surface) [data-playing-back]{
  border:0!important;
 }
 body:has(#surface) [data-playing-back][data-playing-back-tone="sepia"]{
- background-image:url("../images/decks/tabula-playing-cards/backs/sepia.webp?v=0364")!important;
+ background-image:var(--back-art-tabula-playing-cards-sepia)!important;
 }
 body:has(#surface) [data-playing-back][data-playing-back-tone="green"]{
- background-image:url("../images/decks/tabula-playing-cards/backs/green.webp?v=0364")!important;
+ background-image:var(--back-art-tabula-playing-cards-green)!important;
 }
 body:has(#surface) [data-playing-back][data-playing-back-tone="burgundy"]{
- background-image:url("../images/decks/tabula-playing-cards/backs/burgundy.webp?v=0364")!important;
+ background-image:var(--back-art-tabula-playing-cards-burgundy)!important;
 }
 body:has(#surface) [data-playing-back][data-playing-back-tone="navy"]{
- background-image:url("../images/decks/tabula-playing-cards/backs/navy.webp?v=0364")!important;
+ background-image:var(--back-art-tabula-playing-cards-navy)!important;
 }
 body:has(#surface) [data-playing-back][data-playing-back-tone="purple"]{
- background-image:url("../images/decks/tabula-playing-cards/backs/purple.webp?v=0364")!important;
+ background-image:var(--back-art-tabula-playing-cards-purple)!important;
 }
 body:has(#surface) [data-playing-back][data-playing-back-tone="black"]{
- background-image:url("../images/decks/tabula-playing-cards/backs/black.webp?v=0364")!important;
+ background-image:var(--back-art-tabula-playing-cards-black)!important;
 }
 body:has(#surface) [data-playing-back][data-playing-back-tone="ivory"]{
- background-image:url("../images/decks/tabula-playing-cards/backs/ivory.webp?v=0364")!important;
+ background-image:var(--back-art-tabula-playing-cards-ivory)!important;
 }
 body:has(#surface) [data-playing-back]::before,
 body:has(#surface) [data-playing-back]::after{
@@ -132,13 +157,13 @@ body:has(#surface) [data-playing-back]::after{
 /* TABULA LENORMAND: one chosen engraved design in seven tint variants.
    The back belongs to the physical deck, including independent second decks,
    not to the global TAROT back theme. */
-[data-lenormand-back-tone="sepia"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/sepia.webp?v=0519")}
-[data-lenormand-back-tone="green"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/green.webp?v=0519")}
-[data-lenormand-back-tone="burgundy"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/burgundy.webp?v=0519")}
-[data-lenormand-back-tone="navy"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/navy.webp?v=0519")}
-[data-lenormand-back-tone="purple"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/purple.webp?v=0519")}
-[data-lenormand-back-tone="black"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/black.webp?v=0519")}
-[data-lenormand-back-tone="ivory"]{--lenormand-back-image:url("../images/decks/tabula-lenormand/backs/ivory.webp?v=0519")}
+[data-lenormand-back-tone="sepia"]{--lenormand-back-image:var(--back-art-tabula-lenormand-sepia)}
+[data-lenormand-back-tone="green"]{--lenormand-back-image:var(--back-art-tabula-lenormand-green)}
+[data-lenormand-back-tone="burgundy"]{--lenormand-back-image:var(--back-art-tabula-lenormand-burgundy)}
+[data-lenormand-back-tone="navy"]{--lenormand-back-image:var(--back-art-tabula-lenormand-navy)}
+[data-lenormand-back-tone="purple"]{--lenormand-back-image:var(--back-art-tabula-lenormand-purple)}
+[data-lenormand-back-tone="black"]{--lenormand-back-image:var(--back-art-tabula-lenormand-black)}
+[data-lenormand-back-tone="ivory"]{--lenormand-back-image:var(--back-art-tabula-lenormand-ivory)}
 body:has(#surface) [data-lenormand-back],
 body:has(#surface)[data-tabula-back="on"].dual-enabled :is(.face.back,.deck,.removed-pile-card,.shuffle-card,.cut-stack)[data-lenormand-back]{
  background-color:#123629!important;

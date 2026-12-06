@@ -2104,9 +2104,7 @@ function retainedCardPresentation(config){
   const color=isPlayingBlueprint(bp)?playingTone:tone;
   if(family){
    element.dataset.retainedBack='image';
-   const version=family==='tabula-playing-cards'?'0364':family==='tabula-lenormand'?'0519':color==='burgundy'?'0517':'0186';
-   const image=new URL('images/decks/'+family+'/backs/'+color+'.webp?v='+version,document.baseURI);
-   element.style.setProperty('--retained-back-image','url("'+image.href+'")');
+   element.style.setProperty('--retained-back-image','var(--back-art-'+family+'-'+color+')');
    element.style.setProperty('--retained-back-color',TABULA_BACK_PALETTE[color]);
   }else element.dataset.retainedBack='plain';
  }
