@@ -33,9 +33,9 @@ test('single-table physical identity survives save, reload, collection and new r
  assert.match(identity,/function nextReading\(/);
  assert.match(identity,/function preserveCard\(/);
  assert.match(code,/TabulaPhysicalIdentity\.ensureSingle\(persistedState\)/);
- assert.match(code,/const restoredState=TabulaPhysicalIdentity\.ensureSingle\(/);
+ assert.match(code,/if\(!data\.retainedCards\?\.liveCombined\)TabulaPhysicalIdentity\.ensureSingle\(restoredState\)/);
  assert.match(code,/TabulaPhysicalIdentity\.nextReading\(state,selectedCards\(\)/);
- assert.match(code,/TabulaPhysicalIdentity\.recoveredStock\(state,\{checkpoint\}\)/);
+ assert.match(code,/TabulaPhysicalIdentity\.recoveredStock\(state,\{checkpoint,sources:liveCombinedRegistry\(\)\?\.sources\?\?null\}\)/);
 });
 test('backup, history, spreads and auxiliary state use established storage keys',()=>{
  for(const key of ['tabula_sortium_v01','tabula_sortium_history_v034',

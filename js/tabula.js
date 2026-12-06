@@ -969,6 +969,7 @@ function reversalsForDeck(id,preferences=settings){
   ?map[id]:defaultReversalsForDeck(id);
 }
 function syncDeckReversals(){
+ if(liveCombinedRegistry())return;
  settings.reversals=reversalsForDeck(settings.deckId||'builtin');
 }
 function setDeckReversals(enabled){
@@ -1015,7 +1016,7 @@ function refreshToolbarDeckPicker(){
  const lotActive=document.body.classList.contains('tabula-lot-mode');
  const empty=activeToolId()==='empty:';
  const selected=diceActive||lotActive||empty?null:source.value;
- const entries=[...source.options];
+ const entries=[...source.options],definitions=entries.filter(o=>!o.value.startsWith('combined:'));
  const chosen=entries.find(o=>o.value===selected);
  if(empty){name.textContent='占具を選択';button.title='卓に占具を追加する'}else if(lotActive){name.textContent='籤';button.title='使用する道具：籤'}else if(!diceActive){
   name.textContent=chosen?chosen.text.replace(/（.*?枚）/g,'').trim():'デッキを選択';
@@ -1065,7 +1066,7 @@ function refreshToolbarDeckPicker(){
    choice.setAttribute('aria-checked',String(active));choice.classList.toggle('selected',active);
    choice.dataset.toolInstanceId=tool.id;
    const ordinal=(ordinals.get(tool.definitionId)||0)+1;ordinals.set(tool.definitionId,ordinal);
-   const base=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||'カード'):tool.kind==='lot'?'籤':(diceNames[tool.definitionId]||'ダイス');
+   const base=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||(tool.definitionId.startsWith('combined:')?'結合デッキ':'カード')):tool.kind==='lot'?'籤':(diceNames[tool.definitionId]||'ダイス');
    const label=base+((counts.get(tool.definitionId)||0)>1?' #'+ordinal:'');
    choice.textContent=label;choice.title=active?'操作中：'+label:'操作対象にする：'+label;
    choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.selectSharedTool(tool.id)});
@@ -1080,7 +1081,7 @@ function refreshToolbarDeckPicker(){
    menu.append(row);
   }
  }
- appendDeckGroup(empty?'占具を選択':inventory?'占具を交換':'TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
+ appendDeckGroup(empty?'占具を選択':inventory?'占具を交換':'TABULA DECKS',definitions.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
   const tools=TabulaToolCapabilities.menuTools({additionalTable:!!dualSession});
   if(tools.length&&!inventory)heading('その他の占具');
@@ -1099,11 +1100,11 @@ function refreshToolbarDeckPicker(){
    menu.append(choice);
   }
  }
- appendDeckGroup('ユーザー作成占具',entries.filter(o=>o.value!=='simple'&&!standardIds.has(o.value)));
+ appendDeckGroup('ユーザー作成占具',definitions.filter(o=>o.value!=='simple'&&!standardIds.has(o.value)));
  if(inventory&&!empty){
   const group=document.createElement('details');group.className='toolbar-add-tools';
   const summary=document.createElement('summary');summary.textContent='＋ 別の占具を追加…';group.append(summary);
-  for(const option of entries.filter(o=>o.value!=='simple')){
+  for(const option of definitions.filter(o=>o.value!=='simple')){
    const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.dataset.addSharedCard=option.value;
    choice.textContent='＋ '+option.text;choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.addSharedCard(option.value)});group.append(choice);
   }
@@ -1136,7 +1137,7 @@ function installToolbarDeckPicker(){
  refreshToolbarDeckPicker();
  return root;
 }
-function refreshDeckPicker(){independentDeckChoices();const picker=$('deckLibrarySelect');if(!picker)return;picker.replaceChildren(new Option('TABULA TAROT（78枚）','builtin'),new Option(BUILTIN_PLAYING.name+'（54枚）',BUILTIN_PLAYING.id),new Option(BUILTIN_LENORMAND.name,BUILTIN_LENORMAND.id));for(const d of deckLibrary)picker.add(new Option(d.name+'（'+d.included.length+'枚）',d.id));if(globalThis.TabulaDeckBlueprint)for(const d of TabulaDeckBlueprint.load())picker.add(new Option(d.name+'（'+TabulaDeckBlueprint.generate(d).length+'枚）',d.id));for(const v of lotStockSets())picker.add(new Option(v.name+'（'+v.items.length+'本・山札）','instrument:'+TabulaContentIdentity.key(v.identity)));picker.value=activeBlueprint()?.id||activeDeck()?.id||'builtin';refreshToolbarDeckPicker();}
+function refreshDeckPicker(){independentDeckChoices();const picker=$('deckLibrarySelect');if(!picker)return;picker.replaceChildren(new Option('TABULA TAROT（78枚）','builtin'),new Option(BUILTIN_PLAYING.name+'（54枚）',BUILTIN_PLAYING.id),new Option(BUILTIN_LENORMAND.name,BUILTIN_LENORMAND.id));for(const d of deckLibrary)picker.add(new Option(d.name+'（'+d.included.length+'枚）',d.id));if(globalThis.TabulaDeckBlueprint)for(const d of TabulaDeckBlueprint.load())picker.add(new Option(d.name+'（'+TabulaDeckBlueprint.generate(d).length+'枚）',d.id));for(const v of lotStockSets())picker.add(new Option(v.name+'（'+v.items.length+'本・山札）','instrument:'+TabulaContentIdentity.key(v.identity)));const combined=liveCombinedRegistry();if(combined)picker.add(new Option('結合デッキ（'+combined.sources.reduce((n,s)=>n+s.instances.length,0)+'枚）',settings.deckId));picker.value=combined?settings.deckId:activeBlueprint()?.id||activeDeck()?.id||'builtin';refreshToolbarDeckPicker();}
 let audioCtx=null,zoom=defaultCardSize(),drag=null,dragMoved=false;const rnd=TabulaShuffle.rnd;
 const randomize=TabulaShuffle.randomize;
 // French-suited historic packs. Each list identifies actual ranks, never an
@@ -4039,7 +4040,7 @@ const readingAdapters={
   restart(saved){const engine=window.TabulaDiceTable;if(!saved&&(!engine?.isReady()||engine.busy()||engine.inspectionActive()))return false;if(engine?.reset?.(activeToolId().slice(5))!==true)return false;if(saved)setStatus('ダイスの占例を保存し、新しい投擲の準備ができました。')}
  },
  card:{
-  ready(stage){if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus(stage==='capture'?'結果がありません。まずカードを配ってください。':'保存する占例がありません。');return false}return stage!=='capture'||!dualBusy()},
+  ready(stage){if(liveCombinedRegistry()){setStatus('結合デッキの占例保存は準備中です。全データのバックアップをご利用ください。');return false}if(!state.placed.length&&!(state.tablePiles||[]).some(p=>p.cards.length)){setStatus(stage==='capture'?'結果がありません。まずカードを配ってください。':'保存する占例がありません。');return false}return stage!=='capture'||!dualBusy()},
   capture:currentReadingSnapshot,success:'占例を保存しました。',
   restore:restoreCardSnapshot,
   restart(saved){if(workspaceRestoreFailed){if(!confirm('保存した卓を復元できませんでした。現在の保存データを上書きして新しい占いを始めますか？'))return false;workspaceRestoreFailed=false;}initialize();if(saved)setStatus('占例を保存し、同じ設定で新しい占いを開始しました。')}
@@ -4394,7 +4395,8 @@ function saveLocal(){
  }
  if(!liveCombinedRegistry()&&!catalogueFor(settings.deckId)){settings.deckId='builtin';settings.pool='all';settings.cardDesign='standard';customIds=cards.map(c=>c.id);sync();initialize();setStatus('標準デッキに切り替えました。');return}settings.dealSkipFirst=0;settings.dealSkipSchedule='';if(!settings.spreadDealOrders||typeof settings.spreadDealOrders!=='object')settings.spreadDealOrders={};workspaceRestoreFailed=false;state=restoredState;initializePresetFrames(state,settings.spread);customIds=data.customIds||customIds;if(Array.isArray(data.recipes)&&data.recipes.length){recipes=[recipes[0],...data.recipes.filter(r=>r.id!=='single'&&Array.isArray(r.steps))];const single=data.recipes.find(r=>r.id==='single');if(single&&Array.isArray(single.steps)&&single.steps.length)recipes[0]={...single,name:'単独シャッフル'};}recipeId=recipes.some(r=>r.id===data.recipeId)?data.recipeId:'single';setCardSize((data.environmentStart||sharedScaleLocked())&&validCardSize(data.settings?.cardSize)?data.settings.cardSize:settings.spread==='grandStar'?spreadCardSize('grandStar'):((!state.deck.length||state.placed.length||(state.tablePiles||[]).some(pile=>pile.cards.length))?(validCardSize(data.settings?.cardSize)?data.settings.cardSize:zoom):spreadCardSize(settings.spread)));syncRecipes();sync();render();setStatus('保存した卓を復元しました。')}catch(e){workspaceRestoreFailed=true;setStatus(String(e?.message||'').includes('duplicate')?'保存データ内でカードのIDが重複しています。復元できません。':'保存データの復元に失敗しました。')}}function updateDealRuleSummary(){const n=Number(settings.dealSkipFirst)||0,s=(settings.dealSkipSchedule||'').trim(),el=$('dealRuleSummary');if(!el)return;el.textContent=(n||s)?[n?`最初に${n}枚`:null,s?'途中除外あり':null].filter(Boolean).join(' / '):'設定なし'}
 function updateStandaloneAvailability(){const cutting=!!document.getElementById('physicalCutOverlay');const noWash=settings.quickWashDirection==='none',noCut=Number(settings.cutCount)===0;const w=$('quickWash'),c=$('quickCut');if(w){w.disabled=noWash||cutting;w.title=cutting?'カット中はウォッシュできません':noWash?'単独ウォッシュは「なし」に設定されています':'単独ウォッシュを実行'}for(const id of ['quickShuffle']){const button=$(id);if(button)button.disabled=cutting||shuffleBusy}if(c){c.disabled=noCut||cutting;c.title=cutting?'カット中です':noCut?'カットは「なし」に設定されています':'山札をカット'}for(const id of ['quickDeal','quickOpen','quickRevealAll']){const button=$(id);if(button&&cutting)button.disabled=true}}function sync(){if(settings.deckId==='simple'){settings.deckId='builtin';settings.cardDesign='standard'}syncDeckReversals();if(activeBlueprint())settings.cardDesign='simple';else if(activeDeck())settings.cardDesign=activeDeck().faceStyle||'standard';else if(settings.deckId==='builtin')settings.cardDesign='standard';updateAppearanceControls();refreshDeckPicker();$('cardLanguage').value=effectiveCardLanguage();$('tableCardLanguage').value=settings.tableCardLanguage||'linked';$('pipBackground').value=effectivePipBackground();if(['cups','swords','wands','pentacles'].includes(settings.pool)){customIds=cards.filter(c=>c.suit===settings.pool).map(c=>c.id);settings.pool='custom'}$('cardDesign').value=settings.cardDesign==='standard'?'standard':'simple';const poolInput=$('pool');
- const poolOptions=cardPoolOptions(settings.deckId);
+ const poolOptions=liveCombinedRegistry()?[['all','結合した全カード']]:cardPoolOptions(settings.deckId);
+ poolInput.disabled=!!liveCombinedRegistry();
  syncCardPoolOptions(poolInput,poolOptions);
  // Keep the saved pool (including a custom subset) when refreshing the UI.
  if(!poolOptions.some(([id])=>id===settings.pool))settings.pool='all';
@@ -4571,6 +4573,8 @@ function commitTableChange(){
 }
 
 function activateDeck(id,ask=true){
+ if(liveCombinedRegistry()&&liveCardPresent){if(id===settings.deckId)return true;setStatus('結合デッキを分離するか、別の占具を追加してから変更してください。');refreshDeckPicker();return false}
+ if(id.startsWith('combined:'))return false;
  if(id==='simple')id='builtin';
  if(spreadDealPreparing){setStatus('ディール手順の実行中はデッキを変更できません。');refreshDeckPicker();return false}
  if(dualSession){setStatus('デッキの定義は一組モードで変更してください。');refreshDeckPicker();return false}
@@ -4997,7 +5001,7 @@ function chooseCardSubset(deckId,selectedIds,onConfirm){
   if(!ids.length){alert('カードを1枚以上選択してください。');return}
   closeModal();onConfirm(ids);
  };
-}$('visualTheme').onchange=e=>{settings.visualTheme=e.target.value;applyVisuals();saveLocal()};$('effectPreset').onchange=e=>{settings.effectPreset=e.target.value;applyVisuals();saveLocal();previewSelectedEffect()};$('previewEffect').onclick=previewSelectedEffect;colors.forEach(([name,color],i)=>{const b=document.createElement('button');b.className='swatch';b.style.background=color;b.title=name;b.setAttribute('aria-label',name);b.onclick=()=>{settings.color=i;render();saveLocal()};$('swatches').append(b)});$('pool').onchange=e=>{if(dualSession){e.target.value=settings.pool;setStatus('カード構成は一組モードで変更してください。');return}if(e.target.value==='custom'){e.target.value=settings.pool;customModal();return}settings.pool=e.target.value;updateIndependentPool();initialize()};$('captureSpread').onclick=spreadCapture;$('editCustomSpread').onclick=editCurrentSpread;$('spread').onchange=e=>{if(e.target.value==='__menu_settings'){syncSpreadShortcut();openSpreadMenuSettings();return}if(changeActiveSpread(e.target.value))setStatus('展開法を切り替えました。山札の配列は維持しています。');else{e.target.value=settings.spread;syncSpreadShortcut();}};$('spreadDealOrder').addEventListener('change',e=>{try{const order=parseDealOrderInput(e.target.value);settings.spreadDealOrders={...(settings.spreadDealOrders||{}),[settings.spread]:order};syncDealOrderField();saveLocal();setStatus('配札順を保存しました。次にカードを配る際に適用されます。')}catch(err){setStatus(err.message);syncDealOrderField();alert(err.message)}});
+}$('visualTheme').onchange=e=>{settings.visualTheme=e.target.value;applyVisuals();saveLocal()};$('effectPreset').onchange=e=>{settings.effectPreset=e.target.value;applyVisuals();saveLocal();previewSelectedEffect()};$('previewEffect').onclick=previewSelectedEffect;colors.forEach(([name,color],i)=>{const b=document.createElement('button');b.className='swatch';b.style.background=color;b.title=name;b.setAttribute('aria-label',name);b.onclick=()=>{settings.color=i;render();saveLocal()};$('swatches').append(b)});$('pool').onchange=e=>{if(dualSession||liveCombinedRegistry()){e.target.value=settings.pool;setStatus('カード構成は一組モードで変更してください。');return}if(e.target.value==='custom'){e.target.value=settings.pool;customModal();return}settings.pool=e.target.value;updateIndependentPool();initialize()};$('captureSpread').onclick=spreadCapture;$('editCustomSpread').onclick=editCurrentSpread;$('spread').onchange=e=>{if(e.target.value==='__menu_settings'){syncSpreadShortcut();openSpreadMenuSettings();return}if(changeActiveSpread(e.target.value))setStatus('展開法を切り替えました。山札の配列は維持しています。');else{e.target.value=settings.spread;syncSpreadShortcut();}};$('spreadDealOrder').addEventListener('change',e=>{try{const order=parseDealOrderInput(e.target.value);settings.spreadDealOrders={...(settings.spreadDealOrders||{}),[settings.spread]:order};syncDealOrderField();saveLocal();setStatus('配札順を保存しました。次にカードを配る際に適用されます。')}catch(err){setStatus(err.message);syncDealOrderField();alert(err.message)}});
 $('resetSpreadDealOrder').onclick=()=>{settings.spreadDealOrders={...(settings.spreadDealOrders||{})};delete settings.spreadDealOrders[settings.spread];syncDealOrderField();saveLocal();setStatus('このスプレッドの配札順を番号順に戻しました。')};
 $('playingOrientationMarks').onchange=e=>{settings.playingOrientationMarks=e.target.checked;render();saveLocal()};
 $('reversals').onchange=e=>{
@@ -7432,6 +7436,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   if(storageOperationBusy()||drag||TabulaObjectView.windowHost().any()||workspaceRestoreFailed)return false;
   const previous=inventory.tools.find(t=>t.id===inventory.activeId),kind=target.split(':')[0];
   if(previous&&previous.kind===kind){
+   if(kind==='card'&&liveCombinedRegistry()&&target!=='card:'+settings.deckId){setStatus('結合デッキは分離または片付けてから交換してください。');return false}
    if(kind==='lot')return true;
    return this.switchTool(target,{replaceDice:kind==='dice',snapshot});
   }
@@ -7474,9 +7479,13 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   if(instanceId===liveCardInstanceId&&cards.length===1){
    const fallback=inventory.tools.find(t=>t.kind==='dice')||inventory.tools.find(t=>t.kind==='lot');
    if(fallback&&inventory.activeId===instanceId&&!this.selectSharedTool(fallback.id))return false;
+   const beforeInventory=parkedCardTools,beforeSettings=settings,beforeState=state,beforeCustomIds=customIds;
+   const wasCombined=!!liveCombinedRegistry();
    liveCardPresent=false;
+   if(parkedCardTools.tools.some(t=>t.id===instanceId))parkedCardTools=TabulaSharedTable.remove(parkedCardTools,instanceId);
+   if(wasCombined){settings={...settings,deckId:'builtin',pool:'all',cardDesign:'standard'};customIds=cards.map(c=>c.id);state={deck:TabulaPhysicalIdentity.nextReading(null,cards),placed:[],removed:[],tablePiles:[],selected:null,dealCheckpoint:null,completionShown:false};}
    if(!fallback){mainToolState.id='empty:';storeMainTool()}
-   if(!saveLocal()){liveCardPresent=true;notifyTool();return false}
+   if(!saveLocal()){liveCardPresent=true;parkedCardTools=beforeInventory;settings=beforeSettings;state=beforeState;customIds=beforeCustomIds;notifyTool();return false}
    clearTableUndo();retainedCardUndo.delete(instanceId);notifyTool();setStatus('カードデッキを片付けました。');return true;
   }
   if(instanceId===liveCardInstanceId){
@@ -7528,6 +7537,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
    }else{
     const saved=isDiceTool(previous)&&window.TabulaDiceWorkspace?.isContextReady?.()?(window.TabulaDiceTable.parkForSwitch?.()||window.TabulaDiceTable.snapshot()):mainToolState.dice;
     if(!liveCardPresent){
+     if(parkedCardTools.tools.some(t=>t.id===liveCardInstanceId))parkedCardTools=TabulaSharedTable.remove(parkedCardTools,liveCardInstanceId);
      liveCardPresent=true;settings.deckPosition=null;
      if(!activateDeck(target.slice(5),false)){liveCardPresent=false;return false}
     }else if(target.slice(5)!==settings.deckId&&!activateDeck(target.slice(5),true))return false;
@@ -7648,8 +7658,10 @@ function updateAppearanceControls(){
   const desired=allowedAppearance(settings.deckAppearance,activeSource);
   field.replaceChildren(...caps.appearances.map(a=>new Option(APPEARANCE_LABELS[a],a)));
   field.value=desired;
-  field.disabled=!!dualSession;
+  field.disabled=!!dualSession||!!liveCombinedRegistry();
  }
+ const combined=!!liveCombinedRegistry();
+ for(const id of ['cardLanguage','tableCardLanguage','pipBackground','cardBackColor','playingBackColor','playingOrientationMarks','blueprintNameSet']){const input=$(id);if(input){if(combined){if(!input.disabled){input.disabled=true;input.dataset.combinedLocked='true'}}else if(input.dataset.combinedLocked){input.disabled=false;delete input.dataset.combinedLocked}}}
  if(dualSession){
   for(const source of ['A','B']){
    const select=$('dualAppearance'+source);

@@ -28,3 +28,7 @@ test('physical picker and labels distinguish repeated catalogue faces',()=>{
 test('live combined registry accompanies the standalone reading and parked workspaces',()=>{
  for(const snippet of ['{liveCombined}: {}','combined:liveCombinedRegistry()','restoreRetainedCards(data.retainedCards,{settings:data.settings','validateCardWorkspaceCatalogue(model.cardWorkspace(tool.state)','nextCombinedReading(state,combined.sources','sources:liveCombinedRegistry()?.sources??null'])assert.ok(js.includes(snippet),snippet);
 });
+
+test('combined decks cannot be selected as ordinary definitions or reset by pool controls',()=>{
+ for(const snippet of ["definitions=entries.filter(o=>!o.value.startsWith('combined:'))","if(id.startsWith('combined:'))return false","poolInput.disabled=!!liveCombinedRegistry()","if(liveCombinedRegistry()&&liveCardPresent)","if(liveCombinedRegistry()){setStatus('結合デッキの占例保存は準備中です。"])assert.ok(js.includes(snippet),snippet);
+});
