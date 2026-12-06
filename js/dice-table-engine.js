@@ -654,7 +654,10 @@ function restoreDice(saved,id,sizePercent,preservePositions=false){
  const intrinsic=valid&&Number.isFinite(saved.intrinsicScale)&&saved.intrinsicScale>0?saved.intrinsicScale:savedScale;
  const percent=sizePercent??Math.round(intrinsic/BASE_DICE_SCALE*100);
  intrinsicDicePercent=Math.max(MIN_DICE_SIZE,Math.min(MAX_DICE_SIZE,percent));
- diceScale=BASE_DICE_SCALE*intrinsicDicePercent/100*tableScale();
+ // Shared tabletop 100% uses the original dice 100% physical size as
+ // its reference, rather than the enlarged standalone default of 160%.
+ const sharedReference=window.TabulaTableTools?.sharedInventory?.()?100/DEFAULT_DICE_SIZE:1;
+ diceScale=BASE_DICE_SCALE*intrinsicDicePercent/100*tableScale()*sharedReference;
  const growing=!preservePositions&&sizePercent!==undefined&&diceScale>savedScale;
  // Table changes must not leak another table's customized astrological palette.
  astroDiceColors=valid&&id==='astro'&&Array.isArray(saved.colors)?saved.colors.slice():null;
