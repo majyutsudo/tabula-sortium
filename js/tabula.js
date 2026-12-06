@@ -1061,7 +1061,7 @@ function refreshToolbarDeckPicker(){
    choice.textContent=label;choice.title=active?'操作中：'+label:'操作対象にする：'+label;
    choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.selectSharedTool(tool.id)});
    row.append(choice);
-   if(tool.kind!=='lot'&&(tool.kind!=='card'||cardCount>1)){
+   if(tool.kind!=='card'||cardCount>1){
     const remove=document.createElement('button');remove.type='button';remove.className='toolbar-deck-option toolbar-shared-remove';
     remove.setAttribute('role','menuitem');remove.tabIndex=-1;remove.dataset.removeSharedTool=tool.id;
     remove.textContent='×';remove.title=label+'を片付ける';remove.setAttribute('aria-label',remove.title);
@@ -7260,8 +7260,12 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   if(!target)return false;
   const cards=inventory.tools.filter(t=>t.kind==='card');
   if(target.kind==='card'&&cards.length===1)return false;
-  if(!confirm(label+'を卓から片付けます。現在の配札・出目は失われます。続けますか？'))return false;
-  if(target.kind==='lot')return false;
+  if(!confirm(label+'を卓から片付けます。現在の配札・出目・抽出結果は失われます。続けますか？'))return false;
+  if(target.kind==='lot'){
+   if(transientLotTool&&!this.switchTool(window.TabulaLotWorkspace.previous()))return false;
+   if(!window.TabulaLotWorkspace?.removeFromTable?.())return false;
+   notifyTool();setStatus('籤を片付けました。');return true;
+  }
   if(target.kind==='dice'){
    const before=mainToolState;
    mainToolState={id:'card:'+settings.deckId,dice:null};
