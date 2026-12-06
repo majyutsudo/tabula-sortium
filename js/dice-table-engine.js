@@ -102,6 +102,7 @@ const BASE_DICE_SCALE=0.56,FIXED_STEP=1/60;
 const MIN_DICE_SIZE=100,MAX_DICE_SIZE=400,DEFAULT_DICE_SIZE=160;
 const STANDARD_DICE_SCALE=BASE_DICE_SCALE*DEFAULT_DICE_SIZE/100;
 let diceScale=STANDARD_DICE_SCALE, intrinsicDicePercent=DEFAULT_DICE_SIZE;
+let supplyPosition={x:82,y:88};
 const tableScale=()=>window.TabulaTableTools?.diceTableScale?.()||1;
 const diceSizePercent=()=>intrinsicDicePercent;
 const cubeSize=()=>1.05*diceScale;
@@ -609,7 +610,7 @@ function switchPreset(id,definition=null){
 let activeDiceMetadata={};
 function captureDice(){
  if(!ready)return null;
- return {schema:1,mode:current.id,scale:diceScale,intrinsicScale:BASE_DICE_SCALE*intrinsicDicePercent/100,metadata:structuredClone(activeDiceMetadata),
+ return {schema:1,mode:current.id,scale:diceScale,intrinsicScale:BASE_DICE_SCALE*intrinsicDicePercent/100,supplyPosition:{...supplyPosition},metadata:structuredClone(activeDiceMetadata),
   definition:{id:current.id,title:current.title,subtitle:current.subtitle,description:current.description,method:current.method,result:current.result,dice:structuredClone(diceSettings)},
   ...(current.id==='normal'?{resultMode:normalResultMode,cornerMode:normalCornerMode}:{}),
   ...(current.id==='calendar'?{calendarYear}:{}),darkRoom:darkRoom.checked,
@@ -649,6 +650,7 @@ function restoreDice(saved,id,sizePercent,preservePositions=false){
  if(!ready){pendingRestore={saved,id,sizePercent,preservePositions};return}
  if(rolling||mixing)return;
  const valid=saved&&saved.schema===1&&saved.mode===id&&Array.isArray(saved.settings);
+ supplyPosition=window.TabulaInstrumentStore?.supplyPosition(saved?.supplyPosition,{x:82,y:88})||{x:82,y:88};
  activeDiceMetadata=valid?(window.TabulaInstrumentData?.setMetadata(saved.metadata)||{}):{};
  const savedScale=valid&&Number.isFinite(saved.scale)&&saved.scale>0?saved.scale:STANDARD_DICE_SCALE;
  const intrinsic=valid&&Number.isFinite(saved.intrinsicScale)&&saved.intrinsicScale>0?saved.intrinsicScale:savedScale;
@@ -712,7 +714,7 @@ function restoreDice(saved,id,sizePercent,preservePositions=false){
   recordedResults=null;held=false;rolling=false;mixing=false;
   collectButton.disabled=false;mixButton.disabled=true;button.disabled=true;
  }
- syncMeshes();updateDimensions();updateDarkRoom();
+ syncMeshes();updateDimensions();if(storedDice())layoutDiceSupply();updateDarkRoom();
  window.dispatchEvent(new Event('tabula:dice-size'));
 }
 function changeDiceSize(delta,reset){
@@ -1576,6 +1578,25 @@ function destroyDie(obj){
 function createDice(){
  for(let i=0;i<diceSettings.length;i++)objects.push(makeDie(i));
 }
+// Supply positions are percentages of the shared physical table, not pixels.
+function sharedDiceSupply(){return !!window.TabulaTableTools?.sharedInventory?.()}
+function storedDice(){return sharedDiceSupply()&&!held&&!rolling&&!mixing&&!recordedResults?.some(Number.isInteger)}
+function layoutDiceSupply(position=supplyPosition){
+ const dice=objects.filter((_,i)=>diceSettings[i].enabled!==false);
+ if(!dice.length)return;
+ const columns=Math.min(4,dice.length),rows=Math.ceil(dice.length/columns);
+ const radius=Math.max(...dice.map(d=>d.radius)),spacing=radius*2.05;
+ const halfX=(columns-1)*spacing/2+radius,halfZ=(rows-1)*spacing/2+radius;
+ const clamp=(v,limit)=>Math.max(-Math.max(0,limit),Math.min(Math.max(0,limit),v));
+ const x=clamp((position.x/100-.5)*width,width/2-halfX);
+ const z=clamp((position.y/100-.5)*depth,depth/2-halfZ);
+ dice.forEach((die,i)=>{
+  const p=die.body.translation();
+  die.body.setTranslation({x:x+(i%columns-(Math.min(columns,dice.length-Math.floor(i/columns)*columns)-1)/2)*spacing,y:p.y,z:z+(Math.floor(i/columns)-(rows-1)/2)*spacing},false);
+  die.mesh.visible=true;
+ });
+ syncMeshes();
+}
 function syncMeshes(){
  for(const {mesh,body} of objects){
   const p=body.translation(),q=body.rotation();
@@ -2094,7 +2115,7 @@ function diePlanePoint(event,height){
 function movableDieAt(event){
  if(!ready||!renderer||held||rolling||mixing||inspectingDice)return null;
  const index=pickTableDie(event),die=objects[index];
- return die?.mesh.visible&&Number.isInteger(recordedResults?.[index])?die:null;
+ return die?.mesh.visible&&(storedDice()||Number.isInteger(recordedResults?.[index]))?die:null;
 }
 function updateDicePointer(event){
  felt.style.cursor=manualDieDrag?'grabbing':movableDieAt(event)?'grab':'';
@@ -2105,7 +2126,7 @@ function beginManualDieDrag(event){
  const p=die.body.translation(),origin={x:p.x,y:p.y,z:p.z};
  const point=diePlanePoint(event,origin.y);
  if(!point)return false;
- manualDieDrag={id:event.pointerId,die,origin,point,x:event.clientX,y:event.clientY,before:captureDice(),moved:false};
+ manualDieDrag={id:event.pointerId,die,origin,point,x:event.clientX,y:event.clientY,before:captureDice(),moved:false,supply:storedDice(),supplyOrigin:{...supplyPosition}};
  felt.setPointerCapture(event.pointerId);
  felt.style.cursor='grabbing';
  return true;
@@ -2117,6 +2138,7 @@ function moveManualDieDrag(event){
  const point=diePlanePoint(event,d.origin.y);
  if(!point)return true;
  d.moved=true;
+ if(d.supply){supplyPosition=window.TabulaInstrumentStore.supplyPosition({x:d.supplyOrigin.x+(point.x-d.point.x)/width*100,y:d.supplyOrigin.y+(point.z-d.point.z)/depth*100});layoutDiceSupply();felt.style.cursor='grabbing';return true}
  const radius=d.die.radius,limitX=Math.max(0,width/2-radius),limitZ=Math.max(0,depth/2-radius);
  const x=Math.max(-limitX,Math.min(limitX,d.origin.x+point.x-d.point.x));
  const z=Math.max(-limitZ,Math.min(limitZ,d.origin.z+point.z-d.point.z));
@@ -2136,7 +2158,7 @@ function finishManualDieDrag(event,cancel=false){
  manualDieDrag=null;felt.style.cursor='';
  // A tap on a settled die is not a request to collect the entire set.
  suppressClick=true;
- if(cancel){d.die.body.setTranslation(d.origin,false);syncMeshes();suppressClick=true;return true}
+ if(cancel){if(d.supply){supplyPosition=d.supplyOrigin;layoutDiceSupply()}else{d.die.body.setTranslation(d.origin,false);syncMeshes()}suppressClick=true;return true}
  if(d.moved){
   physicalChange(d.before);
   showResults(recordedResults);emitDice();
@@ -2211,7 +2233,7 @@ felt.addEventListener('click',event=>{
   if(Number.isInteger(recordedResults?.[index]))window.TabulaTableTools?.openDiceDetail(dieDetail(index),felt);
   return;
  }
- if(held)releaseDice();else if(!movableDieAt(event))collectDice();
+ if(held)releaseDice();else if(storedDice()||!movableDieAt(event))collectDice();
 });
 felt.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();if(inspectingDice)return;if(held)releaseDice();else collectDice()}});
 init();
