@@ -136,12 +136,26 @@ test('three card instances and settled dice retain their independent readings ac
  expect((await reading(page)).state.placed).toEqual(tarot);
  expect(await inventory()).toEqual(['main-card']);
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(0);
- await page.locator('#toolbarDeckButton').click();
- await expect(page.locator('[data-remove-shared-tool="main-card"]')).toHaveCount(0);
  await page.reload();
  await expect.poll(inventory).toEqual(['main-card']);
  expect((await reading(page)).state.placed).toEqual(tarot);
- await expect(page.locator('#retainedCardLayer .card')).toHaveCount(0);
+ await remove('main-card');
+ await expect.poll(inventory).toEqual([]);
+ await expect(page.locator('#deck')).toBeHidden();
+ for(const id of ['toggleResults','quickSnapshotSave','printPlacement']){
+  await expect(page.locator('#'+id)).toBeVisible();
+  await expect(page.locator('#'+id)).toBeDisabled();
+ }
+ await expect(page.locator('#quickSnapshotList')).toBeEnabled();
+ await page.reload();
+ await expect.poll(inventory).toEqual([]);
+ await expect(page.locator('#deck')).toBeHidden();
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-add-shared-card]').filter({hasText:'TABULA TAROT'}).click();
+ await expect.poll(inventory).toEqual(['main-card']);
+ await expect(page.locator('#deck')).toBeVisible();
+ await expect(page.locator('#zone .card')).toHaveCount(0);
+ await expect(page.locator('#quickSnapshotSave')).toBeEnabled();
 });
 
 test('card undo histories remain independent across retained deck switches',async({page})=>{
