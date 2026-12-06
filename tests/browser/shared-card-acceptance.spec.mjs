@@ -10,6 +10,7 @@ test('retained card decks restore their own readings when selected by instance',
  const tarot=await reading(page);
  const target=await page.locator('#deckLibrarySelect option').evaluateAll(options=>options.find(o=>o.textContent.includes('LENORMAND')).value);
  await page.locator('#toolbarDeckButton').click();
+ await page.locator('.toolbar-add-tools > summary').click();
  await page.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
  await expect.poll(async()=>(await reading(page)).settings.deckId).toBe(target);
  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
@@ -50,6 +51,7 @@ test('three card instances and settled dice retain their independent readings ac
  };
  const add=async name=>{
   await page.locator('#toolbarDeckButton').click();
+  await page.locator('.toolbar-add-tools > summary').click();
   await page.locator('[data-add-shared-card]').filter({hasText:name}).click();
  };
  const deal=async()=>{
@@ -151,7 +153,7 @@ test('three card instances and settled dice retain their independent readings ac
  await expect.poll(inventory).toEqual([]);
  await expect(page.locator('#deck')).toBeHidden();
  await page.locator('#toolbarDeckButton').click();
- await page.locator('[data-add-shared-card]').filter({hasText:'TABULA TAROT'}).click();
+ await page.locator('#toolbarDeckMenu [data-deck-id="builtin"]').click();
  await expect.poll(inventory).toEqual(['main-card']);
  await expect(page.locator('#deck')).toBeVisible();
  await expect(page.locator('#zone .card')).toHaveCount(0);
@@ -168,6 +170,7 @@ test('card undo histories remain independent across retained deck switches',asyn
  await expect(page.locator('#tableUndo')).toBeEnabled();
  const tarot=(await reading(page)).state.placed;
  await page.locator('#toolbarDeckButton').click();
+ await page.locator('.toolbar-add-tools > summary').click();
  await page.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
  await expect(page.locator('#tableUndo')).toBeDisabled();
@@ -213,6 +216,7 @@ test('saved readings contain only the currently active instrument',async({page})
  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(1);
  const tarot=await reading(page);
  await page.locator('#toolbarDeckButton').click();
+ await page.locator('.toolbar-add-tools > summary').click();
  await page.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
  await expect.poll(async()=>(await reading(page)).state.placed.length).toBe(0);
  await page.locator('#quickDeal').click();
@@ -270,6 +274,7 @@ test('full backup round trip preserves retained decks, active instance and settl
  await page.locator('#spreadQuickSelect').selectOption('free');
  const tarot=await deal();
  await page.locator('#toolbarDeckButton').click();
+ await page.locator('.toolbar-add-tools > summary').click();
  await page.locator('[data-add-shared-card]').filter({hasText:'LENORMAND'}).click();
  await expect.poll(active).not.toBe('main-card');
  const lenId=await active(),len=await deal();
@@ -350,6 +355,7 @@ test('shared card scale is preserved by deck addition, spread selection and inst
  const initial=await reading(page);
  const scale=initial.settings.cardSize;
  await page.locator('#toolbarDeckButton').click();
+ await page.locator('.toolbar-add-tools > summary').click();
  await page.locator('[data-add-shared-card]').filter({hasText:'TAROT'}).click();
  await expect.poll(async()=>(await reading(page)).settings.spread).toBe('free');
  expect((await reading(page)).settings.cardSize).toBe(scale);
