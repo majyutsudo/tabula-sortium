@@ -2137,7 +2137,7 @@ function renderRetainedCards(){
   if(tool.id===liveCardInstanceId)continue;
   const w=tool.state;if(!w?.state||!w.settings)continue;
   const m=base;
-  const presentation=retainedCardPresentation(w.settings);
+  const presentation=TabulaSharedTable.cardPresentationRouter(w,retainedCardPresentation);
   for(const [index,item] of w.state.placed.entries()){
    if(!presentation.card(item))continue;
    const {node}=createCardPresentation(item,index,m,presentation);
@@ -2155,7 +2155,7 @@ function renderRetainedCards(){
    holder.style.left=pile.x+'%';holder.style.top=pile.y+'%';
    holder.style.transform='translate(-50%,-50%) rotate('+(Number(pile.angle)||0)+'deg)';
    const appearance=presentation.appearance(pile.cards[0]);
-   presentation.dimensions(holder,m,appearance);
+   presentation.dimensions(holder,m,appearance,pile.cards[0]);
    const size={w:parseFloat(holder.style.width),h:parseFloat(holder.style.height)};
    const fan=TabulaTablePiles.fanOf(pile),expanded=TabulaObjectEngine.fanExpanded(fan,pile.cards.length);
    holder.classList.toggle('retained-stack-depth',pile.cards.length>1&&!expanded);
@@ -2167,8 +2167,8 @@ function renderRetainedCards(){
     Object.assign(face.style,{left:offset.x+'px',top:offset.y+'px',zIndex:String(10+pile.cards.length-1-i)});
     if(item.faceUp){
      const artwork=document.createElement('div');artwork.className='table-pile-artwork';artwork.style.transform='rotate('+(item.reversed?180:0)+'deg)';
-     artwork.innerHTML=presentation.mark(card,appearance);face.append(artwork);
-    }else{face.innerHTML='<div class="face back"></div>';presentation.back(face.firstElementChild)}
+     artwork.innerHTML=presentation.mark(card,presentation.appearance(item),item);face.append(artwork);
+    }else{face.innerHTML='<div class="face back"></div>';presentation.back(face.firstElementChild,item.sourceDeck)}
     holder.append(face);
    }
    layer.append(holder);
@@ -2178,13 +2178,13 @@ function renderRetainedCards(){
    const node=document.createElement('div');node.className='retained-stock retained-stack-depth';
    node.dataset.retainedToolId=tool.id;node.dataset.retainedStock=kind;
    const appearance=presentation.appearance(list[0]);
-   presentation.dimensions(node,m,appearance);
+   presentation.dimensions(node,m,appearance,list[0]);
    const sw=surface.offsetWidth||1,sh=surface.offsetHeight||1;
    const width=parseFloat(node.style.width),height=parseFloat(node.style.height);
    const x=Math.max(18,Math.min(position.x*sw/100,sw-width-18));
    const y=Math.max(18,Math.min(position.y*sh/100,sh-height-18));
    node.style.left=x+'px';node.style.top=y+'px';
-   node.innerHTML='<div class="face back"></div>';presentation.back(node.firstElementChild);
+   node.innerHTML='<div class="face back"></div>';presentation.back(node.firstElementChild,list[0].sourceDeck);
    if(settings.labels){const count=document.createElement('span');count.className='retained-stock-count';count.textContent=(kind==='removed'?'除外 ':'山札 ')+list.length+'枚';node.append(count)}
    stocks.append(node);
   }
@@ -2192,11 +2192,11 @@ function renderRetainedCards(){
   stock('removed',w.state.removed,{x:6,y:5.8});
  }
 }
-function createCardPresentation(item,index,m,presentation=liveCardPresentation()) {const c=presentation.card(item);const node=document.createElement('div');node.className='card'+(item.faceUp?' faceup':'')+(item.reversed?' no-reversal-spin':'');if(c.lotItem)node.classList.add('lot-stock-card');node.dataset.index=index;node.dataset.appearance=presentation.appearance(item);presentation.dimensions(node,m,node.dataset.appearance);if(node.dataset.appearance==='worn'){node.dataset.wearVariant=wearVariant(item);if(wornMaterialAvailable(item.id))node.dataset.wornAsset='true'}if(item.sourceDeck){node.dataset.sourceDeck=item.sourceDeck;node.dataset.backTone=presentation.backTone(item.sourceDeck)}if(item.significator){node.dataset.significator='true';node.title='シグニフィケイター';}const crossOpen=presentation.spread==='celtic'&&item.slot===1&&item.faceUp&&!item.manualMoved;
+function createCardPresentation(item,index,m,presentation=liveCardPresentation()) {const c=presentation.card(item);const node=document.createElement('div');node.className='card'+(item.faceUp?' faceup':'')+(item.reversed?' no-reversal-spin':'');if(c.lotItem)node.classList.add('lot-stock-card');node.dataset.index=index;node.dataset.appearance=presentation.appearance(item);presentation.dimensions(node,m,node.dataset.appearance,item);if(node.dataset.appearance==='worn'){node.dataset.wearVariant=wearVariant(item);if(wornMaterialAvailable(item.id))node.dataset.wornAsset='true'}if(item.sourceDeck){node.dataset.sourceDeck=item.sourceDeck;node.dataset.backTone=presentation.backTone(item.sourceDeck)}if(item.significator){node.dataset.significator='true';node.title='シグニフィケイター';}const crossOpen=presentation.spread==='celtic'&&item.slot===1&&item.faceUp&&!item.manualMoved;
  const move=crossOpen?presentation.crossShift(m):0;
  node.style.left=item.x+'%';node.style.top=`calc(${item.y}% + ${move}px)`;
  node.style.setProperty('--rotation',((presentation.spread==='celtic'&&item.slot===1&&item.faceUp?80:item.angle)+(item.reversed&&item.faceUp?180:0))+'deg');node.style.setProperty('--z',String(item.dragOrder?1000+item.dragOrder:index+5));
-node.innerHTML=`<div class="card-inner"><div class="face back"></div><div class="face front">${presentation.mark(c,node.dataset.appearance)}</div></div>`;presentation.back(node.querySelector('.face.back'),item.sourceDeck);return {node,c,crossOpen};
+node.innerHTML=`<div class="card-inner"><div class="face back"></div><div class="face front">${presentation.mark(c,node.dataset.appearance,item)}</div></div>`;presentation.back(node.querySelector('.face.back'),item.sourceDeck);return {node,c,crossOpen};
 }
 function cardHTML(item,index,m){
  const {node,c,crossOpen}=createCardPresentation(item,index,m);

@@ -100,6 +100,32 @@ function combinedCardWorkspace({settings,state,customIds=[],zoom,combined}){
  const localSettings=Object.fromEntries(cardSettingKeys.filter(key=>Object.hasOwn(settings,key)).map(key=>[key,structuredClone(settings[key])]));
  return {settings:localSettings,state:reading,customIds:structuredClone(customIds),zoom,combined:registry};
 }
+// A presentation adapter is selected by physical source, never by face ID.
+// Ordinary workspaces retain the same single-adapter path.
+function cardPresentationRouter(workspace,makeAdapter){
+ if(!workspace?.settings||typeof makeAdapter!=='function')throw Error('Invalid presentation workspace');
+ if(!workspace.combined)return makeAdapter(workspace.settings);
+ const sources=new Map();
+ for(const source of workspace.combined.sources){
+  if(sources.has(source.id)||!source.original?.settings)throw Error('Invalid presentation source');
+  sources.set(source.id,makeAdapter(source.original.settings));
+ }
+ const forSource=id=>{
+  if(!sources.has(id))throw Error('Unknown card presentation source');
+  return sources.get(id);
+ };
+ const forItem=item=>forSource(item?.sourceDeck);
+ return {
+  card:item=>forItem(item).card(item),
+  appearance:item=>forItem(item).appearance(item),
+  dimensions:(el,m,appearance,item)=>forItem(item).dimensions(el,m,appearance,item),
+  mark:(card,appearance,item)=>forItem(item).mark(card,appearance,item),
+  back:(el,source)=>forSource(source).back(el,source),
+  backTone:source=>forSource(source).backTone(source),
+  spread:workspace.settings.spread,
+  crossShift:m=>sources.values().next().value.crossShift(m)
+ };
+}
 function restoreCombinedCardWorkspace(saved,tableSettings){
  if(!saved?.combined)throw Error('Missing combined registry');
  return restoreCardWorkspace(saved,tableSettings);
@@ -205,5 +231,5 @@ function stockPosition({width,height,cardWidth,cardHeight,occupied=[],inset=18,g
  }
  return {x:100*best.x/width,y:100*best.y/height};
 }
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,objectKey,validateObjectOrder,reconcileObjectOrder,raiseObject,cardWorkspace,restoreCardWorkspace,combinedCardWorkspace,restoreCombinedCardWorkspace,combineCardTools,separateCardTool,cardSettingKeys,switchCard,stockPosition});
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,objectKey,validateObjectOrder,reconcileObjectOrder,raiseObject,cardWorkspace,restoreCardWorkspace,combinedCardWorkspace,restoreCombinedCardWorkspace,cardPresentationRouter,combineCardTools,separateCardTool,cardSettingKeys,switchCard,stockPosition});
 })(globalThis);
