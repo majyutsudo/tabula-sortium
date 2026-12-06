@@ -2,6 +2,7 @@
    This is loaded before tabula.js and does not read or write browser storage. */
 (function(root){'use strict';
 const schemaVersion=1;
+const cardListLimit=800;
 const diceSides=Object.freeze([4,6,8,10,12,20]);
 const diceCornerModes=Object.freeze(['auto','off','number','glyph','label','label-note']);
 function validDiceCornerMode(mode){return mode===undefined||diceCornerModes.includes(mode)}
@@ -94,7 +95,7 @@ function validateReading(v,cards){
  if(v?.kind==='lot'){try{return !!root.TabulaInstrumentStore.lotSnapshot(v.lot).state?.drawn.length&&Array.isArray(v.placed)&&v.placed.length===0}catch{return false}}
  const allowed=cards&&new Set(cards.map(c=>c.id));
  const validCard=p=>p&&typeof p.id==='string'&&p.id.trim()&&(!allowed||allowed.has(p.id));
- const validList=list=>Array.isArray(list)&&list.length<=800&&list.every(validCard);
+ const validList=list=>Array.isArray(list)&&list.length<=cardListLimit&&list.every(validCard);
  const piles=v?.tablePiles??[];
  const validPiles=Array.isArray(piles)&&piles.length<=200&&piles.every(p=>
   p&&typeof p.id==='string'&&p.id.length>0&&validTableCoordinate(p.x)&&validTableCoordinate(p.y)
@@ -125,5 +126,5 @@ function matchesDeck(reading,cards){
 }
 
 function supportsSchema(version){return version==null||version===schemaVersion}
-root.TabulaStorage=Object.freeze({schemaVersion,diceSides,diceSurfaces,diceCornerModes,validDiceCornerMode,diceCornerMode,diceFaceResult,validDiceFaces,validDiceSetting,validDiceDefinition,normalDiceFaceStyle,diceGlowColor,portableDieSetting,restoreNormalDie,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
+root.TabulaStorage=Object.freeze({schemaVersion,cardListLimit,diceSides,diceSurfaces,diceCornerModes,validDiceCornerMode,diceCornerMode,diceFaceResult,validDiceFaces,validDiceSetting,validDiceDefinition,normalDiceFaceStyle,diceGlowColor,portableDieSetting,restoreNormalDie,fileNamePart,validCardSize,TABLE_COORD_MIN,TABLE_COORD_MAX,validTableCoordinate,validTableAngle,validateReading,matchesDeck,supportsSchema,validCalendarYear,calendarResult});
 })(globalThis);

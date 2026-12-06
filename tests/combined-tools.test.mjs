@@ -90,3 +90,12 @@ test('combined reading round trip retains three identical faces and rejects wron
  const foreign=structuredClone(record.combined);foreign.id='other';assert.equal(M.sameCombinedInventory(w.combined,foreign),false);
  assert.deepEqual(t.tools.find(x=>x.kind==='dice').state,{results:[6]});
 });
+
+test('composition rejects a stock beyond the workspace storage limit atomically',()=>{
+ let table=M.create();const presentations={},ids=[];
+ for(let i=0;i<11;i++){const id='deck-'+i;ids.push(id);const card=cardTool(id);card.state.settings.cardBackColor='sepia';table=M.add(table,card);presentations[id]={definitionId:'builtin',backTone:'sepia',appearance:'standard'};}
+ const before=JSON.stringify(table);
+ assert.throws(()=>M.combineCardTools(table,{toolIds:ids,id:'large',presentations}),/exceeds 800 cards/);
+ assert.equal(JSON.stringify(table),before);
+ assert.equal(M.combineCardTools(table,{toolIds:ids.slice(0,10),id:'ten',presentations}).tools.find(t=>t.id==='ten').state.state.deck.length,780);
+});

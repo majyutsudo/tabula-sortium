@@ -7061,23 +7061,29 @@ function currentCardInventory(){
 function cardCompositionAvailable(){return sharedSurfaceEnabled()&&liveCardPresent&&!isDiceTool(activeToolId())&&!transientLotTool&&!spreadWorkbench&&!storageOperationBusy()&&!drag&&!openingBusy&&!shuffleBusy&&!workspaceRestoreFailed&&!TabulaObjectView.windowHost().any()}
 function applyCardComposition(next){
  const M=TabulaSharedTable,target=M.active(next),w=validateCardWorkspaceCatalogue(M.cardWorkspace(target.state));
- const before={inventory:parkedCardTools,id:liveCardInstanceId,settings,state,customIds,zoom,main:mainToolState,spread:lastRenderedSpread,order:sharedObjectOrder.slice()};
+ const before={inventory:parkedCardTools,id:liveCardInstanceId,settings,state,customIds,zoom,main:mainToolState,spread:lastRenderedSpread,order:sharedObjectOrder.slice(),menuOrder:sharedCardMenuOrder.slice()};
+ const previousIds=new Set(before.menuOrder),nextIds=new Set(next.tools.map(t=>t.id));
+ const removed=before.menuOrder.filter(id=>!nextIds.has(id)),added=next.tools.map(t=>t.id).filter(id=>!previousIds.has(id));
+ const insertion=before.menuOrder.findIndex(id=>removed.includes(id));
+ const menuOrder=before.menuOrder.filter(id=>nextIds.has(id));
+ menuOrder.splice(insertion<0?menuOrder.length:insertion,0,...added);
  try{
   const restored=M.restoreCardWorkspace(w,settings);
-  parkedCardTools=next;liveCardInstanceId=target.id;settings=restored.settings;state=restored.state;customIds=restored.customIds;
+  parkedCardTools=next;liveCardInstanceId=target.id;sharedCardMenuOrder=menuOrder;settings=restored.settings;state=restored.state;customIds=restored.customIds;
   settings.cardSize=zoom;lastRenderedSpread=settings.spread;mainToolState={...mainToolState,id:'card:'+settings.deckId};
   initializePresetFrames(state,settings.spread);finishedCache.clear();sync();render();notifyTool();
   if(!saveLocal())throw Error('保存できませんでした');
   storeMainTool();
   clearTableUndo();retainedCardUndo.clear();return true;
  }catch(e){
-  parkedCardTools=before.inventory;liveCardInstanceId=before.id;settings=before.settings;state=before.state;customIds=before.customIds;mainToolState=before.main;lastRenderedSpread=before.spread;sharedObjectOrder=before.order;setCardSize(before.zoom,false);sync();render();notifyTool();setStatus('占具の構成を変更できませんでした：'+e.message);return false;
+  parkedCardTools=before.inventory;liveCardInstanceId=before.id;settings=before.settings;state=before.state;customIds=before.customIds;mainToolState=before.main;lastRenderedSpread=before.spread;sharedObjectOrder=before.order;sharedCardMenuOrder=before.menuOrder;setCardSize(before.zoom,false);sync();render();notifyTool();setStatus('占具の構成を変更できませんでした：'+e.message);return false;
  }
 }
 function combineSharedCards(ids){
  if(!cardCompositionAvailable())return false;
  try{
   const inventory=currentCardInventory(),M=TabulaSharedTable;
+  if(inventory.tools.filter(t=>ids.includes(t.id)).reduce((n,t)=>n+t.state.state.deck.length,0)>TabulaStorage.cardListLimit){setStatus('結合できる山札は現在'+TabulaStorage.cardListLimit+'枚までです。');return false}
   if(!ids.includes(liveCardInstanceId))throw Error('操作中のデッキを含めて選択してください。');
   const presentations=Object.fromEntries(inventory.tools.filter(t=>ids.includes(t.id)).map(t=>[t.id,{definitionId:t.definitionId,backTone:validBackTone(t.state.settings.cardBackColor,'sepia'),appearance:validAppearance(t.state.settings.deckAppearance)}]));
   const next=M.combineCardTools(inventory,{toolIds:[liveCardInstanceId,...ids.filter(id=>id!==liveCardInstanceId)],id:'mix-'+TabulaContentIdentity.uuid(),presentations});
@@ -7113,7 +7119,8 @@ function openCardComposition(){
   const name=[...$('deckLibrarySelect').options].find(o=>o.value===t.definitionId)?.text||t.definitionId;
   label.append(input,document.createTextNode(' '+(i+1)+'. '+name+' / '+t.state.state.deck.length+'枚'+(input.disabled?'（操作中）':'')));$('combineCardChoices').append(label);inputs.push(input);
  }
- const button=$('combineConfirm');const refresh=()=>button.disabled=inputs.filter(i=>i.checked).length<2;
+ const button=$('combineConfirm'),summary=document.createElement('p');summary.className='note';$('combineCardChoices').after(summary);
+ const refresh=()=>{const chosen=inputs.filter(i=>i.checked),total=chosen.reduce((n,i)=>n+candidates.find(t=>t.id===i.value).state.state.deck.length,0),limit=TabulaStorage.cardListLimit;button.disabled=chosen.length<2||total>limit;summary.textContent='結合後：'+total+'枚'+(total>limit?'（保存上限 '+limit+'枚を超えています）':'');};
  inputs.forEach(i=>i.onchange=refresh);refresh();
  $('combineCancel').onclick=closeModal;
  button.onclick=()=>{const ids=inputs.filter(i=>i.checked).map(i=>i.value);closeModal();combineSharedCards(ids)};

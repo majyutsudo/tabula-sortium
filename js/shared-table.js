@@ -185,6 +185,8 @@ function combineCardTools(table,{toolIds,id,presentations}){
   original:{definitionId:tool.definitionId,settings:saved.settings,customIds:saved.customIds,zoom:saved.zoom},
   instances:saved.state.deck.map(c=>({id:c.id,instanceId:JSON.stringify([tool.id,c.instanceId]),originalInstanceId:c.instanceId}))
  }));
+ const total=originals.reduce((n,entry)=>n+entry.saved.state.deck.length,0);
+ if(total>root.TabulaStorage.cardListLimit)throw Error('Combined stock exceeds '+root.TabulaStorage.cardListLimit+' cards');
  const deck=originals.flatMap(({tool,saved},i)=>saved.state.deck.map((c,j)=>({...c,instanceId:sources[i].instances[j].instanceId,sourceDeck:tool.id})));
  const base=originals[0].saved,definitionId='combined:'+id;
  const state=combinedCardWorkspace({settings:{...base.settings,deckId:definitionId},zoom:base.zoom,customIds:[],state:{deck,placed:[],removed:[],tablePiles:[]},combined:{schema:1,id,sources}});
