@@ -912,12 +912,12 @@ body.gallery-open{overflow:hidden}
 
 /* v0.120: visually separate primary card actions, settings, table utilities and records. */
 .table-action-settings{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:5px 10px 12px;background:var(--ui-tool,#1b2421);border-bottom:0}
-.table-action-settings>label,.table-action-settings>.table-open-placeholder{min-width:0;width:100%;box-sizing:border-box;display:flex;align-items:center;height:30px}
+.table-action-settings>label,.table-action-settings>.table-open-placeholder{min-width:0;width:100%;box-sizing:border-box;display:flex;align-items:center;height:34px}
 .table-action-settings>label{gap:0}
-.table-action-settings select{height:30px;min-height:30px;padding:4px 19px 4px 7px;background:#202a25;border-color:#485849;color:#bfc7b8;font-size:11px}
+.table-action-settings select{height:34px;min-height:34px;padding:4px 19px 4px 7px;background:#202a25;border-color:#485849;color:#e2dfcf;font-size:13px}
 .table-action-settings .table-wash-controls{width:100%;gap:4px}
 .table-action-settings #tableWashRounds{width:58px;flex:0 0 58px}
-.table-action-settings #quickShuffleChoice,.table-action-settings #quickDealChoice{height:30px;min-height:30px;font-size:11px;background:#202a25;border-color:#485849;color:#bfc7b8}
+.table-action-settings #quickShuffleChoice,.table-action-settings #quickDealChoice{height:34px;min-height:34px;font-size:13px;background:#202a25;border-color:#485849;color:#e2dfcf}
 .table-action-settings .table-open-placeholder{border:1px solid #303d33;border-radius:4px;background:transparent;opacity:.45}
 .table-utility-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:13px 10px 7px;border-top:1px solid #4d594c;background:var(--ui-tool,#1b2421)}
 .table-utility-actions button{width:100%;min-width:0;min-height:36px;box-sizing:border-box;flex:none;padding:6px 4px;font-size:11px;background:#29332c;border-color:#53614f;color:#c7cdbd;white-space:nowrap}
@@ -1932,11 +1932,11 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
 
 /* v0.575: Deal options open in a floating menu. The toolbar remains one row. */
 .table-action-settings{position:relative;z-index:15;overflow:visible}
-.table-action-settings>label{height:30px;min-height:30px;align-items:center}
-.table-action-settings .table-deal-control{position:relative;min-width:0;width:100%;height:30px}
+.table-action-settings>label{height:34px;min-height:34px;align-items:center}
+.table-action-settings .table-deal-control{position:relative;min-width:0;width:100%;height:34px}
 /* v0.612: Deal controls mirror the Wash direction/rounds proportions. */
 .table-action-settings .table-deal-controls{display:flex;align-items:stretch;gap:5px;width:100%;min-width:0}
-.table-action-settings .table-deal-controls #tableDealFace{box-sizing:border-box;flex:0 0 60px;width:60px;min-width:0;height:30px;min-height:30px;padding:4px 3px;font-size:12px;text-align:center}
+.table-action-settings .table-deal-controls #tableDealFace{box-sizing:border-box;flex:0 0 60px;width:60px;min-width:0;height:34px;min-height:34px;padding:4px 3px;font-size:13px;text-align:center}
 .table-action-settings #tableOpenMode{display:block;width:100%;min-width:0}
 
 /* v0.575: animate actual front/back card faces in one synchronized pass. */
@@ -2190,7 +2190,7 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
   min-width:0;
   height:36px;
   min-height:36px;
-  font-size:12px;
+  font-size:13px;
  }
  .main>.table-action-settings .table-deal-control{
   box-sizing:border-box;
@@ -2218,8 +2218,8 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
 /* v0.616: One-step native animation picker; separate procedure menu and face. */
 .table-action-settings .table-deal-controls #dealAnimation{
  box-sizing:border-box;flex:1 1 auto;width:0;min-width:0;max-width:none;
- height:30px;min-height:30px;padding:4px 19px 4px 6px;
- font:12px Georgia,'Yu Mincho',serif;color:#bfc7b8;
+ height:34px;min-height:34px;padding:4px 19px 4px 6px;
+ font:13px var(--tabula-ui-font);color:#e2dfcf;
  border:1px solid #485849;border-radius:4px;background:#202a25;
  appearance:auto;-webkit-appearance:menulist;
 }
@@ -2267,10 +2267,10 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
 /* v0.595 — quick deck access beside the spread; status lives below the table. */
 .main>.stage-shell>.table-status{
  position:absolute;z-index:550;left:0;right:0;bottom:2px;
- display:block;box-sizing:border-box;height:23px;min-height:0;
- padding:3px 13px;margin:0;background:transparent;border:0;
- color:#c8bfa8;font:11px/1.45 var(--tabula-ui-font,Arial,sans-serif);
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+ display:block;box-sizing:border-box;height:auto;min-height:23px;
+ padding:3px 13px;margin:0;background:linear-gradient(transparent,#241d16e8);border:0;
+ color:#f0e2c6;font:13px/1.45 var(--tabula-ui-font,Arial,sans-serif);
+ white-space:normal;overflow-wrap:anywhere;pointer-events:none;
 }
 .toolbar-deck-picker{position:relative;flex:0 1 150px;min-width:105px;max-width:170px;z-index:7000;font-family:var(--tabula-ui-font,Arial,sans-serif)}
 #toolbarDeckButton{display:flex;align-items:center;gap:6px;width:100%;height:38px;min-width:0;padding:5px 8px!important;
@@ -2308,7 +2308,7 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
  .main>.toolbar .toolbar-card-size button{padding-left:5px!important;padding-right:5px!important}
 }
 @media(max-width:780px){
- .main>.stage-shell>.table-status{font-size:10px;height:22px;padding:3px 10px}
+ .main>.stage-shell>.table-status{font-size:13px;min-height:22px;padding:3px 10px}
  .toolbar .mobile-cockpit-actions{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:44px 42px;gap:6px}
  .toolbar .mobile-cockpit-actions>.toolbar-deck-picker{grid-column:1 / 5;grid-row:1;min-width:0;max-width:none;width:100%}
  .toolbar .mobile-cockpit-actions>.toolbar-spread-shortcut{grid-column:5 / -1;grid-row:1;min-width:0;width:100%;max-width:none}
