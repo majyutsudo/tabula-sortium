@@ -2233,7 +2233,7 @@ felt.addEventListener('click',event=>{
   if(Number.isInteger(recordedResults?.[index]))window.TabulaTableTools?.openDiceDetail(dieDetail(index),felt);
   return;
  }
- if(held)releaseDice();else if(storedDice()||!movableDieAt(event))collectDice();
+ if(held)releaseDice();else if(!movableDieAt(event))collectDice();
 });
 felt.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();if(inspectingDice)return;if(held)releaseDice();else collectDice()}});
 init();
