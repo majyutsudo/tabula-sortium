@@ -254,7 +254,7 @@ test('saved readings contain only the currently active instrument',async({page})
  await expect(page.locator('#retainedCardLayer .card')).toHaveCount(1);
 });
 
-test('full backup round trip preserves retained decks, active instance and settled dice',async({page})=>{
+test('full backup round trip preserves retained decks, active instance, settled dice and drawn lots',async({page})=>{
  test.setTimeout(90000);
  await page.goto('/table.html');
  await expect(page.locator('#quickDeal')).toBeVisible();
@@ -290,8 +290,16 @@ test('full backup round trip preserves retained decks, active instance and settl
   const settled=engine.snapshot();window.TabulaTableTools.saveDice(settled);
   return settled;
  });
+ await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
+ await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
+ await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
+ const lot=()=>page.evaluate(()=>window.TabulaLotWorkspace.snapshot());
+ await expect.poll(async()=>(await lot()).state.drawn.length).toBe(1);
+ await expect.poll(()=>page.evaluate(()=>window.TabulaLotWorkspace.preferencesBusy())).toBe(false);
+ const drawn=await lot();
  await select(lenId);
  const ids=await inventory();
+ expect(ids).toContain('main-lot');
  const settingsToggle=page.locator('aside .section').filter({has:page.locator('#exportAll')}).locator('.section-toggle');
  if(await settingsToggle.getAttribute('aria-expanded')!=='true')await settingsToggle.click();
  await expect(page.locator('#exportAll')).toBeVisible();
@@ -308,9 +316,12 @@ test('full backup round trip preserves retained decks, active instance and settl
  expect(backup.workspace.state.placed).toEqual(len);
  expect(backup.mainToolState.dice.results).toEqual(dice.results);
  expect(backup.mainToolState.dice.poses).toEqual(dice.poses);
- // Remove the parked cards and dice before importing, so that the assertions
+ expect(backup.lotWorkspace.state).toEqual(drawn.state);
+ expect(backup.lotWorkspace.opened).toEqual(drawn.opened);
+ expect(backup.lotWorkspace.present).toBe(true);
+ // Remove all parked instruments before importing, so that the assertions
  // cannot accidentally pass using the original in-memory state.
- for(const id of ['main-card','main-dice']){
+ for(const id of ['main-card','main-dice','main-lot']){
   await page.locator('#toolbarDeckButton').click();
   page.once('dialog',dialog=>dialog.accept());
   await page.locator('[data-remove-shared-tool="'+id+'"]').click();
@@ -338,6 +349,10 @@ test('full backup round trip preserves retained decks, active instance and settl
  await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
  expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().results)).toEqual(dice.results);
  expect(await page.evaluate(()=>window.TabulaDiceTable.snapshot().poses)).toEqual(dice.poses);
+ await select('main-lot');
+ await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
+ expect((await lot()).state).toEqual(drawn.state);
+ expect((await lot()).opened).toEqual(drawn.opened);
 });
 
 test('shared card scale is preserved by deck addition, spread selection and instance switching',async({page})=>{
