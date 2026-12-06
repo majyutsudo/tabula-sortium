@@ -149,8 +149,12 @@ test('TABULA TAROT back color is theme-independent, persistent, and limited to i
  await page.locator('#visualTheme').selectOption('gothic');
  await expect(page.locator('body')).toHaveAttribute('data-tabula-back-tone','burgundy');
  await page.reload();
- if(!await page.locator('#deckLibrarySelect').isVisible())await page.locator('aside .section > h2 .section-toggle').nth(1).click();
- if(!await page.locator('#cardBackColor').isVisible())await page.locator('#instrumentChoiceSection .instrument-display > summary').click();
+ await expect(page.locator('html')).toHaveAttribute('data-table-tools-ready','');
+ const instrumentSection=page.locator('#instrumentChoiceSection .section-toggle');
+ if(await instrumentSection.getAttribute('aria-expanded')==='false')await instrumentSection.click();
+ const displaySummary=page.locator('#instrumentChoiceSection .instrument-display > summary');
+ await expect(displaySummary).toBeVisible();
+ if(!await page.locator('#cardBackColor').isVisible())await displaySummary.click();
  await expect(page.locator('#cardBackColor')).toHaveValue('burgundy');
  await expect(page.locator('#deckLibrarySelect option[value="simple"]')).toHaveCount(0);
  await expect(page.locator('#deckLibrarySelect')).toHaveValue('builtin');
