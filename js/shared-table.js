@@ -94,13 +94,8 @@ function combinedCardWorkspace({settings,state,customIds=[],zoom,combined}){
  // Geometry and per-list storage limits remain those of the current UI.
  if(reading?.kind&&reading.kind!=='card'||!root.TabulaStorage.validateReading(reading))throw Error('Invalid combined reading');
  const slots=Array.from({length:80},(_,i)=>({id:String(i),x:50,y:50}));
- const {engine}=root.TabulaCardBridge.combinedStable(reading,slots,{id:registry.id,sources:registry.sources});
- const checkpoint=reading.dealCheckpoint||[],seen=new Set();
- for(const c of checkpoint){
-  const actual=engine.cards[c.instanceId];
-  if(!Object.hasOwn(engine.cards,c.instanceId)||actual.cardId!==c.id||actual.deckId!==c.sourceDeck||seen.has(c.instanceId))throw Error('Invalid combined checkpoint');
-  seen.add(c.instanceId);
- }
+ root.TabulaCardBridge.combinedStable(reading,slots,{id:registry.id,sources:registry.sources});
+ root.TabulaPhysicalIdentity.combinedInventory(reading,registry.sources);
  const localSettings=Object.fromEntries(cardSettingKeys.filter(key=>Object.hasOwn(settings,key)).map(key=>[key,structuredClone(settings[key])]));
  return {settings:localSettings,state:reading,customIds:structuredClone(customIds),zoom,combined:registry};
 }

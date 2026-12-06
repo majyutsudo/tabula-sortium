@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../js/pool-engine.js';
+import '../js/physical-identity.js';
 import '../js/card-engine.js';
 import '../js/card-bridge.js';
 import '../js/storage-format.js';
