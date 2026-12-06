@@ -23,5 +23,7 @@ function transfer(source,target,{count=1,fromEnd='top',toEnd='top',index:at,key=
  source.splice(0,source.length,...remaining);target.splice(0,target.length,...next);
  return moved;
 }
-root.TabulaPool=Object.freeze({index,shuffleInPlace,draw,partition,collect,transfer});
+// Sample ordered physical members for bounded visual previews, without cloning or deduplicating faces.
+function preview(items,count){if(!Array.isArray(items)||!Number.isSafeInteger(count)||count<0)throw Error('Invalid preview');const n=Math.min(count,items.length);return Array.from({length:n},(_,i)=>items[Math.floor(i*items.length/n)])}
+root.TabulaPool=Object.freeze({preview,index,shuffleInPlace,draw,partition,collect,transfer});
 })(globalThis);

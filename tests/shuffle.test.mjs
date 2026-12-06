@@ -75,3 +75,15 @@ test('shuffle recipe normalization retains existing limits',()=>{
   const b=shuffle.normStep({method:'unknown',groups:-3,washDirection:'unknown'},methods);
   assert.equal(b.method,'hindu');assert.equal(b.washDirection,'random');
 });
+
+ test('animation previews retain physical objects and source identity even with duplicate faces',()=>{
+ const deck=Array.from({length:234},(_,i)=>({id:'face-'+i%78,sourceDeck:String(Math.floor(i/78)),instanceId:'physical-'+i}));
+ const preview=sandbox.TabulaPool.preview(deck,44);
+ assert.equal(preview.length,44);
+ assert.equal(new Set(preview.map(c=>c.sourceDeck)).size,3);
+ assert.equal(new Set(preview.map(c=>c.instanceId)).size,44);
+ assert.ok(preview.every(c=>deck.includes(c)));
+ assert.equal(sandbox.TabulaPool.preview(deck,1000).length,234);
+ assert.equal(sandbox.TabulaPool.preview([],44).length,0);
+ assert.throws(()=>sandbox.TabulaPool.preview(deck,-1));
+});

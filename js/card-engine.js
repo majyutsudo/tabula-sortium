@@ -227,8 +227,7 @@ function stockPresentation(w,containerId,count){
  validate(w);
  const stock=w.containers[containerId];
  if(!stock||!['stock','combined'].includes(stock.kind)||!Number.isSafeInteger(count)||count<0)fail('invalid stock preview');
- const n=Math.min(count,stock.cards.length);
- return Array.from({length:n},(_,i)=>cardPresentation(w,stock.cards[Math.floor(i*stock.cards.length/n)]));
+ return root.TabulaPool.preview(stock.cards,count).map(id=>cardPresentation(w,id));
 }
 const api=Object.freeze({cardPresentation,stockPresentation,combineStocks,separateStocks,create,validate,addPile,roleOf,setPileRole,move,collect,dealVacancies,flip,flipMany,rotate,reorder,extract,removeEmptyPile,relocate,placeObject,originPose,restoreLocation,stackLocations,splitLocation,fanVector,fanExpanded,fanOffset,setFan});
 root.TabulaObjectEngine=api;
