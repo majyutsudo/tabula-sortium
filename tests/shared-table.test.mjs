@@ -154,3 +154,10 @@ test('canonical inventory order stays stable even without a prior projection',()
  const parkedCards=[tool('a','card','builtin'),tool('b','card','builtin')];
  for(const liveId of ['a','b'])assert.deepEqual(M.projectInventory({parkedCards,liveId,deckId:'builtin',activeToolId:'card:builtin'}).tools.map(t=>t.id),['a','b']);
 });
+
+test('definition protection includes passive cards and combined sources, not stale live definitions',()=>{
+ const parkedCards=[tool('a','card','builtin'),tool('b','card','custom-b'),tool('mix','card','combined:mix',{combined:{sources:[{original:{definitionId:'custom-c'}},{original:{definitionId:'custom-d'}}]}})];
+ assert.deepEqual([...M.referencedCardDefinitions({liveId:'mix',livePresent:true,deckId:'combined:mix',parkedCards})].sort(),['builtin','custom-b','custom-c','custom-d']);
+ assert.deepEqual([...M.referencedCardDefinitions({liveId:'a',livePresent:true,deckId:'replacement',parkedCards})].sort(),['custom-b','custom-c','custom-d','replacement']);
+ assert.deepEqual([...M.referencedCardDefinitions({liveId:'mix',livePresent:false,deckId:'combined:mix',parkedCards})].sort(),['builtin','custom-b']);
+});

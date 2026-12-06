@@ -4386,7 +4386,7 @@ TabulaInstrumentData.registerCatalogue('deck',()=>[...$('deckLibrarySelect').opt
 }));
 TabulaInstrumentData.registerCatalogue('instrument',()=>TabulaInstrumentStore.allSets(localStorage).filter(v=>v.type==='lot'||v.type==='rune').map(v=>({id:TabulaContentIdentity.key(v.identity),name:v.name,presentation:v.type,extraction:TabulaInstrumentData.extractionMethods(v.type,v),identity:v.identity,items:v.items,...TabulaInstrumentData.setMetadata(v),vessel:v.vessel})));
 let deckEditorFromManager=false;
-const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:()=>closeModal(true),creator:currentCreator,download:downloadJSON,status:setStatus,protectDefinition:(id)=>{if(dualSession){alert('追加卓・ダブルデッキを終了してから占具の定義を変更してください。');return false}if(settings.deckId===id){alert('使用中の山札です。別のデッキに切り替えてから編集・削除してください。複製は可能です。');return false}return true},editDeck:(id,copy)=>{deckEditorFromManager=true;openDeckEditor(copy,id)},refreshCatalogue:refreshDeckPicker,deleteDeck:deleteRegisteredDeck,exportDeck:exportInstrumentDeck,importDocument:importInstrumentDocument});
+const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:()=>closeModal(true),creator:currentCreator,download:downloadJSON,status:setStatus,protectDefinition:(id)=>{if(dualSession){alert('追加卓・ダブルデッキを終了してから占具の定義を変更してください。');return false}if(cardDefinitionOnTable(id)){alert('卓上で使用中のデッキです。結合元の場合は分離し、該当デッキを片付けてから編集・削除してください。複製は可能です。');return false}return true},editDeck:(id,copy)=>{deckEditorFromManager=true;openDeckEditor(copy,id)},refreshCatalogue:refreshDeckPicker,deleteDeck:deleteRegisteredDeck,exportDeck:exportInstrumentDeck,importDocument:importInstrumentDocument});
 function closeModal(force=false){if(force!==true&&(deckEditorFromManager||$('instCancel')||$('instNewChoices'))){deckEditorFromManager=false;instrumentWorkbench.open();return}deckEditorFromManager=false;$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}let workspaceRestoreFailed=false;
 function saveStandaloneWorkspace(config,persistedState){
  if(workspaceRestoreFailed)throw Error('保存データの復元に失敗したため上書きできません。');
@@ -4836,6 +4836,7 @@ function openLenormandDeckEditor(source=BUILTIN_LENORMAND,createCopy=false){
  render();
 }
 function openDeckEditor(createCopy=false,targetId=settings.deckId){
+ if(!createCopy&&!['builtin','simple',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].includes(targetId)&&cardDefinitionOnTable(targetId)){setStatus('卓上で使用中のデッキは編集できません。複製するか、卓から片付けてください。');return}
  if(isLotStockId(targetId)){instrumentWorkbench.open();return}
  if(blueprintFor(targetId)){
  const b=blueprintFor(targetId);
@@ -4981,11 +4982,14 @@ function importInstrumentDeck(data){
  }else throw Error('デッキ形式が不正です。');
  refreshDeckPicker();
 }
+function cardDefinitionOnTable(id){
+ return TabulaSharedTable.referencedCardDefinitions({liveId:liveCardInstanceId,livePresent:liveCardPresent,deckId:settings.deckId,parkedCards:parkedCardTools.tools}).has(id);
+}
 function deleteRegisteredDeck(id){
  const d=deckLibrary.find(v=>v.id===id)||TabulaDeckBlueprint.load().find(v=>v.id===id);
  if(!d||['builtin','simple',BUILTIN_PLAYING.id,BUILTIN_LENORMAND.id].includes(id))return false;
    if(dualSession){alert('追加卓・ダブルデッキを終了してから削除してください。');return false}
-   if(settings.deckId===d.id){alert('別のデッキに切り替えてから削除してください。');return false}
+   if(cardDefinitionOnTable(d.id)){alert('卓上で使用中のデッキです。結合元の場合は分離し、該当デッキを片付けてから削除してください。');return false}
    if(!confirm('「'+(d.name||d.id)+'」を削除しますか？ このデッキを使った保存済み占例や作業環境は残りますが、卓への復元ができなくなる場合があります。'))return;
    try{
     if(!deckLibrary.some(v=>v.id===id))TabulaDeckBlueprint.remove(d.id);

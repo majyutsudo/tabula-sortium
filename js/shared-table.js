@@ -110,6 +110,19 @@ function combinedCardWorkspace({settings,state,customIds=[],zoom,combined}){
 }
 // A presentation adapter is selected by physical source, never by face ID.
 // Ordinary workspaces retain the same single-adapter path.
+function referencedCardDefinitions({liveId,livePresent,deckId,parkedCards=[]}){
+ const ids=new Set();
+ function collect(definitionId,combined){
+  if(combined){for(const source of combined.sources)ids.add(source.original.definitionId);}
+  else if(definitionId)ids.add(definitionId);
+ }
+ for(const tool of parkedCards){
+  if(tool.id===liveId){if(livePresent&&tool.state?.combined&&tool.definitionId===deckId)collect(deckId,tool.state.combined);continue;}
+  collect(tool.definitionId,tool.state?.combined);
+ }
+ if(livePresent&&deckId&&!deckId.startsWith('combined:'))ids.add(deckId);
+ return ids;
+}
 function cardPresentationRouter(workspace,makeAdapter){
  if(!workspace?.settings||typeof makeAdapter!=='function')throw Error('Invalid presentation workspace');
  if(!workspace.combined)return makeAdapter(workspace.settings);
@@ -250,5 +263,5 @@ function stockPosition({width,height,cardWidth,cardHeight,occupied=[],inset=18,g
  }
  return {x:100*best.x/width,y:100*best.y/height};
 }
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,objectKey,validateObjectOrder,reconcileObjectOrder,raiseObject,cardWorkspace,restoreCardWorkspace,combinedCardWorkspace,combinedReadingWorkspace,sameCombinedInventory,restoreCombinedCardWorkspace,cardPresentationRouter,combineCardTools,separateCardTool,cardSettingKeys,switchCard,stockPosition});
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,objectKey,validateObjectOrder,reconcileObjectOrder,raiseObject,cardWorkspace,restoreCardWorkspace,combinedCardWorkspace,combinedReadingWorkspace,sameCombinedInventory,restoreCombinedCardWorkspace,referencedCardDefinitions,cardPresentationRouter,combineCardTools,separateCardTool,cardSettingKeys,switchCard,stockPosition});
 })(globalThis);
