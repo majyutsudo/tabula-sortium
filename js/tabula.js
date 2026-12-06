@@ -5737,7 +5737,7 @@ function galleryDeckOptions(){
  // Share the left-hand deck picker's order and labels, including custom decks.
  // Keeping one source prevents drift as new card systems are registered.
  const source=$('deckLibrarySelect');
- picker.replaceChildren(...[...source.options].filter(o=>!isLotStockId(o.value)).map(option=>new Option(option.text,option.value)),...TabulaInstrumentData.catalogues().filter(v=>v.kind==='instrument').map(v=>new Option(v.name+'（'+v.items.length+(v.presentation==='lot'?'本':'個')+'）',v.ref)));
+ picker.replaceChildren(...[...source.options].filter(o=>!isLotStockId(o.value)&&!o.value.startsWith('combined:')).map(option=>new Option(option.text,option.value)),...TabulaInstrumentData.catalogues().filter(v=>v.kind==='instrument').map(v=>new Option(v.name+'（'+v.items.length+(v.presentation==='lot'?'本':'個')+'）',v.ref)));
  if(![...picker.options].some(o=>o.value===previous))GALLERY.deckId='builtin';
  picker.value=GALLERY.deckId;
 }
@@ -5858,6 +5858,7 @@ function galleryOpen(){
  // On first opening, use the active deck as a convenient initial selection.
  const lot=window.TabulaLotWorkspace?.isActive()?window.TabulaLotWorkspace.snapshot()?.state?.set:null;
  GALLERY.deckId=lot?(lot.catalogueRef?.startsWith('deck:')?lot.catalogueRef.slice(5):'instrument:'+TabulaContentIdentity.key(lot.identity)):activeBlueprint()?.id||activeDeck()?.id||'builtin';
+ if(GALLERY.deckId.startsWith('combined:'))GALLERY.deckId=liveCombinedRegistry()?.sources[0]?.original?.definitionId||'builtin';
  galleryDeckOptions();
  $('cardGallery').hidden=false;document.body.classList.add('gallery-open');
  $('cardGalleryLightbox').hidden=true;galleryRender();$('cardGalleryClose').focus();
