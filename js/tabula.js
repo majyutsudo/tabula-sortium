@@ -8143,7 +8143,6 @@ function updateTableAddPanel(){
  $('tableAddPanel').hidden=!available||!tableAddExpanded;
  document.querySelector('.table-shared-setup').hidden=mode!=='shared';
  document.querySelector('.independent-deck-setup').hidden=mode!=='independent';
- document.querySelector('.table-double-setup').hidden=mode!=='double';
  updateIndependentPool();
 }
 $('tableAddOpen').onclick=()=>{tableAddExpanded=!tableAddExpanded;updateTableAddPanel();};
@@ -8183,8 +8182,6 @@ function dualRefreshControls(){
  if(compact)compact.hidden=!stored;
  $('sharedTableClear').hidden=!shared&&!independent;
  $('dualReturnMain').hidden=!active||shared||independent;
- $('dualToggle').textContent='ダブルデッキモードを開始';
- $('dualToggle').hidden=shared||independent;
  const add=$('sharedTableAdd');
  if(add){add.hidden=(active&&!shared)||stored;add.textContent=shared?'追加卓Ⅰに切り替える':'卓を追加（1組の山札を共有）'}
  document.body.classList.toggle('dual-enabled',active);
@@ -8341,8 +8338,8 @@ function dualToggle(){
  dualSingleBackup={state:dualClone(state),settings:dualClone(settings),zoom};
  try{
   const raw=localStorage.getItem(DUAL_SESSION_KEY);
-  if(!raw&&!activeToolId().startsWith('card:'))throw Error('先にカードデッキを選択してください。');
-  dualSession=raw?JSON.parse(raw):dualFresh();
+  if(!raw)throw Error('保存済みの追加卓がありません。');
+  dualSession=JSON.parse(raw);
   dualSession.backColors={...DUAL_BACK_DEFAULTS,...(dualSession.backColors||{})};
   dualSession.appearances={A:'standard',B:'standard',...(dualSession.appearances||{})};
   TabulaMultiWorkspace.validate(dualSession);
@@ -8372,7 +8369,6 @@ for(const [id,tone] of Object.entries({dualBackA:'A',dualBackB:'B'})){
 $('sharedTableAdd').onclick=beginSharedTable;
 $('independentTableAdd').onclick=beginIndependentTable;
 independentDeckChoices();
-$('dualToggle').onclick=dualToggle;
 $('dualReturnMain').onclick=()=>{if(dualSession&&!isSharedTables()&&!isIndependentTables())dualToggle();};
 $('dualResume').onclick=()=>{if(!dualSession)dualToggle()};
 $('sharedTableClear').onclick=()=>$('dualClear').click();
