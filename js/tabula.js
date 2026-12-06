@@ -3735,6 +3735,7 @@ function exportAllData(){
   const base=ordinary||{schemaVersion:STORAGE_SCHEMA_VERSION,settings,state,customIds,recipes,recipeId};
   const retained=serializeRetainedCards();
   if(retained)base.retainedCards=retained;
+  base.sharedObjectOrder=refreshSharedObjectOrder();
   downloadJSON({
    format:EXPORT_FORMAT,version:3,kind:'backup',exportedAt:new Date().toISOString(),
    workspace:base,multiWorkspace,
@@ -3772,7 +3773,7 @@ function validBackupWorkspace(w,blueprints,instruments){
  if(!w||!TabulaStorage.supportsSchema(w.schemaVersion)||!w.settings||!Array.isArray(w.state?.deck))return false;
  const catalogue=catalogueFor(w.settings.deckId,blueprints,instruments);
  if(!catalogue||!TabulaStorage.validateReading(w.state,catalogue))return false;
- try{TabulaPhysicalIdentity.ensureSingle(JSON.parse(JSON.stringify(w.state)));parseRetainedCards(w.retainedCards,blueprints,instruments)}catch{return false}
+ try{TabulaPhysicalIdentity.ensureSingle(JSON.parse(JSON.stringify(w.state)));parseRetainedCards(w.retainedCards,blueprints,instruments);readSharedObjectOrder(w.sharedObjectOrder)}catch{return false}
  const knownIds=new Set([...cards,...catalogue].map(c=>c.id));
  return Array.isArray(w.customIds)&&w.customIds.every(id=>knownIds.has(id))
   &&Array.isArray(w.recipes)&&w.recipes.length<=100;
@@ -4330,7 +4331,8 @@ function saveStandaloneWorkspace(config,persistedState){
  if(workspaceRestoreFailed)throw Error('保存データの復元に失敗したため上書きできません。');
  TabulaPhysicalIdentity.ensureSingle(persistedState);
  const retained=serializeRetainedCards();
- localStorage.setItem(KEY,JSON.stringify({schemaVersion:STORAGE_SCHEMA_VERSION,settings:config,state:persistedState,customIds,recipes,recipeId,...(retained?{retainedCards:retained}:{})}));
+ const order=refreshSharedObjectOrder();
+ localStorage.setItem(KEY,JSON.stringify({schemaVersion:STORAGE_SCHEMA_VERSION,settings:config,state:persistedState,customIds,recipes,recipeId,sharedObjectOrder:order,...(retained?{retainedCards:retained}:{})}));
 }
 function saveLocal(){
  if(workspaceRestoreFailed){setStatus('保存データの復元に失敗したため上書きしません。新しい占いを始めるかバックアップを読み込んでください。');return false}
@@ -4342,6 +4344,7 @@ function saveLocal(){
  const restoredState=TabulaPhysicalIdentity.ensureSingle({completionShown:false,...(data.state||{})});
  if(!TabulaStorage.validateReading(restoredState))throw Error('Invalid workspace state');
  restoreRetainedCards(data.retainedCards);
+ sharedObjectOrder=readSharedObjectOrder(data.sharedObjectOrder);
  settings={...settings,...(data.settings||{}),...TabulaClothFigures.normalize(data.settings?.clothFigure,data.settings?.clothFigureSize)};
  settings.altarVisibilityByTool=normalizeAltarVisibility(data.settings?.altarVisibilityByTool);
  if(data.environmentStart||(!Object.hasOwn(settings.altarVisibilityByTool,'card')&&altarToolKind(activeToolId())==='card'))rememberAltarVisibility(activeToolId());
@@ -6840,6 +6843,12 @@ let parkedCardTools=TabulaSharedTable.create();
 let liveCardInstanceId='main-card';
 let liveCardPresent=true;
 let sharedObjectOrder=[];
+function readSharedObjectOrder(value){
+ if(value===undefined)return [];
+ TabulaSharedTable.validateObjectOrder(value);
+ if(value.length>10000||value.some(key=>{try{const p=JSON.parse(key);return !Array.isArray(p)||p.length!==3||TabulaSharedTable.objectKey(...p)!==key}catch{return true}}))throw Error('Invalid shared object order');
+ return value.slice();
+}
 // Reconcile authoritative card and lot states, not temporary DOM layers.
 function refreshSharedObjectOrder(){
  if(!sharedSurfaceEnabled()||spreadWorkbench){document.body.classList.remove('tabula-shared-flat-order');return sharedObjectOrder.slice()}
@@ -6850,7 +6859,8 @@ function refreshSharedObjectOrder(){
  }
  for(const tool of parkedCardTools.tools)if(tool.id!==liveCardInstanceId)collect(tool.id,tool.state.state);
  if(liveCardPresent)collect(liveCardInstanceId,state);
- keys.push(...(window.TabulaLotWorkspace?.tableObjectKeys?.()||[]));
+ // Until the lot adapter is loaded, retain its saved identities.
+ keys.push(...(window.TabulaLotWorkspace?.tableObjectKeys?.()||sharedObjectOrder.filter(key=>JSON.parse(key)[0]==='main-lot')));
  sharedObjectOrder=model.reconcileObjectOrder(sharedObjectOrder,keys);
  applySharedObjectLayers();
  return sharedObjectOrder.slice();
@@ -6858,7 +6868,7 @@ function refreshSharedObjectOrder(){
 function raiseSharedObject(key){
  if(!key||!sharedSurfaceEnabled()||spreadWorkbench)return;
  refreshSharedObjectOrder();
- if(sharedObjectOrder.includes(key)){sharedObjectOrder=TabulaSharedTable.raiseObject(sharedObjectOrder,key);applySharedObjectLayers()}
+ if(sharedObjectOrder.includes(key)){sharedObjectOrder=TabulaSharedTable.raiseObject(sharedObjectOrder,key);applySharedObjectLayers();window.TabulaTableTools?.persistSharedObjectOrder()}
 }
 function applySharedObjectLayers(){
  const owners=new Set(sharedObjectOrder.map(key=>JSON.parse(key)[0]));
@@ -7397,6 +7407,11 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   return this.switchTool(selected.kind+':'+selected.definitionId);
  },
  sharedObjectOrder:refreshSharedObjectOrder,
+ persistSharedObjectOrder(){
+  if(!sharedSurfaceEnabled()||workspaceRestoreFailed||spreadWorkbench)return;
+  const order=refreshSharedObjectOrder();
+  try{const raw=localStorage.getItem(KEY);if(!raw)return;const saved=JSON.parse(raw);if(JSON.stringify(saved.sharedObjectOrder)!==JSON.stringify(order)){saved.sharedObjectOrder=order;localStorage.setItem(KEY,JSON.stringify(saved))}}catch(e){console.warn('Table order save:',e)}
+ },
  raiseSharedObject,
  diceTableScale(){return sharedSurfaceEnabled()?zoom:1},
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},

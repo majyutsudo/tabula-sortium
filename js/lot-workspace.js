@@ -27,7 +27,7 @@ function physicalSnapshot(){return {state:state?JSON.parse(JSON.stringify(state)
 function canUndo(){return active&&!busy&&!inspecting&&!V.revealActive()&&!W.any()&&undoHistory.length>0}
 function undo(){if(!canUndo())return;const before=undoHistory.pop();state=before.state;opened=new Set(before.opened);mixed=before.mixed;supplyPosition=before.supplyPosition||null;selectedId=null;rotating=false;lastPhysical=physicalSnapshot();paint();root.TabulaTableTools.lotStatus('直前の卓上操作を取り消しました。')}
 function resetHistory(){undoHistory.clear();lastPhysical=physicalSnapshot();root.TabulaTableTools?.refreshUndo()}
-function persist(){if(historyReady){const next=physicalSnapshot();undoHistory.push(lastPhysical,next);lastPhysical=next;root.TabulaTableTools?.refreshUndo()}try{localStorage.setItem(S.LOT_KEY,JSON.stringify(snapshot()));return true}catch(e){console.warn('籤の卓を保存できませんでした',e);root.TabulaTableTools?.lotStatus?.('籤の卓を保存できませんでした。');return false}}
+function persist(){if(historyReady){const next=physicalSnapshot();undoHistory.push(lastPhysical,next);lastPhysical=next;root.TabulaTableTools?.refreshUndo()}try{localStorage.setItem(S.LOT_KEY,JSON.stringify(snapshot()));root.TabulaTableTools?.persistSharedObjectOrder();return true}catch(e){console.warn('籤の卓を保存できませんでした',e);root.TabulaTableTools?.lotStatus?.('籤の卓を保存できませんでした。');return false}}
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const vesselKey='tabula_lot_vessel_preferences_v1';
 let vesselPrefs={};try{const v=JSON.parse(localStorage.getItem(vesselKey)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))vesselPrefs=v}catch(e){}
