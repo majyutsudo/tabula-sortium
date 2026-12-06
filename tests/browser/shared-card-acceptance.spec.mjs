@@ -482,3 +482,35 @@ test('physical tabletop identities survive card adapter switches and lot redraws
  await expect(live).toHaveAttribute('data-table-object-key',original);
  await expect(paper).toHaveAttribute('data-table-object-key',lotKey);
 });
+
+test('shared object order follows additions and survives switching and redraws',async({page})=>{
+ await page.goto('/table.html');
+ const order=()=>page.evaluate(()=>window.TabulaTableTools.sharedObjectOrder());
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ const card=page.locator('#zone .card');
+ await expect(card).toHaveCount(1);
+ const first=await card.getAttribute('data-table-object-key');
+ await expect.poll(order).toEqual([first]);
+ await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
+ await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
+ await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
+ const paper=page.locator('#lotTableLayer .lot-object-cell > .instrument-lot-paper');
+ await expect(paper).toHaveCount(1);
+ const second=await paper.getAttribute('data-table-object-key');
+ await expect.poll(order).toEqual([first,second]);
+ await expect.poll(()=>page.evaluate(()=>window.TabulaLotWorkspace.preferencesBusy())).toBe(false);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ await expect.poll(order).toEqual([first,second]);
+ await page.locator('#quickDeal').click();
+ await expect(card).toHaveCount(2);
+ const third=await card.nth(1).getAttribute('data-table-object-key');
+ await expect.poll(order).toEqual([first,second,third]);
+ await page.evaluate(key=>window.TabulaTableTools.raiseSharedObject(key),first);
+ await expect.poll(order).toEqual([second,third,first]);
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-lot"]').click();
+ await expect.poll(order).toEqual([second,third,first]);
+});
