@@ -40,15 +40,16 @@ function remove(table,id){
  validate(next);return next;
 }
 function active(table){validate(table);return structuredClone(table.tools.find(t=>t.id===table.activeId)??null)}
-// Transitional projection of the existing single card workspace and dice slot.
- // The legacy workspace remains authoritative until both adapters can restore
- // independent instances. Do not copy large live states during UI refresh.
-function fromStandalone({deckId,activeToolId,dice}){
- let table=add(create(),{id:'main-card',kind:'card',definitionId:deckId});
- if(dice||activeToolId.startsWith('dice:')){
-  const definitionId=activeToolId.startsWith('dice:')?activeToolId.slice(5):dice.mode;
-  table=add(table,{id:'main-dice',kind:'dice',definitionId},{activate:activeToolId.startsWith('dice:')});
- }
+// Project the live adapters and parked cards to lightweight menu identities.
+ // Never copy readings or physical poses during a presentation refresh.
+function projectInventory({parkedCards=[],liveId='main-card',livePresent=true,deckId,activeToolId,dice=null,lotPresent=false}){
+ let table=create();
+ for(const t of parkedCards)if(t.id!==liveId)table=add(table,{id:t.id,kind:t.kind,definitionId:t.definitionId},{activate:false});
+ if(livePresent)table=add(table,{id:liveId,kind:'card',definitionId:deckId});
+ const diceActive=activeToolId.startsWith('dice:');
+ if(dice||diceActive)table=add(table,{id:'main-dice',kind:'dice',definitionId:diceActive?activeToolId.slice(5):dice.mode},{activate:diceActive});
+ const lotActive=activeToolId==='lot:draw';
+ if(lotPresent||lotActive)table=add(table,{id:'main-lot',kind:'lot',definitionId:'draw'},{activate:lotActive});
  return table;
 }
 // Store only card-local settings; the cloth, altar, camera and global
@@ -107,5 +108,5 @@ function stockPosition({width,height,cardWidth,cardHeight,occupied=[],inset=18,g
  }
  return {x:100*best.x/width,y:100*best.y/height};
 }
-root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,fromStandalone,cardWorkspace,restoreCardWorkspace,cardSettingKeys,switchCard,stockPosition});
+root.TabulaSharedTable=Object.freeze({create,validate,add,select,update,remove,active,projectInventory,cardWorkspace,restoreCardWorkspace,cardSettingKeys,switchCard,stockPosition});
 })(globalThis);

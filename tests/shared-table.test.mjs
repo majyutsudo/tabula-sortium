@@ -47,15 +47,15 @@ test('round-trip and detached states preserve inventory',()=>{
  assert.throws(()=>M.validate({...t,activeId:'missing'}));
 });
 
-test('standalone projection exposes stable slots and preserves active identity',()=>{
+test('inventory projection exposes stable slots and preserves active identity',()=>{
  const dice={schema:1,mode:'astro',results:[1,4,7]};
- const card=M.fromStandalone({deckId:'builtin',activeToolId:'card:builtin',dice});
- const activeDice=M.fromStandalone({deckId:'builtin',activeToolId:'dice:astro',dice});
+ const card=M.projectInventory({deckId:'builtin',activeToolId:'card:builtin',dice});
+ const activeDice=M.projectInventory({deckId:'builtin',activeToolId:'dice:astro',dice});
  assert.deepEqual(card.tools,activeDice.tools);
  assert.equal(card.activeId,'main-card');
  assert.equal(activeDice.activeId,'main-dice');
- assert.equal(M.fromStandalone({deckId:'builtin',activeToolId:'card:builtin',dice:null}).tools.length,1);
- assert.equal(M.fromStandalone({deckId:'builtin',activeToolId:'dice:normal',dice:null}).activeId,'main-dice');
+ assert.equal(M.projectInventory({deckId:'builtin',activeToolId:'card:builtin',dice:null}).tools.length,1);
+ assert.equal(M.projectInventory({deckId:'builtin',activeToolId:'dice:normal',dice:null}).activeId,'main-dice');
 });
 
 test('card workspaces keep physical readings and local settings separate from tabletop preferences',()=>{
@@ -96,4 +96,23 @@ test('card instance switches save outgoing state and restore target without muta
  assert.equal(first.table.tools.find(t=>t.id==='b').state.state.placed[0].x,80);
  assert.throws(()=>M.switchCard(initial,'a',b,'b',{},b));
  assert.throws(()=>M.switchCard(initial,'a',a,'missing',{}));
+});
+
+test('inventory projection covers empty, parked cards, dice and lots without copying readings',()=>{
+ const parkedCards=[tool('a','card','builtin',{placed:['private-reading']}),tool('b','card','lenormand',{placed:['another-reading']})];
+ const base={parkedCards,liveId:'b',livePresent:true,deckId:'lenormand',dice:{mode:'normal',results:[4]},lotPresent:true};
+ const expected=[{id:'a',kind:'card',definitionId:'builtin'},{id:'b',kind:'card',definitionId:'lenormand'},{id:'main-dice',kind:'dice',definitionId:'normal'},{id:'main-lot',kind:'lot',definitionId:'draw'}];
+ for(const [activeToolId,activeId] of [['card:lenormand','b'],['dice:normal','main-dice'],['lot:draw','main-lot']]){
+  const t=M.projectInventory({...base,activeToolId});
+  assert.deepEqual(t.tools,expected);
+  assert.equal(t.activeId,activeId);
+ }
+ const empty=M.projectInventory({livePresent:false,activeToolId:'empty:'});
+ assert.deepEqual(empty,M.create());
+ const onlyLot=M.projectInventory({livePresent:false,activeToolId:'lot:draw'});
+ assert.deepEqual(onlyLot.tools,[expected[3]]);
+ assert.equal(onlyLot.activeId,'main-lot');
+ const onlyDice=M.projectInventory({livePresent:false,activeToolId:'dice:normal'});
+ assert.deepEqual(onlyDice.tools,[expected[2]]);
+ assert.equal(onlyDice.activeId,'main-dice');
 });

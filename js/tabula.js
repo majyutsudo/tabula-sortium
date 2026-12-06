@@ -6825,7 +6825,7 @@ const activeToolTable=()=>dualSession?.tables?.[dualSession.activeTable]||null;
 let transientLotTool=false;
 const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':null)||(!dualSession&&isDiceTool(mainToolState.id)?mainToolState.id:!dualSession&&!liveCardPresent?'empty:':'card:'+settings.deckId);
 const activeDiceSnapshot=()=>activeToolTable()?.diceSnapshot||(!dualSession?mainToolState.dice:null);
-// Experimental shared surface: independent card and dice state, one active tool.
+// The normal table shares one surface across instruments; additional-table modes remain separate.
 const sharedSurfaceEnabled=()=>!dualSession;
 // The live workspace is authoritative; persist only parked snapshots alongside it.
 let parkedCardTools=TabulaSharedTable.create();
@@ -7269,13 +7269,11 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
  // Read-only inventory projection; existing workspace still owns physical state.
  sharedInventory(){
   if(!sharedSurfaceEnabled())return null;
-  const model=TabulaSharedTable;
-  let inventory=model.create();
-  for(const t of parkedCardTools.tools)if(t.id!==liveCardInstanceId)inventory=model.add(inventory,{id:t.id,kind:t.kind,definitionId:t.definitionId},{activate:false});
-  if(liveCardPresent)inventory=model.add(inventory,{id:liveCardInstanceId,kind:'card',definitionId:settings.deckId});
-  if(mainToolState.dice||isDiceTool(activeToolId()))inventory=model.add(inventory,{id:'main-dice',kind:'dice',definitionId:isDiceTool(activeToolId())?activeToolId().slice(5):mainToolState.dice.mode},{activate:isDiceTool(activeToolId())});
-  if(transientLotTool||window.TabulaLotWorkspace?.isPresent?.())inventory=model.add(inventory,{id:'main-lot',kind:'lot',definitionId:'draw'},{activate:transientLotTool});
-  return inventory;
+  return TabulaSharedTable.projectInventory({
+   parkedCards:parkedCardTools.tools,liveId:liveCardInstanceId,livePresent:liveCardPresent,
+   deckId:settings.deckId,activeToolId:activeToolId(),dice:mainToolState.dice,
+   lotPresent:transientLotTool||window.TabulaLotWorkspace?.isPresent?.()
+  });
  },
  replaceSharedTool(target,snapshot=null){
   const inventory=this.sharedInventory();
