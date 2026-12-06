@@ -1013,10 +1013,11 @@ function refreshToolbarDeckPicker(){
  if(!root||!menu||!button||!name||!source)return;
  const diceActive=document.body.classList.contains('tabula-dice-mode');
  const lotActive=document.body.classList.contains('tabula-lot-mode');
- const selected=diceActive||lotActive?null:source.value;
+ const empty=activeToolId()==='empty:';
+ const selected=diceActive||lotActive||empty?null:source.value;
  const entries=[...source.options];
  const chosen=entries.find(o=>o.value===selected);
- if(lotActive){name.textContent='籤';button.title='使用する道具：籤'}else if(!diceActive){
+ if(empty){name.textContent='占具を選択';button.title='卓に占具を追加する'}else if(lotActive){name.textContent='籤';button.title='使用する道具：籤'}else if(!diceActive){
   name.textContent=chosen?chosen.text.replace(/（.*?枚）/g,'').trim():'デッキを選択';
   button.title='使用デッキ：'+(chosen?.text||'')+'（クリックして変更）';
  }
@@ -1036,7 +1037,7 @@ function refreshToolbarDeckPicker(){
    if(option.value===selected)choice.classList.add('selected');
    choice.addEventListener('click',()=>{
     closeToolbarDeckMenu(true);
-    if(diceActive||lotActive||isIndependentTables()){
+    if(diceActive||lotActive||empty||isIndependentTables()){
      window.TabulaTableTools?.switchTool('card:'+option.value);
      return;
     }
@@ -1068,7 +1069,7 @@ function refreshToolbarDeckPicker(){
    choice.textContent=label;choice.title=active?'操作中：'+label:'操作対象にする：'+label;
    choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.selectSharedTool(tool.id)});
    row.append(choice);
-   if(inventory.tools.length>1){
+   {
     const remove=document.createElement('button');remove.type='button';remove.className='toolbar-deck-option toolbar-shared-remove';
     remove.setAttribute('role','menuitem');remove.tabIndex=-1;remove.dataset.removeSharedTool=tool.id;
     remove.textContent='×';remove.title=label+'を片付ける';remove.setAttribute('aria-label',remove.title);
@@ -3816,7 +3817,7 @@ function readExternalFile(file){
   const validIntros=intros&&typeof intros==='object'&&!Array.isArray(intros)&&Object.keys(intros).length<=100
    &&Object.entries(intros).every(([id,value])=>Object.hasOwn(BUILTIN_DECK_INTROS,id)&&typeof value==='string'&&value.length<=20000);
   const validTool=data.mainToolState===undefined||(data.mainToolState&&typeof data.mainToolState==='object'&&!Array.isArray(data.mainToolState)
-   &&typeof data.mainToolState.id==='string'&&(data.mainToolState.id.startsWith('card:')||DICE_TOOL_IDS.includes(data.mainToolState.id))
+   &&typeof data.mainToolState.id==='string'&&(data.mainToolState.id.startsWith('card:')||DICE_TOOL_IDS.includes(data.mainToolState.id)||data.mainToolState.id==='empty:')
    &&(data.mainToolState.dice==null||data.mainToolState.dice.schema===1));
   let validCreator=true,backupInstruments=[];try{if(data.altarLibrary!==undefined)normalizeAltarLibrary(data.altarLibrary);if(data.creatorProfile!==undefined)TabulaContentIdentity.profile(data.creatorProfile);if(data.spreadPacks!==undefined)TabulaSpreadStore.normalizePackLibrary(data.spreadPacks);if(data.castingLibrary!==undefined)normalizeCastings(data.castingLibrary);if(data.methodPacks!==undefined)normalizeMethodPacks(data.methodPacks);if(data.instrumentSets!==undefined)backupInstruments=TabulaInstrumentStore.library(data.instrumentSets);if(data.lotWorkspace!=null)TabulaInstrumentStore.lotSnapshot(data.lotWorkspace)}catch(e){validCreator=false}
    const valid=validCreator&&(data.environmentLibrary===undefined||validEnvironmentLibrary(data.environmentLibrary))&&validTool&&validIntros&&(data.cardTextOverrides===undefined||validTextMap(data.cardTextOverrides))
@@ -6806,10 +6807,10 @@ const DECK_CAPABILITY_DEFAULTS=Object.freeze({
 const TOOL_STORAGE_KEY='tabula_sortium_main_tool_v1';
 const DICE_TOOL_IDS=['dice:normal','dice:astro','dice:iching','dice:calendar','dice:platonic'];
 const isDiceTool=id=>DICE_TOOL_IDS.includes(id);
-let mainToolState=(()=>{const fallback={id:'card:'+settings.deckId,dice:null};try{const v=JSON.parse(localStorage.getItem(TOOL_STORAGE_KEY));return v&&typeof v.id==='string'&&(isDiceTool(v.id)||v.id.startsWith('card:'))?{id:v.id,dice:v.dice?.schema===1&&DICE_TOOL_IDS.includes('dice:'+v.dice.mode)?v.dice:null}:fallback}catch(e){return fallback}})();
+let mainToolState=(()=>{const fallback={id:'card:'+settings.deckId,dice:null};try{const v=JSON.parse(localStorage.getItem(TOOL_STORAGE_KEY));return v&&typeof v.id==='string'&&(isDiceTool(v.id)||v.id.startsWith('card:')||v.id==='empty:')?{id:v.id,dice:v.dice?.schema===1&&DICE_TOOL_IDS.includes('dice:'+v.dice.mode)?v.dice:null}:fallback}catch(e){return fallback}})();
 const activeToolTable=()=>dualSession?.tables?.[dualSession.activeTable]||null;
 let transientLotTool=false;
-const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':null)||(!dualSession&&isDiceTool(mainToolState.id)?mainToolState.id:'card:'+settings.deckId);
+const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':null)||(!dualSession&&isDiceTool(mainToolState.id)?mainToolState.id:!dualSession&&!liveCardPresent?'empty:':'card:'+settings.deckId);
 const activeDiceSnapshot=()=>activeToolTable()?.diceSnapshot||(!dualSession?mainToolState.dice:null);
 // Experimental shared surface: independent card and dice state, one active tool.
 const sharedSurfaceEnabled=()=>!dualSession;
@@ -6968,6 +6969,7 @@ function syncSharedSurface(){
  for(const id of ['retainedCardLayer','retainedStockLayer'])if($(id))$(id).hidden=!shared;
  document.body.classList.toggle('tabula-shared-surface',shared);
  document.body.classList.toggle('tabula-shared-no-card',shared&&!liveCardPresent);
+ document.body.classList.toggle('tabula-empty-table',shared&&activeToolId()==='empty:');
  document.body.classList.toggle('tabula-shared-dice-present',shared&&!!mainToolState.dice?.poses?.some(p=>p.visible));
  const passive=shared&&(!liveCardPresent||!activeToolId().startsWith('card:'));
  for(const id of ['zone','deck','deckCount','removedPile','shuffleLayer']){const el=$(id);if(el)el.inert=passive;}
@@ -7268,24 +7270,30 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   const inventory=this.sharedInventory(),target=inventory?.tools.find(t=>t.id===instanceId);
   if(!target)return false;
   const cards=inventory.tools.filter(t=>t.kind==='card');
-  if(inventory.tools.length===1)return false;
+  
   if(!confirm(label+'を卓から片付けます。現在の配札・出目・抽出結果は失われます。続けますか？'))return false;
   if(target.kind==='lot'){
-   if(transientLotTool&&!this.switchTool(liveCardPresent?'card:'+settings.deckId:'dice:'+mainToolState.dice.mode))return false;
+   if(transientLotTool){
+    if(!window.TabulaLotWorkspace?.leave())return false;
+    transientLotTool=false;
+    mainToolState.id=liveCardPresent?'card:'+settings.deckId:mainToolState.dice?'dice:'+mainToolState.dice.mode:'empty:';
+    notifyTool();storeMainTool();
+   }
    if(!window.TabulaLotWorkspace?.removeFromTable?.())return false;
    notifyTool();setStatus('籤を片付けました。');return true;
   }
   if(target.kind==='dice'){
-   if(!liveCardPresent&&!transientLotTool&&!this.switchTool('lot:draw'))return false;
+   if(!liveCardPresent&&!transientLotTool&&window.TabulaLotWorkspace?.isPresent?.()&&!this.switchTool('lot:draw'))return false;
    const before=mainToolState;
-   mainToolState={id:'card:'+settings.deckId,dice:null};
+   mainToolState={id:liveCardPresent?'card:'+settings.deckId:'empty:',dice:null};
    if(!storeMainTool()){mainToolState=before;return false}
    notifyTool();setStatus('ダイスを片付けました。');return true;
   }
   if(instanceId===liveCardInstanceId&&cards.length===1){
    const fallback=inventory.tools.find(t=>t.kind==='dice')||inventory.tools.find(t=>t.kind==='lot');
-   if(inventory.activeId===instanceId&&!this.selectSharedTool(fallback.id))return false;
+   if(fallback&&inventory.activeId===instanceId&&!this.selectSharedTool(fallback.id))return false;
    liveCardPresent=false;
+   if(!fallback){mainToolState.id='empty:';storeMainTool()}
    if(!saveLocal()){liveCardPresent=true;notifyTool();return false}
    clearTableUndo();retainedCardUndo.delete(instanceId);notifyTool();setStatus('カードデッキを片付けました。');return true;
   }
@@ -7310,7 +7318,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
  diceTableScale(){return sharedSurfaceEnabled()?zoom:1},
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
  saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;return dualSave()}else{mainToolState.dice=snapshot;syncSharedSurface();return storeMainTool()}},
- updateCard(id){if(transientLotTool||isDiceTool(activeToolId()))return;const t=activeToolTable();if(t)t.toolId='card:'+id;else{mainToolState.id='card:'+id;storeMainTool()}},
+ updateCard(id){if(transientLotTool||isDiceTool(activeToolId())||activeToolId()==='empty:')return;const t=activeToolTable();if(t)t.toolId='card:'+id;else{mainToolState.id='card:'+id;storeMainTool()}},
  switchTool(target,{replaceDice=false,snapshot=null}={}){
   if(target==='lot:draw'){
    if(transientLotTool)return true;
@@ -7319,7 +7327,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
    if(isDiceTool(previous)&&window.TabulaDiceWorkspace?.isContextReady?.()){mainToolState.dice=(window.TabulaDiceTable.parkForSwitch?.()||window.TabulaDiceTable.snapshot());storeMainTool()}
    window.TabulaLotWorkspace?.rememberPrevious(previous);transientLotTool=true;switchToolAltarVisibility(previous,target);notifyTool();return true;
   }
-  if(transientLotTool){if(!window.TabulaLotWorkspace?.leave())return false;if(!(isDiceTool(target)||target.startsWith('card:')))return false;const underlying=window.TabulaLotWorkspace.previous();if(target===underlying&&!replaceDice){transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);notifyTool();return true;}transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);const ok=this.switchTool(target,{replaceDice,snapshot});if(!ok){transientLotTool=true;switchToolAltarVisibility(underlying,'lot:draw');notifyTool()}return ok;}
+  if(transientLotTool){if(!window.TabulaLotWorkspace?.leave())return false;if(!(isDiceTool(target)||target.startsWith('card:')))return false;const underlying=window.TabulaLotWorkspace.previous();if(target===underlying&&!replaceDice&&(!target.startsWith('card:')||liveCardPresent)){transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);notifyTool();return true;}transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);const ok=this.switchTool(target,{replaceDice,snapshot});if(!ok){transientLotTool=true;switchToolAltarVisibility(underlying,'lot:draw');notifyTool()}return ok;}
   if(!(isDiceTool(target)||target.startsWith('card:')))return false;
   const previous=activeToolId();if(previous===target&&!replaceDice)return true;
   if(dualBusy())return false;
