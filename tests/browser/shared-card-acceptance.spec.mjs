@@ -298,6 +298,12 @@ test('full backup round trip preserves retained decks, active instance, settled 
  await expect.poll(()=>page.evaluate(()=>window.TabulaLotWorkspace.preferencesBusy())).toBe(false);
  const drawn=await lot();
  await select(lenId);
+ const stackOrder=()=>page.evaluate(()=>window.TabulaTableTools.sharedObjectOrder());
+ const initialOrder=await stackOrder();
+ expect(initialOrder).toHaveLength(3);
+ await page.evaluate(key=>window.TabulaTableTools.raiseSharedObject(key),initialOrder[0]);
+ const expectedOrder=[...initialOrder.slice(1),initialOrder[0]];
+ await expect.poll(stackOrder).toEqual(expectedOrder);
  const ids=await inventory();
  expect(ids).toContain('main-lot');
  const settingsToggle=page.locator('aside .section').filter({has:page.locator('#exportAll')}).locator('.section-toggle');
@@ -311,6 +317,7 @@ test('full backup round trip preserves retained decks, active instance, settled 
  const stream=await download.createReadStream();
  let raw='';for await(const chunk of stream)raw+=chunk.toString();
  const backup=JSON.parse(raw);
+ expect(backup.workspace.sharedObjectOrder).toEqual(expectedOrder);
  expect(backup.workspace.retainedCards.liveId).toBe(lenId);
  expect(backup.workspace.retainedCards.tools.find(t=>t.id==='main-card').state.state.placed).toEqual(tarot);
  expect(backup.workspace.state.placed).toEqual(len);
@@ -342,6 +349,7 @@ test('full backup round trip preserves retained decks, active instance, settled 
  await expect(page.locator('#quickDeal')).toBeVisible();
  await expect.poll(inventory).toEqual(ids);
  await expect.poll(active).toBe(lenId);
+ await expect.poll(stackOrder).toEqual(expectedOrder);
  expect((await reading(page)).state.placed).toEqual(len);
  await select('main-card');
  expect((await reading(page)).state.placed).toEqual(tarot);
@@ -353,6 +361,7 @@ test('full backup round trip preserves retained decks, active instance, settled 
  await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
  expect((await lot()).state).toEqual(drawn.state);
  expect((await lot()).opened).toEqual(drawn.opened);
+ await expect.poll(stackOrder).toEqual(expectedOrder);
 });
 
 test('shared card scale is preserved by deck addition, spread selection and instance switching',async({page})=>{
@@ -483,7 +492,7 @@ test('physical tabletop identities survive card adapter switches and lot redraws
  await expect(paper).toHaveAttribute('data-table-object-key',lotKey);
 });
 
-test('shared object order follows additions and survives switching and redraws',async({page})=>{
+test('shared object order follows additions and survives switching, redraws and reload',async({page})=>{
  await page.goto('/table.html');
  const order=()=>page.evaluate(()=>window.TabulaTableTools.sharedObjectOrder());
  await expect(page.locator('#quickDeal')).toBeEnabled();
@@ -513,6 +522,23 @@ test('shared object order follows additions and survives switching and redraws',
  await page.locator('#toolbarDeckButton').click();
  await page.locator('[data-tool-instance-id="main-lot"]').click();
  await expect.poll(order).toEqual([second,third,first]);
+ expect((await reading(page)).sharedObjectOrder).toEqual([second,third,first]);
+ await page.reload();
+ await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
+ await expect.poll(order).toEqual([second,third,first]);
+ const z=key=>page.evaluate(key=>Number(getComputedStyle([...document.querySelectorAll('[data-table-object-key]')].find(n=>n.dataset.tableObjectKey===key)).zIndex),key);
+ expect(await z(first)).toBeGreaterThan(await z(third));
+ expect(await z(third)).toBeGreaterThan(await z(second));
+ await page.locator('#toolbarDeckButton').click();
+ await page.locator('[data-tool-instance-id="main-card"]').click();
+ await page.locator('#toolbarDeckButton').click();
+ page.once('dialog',d=>d.accept());
+ await page.locator('[data-remove-shared-tool="main-lot"]').click();
+ await expect.poll(order).toEqual([third,first]);
+ expect((await reading(page)).sharedObjectOrder).toEqual([third,first]);
+ await page.reload();
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ await expect.poll(order).toEqual([third,first]);
 });
 
 test('mixed flat objects use one stacking context and rendered order',async({page})=>{
