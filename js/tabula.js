@@ -1037,6 +1037,7 @@ function refreshToolbarDeckPicker(){
    if(option.value===selected)choice.classList.add('selected');
    choice.addEventListener('click',()=>{
     closeToolbarDeckMenu(true);
+    if(inventory){window.TabulaTableTools.replaceSharedTool('card:'+option.value);return;}
     if(diceActive||lotActive||empty||isIndependentTables()){
      window.TabulaTableTools?.switchTool('card:'+option.value);
      return;
@@ -1050,8 +1051,8 @@ function refreshToolbarDeckPicker(){
   }
  }
  const inventory=window.TabulaTableTools?.sharedInventory();
- if(inventory){
-  heading('卓上の占具');
+ if(inventory?.tools.length){
+  heading(inventory.tools.length>1?'卓上の占具':'現在の占具');
   const cardCount=inventory.tools.filter(t=>t.kind==='card').length;
   const diceNames={normal:'ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス',platonic:'プラトンダイス'};
   const counts=new Map(),ordinals=new Map();
@@ -1078,16 +1079,8 @@ function refreshToolbarDeckPicker(){
    }
    menu.append(row);
   }
-  heading('カードデッキを追加');
-  for(const option of entries.filter(o=>o.value!=='simple'&&!o.value.startsWith('instrument:'))){
-   const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
-   choice.setAttribute('role','menuitem');choice.tabIndex=-1;choice.dataset.addSharedCard=option.value;
-   choice.textContent='＋ '+option.text;
-   choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.addSharedCard(option.value)});
-   menu.append(choice);
-  }
  }
- appendDeckGroup(inventory?'現在のデッキを交換':'TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
+ appendDeckGroup(inventory?(empty?'使用する占具':'占具を交換'):'TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
   const tools=TabulaToolCapabilities.menuTools({additionalTable:!!dualSession});
   if(tools.length)heading('その他の占具');
@@ -1097,11 +1090,32 @@ function refreshToolbarDeckPicker(){
    choice.setAttribute('role',direct?'menuitemradio':'menuitem');choice.tabIndex=-1;
    if(direct){choice.setAttribute('aria-checked',String(active));if(active)choice.classList.add('selected')}
    choice.textContent=active&&spec.activeLabel?spec.activeLabel:spec.label;
-   choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);if(!direct||!active)window.TabulaToolWorkspace?.select(profile.kind)});
+   choice.addEventListener('click',()=>{
+    closeToolbarDeckMenu(true);
+    if(!inventory){if(!direct||!active)window.TabulaToolWorkspace?.select(profile.kind);return}
+    if(profile.kind==='dice')window.TabulaDiceWorkspace.chooseSet((target,snapshot)=>window.TabulaTableTools.replaceSharedTool(target,snapshot));
+    else if(!active)window.TabulaTableTools.replaceSharedTool('lot:draw');
+   });
    menu.append(choice);
   }
  }
  appendDeckGroup('ユーザー作成占具',entries.filter(o=>o.value!=='simple'&&!standardIds.has(o.value)));
+ if(inventory){
+  const group=document.createElement('details');group.className='toolbar-add-tools';
+  const summary=document.createElement('summary');summary.textContent=empty?'カードを追加':'＋ 別の占具を追加…';group.append(summary);
+  for(const option of entries.filter(o=>o.value!=='simple')){
+   const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.dataset.addSharedCard=option.value;
+   choice.textContent='＋ '+option.text;choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.addSharedCard(option.value)});group.append(choice);
+  }
+  if(!empty&&!inventory.tools.some(t=>t.kind==='dice')){
+   const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.textContent='＋ ダイスを追加…';choice.onclick=()=>{closeToolbarDeckMenu(true);window.TabulaDiceWorkspace.chooseSet()};group.append(choice);
+  }
+  if(!empty&&!inventory.tools.some(t=>t.kind==='lot')){
+   const choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';choice.textContent='＋ 籤を追加';choice.onclick=()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.switchTool('lot:draw')};group.append(choice);
+  }
+  // Empty tables already have one unambiguous selection list.
+  if(!empty)menu.append(group);
+ }
 }
 function closeToolbarDeckMenu(restoreFocus=false){
  const root=$('toolbarDeckPicker'),menu=$('toolbarDeckMenu'),button=$('toolbarDeckButton');
@@ -7264,14 +7278,34 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   if(transientLotTool||window.TabulaLotWorkspace?.isPresent?.())inventory=model.add(inventory,{id:'main-lot',kind:'lot',definitionId:'draw'},{activate:transientLotTool});
   return inventory;
  },
+ replaceSharedTool(target,snapshot=null){
+  const inventory=this.sharedInventory();
+  if(!inventory)return this.switchTool(target,{replaceDice:target.startsWith('dice:'),snapshot});
+  if(storageOperationBusy()||drag||TabulaObjectView.windowHost().any()||workspaceRestoreFailed)return false;
+  const previous=inventory.tools.find(t=>t.id===inventory.activeId),kind=target.split(':')[0];
+  if(previous&&previous.kind===kind){
+   if(kind==='lot')return true;
+   return this.switchTool(target,{replaceDice:kind==='dice',snapshot});
+  }
+  // Selecting an already present singleton switches focus rather than destroying it.
+  const existing=inventory.tools.find(t=>t.kind===kind&&kind!=='card');
+  if(existing)return this.selectSharedTool(existing.id);
+  if(previous&&!confirm('現在の占具を交換します。配札・出目・抽出結果は失われます。続けますか？'))return false;
+  // Install the target before removing the outgoing instrument.
+  if(!(kind==='card'&&previous&&inventory.tools.some(t=>t.kind==='card')
+    ?this.addSharedCard(target.slice(5))
+    :this.switchTool(target,{replaceDice:kind==='dice',snapshot})))return false;
+  if(previous&&!this.removeSharedTool(previous.id,'現在の占具',{confirmed:true}))return false;
+  return true;
+ },
  addSharedCard(definitionId){if(!liveCardPresent)return this.switchTool('card:'+definitionId);return activateRetainedCard('card-'+TabulaContentIdentity.uuid(),definitionId)},
- removeSharedTool(instanceId,label='占具'){
+ removeSharedTool(instanceId,label='占具',{confirmed=false}={}){
   if(!sharedSurfaceEnabled()||storageOperationBusy()||drag||TabulaObjectView.windowHost().any()||workspaceRestoreFailed)return false;
   const inventory=this.sharedInventory(),target=inventory?.tools.find(t=>t.id===instanceId);
   if(!target)return false;
   const cards=inventory.tools.filter(t=>t.kind==='card');
   
-  if(!confirm(label+'を卓から片付けます。現在の配札・出目・抽出結果は失われます。続けますか？'))return false;
+  if(!confirmed&&!confirm(label+'を卓から片付けます。現在の配札・出目・抽出結果は失われます。続けますか？'))return false;
   if(target.kind==='lot'){
    if(transientLotTool){
     if(!window.TabulaLotWorkspace?.leave())return false;
