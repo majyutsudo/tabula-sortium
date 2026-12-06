@@ -2538,6 +2538,7 @@ function renderTablePiles(zone,m){
        setStatus(count+'枚を重ねて束を作りました。');
       }else if(destination){
        TabulaTablePiles.transfer(state,pile.id,destination,count);
+       raiseSharedObject(TabulaSharedTable.objectKey(liveCardInstanceId,'pile',destination));
        pileTakeCounts.delete(pile.id);
        setStatus('上から'+count+'枚を別の束に重ねました。');
       }else if(count>1){
@@ -2601,11 +2602,11 @@ function renderTablePiles(zone,m){
    const position=ev=>tablePoint(centerX+ev.clientX-sx,centerY+ev.clientY-sy);
    const move=ev=>{
     if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;
-    moved=true;clearSelectionForMove();
+    if(!moved){moved=true;clearSelectionForMove();if(pile.cards.length)el.classList.add('pile-drag-active')}
     const pt=position(ev);el.style.left=pt.x+'%';el.style.top=pt.y+'%';
     showPileDropTarget(pile.cards.length?pileOverlapDestination(zone,el):null);
    };
-   const clear=()=>{clearPileDropTarget();untrack()};
+   const clear=()=>{clearPileDropTarget();el.classList.remove('pile-drag-active');untrack()};
    const end=ev=>{
     clear();
     if(!moved){
@@ -2640,6 +2641,8 @@ function renderTablePiles(zone,m){
       }
      }
     }
+    // Raise the surviving physical pile only after a successful move.
+    if(pile.cards.length||destination)raiseSharedObject(TabulaSharedTable.objectKey(liveCardInstanceId,'pile',destination||pile.id));
     commitTableChange();
    };
    const cancel=()=>{clear();render()};

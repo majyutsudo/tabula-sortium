@@ -270,7 +270,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
   root.TabulaObjectDrag.bind(a,{area:()=>wrap,enabled:()=>active&&!busy&&!rotating&&!inspecting,accept:e=>ref.kind!=='bundle'||!!e.target.closest('.table-pile-handle'),onStart:clearSelectionForMove,preview:p=>{showPosition(p);intent.update()},commit:p=>{
    const target=intent.finish();
    if(target){
-    try{const result=S.stackObjects(state,ref,target.ref,target.position());state=result.state;selectedId=null;paint();root.TabulaTableTools.lotStatus('籤を重ねて束にしました。')}
+    try{const result=S.stackObjects(state,ref,target.ref,target.position());state=result.state;selectedId=null;paint();root.TabulaTableTools.raiseSharedObject(root.TabulaSharedTable.objectKey('main-lot','bundle',result.id));root.TabulaTableTools.lotStatus('籤を重ねて束にしました。')}
     catch(e){restorePosition();root.TabulaTableTools.lotStatus('束を作れませんでした：'+e.message)}
    }else{commit(p);root.TabulaTableTools.raiseSharedObject(a.dataset.tableObjectKey)}
   },cancel:()=>{intent.clear();restorePosition()},min:4,max:96});
@@ -342,9 +342,11 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
     try{
      const pose=displayed.get('bundle:'+bundle.id).position();
      const result=S.withdrawBundle(state,bundle.id,{...old.last,angle:pose.angle},index+1);
-     if(target){const merged=S.stackObjects(result.state,{kind:result.kind,id:result.id},target.ref,target.position());state=merged.state;selectedId=null}
+     let raised=result;
+     if(target){const merged=S.stackObjects(result.state,{kind:result.kind,id:result.id},target.ref,target.position());state=merged.state;selectedId=null;raised=merged}
      else{state=result.state;selectedId=null}
      paint();
+     root.TabulaTableTools.raiseSharedObject(root.TabulaSharedTable.objectKey('main-lot',raised.kind==='object'?'paper':'bundle',raised.id));
     }catch(err){root.TabulaTableTools.lotStatus(err.message);paint()}
    };
    sheet.addEventListener('pointerleave',()=>{if(start&&!start.moved)clear()});
