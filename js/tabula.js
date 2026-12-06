@@ -1080,10 +1080,10 @@ function refreshToolbarDeckPicker(){
    menu.append(row);
   }
  }
- appendDeckGroup(inventory?(empty?'使用する占具':'占具を交換'):'TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
+ appendDeckGroup(inventory?(empty?'占具を選択':'占具を交換'):'TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
   const tools=TabulaToolCapabilities.menuTools({additionalTable:!!dualSession});
-  if(tools.length)heading('その他の占具');
+  if(tools.length&&!inventory)heading('その他の占具');
   for(const profile of tools){
    const spec=profile.selection,active=profile.kind==='dice'?diceActive:profile.kind==='lot'?lotActive:false;
    const direct=spec.mode==='direct',choice=document.createElement('button');choice.type='button';choice.className='toolbar-deck-option';
