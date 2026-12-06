@@ -97,9 +97,14 @@ function combinedCardWorkspace({settings,state,customIds=[],zoom,combined}){
  const reading=structuredClone(state),registry=structuredClone(combined);
  // Geometry and per-list storage limits remain those of the current UI.
  if(reading?.kind&&reading.kind!=='card'||!root.TabulaStorage.validateReading(reading))throw Error('Invalid combined reading');
- const slots=Array.from({length:80},(_,i)=>({id:String(i),x:50,y:50}));
- root.TabulaCardBridge.combinedStable(reading,slots,{id:registry.id,sources:registry.sources});
+ // Runtime storage validates the actual reading directly. The diagnostic
+ // bridge projects it into a second engine representation for tests only.
+ // It is not required for saving or operating a live combined workspace.
  root.TabulaPhysicalIdentity.combinedInventory(reading,registry.sources);
+ for(const source of registry.sources){
+  const p=source.presentation;
+  if(!p||typeof p.definitionId!=='string'||!p.definitionId.trim()||typeof p.backTone!=='string'||!p.backTone.trim()||typeof p.appearance!=='string'||!p.appearance.trim())throw Error('Invalid combined source presentation');
+ }
  const localSettings=Object.fromEntries(cardSettingKeys.filter(key=>Object.hasOwn(settings,key)).map(key=>[key,structuredClone(settings[key])]));
  return {settings:localSettings,state:reading,customIds:structuredClone(customIds),zoom,combined:registry};
 }

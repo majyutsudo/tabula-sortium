@@ -31,3 +31,8 @@ test('combined workspace rejects invalid physical membership and checkpoint',()=
  const checkpoint=fresh();checkpoint.state.dealCheckpoint=[{...checkpoint.state.placed[0],sourceDeck:'b'}];assert.throws(()=>M.combinedCardWorkspace(checkpoint));
  const valid=fresh();valid.state.dealCheckpoint=valid.state.placed.map(c=>({...c}));assert.equal(M.combinedCardWorkspace(valid).state.dealCheckpoint.length,3);
 });
+
+test('live combined workspace does not require the diagnostic card bridge',()=>{
+ const bridge=globalThis.TabulaCardBridge;
+ try{delete globalThis.TabulaCardBridge;assert.equal(M.combinedCardWorkspace(fresh()).state.placed.length,3);const broken=fresh();broken.combined.sources[0].presentation=null;assert.throws(()=>M.combinedCardWorkspace(broken));}finally{globalThis.TabulaCardBridge=bridge}
+});
