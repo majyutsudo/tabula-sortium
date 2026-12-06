@@ -3398,6 +3398,7 @@ function environmentDice(dice,id){
  return portableDiceSettings(dice,{allowEmptyPreset:true});
 }
 function environmentTool(id,dice,deckId){
+ if(id==='empty:')return {id,dice:null};
  if(isDiceTool(id))return {id,dice:environmentDice(dice,id)};
  return {id:'card:'+deckId,dice:null};
 }
@@ -3525,8 +3526,8 @@ function captureEnvironment(){
  const ordinary=dualSession?(dualSingleBackup||JSON.parse(localStorage.getItem(KEY)||'null')):null;
  const mainSettings=environmentSettings(ordinary?.settings||{...settings,cardSize:zoom,candles:altarCandles()});
  const main=ordinary?.state||state;
- const stock=[...main.deck,...main.placed,...(main.removed||[]),...(main.tablePiles||[]).flatMap(p=>p.cards)].map(c=>c.id).sort();
  const mainTool=environmentTool(mainToolState.id,!dualSession&&liveDice||mainToolState.dice,mainSettings.deckId);
+ const stock=mainTool.id==='empty:'?[]:[...main.deck,...main.placed,...(main.removed||[]),...(main.tablePiles||[]).flatMap(p=>p.cards)].map(c=>c.id).sort();
  let extra=null;
  if(multi){
   if(dualSession){
@@ -3641,12 +3642,13 @@ function environmentStock(ids,config){
 function prepareEnvironment(data){
  if(!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings))throw Error('作業環境の設定が不正です。');
  const config=createDefaultSettings(environmentSettings(data.settings));
- const deck=environmentStock(data.stock,config);
- if(!deck.length)throw Error('メインのデッキ構成が不正です。');
  const mainTool=environmentTool(data.mainTool?.id,data.mainTool?.dice,config.deckId);
+ const deck=environmentStock(data.stock,config);
+ if(mainTool.id==='empty:'?deck.length!==0:!deck.length)throw Error('メインのデッキ構成が不正です。');
  const ordinary={schemaVersion:STORAGE_SCHEMA_VERSION,environmentStart:true,settings:config,
   state:{deck,placed:[],removed:[],tablePiles:[],selected:null,cutStage:null,dealCheckpoint:null,completionShown:false},
-  customIds:config.pool==='custom'?data.stock.slice():customIds,recipes,recipeId};
+  customIds:config.pool==='custom'?data.stock.slice():customIds,recipes,recipeId,
+  ...(mainTool.id==='empty:'?{retainedCards:{schema:1,liveId:'main-card',livePresent:false,tools:[]}}:{})};
  const extra=data.extra;
  if(extra==null)return {ordinary,mainTool,workspace:null,restoreDouble:false};
  if(!['double','single-shared','independent'].includes(extra.kind)||
@@ -3655,8 +3657,9 @@ function prepareEnvironment(data){
  const independent=extra.kind==='independent';
  const stockFor=(ids,t)=>environmentStock(ids,{...config,...t.savedSettings,spread:t.spread,deckId:independent?t.deckId:config.deckId});
  const idsA=stockFor(extra.idsA,t1).map(c=>c.id),idsB=stockFor(extra.idsB,t2).map(c=>c.id);
- const expectsB=extra.kind==='double'||independent&&!isDiceTool(t2.toolId);
- if((expectsB&&!idsB.length)||(!expectsB&&idsB.length)||(!idsA.length&&!(independent&&isDiceTool(t1.toolId))))throw Error('追加卓の山札が不正です。');
+ const expectsA=!independent||(!isDiceTool(t1.toolId)&&t1.toolId!=='empty:');
+ const expectsB=extra.kind==='double'||independent&&!isDiceTool(t2.toolId)&&t2.toolId!=='empty:';
+ if((expectsA!==!!idsA.length)||(expectsB!==!!idsB.length))throw Error('追加卓の山札が不正です。');
  const workspace=TabulaMultiWorkspace.table(TabulaMultiWorkspace.create(idsA,idsB),'table2',t2.name);
  Object.assign(workspace.tables.table1,t1);Object.assign(workspace.tables.table2,t2);
  if(extra.kind!=='double')workspace.workspaceKind=extra.kind;
@@ -7640,7 +7643,7 @@ function independentTableWorkspace(selectedTool=$('independentDeckSelect').value
 }
 function canEnterLegacyTable(){
  if(dualSession)return true;
- if(serializeRetainedCards()?.tools.length||mainToolState.dice){setStatus('複数占具を保持中は追加卓・ダブルデッキを開始できません。必要ならバックアップを保存してから占具を片付けてください。');return false}
+ if(serializeRetainedCards()?.tools.length||mainToolState.dice||window.TabulaLotWorkspace?.isPresent?.()){setStatus('追加卓・ダブルデッキに対応していない占具を保持しています。必要ならバックアップを保存してから占具を片付けてください。');return false}
  return true;
 }
 function beginIndependentTable(){
