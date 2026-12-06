@@ -3180,7 +3180,8 @@ body.tabula-shared-surface.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-
 body.tabula-shared-no-card #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile,#deckCount,#retainedCardLayer,#retainedStockLayer){display:none!important}
 
 /* An empty table has no instrument-specific commands, but retains the altar and camera. */
-body.tabula-empty-table :is(.table-shortcuts,.table-active-recipe,.table-action-settings,#spreadQuickSelect,#spreadInfoButton,#inspectCards,#newSessionStandalone,#placementTools,#operations,#liveResults,#toggleResults,#spreadNotebook,#cardGalleryOpen,#dualToggle,#dualModeBar){display:none!important}
+body.tabula-empty-table :is(.table-shortcuts,.table-active-recipe,.table-action-settings,#spreadQuickSelect,#spreadInfoButton,#inspectCards,#newSessionStandalone,#placementTools,#operations,#liveResults,#spreadNotebook,#cardGalleryOpen,#dualToggle,#dualModeBar){display:none!important}
 body.tabula-empty-table #instrumentChoiceSection .instrument-preparation{display:none!important}
 
-body.tabula-empty-table :is(.table-utility-actions,.results-toggle-bar,.info,#quickSnapshotSave,#printPlacement){display:none!important}
+body.tabula-empty-table :is(.table-utility-actions,.info){display:none!important}
+body.tabula-empty-table :is(#toggleResults,#quickSnapshotSave,#printPlacement):disabled{opacity:.33;filter:grayscale(1);cursor:not-allowed;box-shadow:none}
