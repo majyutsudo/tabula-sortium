@@ -1080,7 +1080,7 @@ function refreshToolbarDeckPicker(){
    menu.append(row);
   }
  }
- appendDeckGroup(inventory?(empty?'占具を選択':'占具を交換'):'TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
+ appendDeckGroup(empty?'占具を選択':inventory?'占具を交換':'TABULA DECKS',entries.filter(o=>standardIds.has(o.value)));
  if(!button.disabled){
   const tools=TabulaToolCapabilities.menuTools({additionalTable:!!dualSession});
   if(tools.length&&!inventory)heading('その他の占具');
@@ -7026,8 +7026,9 @@ function syncSharedSurface(){
  const shared=sharedSurfaceEnabled();
  for(const id of ['retainedCardLayer','retainedStockLayer'])if($(id))$(id).hidden=!shared;
  document.body.classList.toggle('tabula-shared-surface',shared);
- document.body.classList.toggle('tabula-shared-no-card',shared&&!liveCardPresent);
- document.body.classList.toggle('tabula-empty-table',shared&&activeToolId()==='empty:');
+ const empty=activeToolId()==='empty:';
+ document.body.classList.toggle('tabula-shared-no-card',empty||(shared&&!liveCardPresent));
+ document.body.classList.toggle('tabula-empty-table',empty);
  document.body.classList.toggle('tabula-shared-dice-present',shared&&!!mainToolState.dice?.poses?.some(p=>p.visible));
  const passive=shared&&(!liveCardPresent||!activeToolId().startsWith('card:'));
  for(const id of ['zone','deck','deckCount','removedPile','shuffleLayer']){const el=$(id);if(el)el.inert=passive;}
@@ -7620,12 +7621,13 @@ function independentTableWorkspace(selectedTool=$('independentDeckSelect').value
  const deckId=isDice?'builtin':selectedTool,pool=isDice?'all':independentPoolChoice;
  const registered=deckLibrary.find(d=>d.id===deckId);
  const idsB=isDice?[]:cardsForPool(deckId,pool,independentCustomIds).map(c=>c.id);
- const physical=[...state.deck,...state.placed,...(state.removed||[]),...(state.tablePiles||[]).flatMap(p=>p.cards)],idsA=physical.map(c=>c.id);
- if((!isDice&&!idsB.length)||!idsA.length||new Set(idsA).size!==idsA.length)throw Error('山札のカード構成を確認してください。');
+ const mainHasCards=activeToolId().startsWith('card:')&&liveCardPresent;
+ const physical=mainHasCards?[...state.deck,...state.placed,...(state.removed||[]),...(state.tablePiles||[]).flatMap(p=>p.cards)]:[],idsA=physical.map(c=>c.id);
+ if((!isDice&&!idsB.length)||(mainHasCards&&!idsA.length)||new Set(idsA).size!==idsA.length)throw Error('山札のカード構成を確認してください。');
  const w=TabulaMultiWorkspace.table(TabulaMultiWorkspace.create(idsA,idsB,{spread:settings.spread}),'table2','追加卓Ⅰ');
  const own=c=>({...c,instanceId:'A:'+c.id,sourceDeck:'A'});
- w.workspaceKind='independent';w.piles.A=state.deck.map(own);
- Object.assign(w.tables.table1,{name:'メイン卓',placed:state.placed.map(own),removed:(state.removed||[]).map(own),tablePiles:(state.tablePiles||[]).map(p=>({...dualClone(p),cards:p.cards.map(own)})),spread:settings.spread,cardSize:zoom,toolId:activeToolId(),diceSnapshot:activeDiceSnapshot(),deckId:settings.deckId||'builtin',pool:settings.pool,color:settings.color,clothFigure:settings.clothFigure,clothFigureSize:settings.clothFigureSize,altar:!!settings.altar,candles:dualClone(altarCandles()),savedSettings:dualClone(settings)});
+ w.workspaceKind='independent';w.piles.A=mainHasCards?state.deck.map(own):[];
+ Object.assign(w.tables.table1,{name:'メイン卓',placed:mainHasCards?state.placed.map(own):[],removed:mainHasCards?(state.removed||[]).map(own):[],tablePiles:mainHasCards?(state.tablePiles||[]).map(p=>({...dualClone(p),cards:p.cards.map(own)})):[],spread:mainHasCards?settings.spread:'free',cardSize:zoom,toolId:activeToolId(),diceSnapshot:activeDiceSnapshot(),deckId:settings.deckId||'builtin',pool:settings.pool,color:settings.color,clothFigure:settings.clothFigure,clothFigureSize:settings.clothFigureSize,altar:!!settings.altar,candles:dualClone(altarCandles()),savedSettings:dualClone(settings)});
  const extraSettings=dualClone(settings);
  rememberAltarVisibility(activeToolId(),extraSettings);applyToolAltarVisibility(isDice?selectedTool:'card:'+deckId,extraSettings);
  extraSettings.deckId=deckId;extraSettings.pool=pool;
@@ -7689,6 +7691,7 @@ function sharedTableWorkspace(){
  return w;
 }
 function beginSharedTable(){
+ if(!activeToolId().startsWith('card:')){setStatus('共有する山札を先に選択してください。');return}
  if(!canEnterLegacyTable()||dualBusy())return;
  if(dualSession){if(isSharedTables())dualSwitchTable('table2');else setStatus('二組のデッキを保管してから、共有卓を利用してください。');return}
  if(storedExtraWorkspace()){setStatus('追加卓を再開するか、片付けてください。');return}
@@ -7834,6 +7837,7 @@ function storedExtraWorkspace(){
 }
 function toolLabelForTable(table){
  const id=table?.toolId||'card:'+(table?.deckId||settings.deckId);
+ if(id==='empty:')return '占具なし';
  const diceNames={'dice:normal':'ダイス','dice:astro':'アストロダイス','dice:iching':'易占ダイス','dice:calendar':'暦占ダイス','dice:platonic':'プラトンダイス'};
  if(diceNames[id])return diceNames[id];
  const deckId=id.startsWith('card:')?id.slice(5):'builtin';
@@ -7867,9 +7871,9 @@ function refreshWorkspaceSwitcher(){
 let tableAddExpanded=false;
 function updateTableAddPanel(){
  const active=!!dualSession,stored=!active&&storedExtraWorkspace(),available=!active&&!stored;
- const dice=isDiceTool(activeToolId()),modeSelect=$('tableAddMode');
- for(const option of modeSelect.options)option.disabled=dice&&option.value!=='independent';
- if(dice&&modeSelect.value!=='independent')modeSelect.value='independent';
+ const noCards=!activeToolId().startsWith('card:'),modeSelect=$('tableAddMode');
+ for(const option of modeSelect.options)option.disabled=noCards&&option.value!=='independent';
+ if(noCards&&modeSelect.value!=='independent')modeSelect.value='independent';
  const mode=modeSelect.value;
  $('tableAddOpen').hidden=!available;
  $('tableAddOpen').setAttribute('aria-expanded',String(available&&tableAddExpanded));
@@ -7902,6 +7906,7 @@ function dualRefreshControls(){
  const activeDice=isDiceTool(activeToolId());
  const diceA=isDiceTool(dualSession?.tables?.table1?.toolId);
  const diceB=isDiceTool(dualSession?.tables?.table2?.toolId);
+ const emptyA=dualSession?.tables?.table1?.toolId==='empty:',emptyB=dualSession?.tables?.table2?.toolId==='empty:';
  updateTableAddPanel();
  refreshClothIndicators();
  controls.hidden=!active;
@@ -7930,16 +7935,16 @@ function dualRefreshControls(){
  }
  const appearanceALabel=$('dualAppearanceA').closest('label');
  const backALabel=$('dualBackA').closest('label');
- appearanceALabel.hidden=activeDice||diceA;
+ appearanceALabel.hidden=activeDice||diceA||emptyA;
  // Simple decks have a fixed back: don't offer a color picker that cannot
  // change their appearance. Keep full choices for TABULA TAROT decks.
- backALabel.hidden=activeDice||diceA||!deckCapabilities('A').backColor;
+ backALabel.hidden=activeDice||diceA||emptyA||!deckCapabilities('A').backColor;
  const backBLabel=$('dualBackB').closest('label');
  if(backBLabel&&!shared)backBLabel.hidden=activeDice||diceB||!deckCapabilities('B').backColor;
  $('dualDeckHeadingA').textContent=shared?'共有デッキ':independent?'メインデッキ':'デッキA';
  $('dualDeckHeadingB').textContent=independent?'追加デッキ':'デッキB';
- $('dualDeckFieldsA').hidden=activeDice||diceA;
- $('dualDeckFieldsB').hidden=shared||activeDice||diceB;
+ $('dualDeckFieldsA').hidden=activeDice||diceA||emptyA;
+ $('dualDeckFieldsB').hidden=shared||activeDice||diceB||emptyB;
  $('dualDeckSettings').hidden=activeDice||(diceA&&(shared||diceB));
  $('dualNew').hidden=shared||independent;
  const selected=$('dualPile');
@@ -8073,6 +8078,7 @@ function dualToggle(){
  dualSingleBackup={state:dualClone(state),settings:dualClone(settings),zoom};
  try{
   const raw=localStorage.getItem(DUAL_SESSION_KEY);
+  if(!raw&&!activeToolId().startsWith('card:'))throw Error('先にカードデッキを選択してください。');
   dualSession=raw?JSON.parse(raw):dualFresh();
   dualSession.backColors={...DUAL_BACK_DEFAULTS,...(dualSession.backColors||{})};
   dualSession.appearances={A:'standard',B:'standard',...(dualSession.appearances||{})};
@@ -8141,10 +8147,12 @@ $('dualClear').onclick=()=>{
   nextState=dualSingleBackup.state;nextSettings=dualSingleBackup.settings;nextZoom=dualSingleBackup.zoom;
  }
  // Persist the main reading before dropping the saved additional workspace.
+ const previousLivePresent=liveCardPresent;
+ if(returnToMain&&isIndependentTables())liveCardPresent=(dualSession.tables.table1.toolId||'card:').startsWith('card:');
  try{
   saveStandaloneWorkspace({...nextSettings,cardSize:nextZoom},nextState);
   localStorage.removeItem(DUAL_SESSION_KEY);
- }catch(e){setStatus('追加卓を片付けられませんでした：'+e.message);return}
+ }catch(e){liveCardPresent=previousLivePresent;setStatus('追加卓を片付けられませんでした：'+e.message);return}
  state=nextState;settings=nextSettings;setCardSize(nextZoom,false);
  if(returnToMain){
   const main=dualSession.tables.table1;

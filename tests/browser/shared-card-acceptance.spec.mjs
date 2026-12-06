@@ -552,3 +552,36 @@ test('mixed flat objects use one stacking context and rendered order',async({pag
  expect(await z(vessel)).toBeGreaterThan(await z(card.first()));
  expect(await z(vessel)).toBeGreaterThan(await z(paper));
 });
+
+test('independent additional table never resurrects a removed main deck',async({page})=>{
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ const picker=page.locator('#toolbarDeckButton');
+ await picker.click();
+ await page.locator('#toolbarDeckMenu [data-deck-id]').filter({hasText:'PLAYING CARD'}).first().click();
+ await picker.click();
+ page.once('dialog',d=>d.accept());
+ await page.locator('[data-remove-shared-tool="main-card"]').click();
+ await expect(page.locator('body')).toHaveClass(/tabula-empty-table/);
+ await page.evaluate(()=>{document.querySelector('#independentDeckSelect').value='builtin';document.querySelector('#independentDeckSelect').dispatchEvent(new Event('change'));document.querySelector('#independentTableAdd').click()});
+ const selector=page.locator('#workspaceTable');
+ await expect(selector).toHaveValue('table2');
+ await expect(selector.locator('option[value="main"]')).toContainText('占具なし');
+ await expect(selector.locator('option[value="table2"]')).toContainText('TABULA TAROT');
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('tabula_sortium_dual_session_v1')));
+ expect((await saved()).piles.A).toEqual([]);
+ expect((await saved()).piles.B).toHaveLength(78);
+ await selector.selectOption('main');
+ await expect(page.locator('body')).toHaveClass(/tabula-empty-table/);
+ await expect(page.locator('#deck')).toBeHidden();
+ await expect(page.locator('#zone .card')).toHaveCount(0);
+ await selector.selectOption('table2');
+ await expect(page.locator('#deck')).toBeVisible();
+ await selector.selectOption('main');
+ page.once('dialog',d=>d.accept());
+ await page.evaluate(()=>document.querySelector('#sharedTableClear').click());
+ await expect(page.locator('body')).toHaveClass(/tabula-empty-table/);
+ await page.reload();
+ await expect(page.locator('body')).toHaveClass(/tabula-empty-table/);
+ await expect(page.locator('#deck')).toBeHidden();
+});
