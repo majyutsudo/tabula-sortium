@@ -41,6 +41,11 @@ function applyContext(detail){
  if(next!=='dice'&&document.body.classList.contains('tabula-shared-dice-present'))dice.showPassiveDice(ctx.dice);
  lot.syncPassivePresentation?.(document.body.classList.contains('tabula-shared-surface'));
  bridge.refreshToolbar();
+ // These shared controls retain their layout even without a reading target.
+ for(const id of ['toggleResults','quickSnapshotSave','printPlacement']){
+  const button=document.getElementById(id);
+  if(button)button.disabled=next==='empty';
+ }
 }
 function selectTool(selected){
  const previous=bridge.context().id,priorKind=kind(previous);
