@@ -741,7 +741,7 @@ test('moving a whole lot bundle raises it above cards and cancellation preserves
  await page.locator('#spreadQuickSelect').selectOption('free');
  await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
  await expect(page.locator('#lotTableLayer .lot-vessel')).toBeVisible();
- await page.locator('.lot-quick-actions').getByRole('button',{name:'設定',exact:true}).click();
+ await page.locator('.lot-quick-actions').getByRole('button',{name:/設定$/}).click();
  const count=page.getByRole('spinbutton',{name:'一度に引く本数'});
  await expect(count).toBeVisible();
  await count.fill('2');
