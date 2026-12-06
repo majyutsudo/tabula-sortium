@@ -11,6 +11,7 @@ function cardPresentation(id){
 
 }
 const adapters={
+ empty:{enter:()=>{},select:()=>false},
  card:{enter:ctx=>cardPresentation(ctx.id.slice(5)),select:()=>bridge.switchTool('card:'+(source.value||'builtin'))},
  dice:{enter:ctx=>dice.showDice(ctx.id.slice(5),ctx.dice),leave:()=>dice.leave(),select:()=>dice.chooseSet()},
  lot:{enter:()=>lot.activate(),leave:()=>lot.deactivate(),select:()=>bridge.switchTool('lot:draw')}
