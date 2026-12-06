@@ -333,3 +333,48 @@ test('tabletop taps activate parked dice, lots and cards without performing thei
  await page.mouse.click(paper.x+paper.width*.5,paper.y+paper.height*.5);
  await verify('main-lot');
 });
+
+test('drag a physically rolled die in an enlarged desktop table',async({page})=>{
+ test.setTimeout(90000);
+ await page.setViewportSize({width:1440,height:1000});
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ await page.evaluate(()=>window.TabulaDiceWorkspace.chooseSet());
+ await page.locator('#diceSetDialog').getByRole('button',{name:/^1ダイス/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.TabulaDiceWorkspace.isContextReady()),{timeout:20000}).toBe(true);
+ await page.evaluate(()=>window.TabulaDiceTable.collect());
+ await page.evaluate(()=>window.TabulaDiceTable.roll());
+ const snapshot=()=>page.evaluate(()=>window.TabulaDiceTable.snapshot());
+ await expect.poll(async()=>{const s=await snapshot();return !s.held&&Number.isInteger(s.results?.[0])},{timeout:25000}).toBe(true);
+ await page.locator('#desktopTableViews button[data-distance="2"]').click();
+ const before=await snapshot();
+ let source;
+ await expect.poll(async()=>{
+  source=await page.evaluate(()=>{
+   const engine=window.TabulaDiceTable,r=document.querySelector('#dice-felt canvas').getBoundingClientRect();
+   for(let y=.06;y<.95;y+=.015)for(let x=.06;x<.95;x+=.015){
+    const p={x:r.left+r.width*x,y:r.top+r.height*y};
+    if(document.elementFromPoint(p.x,p.y)?.closest('#dice-felt')&&engine.hitsTableDie(p.x,p.y)){
+     return {...p,dx:r.width*(x>.5?-.13:.13),dy:r.height*(y>.5?-.08:.08)};
+    }
+   }
+   return null;
+  });
+  return !!source;
+ },{timeout:15000}).toBe(true);
+ await page.mouse.move(source.x,source.y);
+ await expect(page.locator('#dice-felt')).toHaveCSS('cursor','grab');
+ await page.mouse.click(source.x,source.y);
+ expect((await snapshot()).held).toBe(false);
+ expect((await snapshot()).poses).toEqual(before.poses);
+ await page.mouse.move(source.x,source.y);
+ await page.mouse.down();
+ await expect(page.locator('#dice-felt')).toHaveCSS('cursor','grabbing');
+ await page.mouse.move(source.x+source.dx,source.y+source.dy,{steps:12});
+ await page.mouse.up();
+ await expect.poll(async()=>{const p=(await snapshot()).poses[0].p;return Math.hypot(p.x-before.poses[0].p.x,p.z-before.poses[0].p.z)}).toBeGreaterThan(.3);
+ const moved=await snapshot();
+ expect(moved.held).toBe(false);
+ expect(moved.results).toEqual(before.results);
+ expect(moved.poses[0].q).toEqual(before.poses[0].q);
+});
