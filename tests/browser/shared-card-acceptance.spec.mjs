@@ -752,6 +752,14 @@ test('moving a whole lot bundle raises it above cards and cancellation preserves
  const bundle=page.locator('#lotTableLayer .lot-bundle');
  await expect(bundle).toHaveCount(1);
  await expect.poll(()=>page.evaluate(()=>window.TabulaLotWorkspace.preferencesBusy())).toBe(false);
+ // Keep the drag fixture away from the subsequently dealt central card.
+ // This test checks order changes, not pointer interaction through an overlapping card.
+ await page.evaluate(()=>{
+  const workspace=window.TabulaLotWorkspace;
+  const snapshot=workspace.snapshot();
+  snapshot.state.bundles[0]={...snapshot.state.bundles[0],x:25,y:35};
+  if(!workspace.restoreReading(snapshot)?.persisted)throw new Error('Could not prepare lot bundle fixture');
+ });
  const bundleKey=await bundle.getAttribute('data-table-object-key');
  const lot=()=>page.evaluate(()=>window.TabulaLotWorkspace.snapshot().state.bundles[0]);
  const order=()=>page.evaluate(()=>window.TabulaTableTools.sharedObjectOrder());
@@ -766,6 +774,9 @@ test('moving a whole lot bundle raises it above cards and cancellation preserves
  await expect.poll(order).toEqual([bundleKey,cardKey]);
  const before=await lot();
  const handle=bundle.locator('.table-pile-handle');
+ await expect(handle).toBeVisible();
+ // Check the real pointer target before the manual drag, including stacking and readiness.
+ await handle.click({trial:true});
  const rect=await handle.boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2;
  await page.mouse.move(x,y);await page.mouse.down();
  await page.mouse.move(x+60,y+35,{steps:10});
