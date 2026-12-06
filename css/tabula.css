@@ -2847,7 +2847,7 @@ body.tabula-lot-mode .lot-quick-actions{display:grid!important;grid-template-col
 .lot-vessel{flex:0 0 clamp(100px,15%,148px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:0;background:none!important;border:0!important;box-shadow:none!important;min-height:0;overflow:visible}
 .lot-vessel-art{display:block;position:relative;width:100%;transform-origin:50% 86%;filter:drop-shadow(0 5px 5px #0005)}
 .lot-vessel-art svg{display:block;width:100%;height:auto}
-.lot-vessel-art.lot-vessel-lacquer{filter:drop-shadow(0 2px 2px #0004)}
+.lot-vessel-art.lot-vessel-lacquer{filter:none}
 .lot-vessel small{color:#ead8b5;text-shadow:0 1px 3px #000;font-size:12px;white-space:nowrap}
 .lot-vessel.mixed{filter:none}
 .lot-vessel.shaking .lot-vessel-art{animation:lot-shake .65s ease-in-out}
