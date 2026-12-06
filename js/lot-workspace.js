@@ -173,14 +173,17 @@ function refresh(){const rows=sets();const current=rows.find(v=>I.key(v.identity
 function syncSetPicker(){const rows=[...select.options];if(rows.length!==quickSet.options.length||rows.some((o,i)=>o.value!==quickSet.options[i]?.value||o.text!==quickSet.options[i]?.text))quickSet.replaceChildren(...rows.map(o=>o.cloneNode(true)));quickSet.value=select.value}
 select.onchange=()=>{if(busy||V.revealActive()){select.value=key;syncSetPicker();return}if(state?.drawn.length&&!confirm('現在の籤を回収してセットを変更しますか？')){select.value=key;syncSetPicker();return}key=select.value;syncSetPicker();historyReady=false;reset();resetHistory();historyReady=true};
 quickSet.onchange=()=>{select.value=quickSet.value;select.onchange()};
-function longPaperUnit(){return Math.min(150,Math.max(40,layer.clientHeight*.90/3))*paperScale}
+function lotTableScale(){return root.TabulaTableTools?.diceTableScale?.()||1}
+function effectivePaperScale(){return paperScale*lotTableScale()}
+function longPaperUnit(){return Math.min(150,Math.max(40,layer.clientHeight*.90/3))*effectivePaperScale()}
 function syncToolbar(){
- layer.style.setProperty('--lot-paper-unit',(150*paperScale)+'px');
+ layer.style.setProperty('--lot-paper-unit',(150*effectivePaperScale())+'px');
  layer.style.setProperty('--lot-long-unit',longPaperUnit()+'px');
  if(!active)return;
  root.TabulaTableTools.refreshUndo();
- root.TabulaToolSize.paint({percent:Math.round(paperScale*100),minReached:paperScale<=.8,maxReached:paperScale>=2.3});
- root.TabulaToolSize.caption('籤',['籤紙そのものの大きさを調整','籤紙サイズ倍率','籤紙を小さくする','籤紙を大きくする','籤紙を標準サイズに戻す']);
+ const shared=document.body.classList.contains('tabula-shared-surface'),scale=shared?lotTableScale():paperScale;
+ root.TabulaToolSize.paint({percent:Math.round(scale*100),minReached:scale<=.800001,maxReached:scale>=2.299999});
+ root.TabulaToolSize.caption(shared?'卓':'籤',shared?['卓上の占具の大きさを調整','共通サイズ倍率','占具を小さくする','占具を大きくする','標準倍率に戻す']:['籤紙そのものの大きさを調整','籤紙サイズ倍率','籤紙を小さくする','籤紙を大きくする','籤紙を標準サイズに戻す']);
  $('inspectCards').disabled=busy||!opened.size;$('inspectCards').setAttribute('aria-pressed',String(inspecting));
  $('newSessionStandalone').disabled=busy||V.revealActive();
  quickSet.disabled=busy;quickInfo.disabled=!state;settingsButton.disabled=busy;
@@ -279,7 +282,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
    a.classList.toggle('lot-bundle-sealed',sealed);
    a.classList.toggle('lot-bundle-long',long);
    a.classList.toggle('lot-bundle-mixed',long&&faces.some(sheet=>sheet.classList.contains('sealed')));
-   const unit=150*paperScale,longUnit=longPaperUnit();
+   const unit=150*effectivePaperScale(),longUnit=longPaperUnit();
    const width=sealed?unit*.32:long?longUnit:unit,height=sealed?unit*1.0333333333:long?longUnit*3:card?unit*1.5:unit*1.5333333333;
    faces.forEach((sheet,i)=>{
     sheet.hidden=false;
@@ -347,5 +350,6 @@ function syncPassivePresentation(shared){
  layer.classList.toggle('lot-passive',visible);
  if(repaint)paint();
 }
-root.TabulaLotWorkspace={isPresent:()=>present&&!!state,syncPassivePresentation,resetPreferences,preferencesBusy:()=>busy,snapshot,resultRows,restoreReading,canUndo,undo,isActive:()=>active,syncSelection,rotateSelected,toggleRotation,syncToolbar,changeSize,applyLabelMode,rememberPrevious:id=>{if(id!=='lot:draw')previous=id},inspect,inspectionActive:()=>inspecting,inspectionState,chooseInspectionMode,clearInspection,selectAllInspection,compareInspection,setInspection,newReading,guide,activate(){active=true;present=true;layer.inert=false;layer.classList.remove('lot-passive');document.body.classList.add('tabula-lot-mode');layer.hidden=bar.hidden=picker.hidden=false;configureToolbar(true);historyReady=false;refresh();paint();if(!lastPhysical||JSON.stringify(lastPhysical)!==JSON.stringify(physicalSnapshot()))resetHistory();historyReady=true;root.TabulaTableTools.refreshUndo()},deactivate(){if(!active)return;if(inspecting)setInspection(false);W.close(viewerOwner,{force:true,restore:false});W.close(utilityOwner,{force:true,restore:false});active=false;selectedId=null;rotating=false;document.body.classList.remove('tabula-lot-mode');root.TabulaTableTools.refreshSelection();layer.hidden=bar.hidden=picker.hidden=true;configureToolbar(false);persist();root.TabulaTableTools.refreshUndo();root.TabulaTableTools.refreshResults()},leave(){return !busy&&!V.revealActive()},previous:()=>previous,restoreActive(){if(saved?.active){previous=root.TabulaTableTools.context().id;root.TabulaTableTools.switchTool('lot:draw')}}};
+function syncTableScale(){if(!busy&&!layer.hidden&&state)paint()}
+root.TabulaLotWorkspace={syncTableScale,isPresent:()=>present&&!!state,syncPassivePresentation,resetPreferences,preferencesBusy:()=>busy,snapshot,resultRows,restoreReading,canUndo,undo,isActive:()=>active,syncSelection,rotateSelected,toggleRotation,syncToolbar,changeSize,applyLabelMode,rememberPrevious:id=>{if(id!=='lot:draw')previous=id},inspect,inspectionActive:()=>inspecting,inspectionState,chooseInspectionMode,clearInspection,selectAllInspection,compareInspection,setInspection,newReading,guide,activate(){active=true;present=true;layer.inert=false;layer.classList.remove('lot-passive');document.body.classList.add('tabula-lot-mode');layer.hidden=bar.hidden=picker.hidden=false;configureToolbar(true);historyReady=false;refresh();paint();if(!lastPhysical||JSON.stringify(lastPhysical)!==JSON.stringify(physicalSnapshot()))resetHistory();historyReady=true;root.TabulaTableTools.refreshUndo()},deactivate(){if(!active)return;if(inspecting)setInspection(false);W.close(viewerOwner,{force:true,restore:false});W.close(utilityOwner,{force:true,restore:false});active=false;selectedId=null;rotating=false;document.body.classList.remove('tabula-lot-mode');root.TabulaTableTools.refreshSelection();layer.hidden=bar.hidden=picker.hidden=true;configureToolbar(false);persist();root.TabulaTableTools.refreshUndo();root.TabulaTableTools.refreshResults()},leave(){return !busy&&!V.revealActive()},previous:()=>previous,restoreActive(){if(saved?.active){previous=root.TabulaTableTools.context().id;root.TabulaTableTools.switchTool('lot:draw')}}};
 })(globalThis);
