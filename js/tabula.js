@@ -2100,13 +2100,16 @@ function retainedCardPresentation(config){
  const tone=validBackTone(config.cardBackColor,'sepia');
  const playingTone=validBackTone(config.playingBackColor,'burgundy');
  const family=cardBackFamily(bp,config.cardDesign);
+ const artwork=cardBackArtwork(family,family==='tabula-playing-cards'?playingTone:tone);
  function back(element){
-  const color=family==='tabula-playing-cards'?playingTone:tone;
-  if(family){
-   element.dataset.retainedBack='image';
-   element.style.setProperty('--retained-back-image','var(--back-art-'+family+'-'+color+')');
-   element.style.setProperty('--retained-back-color',TABULA_BACK_PALETTE[color]);
-  }else element.dataset.retainedBack='plain';
+  element.dataset.retainedBack=artwork.image?'image':'plain';
+  if(artwork.image){
+   element.style.setProperty('--retained-back-image',artwork.image);
+   element.style.setProperty('--retained-back-color',artwork.color);
+  }else{
+   element.style.removeProperty('--retained-back-image');
+   element.style.removeProperty('--retained-back-color');
+  }
  }
  return {
   card:item=>catalogue.find(c=>c.id===item.id),
@@ -2280,6 +2283,9 @@ function validBackTone(tone,fallback){return Object.hasOwn(TABULA_BACK_PALETTE,t
 function cardBackFamily(bp,design){
  return isPlayingBlueprint(bp)?'tabula-playing-cards':isLenormandBlueprint(bp)?'tabula-lenormand':design==='standard'?'tabula-tarot':null;
 }
+function cardBackArtwork(family,tone){
+ return {family,tone,color:TABULA_BACK_PALETTE[tone],image:family?'var(--back-art-'+family+'-'+tone+')':null};
+}
 function playingBackPreference(){return validBackTone(settings.playingBackColor,'burgundy')}
 function lenormandBackTone(source=null){
  const tone=dualSession?dualBackTone(source||dualSession.activePile):settings.cardBackColor;
@@ -2297,8 +2303,9 @@ function applyPlayingBack(element,source=null){
  }else element.removeAttribute('data-lenormand-back-tone');
  if(playing){
   const tone=dualSession?dualBackTone(source||dualSession.activePile):playingBackPreference();
-  element.style.setProperty('--playing-back-base',TABULA_BACK_PALETTE[tone]);
-  element.setAttribute('data-playing-back-tone',tone);
+  const artwork=cardBackArtwork(family,tone);
+  element.style.setProperty('--playing-back-base',artwork.color);
+  element.setAttribute('data-playing-back-tone',artwork.tone);
  }else {
   element.style.removeProperty('--playing-back-base');
   element.removeAttribute('data-playing-back-tone');
@@ -2313,7 +2320,7 @@ function syncTabulaBack(){
  if(input)input.value=tone;
  document.body.dataset.tabulaBack=settings.cardDesign==='standard'?'on':'off';
  document.body.dataset.tabulaBackTone=tone;
- document.body.style.setProperty('--tabula-back-base',TABULA_BACK_PALETTE[tone]);
+ document.body.style.setProperty('--tabula-back-base',cardBackArtwork(null,tone).color);
 }
 let lastRenderedSpread=null;
 // Piles are opt-in tabletop objects, not incidental overlaps in a tarot spread.
@@ -7581,7 +7588,7 @@ function updateAppearanceControls(){
  }
 }
 
-function dualBackTone(deck){const tone=dualSession?.backColors?.[deck]||DUAL_BACK_DEFAULTS[deck]||'sepia';return Object.hasOwn(TABULA_BACK_PALETTE,tone)?tone:'sepia'}
+function dualBackTone(deck){return validBackTone(dualSession?.backColors?.[deck]||DUAL_BACK_DEFAULTS[deck],'sepia')}
 
 function isIndependentTables(){return !!dualSession&&dualSession.workspaceKind==='independent'}
 // Follow the current main deck until the user explicitly chooses an extra deck.
