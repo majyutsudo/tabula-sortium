@@ -2097,11 +2097,11 @@ function liveCardPresentation(){
 function retainedCardPresentation(config){
  const bp=blueprintFor(config.deckId),definition=deckLibrary.find(d=>d.id===config.deckId)||null;
  const catalogue=bp?blueprintCards(bp,config):cards;
- const tone=Object.hasOwn(TABULA_BACK_PALETTE,config.cardBackColor)?config.cardBackColor:'sepia';
- const playingTone=Object.hasOwn(TABULA_BACK_PALETTE,config.playingBackColor)?config.playingBackColor:'burgundy';
+ const tone=validBackTone(config.cardBackColor,'sepia');
+ const playingTone=validBackTone(config.playingBackColor,'burgundy');
+ const family=cardBackFamily(bp,config.cardDesign);
  function back(element){
-  const family=isPlayingBlueprint(bp)?'tabula-playing-cards':isLenormandBlueprint(bp)?'tabula-lenormand':config.cardDesign==='standard'?'tabula-tarot':null;
-  const color=isPlayingBlueprint(bp)?playingTone:tone;
+  const color=family==='tabula-playing-cards'?playingTone:tone;
   if(family){
    element.dataset.retainedBack='image';
    element.style.setProperty('--retained-back-image','var(--back-art-'+family+'-'+color+')');
@@ -2276,17 +2276,19 @@ function updateLiveResults(){const root=$('liveResultsRows');if(!root)return;if(
 $('toggleResults').addEventListener('click',()=>{resultsVisible=!resultsVisible;try{localStorage.setItem(RESULTS_VIS_KEY,resultsVisible?'1':'0')}catch(e){}updateLiveResults()});syncResultsVisibility();
 const BACK_COLOR_LABELS={"sepia":"セピア","green":"緑","burgundy":"深紅","navy":"紺","purple":"紫","black":"黒","ivory":"象牙色"};
 const TABULA_BACK_PALETTE={green:'#0d3428',burgundy:'#651622',navy:'#11234b',purple:'#3b2458',black:'#18191a',sepia:'#55331d',ivory:'#e6d6b1'};
-function playingBackPreference(){
- const tone=settings.playingBackColor;
- return Object.hasOwn(TABULA_BACK_PALETTE,tone)?tone:'burgundy';
+function validBackTone(tone,fallback){return Object.hasOwn(TABULA_BACK_PALETTE,tone)?tone:fallback}
+function cardBackFamily(bp,design){
+ return isPlayingBlueprint(bp)?'tabula-playing-cards':isLenormandBlueprint(bp)?'tabula-lenormand':design==='standard'?'tabula-tarot':null;
 }
+function playingBackPreference(){return validBackTone(settings.playingBackColor,'burgundy')}
 function lenormandBackTone(source=null){
  const tone=dualSession?dualBackTone(source||dualSession.activePile):settings.cardBackColor;
- return Object.hasOwn(TABULA_BACK_PALETTE,tone)?tone:'green';
+ return validBackTone(tone,'green');
 }
 function applyPlayingBack(element,source=null){
- const playing=usesPlayingBack(source);
- const lenormand=usesLenormandBack(source);
+ const family=cardBackFamily(blueprintFor(independentTableForSource(source)?.deckId||settings.deckId),settings.cardDesign);
+ const playing=family==='tabula-playing-cards';
+ const lenormand=family==='tabula-lenormand';
  element.toggleAttribute('data-playing-back',playing);
  element.toggleAttribute('data-lenormand-back',lenormand);
  if(lenormand){
@@ -2305,7 +2307,7 @@ function applyPlayingBack(element,source=null){
 function syncTabulaBack(){
  const tone=usesPlayingBack()
   ?dualSession?dualBackTone(dualSession.activePile):playingBackPreference()
-  :Object.hasOwn(TABULA_BACK_PALETTE,settings.cardBackColor)?settings.cardBackColor:'sepia';
+  :validBackTone(settings.cardBackColor,'sepia');
  settings.cardBackColor=tone;
  const input=$('cardBackColor');
  if(input)input.value=tone;
