@@ -67,33 +67,31 @@ body[data-tabula-back="on"] .cut-piles .cut-stack{background-size:cover!importan
 body[data-tabula-back="on"] .cut-piles .cut-stack.picked{border-color:#f2d48d!important;box-shadow:0 0 0 2px #f2d48d,inset 0 0 0 2px #392819,0 3px 8px #0008}
 body[data-tabula-back="on"] .cut-piles .cut-stack :is(span,small){background:#211b16b8;padding:2px 5px;border-radius:3px;color:#fff1d1}
 
-/* Dual mode: each physical card retains its origin's original TABULA back design.
-   Overrides the global single-deck tone without modifying the face art. */
+/* Dual mode: keep each physical card's original back, including drag previews.
+   Group identical declarations without changing individual selector specificity. */
 body[data-tabula-back="on"].dual-enabled .card[data-back-tone="sepia"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="sepia"]{background-image:var(--back-art-tabula-tarot-sepia)!important;background-color:#55331d!important}
-body[data-tabula-back="on"].dual-enabled .card[data-back-tone="green"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="green"]{background-image:var(--back-art-tabula-tarot-green)!important;background-color:#0d3428!important}
-body[data-tabula-back="on"].dual-enabled .card[data-back-tone="burgundy"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="burgundy"]{background-image:var(--back-art-tabula-tarot-burgundy)!important;background-color:#651622!important}
-body[data-tabula-back="on"].dual-enabled .card[data-back-tone="navy"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="navy"]{background-image:var(--back-art-tabula-tarot-navy)!important;background-color:#11234b!important}
-body[data-tabula-back="on"].dual-enabled .card[data-back-tone="purple"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="purple"]{background-image:var(--back-art-tabula-tarot-purple)!important;background-color:#3b2458!important}
-body[data-tabula-back="on"].dual-enabled .card[data-back-tone="black"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="black"]{background-image:var(--back-art-tabula-tarot-black)!important;background-color:#18191a!important}
-body[data-tabula-back="on"].dual-enabled .card[data-back-tone="ivory"] .face.back,
-body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="ivory"]{background-image:var(--back-art-tabula-tarot-ivory)!important;background-color:#e6d6b1!important}
-
-/* The card dragged from B keeps B's color during the preview animation. */
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="sepia"],
 body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="sepia"] .face.back{background-image:var(--back-art-tabula-tarot-sepia)!important;background-color:#55331d!important}
+body[data-tabula-back="on"].dual-enabled .card[data-back-tone="green"] .face.back,
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="green"],
 body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="green"] .face.back{background-image:var(--back-art-tabula-tarot-green)!important;background-color:#0d3428!important}
+body[data-tabula-back="on"].dual-enabled .card[data-back-tone="burgundy"] .face.back,
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="burgundy"],
 body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="burgundy"] .face.back{background-image:var(--back-art-tabula-tarot-burgundy)!important;background-color:#651622!important}
+body[data-tabula-back="on"].dual-enabled .card[data-back-tone="navy"] .face.back,
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="navy"],
 body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="navy"] .face.back{background-image:var(--back-art-tabula-tarot-navy)!important;background-color:#11234b!important}
+body[data-tabula-back="on"].dual-enabled .card[data-back-tone="purple"] .face.back,
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="purple"],
 body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="purple"] .face.back{background-image:var(--back-art-tabula-tarot-purple)!important;background-color:#3b2458!important}
+body[data-tabula-back="on"].dual-enabled .card[data-back-tone="black"] .face.back,
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="black"],
 body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="black"] .face.back{background-image:var(--back-art-tabula-tarot-black)!important;background-color:#18191a!important}
+body[data-tabula-back="on"].dual-enabled .card[data-back-tone="ivory"] .face.back,
+body[data-tabula-back="on"].dual-enabled .table-surface .deck[data-back-tone="ivory"],
 body[data-tabula-back="on"].dual-enabled .deck-drag-preview[data-back-tone="ivory"] .face.back{background-image:var(--back-art-tabula-tarot-ivory)!important;background-color:#e6d6b1!important}
 
-/* A deck's individual backs stay visible while shuffling and cutting. */
+/* Shuffle and cut sprites use the same individual back colour. */
 body[data-tabula-back="on"].dual-enabled .shuffle-card[data-back-tone="sepia"],
 body[data-tabula-back="on"].dual-enabled #physicalCutOverlay .face.back[data-back-tone="sepia"]{background-image:var(--back-art-tabula-tarot-sepia)!important;background-color:#55331d!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
 body[data-tabula-back="on"].dual-enabled .shuffle-card[data-back-tone="green"],
