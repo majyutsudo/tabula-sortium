@@ -1596,14 +1596,31 @@ function layoutDiceSupply(position=supplyPosition){
  const dice=objects.filter((_,i)=>diceSettings[i].enabled!==false);
  if(!dice.length)return;
  const columns=Math.min(4,dice.length),rows=Math.ceil(dice.length/columns);
- const radius=Math.max(...dice.map(d=>d.radius)),spacing=radius*2.05;
- const halfX=(columns-1)*spacing/2+radius,halfZ=(rows-1)*spacing/2+radius;
+ const radius=Math.max(...dice.map(d=>d.radius));
+ // Cubes need their projected half-width, not their spherical collision
+ // radius, when parked in orderly rows. Keep the existing polyhedral layout.
+ const cubes=dice.every(d=>d.sides===6);
+ let extentX=radius,extentZ=radius;
+ if(cubes){
+  extentX=0;extentZ=0;
+  const half=cubeSize()/2;
+  for(const die of dice){
+   const r=die.body.rotation(),q=new THREE.Quaternion(r.x,r.y,r.z,r.w);
+   for(const x of [-half,half])for(const y of [-half,half])for(const z of [-half,half]){
+    const v=new THREE.Vector3(x,y,z).applyQuaternion(q);
+    extentX=Math.max(extentX,Math.abs(v.x));extentZ=Math.max(extentZ,Math.abs(v.z));
+   }
+  }
+ }
+ const spacingX=cubes?extentX*2+cubeSize()*.18:radius*2.05;
+ const spacingZ=cubes?extentZ*2+cubeSize()*.18:radius*2.05;
+ const halfX=(columns-1)*spacingX/2+extentX,halfZ=(rows-1)*spacingZ/2+extentZ;
  const clamp=(v,limit)=>Math.max(-Math.max(0,limit),Math.min(Math.max(0,limit),v));
  const x=clamp((position.x/100-.5)*width,width/2-halfX);
  const z=clamp((position.y/100-.5)*depth,depth/2-halfZ);
  dice.forEach((die,i)=>{
   const p=die.body.translation();
-  die.body.setTranslation({x:x+(i%columns-(Math.min(columns,dice.length-Math.floor(i/columns)*columns)-1)/2)*spacing,y:p.y,z:z+(Math.floor(i/columns)-(rows-1)/2)*spacing},false);
+  die.body.setTranslation({x:x+(i%columns-(Math.min(columns,dice.length-Math.floor(i/columns)*columns)-1)/2)*spacingX,y:p.y,z:z+(Math.floor(i/columns)-(rows-1)/2)*spacingZ},false);
   die.mesh.visible=true;
  });
  syncMeshes();
