@@ -5,6 +5,7 @@ const S=root.TabulaInstrumentStore,I=root.TabulaContentIdentity;
 const $=id=>document.getElementById(id);
 let saved=null;try{saved=S.readLot(localStorage)}catch(e){console.warn('籤の卓を復元できませんでした',e)}
 let present=!!saved?.present;
+let supplyPosition=saved?.supplyPosition||null;
 if(saved){state=saved.state;key=state?I.key(state.set.identity):null;opened=new Set(saved.opened);openMode=saved.openMode||'revelation';paperScale=saved.paperScale||1;}
 function resultFace(item,{tabletop=true}={}){
  if(!state?.set.catalogueRef)return V.paperFace(item);
@@ -14,12 +15,12 @@ function resultFace(item,{tabletop=true}={}){
  return a;
 }
 function resultName(item){return state?.set.catalogueRef?item.name||'カード':item.fortune||''}
-function snapshot(){return S.lotSnapshot({version:1,active,present,openMode,paperScale,count:Math.max(1,Math.min(400,Math.floor(Number(count.value)||1))),state,opened:[...opened]})}
+function snapshot(){return S.lotSnapshot({version:1,active,present,openMode,paperScale,supplyPosition,count:Math.max(1,Math.min(400,Math.floor(Number(count.value)||1))),state,opened:[...opened]})}
 const undoHistory=TabulaUndoHistory.create();
 let lastPhysical=null,historyReady=false;
-function physicalSnapshot(){return {state:state?JSON.parse(JSON.stringify(state)):null,opened:[...opened],mixed}}
+function physicalSnapshot(){return {state:state?JSON.parse(JSON.stringify(state)):null,opened:[...opened],mixed,supplyPosition:supplyPosition?{...supplyPosition}:null}}
 function canUndo(){return active&&!busy&&!inspecting&&!V.revealActive()&&!W.any()&&undoHistory.length>0}
-function undo(){if(!canUndo())return;const before=undoHistory.pop();state=before.state;opened=new Set(before.opened);mixed=before.mixed;selectedId=null;rotating=false;lastPhysical=physicalSnapshot();paint();root.TabulaTableTools.lotStatus('直前の卓上操作を取り消しました。')}
+function undo(){if(!canUndo())return;const before=undoHistory.pop();state=before.state;opened=new Set(before.opened);mixed=before.mixed;supplyPosition=before.supplyPosition||null;selectedId=null;rotating=false;lastPhysical=physicalSnapshot();paint();root.TabulaTableTools.lotStatus('直前の卓上操作を取り消しました。')}
 function resetHistory(){undoHistory.clear();lastPhysical=physicalSnapshot();root.TabulaTableTools?.refreshUndo()}
 function persist(){if(historyReady){const next=physicalSnapshot();undoHistory.push(lastPhysical,next);lastPhysical=next;root.TabulaTableTools?.refreshUndo()}try{localStorage.setItem(S.LOT_KEY,JSON.stringify(snapshot()));return true}catch(e){console.warn('籤の卓を保存できませんでした',e);root.TabulaTableTools?.lotStatus?.('籤の卓を保存できませんでした。');return false}}
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -230,6 +231,14 @@ function configureToolbar(on){
 function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(state);persist();const scrollTop=layer.scrollTop;displayed.clear();layer.replaceChildren();if(!state){layer.append(node('p','籤セットがありません。占具管理室で登録してください。'));draw.disabled=mix.disabled=reveal.disabled=collect.disabled=detail.disabled=focusButton.disabled=true;syncSelection();return}
  const title=node('div',state.set.name,'lot-table-title');layer.append(title);
  const wrap=node('div',null,'lot-table-content');const vessel=node('button',null,'lot-vessel');vessel.type='button';vessel.setAttribute('aria-label','籤を引く');const art=node('span',null,'lot-vessel-art');art.innerHTML="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 148 230\"><defs><linearGradient id=\"wood\" x2=\"1\" y2=\"0\"><stop stop-color=\"#5d4129\"/><stop offset=\".22\" stop-color=\"#9c7646\"/><stop offset=\".48\" stop-color=\"#b99560\"/><stop offset=\".8\" stop-color=\"#7b5635\"/><stop offset=\"1\" stop-color=\"#493421\"/></linearGradient><linearGradient id=\"cap\" x2=\"0\" y2=\"1\"><stop stop-color=\"#ac895a\"/><stop offset=\"1\" stop-color=\"#62472f\"/></linearGradient></defs><ellipse cx=\"74\" cy=\"215\" rx=\"53\" ry=\"8\" fill=\"#17130e\" opacity=\".4\"/><g stroke=\"#503b25\" stroke-width=\"1.1\" stroke-linejoin=\"round\"><path d=\"M26 53L48 38H100L122 53V196L100 211H48L26 196Z\" fill=\"url(#wood)\"/><path d=\"M26 53L48 68V211L26 196Z\" fill=\"#785438\"/><path d=\"M100 68L122 53V196L100 211Z\" fill=\"#67482d\"/><path d=\"M48 68H100V211H48Z\" fill=\"#ac8754\"/><g fill=\"none\" opacity=\".26\" stroke=\"#5d3c23\"><path d=\"M34 74Q30 125 36 186M42 82Q45 138 40 194M55 77Q60 114 54 151T58 199M65 73Q61 140 67 190M90 77Q85 123 91 165T89 202M111 79Q116 137 109 189\"/></g><path d=\"M23 52L47 35H101L125 52V62L101 79H47L23 62Z\" fill=\"url(#cap)\"/><path d=\"M23 52L47 35H101L125 52L101 69H47Z\" fill=\"#c09b67\"/><ellipse cx=\"74\" cy=\"52\" rx=\"10\" ry=\"5\" fill=\"#36281b\"/><path d=\"M23 190L47 207H101L125 190V201L101 218H47L23 201Z\" fill=\"#735336\"/></g><g fill=\"#49331e\" text-anchor=\"middle\" font-family=\"serif\"><text x=\"74\" y=\"123\" font-size=\"23\">御</text><text x=\"74\" y=\"153\" font-size=\"23\">籤</text></g><g stroke=\"#735532\" stroke-width=\".65\" fill=\"none\"><rect x=\"54\" y=\"93\" width=\"40\" height=\"75\" rx=\"1\"/><rect x=\"57\" y=\"96\" width=\"34\" height=\"69\" rx=\"1\"/></g></svg>";const appearance=vesselSettings();if(appearance.style==='lacquer')lacquerArt(art,appearance);art.append(node('i',null,'lot-emerging-stick'));vessel.append(art,node('small','残り '+state.remaining.length+' 本'));vessel.onclick=()=>{if(!inspecting)draw.click()};vessel.classList.toggle('mixed',mixed);wrap.append(vessel);
+ function showSupply(p){
+  if(p){vessel.style.left=p.x+'%';vessel.style.top=p.y+'%';vessel.style.bottom='auto';vessel.style.transform='translate(-50%,-50%)'}
+  else{for(const k of ['left','top','bottom','transform'])vessel.style.removeProperty(k)}
+ }
+ showSupply(supplyPosition);
+ vessel.style.touchAction='none';vessel.style.cursor='grab';vessel.title='クリックで籤を引く／ドラッグで籤筒を移動';
+ root.TabulaObjectDrag.bind(vessel,{area:()=>wrap,enabled:()=>active&&!busy&&!inspecting&&!V.revealActive(),preview:showSupply,commit:p=>{const before=supplyPosition;supplyPosition=S.supplyPosition(p);if(!persist()){supplyPosition=before;showSupply(before)}else showSupply(supplyPosition)},cancel:()=>showSupply(supplyPosition),min:12,max:88});
+
  const papers=node('div',null,'lot-table-papers');
  const positions=new Map((state.positions||[]).map(p=>[p.id,p])),bundles=state.bundles||[];
  const members=new Set(bundles.flatMap(b=>b.items));
@@ -340,7 +349,7 @@ function paint(){if(busy)return;syncToolbar();if(state)state=S.placePending(stat
  wrap.append(papers);layer.append(wrap);layer.scrollTop=scrollTop;
  count.max=String(Math.max(1,state.remaining.length));if(Number(count.value)>Number(count.max))count.value=count.max;draw.disabled=mix.disabled=!state.remaining.length;reveal.disabled=state.drawn.every(id=>opened.has(id));collect.disabled=!state.drawn.length;detail.disabled=!opened.size;focusButton.disabled=false;if(active){syncSelection();syncInspection();paintFocus();root.TabulaTableTools.refreshResults()}
 }
-function resetPreferences(){if(busy||V.revealActive())return false;openMode='revelation';mode.value=openMode;paperScale=1;count.value='1';if(active)paint();return persist()}
+function resetPreferences(){if(busy||V.revealActive())return false;openMode='revelation';mode.value=openMode;paperScale=1;supplyPosition=null;count.value='1';if(active)paint();return persist()}
 // Passive presentation never enables lot actions or alters the active toolbar.
 function syncPassivePresentation(shared){
  if(active){layer.inert=false;return}
