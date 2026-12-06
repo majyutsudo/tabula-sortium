@@ -40,6 +40,7 @@ function applyContext(detail){
   bridge.refreshCardPresentation();
   if(document.body.classList.contains('tabula-shared-dice-present'))dice.showPassiveDice(ctx.dice);
  }
+ lot.syncPassivePresentation?.(document.body.classList.contains('tabula-shared-surface'));
  bridge.refreshToolbar();
 }
 function selectTool(selected){
