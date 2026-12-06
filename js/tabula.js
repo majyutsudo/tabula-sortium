@@ -6888,9 +6888,7 @@ function activateRetainedCard(instanceId,definitionId=null){
  }
 }
 // Read-only picking for passive card objects, using actual transformed DOM geometry.
-function passiveCardAtPoint(x,y,includeLive=false){
- const layers=['retainedCardLayer','retainedStockLayer',...(includeLive?['zone','deck','removedPile']:[])].map($).filter(n=>n&&!n.hidden);
- const objects=layers.flatMap(n=>n.id==='zone'?[...n.querySelectorAll('.card,.table-pile.pile-is-occupied')]:n.id==='deck'||n.id==='removedPile'?[n]:[...n.querySelectorAll('[data-retained-tool-id]')]);
+function pickPassiveObject(layers,objects,x,y){
  const candidates=objects.filter(n=>{const r=n.getBoundingClientRect();return r.width&&r.height&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
  if(!candidates.length)return null;
  const previous=candidates.map(n=>[n,n.style.getPropertyValue('pointer-events'),n.style.getPropertyPriority('pointer-events')]);
@@ -6898,23 +6896,36 @@ function passiveCardAtPoint(x,y,includeLive=false){
  try{
   for(const [n] of inert)n.inert=false;
   for(const [n] of previous)n.style.setProperty('pointer-events','auto','important');
-  const hit=document.elementsFromPoint(x,y).find(n=>candidates.includes(n));
-  return hit?(hit.dataset.retainedToolId||liveCardInstanceId):null;
+  return document.elementsFromPoint(x,y).find(n=>candidates.includes(n))||null;
  }finally{
   for(const [n,value,priority] of previous){if(value)n.style.setProperty('pointer-events',value,priority);else n.style.removeProperty('pointer-events')}
   for(const [n,value] of inert)n.inert=value;
  }
 }
+function passiveCardAtPoint(x,y,includeLive=false){
+ const layers=['retainedCardLayer','retainedStockLayer',...(includeLive?['zone','deck','removedPile']:[])].map($).filter(n=>n&&!n.hidden);
+ const objects=layers.flatMap(n=>n.id==='zone'?[...n.querySelectorAll('.card,.table-pile.pile-is-occupied')]:n.id==='deck'||n.id==='removedPile'?[n]:[...n.querySelectorAll('[data-retained-tool-id]')]);
+ const hit=pickPassiveObject(layers,objects,x,y);
+ return hit?(hit.dataset.retainedToolId||liveCardInstanceId):null;
+}
+function passiveLotAtPoint(x,y){
+ const layer=$('lotTableLayer');
+ if(!layer||layer.hidden||!layer.classList.contains('lot-passive'))return false;
+ // Use the visible stick, not the transparent full-sized sealed-paper box.
+ const objects=[...layer.querySelectorAll('.lot-vessel,.instrument-lot-paper:not(.sealed),.instrument-lot-paper.sealed .lot-stick,.lot-bundle')];
+ return !!pickPassiveObject([layer],objects,x,y);
+}
 function sharedToolAtPoint(event){
- if(!sharedSurfaceEnabled()||spreadWorkbench||inspectionEnabled()||pilePlacementArmed||TabulaObjectView.windowHost().any()||TabulaObjectView.revealActive()||window.TabulaDiceTable?.inspectionActive?.()||event.button!==0)return null;
- if(event.target.closest('.altar-object,button,input,select,textarea,a,#placementTools'))return null;
+ if(!sharedSurfaceEnabled()||spreadWorkbench||inspectionEnabled()||pilePlacementArmed||TabulaObjectView.windowHost().any()||TabulaObjectView.revealActive()||window.TabulaDiceTable?.inspectionActive?.()||window.TabulaLotWorkspace?.inspectionActive?.()||event.button!==0)return null;
+ if(event.target.closest('.altar-object,input,select,textarea,a,#placementTools')||event.target.closest('button')&&!event.target.closest('#lotTableLayer'))return null;
  const diceActive=isDiceTool(activeToolId()),lotActive=transientLotTool;
  const engine=window.TabulaDiceTable;
+ // Holding dice reserves the tabletop for the throw gesture.
+ if(diceActive&&engine?.snapshot?.()?.held)return null;
  if(mainToolState.dice?.poses?.some(p=>p.visible)&&engine?.hitsTableDie?.(event.clientX,event.clientY))return diceActive?null:'main-dice';
  if(lotActive&&event.target.closest('.instrument-lot-paper,.lot-vessel,.lot-bundle'))return null;
+ if(!lotActive&&passiveLotAtPoint(event.clientX,event.clientY))return 'main-lot';
  if(!diceActive&&!lotActive&&event.target.closest('.card,.table-pile,#deck,#removedPile,.slot'))return null;
- // While holding dice, preserve the existing throw gesture and click-to-throw.
- if(diceActive&&engine?.snapshot?.()?.held)return null;
  return passiveCardAtPoint(event.clientX,event.clientY,diceActive||lotActive);
 }
 // Consume the first tap before active card handlers can move, flip or deal.
