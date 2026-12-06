@@ -729,21 +729,16 @@ function changeDiceSize(delta,reset){
 function emitDice(){const v=captureDice();if(v)window.TabulaTableTools?.saveDice(v);window.TabulaTableTools?.refreshUndo();window.dispatchEvent(new Event('tabula:dice-actions'))}
 
 window.TabulaDiceTable={
- actionState:()=>({collect:ready&&!rolling&&!mixing&&!inspectingDice&&!collectButton.disabled,mix:ready&&!rolling&&!inspectingDice&&!mixButton.disabled,roll:ready&&!rolling&&!mixing&&!inspectingDice&&!button.disabled,mixing}),
+ actionState:()=>({park:ready&&!rolling&&!mixing&&!manualDieDrag&&!inspectingDice&&sharedDiceSupply()&&!storedDice(),collect:ready&&!rolling&&!mixing&&!inspectingDice&&!collectButton.disabled,mix:ready&&!rolling&&!inspectingDice&&!mixButton.disabled,roll:ready&&!rolling&&!mixing&&!inspectingDice&&!button.disabled,mixing}),
  snapshot:captureDice,
  parkForSwitch(){
-  if(!ready||rolling||mixing||manualDieDrag)return captureDice();
-  if(!held)return captureDice();
-  clearDiceFinale();
-  // The bodies retain the last thrown poses even while the held meshes are hidden.
-  syncMeshes();
-  objects.forEach((die,i)=>{if(diceSettings[i].enabled!==false)alignStoredDie(die,i,recordedResults?.[i]??topFace(die))});
-  held=false;heldSelection=null;
-  showResults(null);
-  layoutDiceSupply();
-  syncHeldActions();syncCalendarAction();
-  status.textContent='READY TO COLLECT';
-  return captureDice();
+  if(!ready||rolling||mixing||manualDieDrag||!held)return captureDice();
+  return parkDice();
+ },
+ park(){
+  if(!ready||rolling||mixing||manualDieDrag||inspectingDice||!sharedDiceSupply()||storedDice())return false;
+  const before=captureDice();
+  parkDice();physicalChange(before);emitDice();return true;
  },
  resetPreferences(){if(!ready||rolling||mixing)return false;forceSlider.value=forceSlider.defaultValue;releaseMode.value='throw';updateForceLabel();const saved=window.TabulaTableTools?.saveDice(captureDice());window.dispatchEvent(new Event('tabula:dice-actions'));return saved===true},
  collect:collectDice,roll:releaseDice,
@@ -1763,6 +1758,15 @@ function setHand(indices){
  mixButton.setAttribute('aria-pressed','false');
  status.textContent=held?'IN HAND — '+indices.length+'個を手に取っています':'設定で使うダイスを選んでください';
  syncCalendarAction();
+}
+function parkDice(){
+ clearDiceFinale();syncMeshes();
+ objects.forEach((die,i)=>{if(diceSettings[i].enabled!==false)alignStoredDie(die,i,recordedResults?.[i]??topFace(die))});
+ held=false;heldSelection=null;
+ showResults(null);layoutDiceSupply();
+ syncHeldActions();syncCalendarAction();
+ status.textContent='収納位置にダイスを寄せました。';
+ return captureDice();
 }
 function collectDice(){
  if(inspectingDice||!ready||rolling||mixing||held)return;
