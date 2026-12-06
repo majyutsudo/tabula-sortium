@@ -102,7 +102,7 @@ const BASE_DICE_SCALE=0.56,FIXED_STEP=1/60;
 const MIN_DICE_SIZE=100,MAX_DICE_SIZE=400,DEFAULT_DICE_SIZE=160;
 const STANDARD_DICE_SCALE=BASE_DICE_SCALE*DEFAULT_DICE_SIZE/100;
 let diceScale=STANDARD_DICE_SCALE, intrinsicDicePercent=DEFAULT_DICE_SIZE;
-let supplyPosition={x:82,y:88};
+let supplyPosition={x:82,y:98};
 const tableScale=()=>window.TabulaTableTools?.diceTableScale?.()||1;
 const diceSizePercent=()=>intrinsicDicePercent;
 const cubeSize=()=>1.05*diceScale;
@@ -650,7 +650,7 @@ function restoreDice(saved,id,sizePercent,preservePositions=false){
  if(!ready){pendingRestore={saved,id,sizePercent,preservePositions};return}
  if(rolling||mixing)return;
  const valid=saved&&saved.schema===1&&saved.mode===id&&Array.isArray(saved.settings);
- supplyPosition=window.TabulaInstrumentStore?.supplyPosition(saved?.supplyPosition,{x:82,y:88})||{x:82,y:88};
+ supplyPosition=window.TabulaInstrumentStore?.supplyPosition(saved?.supplyPosition,{x:82,y:98})||{x:82,y:98};
  activeDiceMetadata=valid?(window.TabulaInstrumentData?.setMetadata(saved.metadata)||{}):{};
  const savedScale=valid&&Number.isFinite(saved.scale)&&saved.scale>0?saved.scale:STANDARD_DICE_SCALE;
  const intrinsic=valid&&Number.isFinite(saved.intrinsicScale)&&saved.intrinsicScale>0?saved.intrinsicScale:savedScale;
