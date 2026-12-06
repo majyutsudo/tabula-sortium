@@ -285,6 +285,17 @@
  settingsButton.addEventListener('click',()=>TabulaToolSettings.open('dice',settingsButton));
  const results=window.TabulaToolResults;
  const resultsButton=document.getElementById('diceQuickResults');
+ const parkButton=document.getElementById('diceQuickPark');
+ const parkBinding=TabulaToolActions.bind(parkButton,{enabled:()=>!!engineState().park,run:()=>window.TabulaDiceTable?.park?.()});
+ function syncParkShortcut(){
+  const shared=!!window.TabulaTableTools?.sharedInventory?.();
+  parkButton.hidden=!shared;resultsButton.hidden=shared;
+  parkBinding.sync();
+ }
+ window.addEventListener('tabula:dice-actions',syncParkShortcut);
+ window.addEventListener('tabula:tool-context',syncParkShortcut);
+ syncParkShortcut();
+
  results.register('dice',{button:resultsButton,autoOpen:true});
  const felt=document.getElementById('dice-felt');
  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','wheel']){
