@@ -2139,6 +2139,8 @@ function pickTableDie(event) {
  if(renderer.pickDie)return renderer.pickDie(x,y);
  diceRaycaster.setFromCamera({x:2*x-1,y:1-2*y},camera);
  const meshes=objects.filter(object=>object.mesh.visible).map(object=>object.mesh);
+ // Picking can run immediately after restoring or moving a die, before the next render.
+ for(const mesh of meshes)mesh.updateWorldMatrix(true,false);
  const hit=diceRaycaster.intersectObjects(meshes,false)[0];
  if(hit)return objects.findIndex(object=>object.mesh===hit.object);
  // Open skeletons have empty interiors: accept a click within their projected radius.
