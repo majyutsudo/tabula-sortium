@@ -1501,10 +1501,14 @@ function getSlots(){
  }
  return slots;
 }function metrics(){const rect=$('zone').getBoundingClientRect();const z={width:$('zone').offsetWidth,height:$('zone').offsetHeight};const scale=zoom;const pc=window.innerWidth>780;const w=Math.min(z.width*(pc?.129:.12),z.height*(pc?.268:.25),pc?92:85)*scale;return{w,h:w*1.52,z:rect}}const TABULA_TAROT_IMAGES={"major_00":"images/decks/tabula-tarot/base/major_00.webp","major_01":"images/decks/tabula-tarot/base/major_01.webp","major_02":"images/decks/tabula-tarot/base/major_02.webp","major_03":"images/decks/tabula-tarot/base/major_03.webp","major_04":"images/decks/tabula-tarot/base/major_04.webp","major_05":"images/decks/tabula-tarot/base/major_05.webp","major_06":"images/decks/tabula-tarot/base/major_06.webp","major_07":"images/decks/tabula-tarot/base/major_07.webp","major_08":"images/decks/tabula-tarot/base/major_08.webp","major_09":"images/decks/tabula-tarot/base/major_09.webp","major_10":"images/decks/tabula-tarot/base/major_10.webp","major_11":"images/decks/tabula-tarot/base/major_11.webp","major_12":"images/decks/tabula-tarot/base/major_12.webp","major_13":"images/decks/tabula-tarot/base/major_13.webp","major_14":"images/decks/tabula-tarot/base/major_14.webp","major_15":"images/decks/tabula-tarot/base/major_15.webp","major_16":"images/decks/tabula-tarot/base/major_16.webp","major_17":"images/decks/tabula-tarot/base/major_17.webp","major_18":"images/decks/tabula-tarot/base/major_18.webp","major_19":"images/decks/tabula-tarot/base/major_19.webp","major_20":"images/decks/tabula-tarot/base/major_20.webp","major_21":"images/decks/tabula-tarot/base/major_21.webp","wands_14":"images/decks/tabula-tarot/base/wands_14.webp","wands_13":"images/decks/tabula-tarot/base/wands_13.webp","wands_12":"images/decks/tabula-tarot/base/wands_12.webp","wands_11":"images/decks/tabula-tarot/base/wands_11.webp","cups_14":"images/decks/tabula-tarot/base/cups_14.webp","cups_13":"images/decks/tabula-tarot/base/cups_13.webp","cups_12":"images/decks/tabula-tarot/base/cups_12.webp","cups_11":"images/decks/tabula-tarot/base/cups_11.webp","swords_14":"images/decks/tabula-tarot/base/swords_14.webp","swords_13":"images/decks/tabula-tarot/base/swords_13.webp","swords_12":"images/decks/tabula-tarot/base/swords_12.webp","swords_11":"images/decks/tabula-tarot/base/swords_11.webp","pentacles_14":"images/decks/tabula-tarot/base/pentacles_14.webp","pentacles_13":"images/decks/tabula-tarot/base/pentacles_13.webp","pentacles_12":"images/decks/tabula-tarot/base/pentacles_12.webp","pentacles_11":"images/decks/tabula-tarot/base/pentacles_11.webp","wands_01":"images/decks/tabula-tarot/base/wands_01.webp","wands_02":"images/decks/tabula-tarot/base/wands_02.webp","wands_03":"images/decks/tabula-tarot/base/wands_03.webp","wands_04":"images/decks/tabula-tarot/base/wands_04.webp","wands_05":"images/decks/tabula-tarot/base/wands_05.webp","wands_06":"images/decks/tabula-tarot/base/wands_06.webp","wands_07":"images/decks/tabula-tarot/base/wands_07.webp","wands_08":"images/decks/tabula-tarot/base/wands_08.webp","wands_09":"images/decks/tabula-tarot/base/wands_09.webp","wands_10":"images/decks/tabula-tarot/base/wands_10.webp","cups_01":"images/decks/tabula-tarot/base/cups_01.webp","cups_02":"images/decks/tabula-tarot/base/cups_02.webp","cups_03":"images/decks/tabula-tarot/base/cups_03.webp","cups_04":"images/decks/tabula-tarot/base/cups_04.webp","cups_05":"images/decks/tabula-tarot/base/cups_05.webp","cups_06":"images/decks/tabula-tarot/base/cups_06.webp","cups_07":"images/decks/tabula-tarot/base/cups_07.webp","cups_08":"images/decks/tabula-tarot/base/cups_08.webp","cups_09":"images/decks/tabula-tarot/base/cups_09.webp","cups_10":"images/decks/tabula-tarot/base/cups_10.webp","swords_01":"images/decks/tabula-tarot/base/swords_01.webp","swords_02":"images/decks/tabula-tarot/base/swords_02.webp","swords_03":"images/decks/tabula-tarot/base/swords_03.webp","swords_04":"images/decks/tabula-tarot/base/swords_04.webp","swords_05":"images/decks/tabula-tarot/base/swords_05.webp","swords_06":"images/decks/tabula-tarot/base/swords_06.webp","swords_07":"images/decks/tabula-tarot/base/swords_07.webp","swords_08":"images/decks/tabula-tarot/base/swords_08.webp","swords_09":"images/decks/tabula-tarot/base/swords_09.webp","swords_10":"images/decks/tabula-tarot/base/swords_10.webp","pentacles_01":"images/decks/tabula-tarot/base/pentacles_01.webp","pentacles_02":"images/decks/tabula-tarot/base/pentacles_02.webp","pentacles_03":"images/decks/tabula-tarot/base/pentacles_03.webp","pentacles_04":"images/decks/tabula-tarot/base/pentacles_04.webp","pentacles_05":"images/decks/tabula-tarot/base/pentacles_05.webp","pentacles_06":"images/decks/tabula-tarot/base/pentacles_06.webp","pentacles_07":"images/decks/tabula-tarot/base/pentacles_07.webp","pentacles_08":"images/decks/tabula-tarot/base/pentacles_08.webp","pentacles_09":"images/decks/tabula-tarot/base/pentacles_09.webp","pentacles_10":"images/decks/tabula-tarot/base/pentacles_10.webp"};
-function cardMark(c,appearance='standard'){c=displayCard(c);if(activeBlueprint())return blueprintCardMarkup(c);
- if(settings.cardDesign==='standard' && TABULA_TAROT_IMAGES[c.id])return cardArtworkMarkup(finishedCardSource(c,true,appearance)).replace('class="card-art"','class="card-art tarot-face-art"');
- return simpleCardMarkup(c);
+function tabletopFaceMarkup(c,appearance,config,blueprint,definition){
+ if(blueprint)return blueprintCardMarkup(c,blueprint,config);
+ if(config.cardDesign==='standard'&&TABULA_TAROT_IMAGES[c.id])return cardArtworkMarkup(finishedCardSource(c,true,appearance,definition,config)).replace('class="card-art"','class="card-art tarot-face-art"');
+ const original=cards.find(v=>v.id===c.id)||c;
+ const display={...original,name:definition?.names?.[original.id]||TabulaDeckStore.translatedName(original,definition?.language||config.cardLanguage||'original'),number:original.group==='major'&&definition&&Object.hasOwn(definition.majorNumbers,original.id)?definition.majorNumbers[original.id]:original.number};
+ return simpleCardMarkup(display);
 }
+function cardMark(c,appearance='standard'){return tabletopFaceMarkup(displayCard(c),appearance,settings,activeBlueprint(),activeDeck())}
 function blueprintCardMarkup(c,blueprint=activeBlueprint(),preferences=settings){
  if(c.lotItem)return TabulaObjectView.paperFace(c.lotItem).outerHTML;
  if(c.id.startsWith('lenormand-'))return TabulaLenormand.faceMarkup(c,facePrefs.lenormand);
@@ -2109,18 +2113,10 @@ function retainedCardPresentation(config){
  return {
   card:item=>catalogue.find(c=>c.id===item.id),
   appearance:()=>validAppearance(config.deckAppearance),
-  dimensions(element,m,appearance){
-   const scale=appearance==='pocket'?.82:1;
-   element.style.width=m.w*scale+'px';element.style.height=m.h*scale+'px';
-  },
+  dimensions:(element,m,appearance)=>applyPhysicalCardDimensions(element,m,appearance,bp),
   backTone:()=>tone,spread:config.spread,
   crossShift:m=>window.innerWidth<=780?Math.round(Math.min(30,m.h*.32)):76,
-  mark(c,appearance){
-   if(bp)return blueprintCardMarkup(c,bp,config);
-   if(config.cardDesign==='standard'&&TABULA_TAROT_IMAGES[c.id])return cardArtworkMarkup(finishedCardSource(c,true,appearance,definition,config)).replace('class="card-art"','class="card-art tarot-face-art"');
-   const display={...c,name:definition?.names?.[c.id]||TabulaDeckStore.translatedName(c,definition?.language||config.cardLanguage||'original'),number:c.group==='major'&&definition&&Object.hasOwn(definition.majorNumbers,c.id)?definition.majorNumbers[c.id]:c.number};
-   return simpleCardMarkup(display);
-  },back
+  mark:(c,appearance)=>tabletopFaceMarkup(c,appearance,config,bp,definition),back
  };
 }
 function renderRetainedCards(){
@@ -7517,12 +7513,12 @@ function appearanceForCard(card){
  return appearanceForPile(dualSession?(card?.sourceDeck||dualSession.activePile):null);
 }
 /* One geometry source for tabletop cards, stocks, secondary stocks and piles. */
-function physicalCardDimensions(m,appearance){
+function physicalCardDimensions(m,appearance,blueprint=activeBlueprint()){
  const scale=appearance==='pocket'?.82:1;
- return activeBlueprint()?.lotStock?{w:m.w*scale*.65,h:m.w*scale*.65*3}:{w:m.w*scale,h:m.h*scale};
+ return blueprint?.lotStock?{w:m.w*scale*.65,h:m.w*scale*.65*3}:{w:m.w*scale,h:m.h*scale};
 }
-function applyPhysicalCardDimensions(element,m,appearance){
- const size=physicalCardDimensions(m,appearance);
+function applyPhysicalCardDimensions(element,m,appearance,blueprint=activeBlueprint()){
+ const size=physicalCardDimensions(m,appearance,blueprint);
  element.style.width=size.w+'px';element.style.height=size.h+'px';
  return size;
 }
