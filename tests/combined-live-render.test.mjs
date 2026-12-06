@@ -24,3 +24,7 @@ test('detail and revelation use physical source context rather than active deck'
 test('physical picker and labels distinguish repeated catalogue faces',()=>{
  for(const snippet of ['chosenPhysicalCardId=entry.instanceId||entry.id','(c.instanceId||c.id)===chosenPhysicalCardId','physicalCardName(entry,{sourceLabel:true})','physicalCardName(item,{table:true})','physicalCardName(first,{table:true})','physicalCardDetail(card)?.c'])assert.ok(js.includes(snippet),snippet);
 });
+
+test('live combined registry accompanies the standalone reading and parked workspaces',()=>{
+ for(const snippet of ['{liveCombined}: {}','combined:liveCombinedRegistry()','restoreRetainedCards(data.retainedCards,{settings:data.settings','validateCardWorkspaceCatalogue(model.cardWorkspace(tool.state)','nextCombinedReading(state,combined.sources','sources:liveCombinedRegistry()?.sources??null'])assert.ok(js.includes(snippet),snippet);
+});

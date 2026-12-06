@@ -1248,6 +1248,8 @@ function soundAtAnimationEnd(node,animationName,volume=1){
 }
 function freshStandaloneStock(){
  const randomOrder=settings.initialOrder==='random';
+ const combined=liveCombinedRegistry();
+ if(combined){const stock=TabulaPhysicalIdentity.nextCombinedReading(state,combined.sources,{reversals:randomOrder&&settings.reversals});return randomOrder?randomize(stock):stock}
  const stock=TabulaPhysicalIdentity.nextReading(state,selectedCards(),{reversals:randomOrder&&settings.reversals});
  return randomOrder?randomize(stock):sortPhysicalCards(stock,settings.initialOrder);
 }
@@ -3804,9 +3806,9 @@ function validBlueprintLibrary(library){
 function validBackupWorkspace(w,blueprints,instruments){
  if(!w||!TabulaStorage.supportsSchema(w.schemaVersion)||!w.settings||!Array.isArray(w.state?.deck))return false;
  const catalogue=catalogueFor(w.settings.deckId,blueprints,instruments);
- if(!catalogue||!TabulaStorage.validateReading(w.state,catalogue))return false;
- try{TabulaPhysicalIdentity.ensureSingle(JSON.parse(JSON.stringify(w.state)));parseRetainedCards(w.retainedCards,blueprints,instruments);readSharedObjectOrder(w.sharedObjectOrder)}catch{return false}
- const knownIds=new Set([...cards,...catalogue].map(c=>c.id));
+ if(!w.retainedCards?.liveCombined&&(!catalogue||!TabulaStorage.validateReading(w.state,catalogue)))return false;
+ try{if(!w.retainedCards?.liveCombined)TabulaPhysicalIdentity.ensureSingle(JSON.parse(JSON.stringify(w.state)));parseRetainedCards(w.retainedCards,blueprints,instruments,{settings:w.settings,state:w.state,customIds:w.customIds||[],zoom:w.settings.cardSize||1});readSharedObjectOrder(w.sharedObjectOrder)}catch{return false}
+ const knownIds=new Set([...cards,...(catalogue||[])].map(c=>c.id));
  return Array.isArray(w.customIds)&&w.customIds.every(id=>knownIds.has(id))
   &&Array.isArray(w.recipes)&&w.recipes.length<=100;
 }
@@ -4361,7 +4363,9 @@ const instrumentWorkbench=TabulaInstrumentWorkbench.mount({open:modal,close:()=>
 function closeModal(force=false){if(force!==true&&(deckEditorFromManager||$('instCancel')||$('instNewChoices'))){deckEditorFromManager=false;instrumentWorkbench.open();return}deckEditorFromManager=false;$('modalBg').classList.remove('open','records-active','card-viewer-active','tarot-deck-editor-active','playing-deck-editor-active');if(tableDetailFocus){const origin=tableDetailFocus;tableDetailFocus=null;if(origin.isConnected)origin.focus();else $('inspectCards')?.focus();}}let workspaceRestoreFailed=false;
 function saveStandaloneWorkspace(config,persistedState){
  if(workspaceRestoreFailed)throw Error('保存データの復元に失敗したため上書きできません。');
- TabulaPhysicalIdentity.ensureSingle(persistedState);
+ const combined=liveCombinedRegistry();
+ if(combined)validateCardWorkspaceCatalogue(TabulaSharedTable.cardWorkspace({settings:config,state:persistedState,customIds,zoom,combined}));
+ else TabulaPhysicalIdentity.ensureSingle(persistedState);
  const retained=serializeRetainedCards();
  const order=reconcileSharedObjectOrder();
  localStorage.setItem(KEY,JSON.stringify({schemaVersion:STORAGE_SCHEMA_VERSION,settings:config,state:persistedState,customIds,recipes,recipeId,sharedObjectOrder:order,...(retained?{retainedCards:retained}:{})}));
@@ -4373,9 +4377,10 @@ function saveLocal(){
  try{settings.cardSize=zoom;saveStandaloneWorkspace(settings,spreadWorkbench?.savedSession||state);return true}
  catch(e){setStatus('このブラウザでは保存できません。');return false}
 }function restoreLocal(){try{const raw=localStorage.getItem(KEY);if(!raw){setStatus('保存された状態はありません。');return}const data=JSON.parse(raw);if(!TabulaStorage.supportsSchema(data.schemaVersion))throw Error('Unsupported workspace schema version');
- const restoredState=TabulaPhysicalIdentity.ensureSingle({completionShown:false,...(data.state||{})});
+ const restoredState={completionShown:false,...(data.state||{})};
+ if(!data.retainedCards?.liveCombined)TabulaPhysicalIdentity.ensureSingle(restoredState);
  if(!TabulaStorage.validateReading(restoredState))throw Error('Invalid workspace state');
- restoreRetainedCards(data.retainedCards);
+ restoreRetainedCards(data.retainedCards,{settings:data.settings,state:restoredState,customIds:data.customIds||[],zoom:data.settings?.cardSize||1});
  sharedObjectOrder=readSharedObjectOrder(data.sharedObjectOrder);
  settings={...settings,...(data.settings||{}),...TabulaClothFigures.normalize(data.settings?.clothFigure,data.settings?.clothFigureSize)};
  settings.altarVisibilityByTool=normalizeAltarVisibility(data.settings?.altarVisibilityByTool);
@@ -4387,7 +4392,7 @@ function saveLocal(){
   settings.deckBackColors={builtin:settings.deckId==='builtin'&&settings.cardBackColor!=='green'&&Object.hasOwn(TABULA_BACK_PALETTE,settings.cardBackColor)?settings.cardBackColor:'sepia',[BUILTIN_LENORMAND.id]:'green'};
   if(settings.deckId==='builtin')settings.cardBackColor=settings.deckBackColors.builtin;
  }
- if(!catalogueFor(settings.deckId)){settings.deckId='builtin';settings.pool='all';settings.cardDesign='standard';customIds=cards.map(c=>c.id);sync();initialize();setStatus('標準デッキに切り替えました。');return}settings.dealSkipFirst=0;settings.dealSkipSchedule='';if(!settings.spreadDealOrders||typeof settings.spreadDealOrders!=='object')settings.spreadDealOrders={};workspaceRestoreFailed=false;state=restoredState;initializePresetFrames(state,settings.spread);customIds=data.customIds||customIds;if(Array.isArray(data.recipes)&&data.recipes.length){recipes=[recipes[0],...data.recipes.filter(r=>r.id!=='single'&&Array.isArray(r.steps))];const single=data.recipes.find(r=>r.id==='single');if(single&&Array.isArray(single.steps)&&single.steps.length)recipes[0]={...single,name:'単独シャッフル'};}recipeId=recipes.some(r=>r.id===data.recipeId)?data.recipeId:'single';setCardSize((data.environmentStart||sharedScaleLocked())&&validCardSize(data.settings?.cardSize)?data.settings.cardSize:settings.spread==='grandStar'?spreadCardSize('grandStar'):((!state.deck.length||state.placed.length||(state.tablePiles||[]).some(pile=>pile.cards.length))?(validCardSize(data.settings?.cardSize)?data.settings.cardSize:zoom):spreadCardSize(settings.spread)));syncRecipes();sync();render();setStatus('保存した卓を復元しました。')}catch(e){workspaceRestoreFailed=true;setStatus(String(e?.message||'').includes('duplicate')?'保存データ内でカードのIDが重複しています。復元できません。':'保存データの復元に失敗しました。')}}function updateDealRuleSummary(){const n=Number(settings.dealSkipFirst)||0,s=(settings.dealSkipSchedule||'').trim(),el=$('dealRuleSummary');if(!el)return;el.textContent=(n||s)?[n?`最初に${n}枚`:null,s?'途中除外あり':null].filter(Boolean).join(' / '):'設定なし'}
+ if(!liveCombinedRegistry()&&!catalogueFor(settings.deckId)){settings.deckId='builtin';settings.pool='all';settings.cardDesign='standard';customIds=cards.map(c=>c.id);sync();initialize();setStatus('標準デッキに切り替えました。');return}settings.dealSkipFirst=0;settings.dealSkipSchedule='';if(!settings.spreadDealOrders||typeof settings.spreadDealOrders!=='object')settings.spreadDealOrders={};workspaceRestoreFailed=false;state=restoredState;initializePresetFrames(state,settings.spread);customIds=data.customIds||customIds;if(Array.isArray(data.recipes)&&data.recipes.length){recipes=[recipes[0],...data.recipes.filter(r=>r.id!=='single'&&Array.isArray(r.steps))];const single=data.recipes.find(r=>r.id==='single');if(single&&Array.isArray(single.steps)&&single.steps.length)recipes[0]={...single,name:'単独シャッフル'};}recipeId=recipes.some(r=>r.id===data.recipeId)?data.recipeId:'single';setCardSize((data.environmentStart||sharedScaleLocked())&&validCardSize(data.settings?.cardSize)?data.settings.cardSize:settings.spread==='grandStar'?spreadCardSize('grandStar'):((!state.deck.length||state.placed.length||(state.tablePiles||[]).some(pile=>pile.cards.length))?(validCardSize(data.settings?.cardSize)?data.settings.cardSize:zoom):spreadCardSize(settings.spread)));syncRecipes();sync();render();setStatus('保存した卓を復元しました。')}catch(e){workspaceRestoreFailed=true;setStatus(String(e?.message||'').includes('duplicate')?'保存データ内でカードのIDが重複しています。復元できません。':'保存データの復元に失敗しました。')}}function updateDealRuleSummary(){const n=Number(settings.dealSkipFirst)||0,s=(settings.dealSkipSchedule||'').trim(),el=$('dealRuleSummary');if(!el)return;el.textContent=(n||s)?[n?`最初に${n}枚`:null,s?'途中除外あり':null].filter(Boolean).join(' / '):'設定なし'}
 function updateStandaloneAvailability(){const cutting=!!document.getElementById('physicalCutOverlay');const noWash=settings.quickWashDirection==='none',noCut=Number(settings.cutCount)===0;const w=$('quickWash'),c=$('quickCut');if(w){w.disabled=noWash||cutting;w.title=cutting?'カット中はウォッシュできません':noWash?'単独ウォッシュは「なし」に設定されています':'単独ウォッシュを実行'}for(const id of ['quickShuffle']){const button=$(id);if(button)button.disabled=cutting||shuffleBusy}if(c){c.disabled=noCut||cutting;c.title=cutting?'カット中です':noCut?'カットは「なし」に設定されています':'山札をカット'}for(const id of ['quickDeal','quickOpen','quickRevealAll']){const button=$(id);if(button&&cutting)button.disabled=true}}function sync(){if(settings.deckId==='simple'){settings.deckId='builtin';settings.cardDesign='standard'}syncDeckReversals();if(activeBlueprint())settings.cardDesign='simple';else if(activeDeck())settings.cardDesign=activeDeck().faceStyle||'standard';else if(settings.deckId==='builtin')settings.cardDesign='standard';updateAppearanceControls();refreshDeckPicker();$('cardLanguage').value=effectiveCardLanguage();$('tableCardLanguage').value=settings.tableCardLanguage||'linked';$('pipBackground').value=effectivePipBackground();if(['cups','swords','wands','pentacles'].includes(settings.pool)){customIds=cards.filter(c=>c.suit===settings.pool).map(c=>c.id);settings.pool='custom'}$('cardDesign').value=settings.cardDesign==='standard'?'standard':'simple';const poolInput=$('pool');
  const poolOptions=cardPoolOptions(settings.deckId);
  syncCardPoolOptions(poolInput,poolOptions);
@@ -5097,7 +5102,7 @@ function changeActiveSpread(nextSpread){
  return true;
 }
 function recoverCardStock(checkpoint){
- try{state.deck=TabulaPhysicalIdentity.recoveredStock(state,{checkpoint})}
+ try{state.deck=TabulaPhysicalIdentity.recoveredStock(state,{checkpoint,sources:liveCombinedRegistry()?.sources??null})}
  catch(e){setStatus('個体の整合性を確認できず、回収を中止しました：'+e.message);return false}
  state.tablePiles=[];state.placed=[];state.selected=null;state.completionShown=false;state.dealCheckpoint=null;state.removed=[];render();saveLocal();return true;
 }
@@ -6951,28 +6956,48 @@ function applySharedObjectLayers(){
 }
 function serializeRetainedCards(){
  const tools=parkedCardTools.tools.filter(t=>t.id!==liveCardInstanceId);
- return tools.length||liveCardInstanceId!=='main-card'||!liveCardPresent?{schema:1,liveId:liveCardInstanceId,livePresent:liveCardPresent,tools}:null;
+ const liveCombined=liveCombinedRegistry();
+ return tools.length||liveCardInstanceId!=='main-card'||!liveCardPresent||liveCombined?{schema:1,liveId:liveCardInstanceId,livePresent:liveCardPresent,tools,...(liveCombined?{liveCombined}: {})}:null;
 }
-function parseRetainedCards(saved,blueprints,instruments){
+function validateCardWorkspaceCatalogue(w,blueprints,instruments){
+ if(w.combined){
+  for(const source of w.combined.sources){
+   const definitionId=source.original?.definitionId;
+   if(!definitionId||source.original.settings?.deckId!==definitionId||source.presentation?.definitionId!==definitionId)throw Error('Invalid combined source definition');
+   const catalogue=catalogueFor(definitionId,blueprints,instruments);
+   const ids=new Set((catalogue||[]).map(c=>c.id));
+   if(!catalogue||source.instances.some(c=>!ids.has(c.id)))throw Error('Unknown combined source card');
+  }
+ }else{
+  const catalogue=catalogueFor(w.settings.deckId,blueprints,instruments);
+  if(!catalogue||!TabulaStorage.validateReading(w.state,catalogue))throw Error('Invalid retained card reading');
+ }
+ return w;
+}
+function parseRetainedCards(saved,blueprints,instruments,live=null){
  const model=TabulaSharedTable;
  let next=model.create();
  if(saved!=null){
   if(saved.schema!==1||typeof saved.liveId!=='string'||!saved.liveId.trim()||!Array.isArray(saved.tools))throw Error('Invalid retained cards');
   for(const tool of saved.tools){
    if(tool.kind!=='card'||tool.id===saved.liveId||tool.definitionId!==tool.state?.settings?.deckId)throw Error('Invalid retained card instance');
-   const w=model.cardWorkspace(tool.state),catalogue=catalogueFor(tool.definitionId,blueprints,instruments);
-   if(!catalogue||!TabulaStorage.validateReading(w.state,catalogue))throw Error('Invalid retained card reading');
+   const w=validateCardWorkspaceCatalogue(model.cardWorkspace(tool.state),blueprints,instruments);
    next=model.add(next,{...tool,state:w},{activate:false});
   }
  }
+ if(saved?.liveCombined){
+  if(!live||saved.livePresent===false)throw Error('Missing live combined reading');
+  const w=validateCardWorkspaceCatalogue(model.cardWorkspace({...live,combined:saved.liveCombined}),blueprints,instruments);
+  next=model.add(next,{id:saved.liveId,kind:'card',definitionId:w.settings.deckId,state:w});
+ }else if(live?.settings?.deckId?.startsWith('combined:'))throw Error('Missing combined registry');
  return {inventory:next,liveId:saved?.liveId||'main-card',livePresent:saved?.livePresent!==false};
 }
-function restoreRetainedCards(saved){
- const parsed=parseRetainedCards(saved);
+function restoreRetainedCards(saved,live){
+ const parsed=parseRetainedCards(saved,undefined,undefined,live);
  retainedCardUndo.clear();tableUndo.clear();
  parkedCardTools=parsed.inventory;liveCardInstanceId=parsed.liveId;liveCardPresent=parsed.livePresent;
 }
-function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom})}
+function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom,combined:liveCombinedRegistry()})}
 function newSharedStockPosition(cardZoom){
  const surface=$('surface'),base=metrics(),width=surface.offsetWidth||1,height=surface.offsetHeight||1;
  const occupied=[...surface.querySelectorAll('#deck,#removedPile,#retainedStockLayer .retained-stock')]
@@ -7009,7 +7034,7 @@ function activateRetainedCard(instanceId,definitionId=null){
   }
   const result=model.switchCard(inventory,previousId,previous,instanceId,settings,prepared);
   const w=result.workspace;
-  if(!TabulaStorage.validateReading(w.state,catalogueFor(w.settings.deckId)))throw Error('Invalid retained deck');
+  validateCardWorkspaceCatalogue(w);
   parkedCardTools=result.table;liveCardInstanceId=instanceId;
   settings=w.settings;state=w.state;customIds=w.customIds;settings.cardSize=zoom;setCardSize(zoom,false);
   lastRenderedSpread=settings.spread;selectCardUndo(previousId,instanceId);finishedCache.clear();
@@ -7721,7 +7746,7 @@ function independentTableWorkspace(selectedTool=$('independentDeckSelect').value
 }
 function canEnterLegacyTable(){
  if(dualSession)return true;
- if(serializeRetainedCards()?.tools.length||mainToolState.dice||window.TabulaLotWorkspace?.isPresent?.()){setStatus('追加卓・ダブルデッキに対応していない占具を保持しています。必要ならバックアップを保存してから占具を片付けてください。');return false}
+ if(liveCombinedRegistry()||serializeRetainedCards()?.tools.length||mainToolState.dice||window.TabulaLotWorkspace?.isPresent?.()){setStatus('追加卓・ダブルデッキに対応していない占具を保持しています。必要ならバックアップを保存してから占具を片付けてください。');return false}
  return true;
 }
 function beginIndependentTable(){
