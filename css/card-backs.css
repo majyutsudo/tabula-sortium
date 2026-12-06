@@ -181,15 +181,15 @@ body:has(#surface) [data-lenormand-back]::after{
 #retainedCardLayer{pointer-events:none!important;z-index:3}
 #retainedCardLayer[hidden]{display:none!important}
 #retainedCardLayer *{pointer-events:none!important}
-body:has(#surface) .face.back[data-retained-back="image"]{
+body:has(#surface) :is(.face.back,.deck,.removed-pile-card,.shuffle-card)[data-retained-back="image"]{
  background-image:var(--retained-back-image)!important;
  background-color:var(--retained-back-color)!important;
  background-size:100% 100%!important;background-position:center!important;
  background-repeat:no-repeat!important;border:0!important;
 }
-body:has(#surface) .face.back[data-retained-back="image"]::before,
-body:has(#surface) .face.back[data-retained-back="image"]::after{content:none!important;display:none!important}
-body:has(#surface) .face.back[data-retained-back="plain"]{
+body:has(#surface) :is(.face.back,.deck,.removed-pile-card,.shuffle-card)[data-retained-back="image"]::before,
+body:has(#surface) :is(.face.back,.deck,.removed-pile-card,.shuffle-card)[data-retained-back="image"]::after{content:none!important;display:none!important}
+body:has(#surface) :is(.face.back,.deck,.removed-pile-card,.shuffle-card)[data-retained-back="plain"]{
  background-image:repeating-linear-gradient(45deg,#274740 0,#274740 4px,#19342f 4px,#19342f 8px)!important;
  background-color:#274740!important;
 }

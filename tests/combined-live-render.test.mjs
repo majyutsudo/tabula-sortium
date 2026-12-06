@@ -10,5 +10,9 @@ test('live card renderer and active piles use the source presentation adapter',(
  assert.match(pile,/presentation\.card\(item\)/);
  assert.match(pile,/presentation\.mark\(card,presentation\.appearance\(item\),item\)/);
  assert.match(pile,/presentation\.back\(face\.firstElementChild,item\.sourceDeck\)/);
- assert.match(css,/body:has\(#surface\) \.face\.back\[data-retained-back="image"\]/);
+ assert.ok(css.includes('body:has(#surface) :is(.face.back,.deck,.removed-pile-card,.shuffle-card)[data-retained-back="image"]'));
+});
+
+test('stock and animation backs use the physical source and clear stale styling',()=>{
+ for(const snippet of ['physicalBackPresentation(deck,state.deck[0],renderedDeckSource)','physicalBackPresentation(removedPile.querySelector(\'.removed-pile-card\'),state.removed?.at(-1))','physicalBackPresentation(c,sample)','physicalBackPresentation(card,sample)','physicalBackPresentation(deckPreview.firstElementChild,state.deck[0],source)','clearSourceBack(element)'])assert.ok(js.includes(snippet),snippet);
 });
