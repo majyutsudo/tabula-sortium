@@ -52,7 +52,8 @@
   const bridge=window.TabulaTableTools,current=bridge?.context();
   if(!chooseFor||current?.tableId!==chooseFor.tableId||current?.id!==chooseFor.id)return;
   const size=!onChoose?current.dice?.scale:undefined;
-  const snapshot=dice||size?{schema:1,mode,settings:dice?cloneDice(dice):[],resultMode,...(cornerMode!==undefined?{cornerMode}:{}),darkRoom,metadata:commonDiceMetadata()?.setMetadata(metadata)||{},force:current.dice?.force,scale:size}:null;
+  const intrinsicSize=!onChoose?current.dice?.intrinsicScale:undefined;
+  const snapshot=dice||size?{schema:1,mode,settings:dice?cloneDice(dice):[],resultMode,...(cornerMode!==undefined?{cornerMode}:{}),darkRoom,metadata:commonDiceMetadata()?.setMetadata(metadata)||{},force:current.dice?.force,scale:size,intrinsicScale:intrinsicSize}:null;
   const accepted=onChoose?onChoose('dice:'+mode,snapshot):bridge.switchTool('dice:'+mode,{replaceDice:true,snapshot});
   if(accepted)setDialog.close();
   else setMessage('セットを変更できませんでした。');
