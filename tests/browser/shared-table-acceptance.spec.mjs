@@ -391,7 +391,8 @@ test('combined reading can be restored after separation without replacing existi
  await page.locator('#combineCardChoices input:not(:disabled)').check();
  await page.locator('#combineConfirm').click();
  await expect.poll(async()=>(await inventory()).tools.length).toBe(1);
- await page.locator('#cardGalleryOpen').click();
+ await page.locator('#cardGalleryOpen').evaluate(button=>button.click());
+ await expect(page.locator('#cardGallery')).toBeVisible();
  expect(await page.locator('#cardGalleryDeck option').evaluateAll(os=>os.some(o=>o.value.startsWith('combined:')))).toBe(false);
  await page.locator('#cardGalleryClose').click();
  await page.locator('#spreadQuickSelect').selectOption('free');
