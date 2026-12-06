@@ -3165,8 +3165,10 @@ body.table-presentation .table-surface .altar-object[aria-pressed="true"]{outlin
 .candle-custom-color input[type="color"]:disabled{opacity:.45;cursor:default}
 
 /* Shared lots occupy only their physical objects, not the entire cloth. */
-body.tabula-shared-surface #lotTableLayer{z-index:5;pointer-events:none}
-body.tabula-shared-surface #lotTableLayer .lot-table-title{visibility:hidden}
+/* The shared surface is the only tabletop clipping boundary. */
+body.tabula-shared-surface #lotTableLayer{inset:0;padding:0;gap:0;overflow:visible;z-index:5;pointer-events:none}
+body.tabula-shared-surface #lotTableLayer .lot-table-title{display:none}
+body.tabula-shared-surface #lotTableLayer .lot-table-content{min-height:0;width:100%;height:100%;overflow:visible}
 body.tabula-shared-surface #lotTableLayer:not(.lot-passive) :is(.lot-vessel,.instrument-lot-paper,.lot-bundle){pointer-events:auto}
 body.tabula-shared-surface #lotTableLayer.lot-passive *{pointer-events:none!important}
 body.tabula-shared-surface.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile),body.tabula-shared-surface.tabula-lot-mode #surface>:is(.table-zone,.deck,.deck-label,.shuffle-layer,.removed-pile) *{pointer-events:none!important}
