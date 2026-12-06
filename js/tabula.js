@@ -1056,12 +1056,12 @@ function refreshToolbarDeckPicker(){
    choice.setAttribute('aria-checked',String(active));choice.classList.toggle('selected',active);
    choice.dataset.toolInstanceId=tool.id;
    const ordinal=(ordinals.get(tool.definitionId)||0)+1;ordinals.set(tool.definitionId,ordinal);
-   const base=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||'カード'):(diceNames[tool.definitionId]||'ダイス');
+   const base=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||'カード'):tool.kind==='lot'?'籤':(diceNames[tool.definitionId]||'ダイス');
    const label=base+((counts.get(tool.definitionId)||0)>1?' #'+ordinal:'');
    choice.textContent=label;choice.title=active?'操作中：'+label:'操作対象にする：'+label;
    choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.selectSharedTool(tool.id)});
    row.append(choice);
-   if(tool.kind!=='card'||cardCount>1){
+   if(tool.kind!=='lot'&&(tool.kind!=='card'||cardCount>1)){
     const remove=document.createElement('button');remove.type='button';remove.className='toolbar-deck-option toolbar-shared-remove';
     remove.setAttribute('role','menuitem');remove.tabIndex=-1;remove.dataset.removeSharedTool=tool.id;
     remove.textContent='×';remove.title=label+'を片付ける';remove.setAttribute('aria-label',remove.title);
@@ -6805,7 +6805,7 @@ let transientLotTool=false;
 const activeToolId=()=>activeToolTable()?.toolId||(transientLotTool?'lot:draw':null)||(!dualSession&&isDiceTool(mainToolState.id)?mainToolState.id:'card:'+settings.deckId);
 const activeDiceSnapshot=()=>activeToolTable()?.diceSnapshot||(!dualSession?mainToolState.dice:null);
 // Experimental shared surface: independent card and dice state, one active tool.
-const sharedSurfaceEnabled=()=>!dualSession&&!transientLotTool;
+const sharedSurfaceEnabled=()=>!dualSession;
 // The live workspace is authoritative; persist only parked snapshots alongside it.
 let parkedCardTools=TabulaSharedTable.create();
 let liveCardInstanceId='main-card';
@@ -6841,6 +6841,7 @@ function newSharedStockPosition(cardZoom){
  return TabulaSharedTable.stockPosition({width,height,cardWidth:Math.max(1,base.w*cardZoom/zoom),cardHeight:Math.max(1,base.h*cardZoom/zoom),occupied});
 }
 function activateRetainedCard(instanceId,definitionId=null){
+ if(transientLotTool&&!window.TabulaTableTools.switchTool('card:'+settings.deckId))return false;
  if(!sharedSurfaceEnabled()||storageOperationBusy()||drag||TabulaObjectView.windowHost().any())return false;
  if(workspaceRestoreFailed)return false;
  if(instanceId===liveCardInstanceId)return window.TabulaTableTools.switchTool('card:'+settings.deckId);
@@ -6907,13 +6908,14 @@ function passiveCardAtPoint(x,y,includeLive=false){
 function sharedToolAtPoint(event){
  if(!sharedSurfaceEnabled()||spreadWorkbench||inspectionEnabled()||pilePlacementArmed||TabulaObjectView.windowHost().any()||TabulaObjectView.revealActive()||window.TabulaDiceTable?.inspectionActive?.()||event.button!==0)return null;
  if(event.target.closest('.altar-object,button,input,select,textarea,a,#placementTools'))return null;
- const diceActive=isDiceTool(activeToolId());
+ const diceActive=isDiceTool(activeToolId()),lotActive=transientLotTool;
  const engine=window.TabulaDiceTable;
  if(mainToolState.dice?.poses?.some(p=>p.visible)&&engine?.hitsTableDie?.(event.clientX,event.clientY))return diceActive?null:'main-dice';
- if(!diceActive&&event.target.closest('.card,.table-pile,#deck,#removedPile,.slot'))return null;
+ if(lotActive&&event.target.closest('.instrument-lot-paper,.lot-vessel,.lot-bundle'))return null;
+ if(!diceActive&&!lotActive&&event.target.closest('.card,.table-pile,#deck,#removedPile,.slot'))return null;
  // While holding dice, preserve the existing throw gesture and click-to-throw.
  if(diceActive&&engine?.snapshot?.()?.held)return null;
- return passiveCardAtPoint(event.clientX,event.clientY,diceActive);
+ return passiveCardAtPoint(event.clientX,event.clientY,diceActive||lotActive);
 }
 // Consume the first tap before active card handlers can move, flip or deal.
 // A moved/cancelled pointer never activates a different instrument.
@@ -6947,7 +6949,7 @@ function syncSharedSurface(){
  for(const id of ['retainedCardLayer','retainedStockLayer'])if($(id))$(id).hidden=!shared;
  document.body.classList.toggle('tabula-shared-surface',shared);
  document.body.classList.toggle('tabula-shared-dice-present',shared&&!!mainToolState.dice?.poses?.some(p=>p.visible));
- const passive=shared&&isDiceTool(activeToolId());
+ const passive=shared&&!activeToolId().startsWith('card:');
  for(const id of ['zone','deck','deckCount','removedPile','shuffleLayer']){const el=$(id);if(el)el.inert=passive;}
 }
 function storeMainTool(){try{localStorage.setItem(TOOL_STORAGE_KEY,JSON.stringify(mainToolState));return true}catch(e){setStatus('占具設定を保存できませんでした。');return false}}
@@ -7237,6 +7239,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   for(const t of parkedCardTools.tools)if(t.id!==liveCardInstanceId)inventory=model.add(inventory,{id:t.id,kind:t.kind,definitionId:t.definitionId},{activate:false});
   inventory=model.add(inventory,{id:liveCardInstanceId,kind:'card',definitionId:settings.deckId});
   if(mainToolState.dice||isDiceTool(activeToolId()))inventory=model.add(inventory,{id:'main-dice',kind:'dice',definitionId:isDiceTool(activeToolId())?activeToolId().slice(5):mainToolState.dice.mode},{activate:isDiceTool(activeToolId())});
+  if(transientLotTool||window.TabulaLotWorkspace?.isPresent?.())inventory=model.add(inventory,{id:'main-lot',kind:'lot',definitionId:'draw'},{activate:transientLotTool});
   return inventory;
  },
  addSharedCard(definitionId){return activateRetainedCard('card-'+TabulaContentIdentity.uuid(),definitionId)},
@@ -7247,6 +7250,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   const cards=inventory.tools.filter(t=>t.kind==='card');
   if(target.kind==='card'&&cards.length===1)return false;
   if(!confirm(label+'を卓から片付けます。現在の配札・出目は失われます。続けますか？'))return false;
+  if(target.kind==='lot')return false;
   if(target.kind==='dice'){
    const before=mainToolState;
    mainToolState={id:'card:'+settings.deckId,dice:null};
@@ -7279,7 +7283,9 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
   if(target==='lot:draw'){
    if(transientLotTool)return true;
    if(dualSession||dualBusy()||window.TabulaDiceTable?.busy?.()){setStatus('籤は現在、通常卓で使用できます。');return false}
-   const previous=activeToolId();window.TabulaLotWorkspace?.rememberPrevious(previous);transientLotTool=true;switchToolAltarVisibility(previous,target);notifyTool();return true;
+   const previous=activeToolId();if(TabulaObjectView.windowHost().any()||TabulaObjectView.revealActive())return false;
+   if(isDiceTool(previous)&&window.TabulaDiceWorkspace?.isContextReady?.()){mainToolState.dice=window.TabulaDiceTable.snapshot();storeMainTool()}
+   window.TabulaLotWorkspace?.rememberPrevious(previous);transientLotTool=true;switchToolAltarVisibility(previous,target);notifyTool();return true;
   }
   if(transientLotTool){if(!window.TabulaLotWorkspace?.leave())return false;if(!(isDiceTool(target)||target.startsWith('card:')))return false;const underlying=window.TabulaLotWorkspace.previous();if(target===underlying&&!replaceDice){transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);notifyTool();return true;}transientLotTool=false;switchToolAltarVisibility('lot:draw',underlying);const ok=this.switchTool(target,{replaceDice,snapshot});if(!ok){transientLotTool=true;switchToolAltarVisibility(underlying,'lot:draw');notifyTool()}return ok;}
   if(!(isDiceTool(target)||target.startsWith('card:')))return false;
