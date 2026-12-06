@@ -149,3 +149,8 @@ test('same-definition deck numbers follow persistent identity order, not active 
  const reloaded=M.projectInventory({parkedCards:parkedCards.filter(t=>t.id!=='b'),liveId:'b',deckId:'builtin',activeToolId:'card:builtin',cardOrder:['a','b','c']});
  assert.deepEqual(reloaded.tools.map(t=>t.id),['a','b','c']);
 });
+
+test('canonical inventory order stays stable even without a prior projection',()=>{
+ const parkedCards=[tool('a','card','builtin'),tool('b','card','builtin')];
+ for(const liveId of ['a','b'])assert.deepEqual(M.projectInventory({parkedCards,liveId,deckId:'builtin',activeToolId:'card:builtin'}).tools.map(t=>t.id),['a','b']);
+});

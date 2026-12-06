@@ -6933,6 +6933,12 @@ let liveCardInstanceId='main-card';
 let liveCardPresent=true;
 let sharedObjectOrder=[];
 let sharedCardMenuOrder=[];
+function syncCardMenuOrder(){
+ const present=[...parkedCardTools.tools.map(t=>t.id),...(liveCardPresent?[liveCardInstanceId]:[])];
+ const known=new Set(present);
+ sharedCardMenuOrder=[...new Set([...sharedCardMenuOrder,...present])].filter(id=>known.has(id));
+ return sharedCardMenuOrder.slice();
+}
 function readSharedObjectOrder(value){
  if(value===undefined)return [];
  TabulaSharedTable.validateObjectOrder(value);
@@ -6988,7 +6994,7 @@ function applySharedObjectLayers(){
 function serializeRetainedCards(){
  const tools=parkedCardTools.tools.filter(t=>t.id!==liveCardInstanceId);
  const liveCombined=liveCombinedRegistry();
- const cardOrder=[...new Set([...sharedCardMenuOrder,...parkedCardTools.tools.map(t=>t.id),...(liveCardPresent?[liveCardInstanceId]:[])])].filter(id=>tools.some(t=>t.id===id)||liveCardPresent&&id===liveCardInstanceId);
+ const cardOrder=syncCardMenuOrder();
  return tools.length||liveCardInstanceId!=='main-card'||!liveCardPresent||liveCombined?{schema:1,liveId:liveCardInstanceId,livePresent:liveCardPresent,tools,cardOrder,...(liveCombined?{liveCombined}: {})}:null;
 }
 function validateCardWorkspaceCatalogue(w,blueprints,instruments){
@@ -7029,6 +7035,7 @@ function restoreRetainedCards(saved,live){
  retainedCardUndo.clear();tableUndo.clear();
  parkedCardTools=parsed.inventory;liveCardInstanceId=parsed.liveId;liveCardPresent=parsed.livePresent;
  sharedCardMenuOrder=Array.isArray(saved?.cardOrder)?[...new Set(saved.cardOrder.filter(id=>typeof id==='string'))]:[];
+ syncCardMenuOrder();
 }
 function sharedCardSnapshot(){return TabulaSharedTable.cardWorkspace({settings,state,customIds,zoom,combined:liveCombinedRegistry()})}
 function newSharedStockPosition(cardZoom){
@@ -7111,6 +7118,7 @@ function activateRetainedCard(instanceId,definitionId=null){
  // Keep the settled dice snapshot before changing the active card instance.
  const previousTool=activeToolId();
  const previousMainTool={...mainToolState,dice:isDiceTool(previousTool)&&window.TabulaDiceWorkspace?.isContextReady?.()?(window.TabulaDiceTable.parkForSwitch?.()||window.TabulaDiceTable.snapshot()):mainToolState.dice};
+ syncCardMenuOrder();
  const previous=sharedCardSnapshot(),previousId=liveCardInstanceId,previousInventory=parkedCardTools;
  const model=TabulaSharedTable;
  let inventory=parkedCardTools;
@@ -7134,6 +7142,7 @@ function activateRetainedCard(instanceId,definitionId=null){
   const w=result.workspace;
   validateCardWorkspaceCatalogue(w);
   parkedCardTools=result.table;liveCardInstanceId=instanceId;
+  syncCardMenuOrder();
   settings=w.settings;state=w.state;customIds=w.customIds;settings.cardSize=zoom;setCardSize(zoom,false);
   lastRenderedSpread=settings.spread;selectCardUndo(previousId,instanceId);finishedCache.clear();
   mainToolState={id:'card:'+settings.deckId,dice:previousMainTool.dice};
@@ -7519,11 +7528,10 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
  sharedInventory(){
   if(!sharedSurfaceEnabled())return null;
   const inventory=TabulaSharedTable.projectInventory({
-   cardOrder:sharedCardMenuOrder,parkedCards:parkedCardTools.tools,liveId:liveCardInstanceId,livePresent:liveCardPresent,
+   cardOrder:syncCardMenuOrder(),parkedCards:parkedCardTools.tools,liveId:liveCardInstanceId,livePresent:liveCardPresent,
    deckId:settings.deckId,activeToolId:activeToolId(),dice:mainToolState.dice,
    lotPresent:transientLotTool||window.TabulaLotWorkspace?.isPresent?.()
   });
-  sharedCardMenuOrder=inventory.tools.filter(t=>t.kind==='card').map(t=>t.id);
   return inventory;
  },
  replaceSharedTool(target,snapshot=null){

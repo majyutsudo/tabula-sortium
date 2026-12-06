@@ -20,6 +20,7 @@ test('CSS and ordered JS dependencies resolve with cache-versioned paths',()=>{
  const before=(a,b)=>assert.ok(scripts.indexOf('js/'+a+'.js')>=0&&scripts.indexOf('js/'+a+'.js')<scripts.indexOf('js/'+b+'.js'),a+' before '+b);
  for(const name of ['storage-format','physical-identity','pool-engine','card-engine','instrument-store','ui-format','object-drag','tool-capabilities','tool-readings'])before(name,'tabula');
  for(const name of ['tabula','lot-workspace','dice-workspace'])before(name,'tool-workspace');
+ before('card-engine','card-bridge');before('card-bridge','shared-table');before('shared-table','tabula');
 });
 test('workspace storage schema remains declared and included in saves',()=>{
  assert.match(storage,/const schemaVersion=1/);
