@@ -3205,8 +3205,8 @@ body.tabula-shared-surface.tabula-shared-flat-order #surface>:is(#zone,#retained
 }
 body.tabula-shared-surface.tabula-shared-flat-order #lotTableLayer .lot-table-content{container-type:normal}
 body.tabula-shared-surface.tabula-shared-flat-order #lotTableLayer .lot-vessel{
- /* Solid vessel sits above flat objects (including their drag layers), below dice. */
- width:min(clamp(110px,30%,250px),var(--shared-lot-vessel-limit,250px));z-index:2300;
+ /* Solid vessel sits above flat objects (including their drag layers) and dice, below the altar. */
+ width:min(clamp(110px,30%,250px),var(--shared-lot-vessel-limit,250px));z-index:2650;
 }
 body.tabula-shared-surface.tabula-shared-flat-order #surface [data-table-object-key]{
  z-index:var(--shared-object-z,100);
