@@ -4171,10 +4171,7 @@ function snapshotTableSettings(v){
  const spread=v.spread||saved.spread;
  return {spread:spread==='free'||Object.hasOwn(presets,spread)?spread:'free',
   ...TabulaClothFigures.normalize(saved.clothFigure,saved.clothFigureSize),
-  spreadFigureOverride:{id:spread==='free'||Object.hasOwn(presets,spread)?spread:'free',figure:TabulaClothFigures.normalize(saved.clothFigure,saved.clothFigureSize)},
-  color:Number.isInteger(saved.color)&&colors[saved.color]?saved.color:settings.color,
-  altar:typeof saved.altar==='boolean'?saved.altar:settings.altar,
-  candles:Array.isArray(saved.candles)?dualClone(saved.candles):dualClone(altarCandles())};
+  spreadFigureOverride:{id:spread==='free'||Object.hasOwn(presets,spread)?spread:'free',figure:TabulaClothFigures.normalize(saved.clothFigure,saved.clothFigureSize)}};
 }
 function restoreIndependentTableSnapshot(v){
  const source=dualSession.activeTable==='table2'?'B':'A',tableId=dualSession.activeTable;
@@ -4182,7 +4179,7 @@ function restoreIndependentTableSnapshot(v){
  const candidate=dualClone(dualSession);
  const target=candidate.tables[tableId];
  const cardSize=validCardSize(v.settings?.cardSize)?v.settings.cardSize:spreadCardSize(layout.spread);
- Object.assign(target,layout,{placed:stock.placed,removed:stock.removed,dealCheckpoint:stock.dealCheckpoint,
+ Object.assign(target,layout,{color:settings.color,altar:!!settings.altar,candles:dualClone(altarCandles()),placed:stock.placed,removed:stock.removed,dealCheckpoint:stock.dealCheckpoint,
   tablePiles:stock.tablePiles,selected:null,completionShown:false,cutStage:null,cardSize,savedSettings:{...settings,...layout}});
  candidate.piles[source]=stock.deck;
  try{TabulaMultiWorkspace.validate(candidate)}
@@ -4214,7 +4211,7 @@ function restoreCombinedReading(v){
  const registry=liveCombinedRegistry(),M=TabulaSharedTable;
  if(!sharedSurfaceEnabled()||dualSession||spreadWorkbench||storageOperationBusy()||drag||openingBusy||shuffleBusy||workspaceRestoreFailed||TabulaObjectView.windowHost().any()){alert('通常卓で操作が終了してから復元してください。');return}
  if(isDiceTool(activeToolId())||transientLotTool){alert('カードを操作対象にするか、空の卓で復元してください。');return}
- let w;try{w=validateCardWorkspaceCatalogue(M.combinedReadingWorkspace(v))}catch(e){alert('結合デッキの占例を復元できません：'+e.message);return}
+ let w;try{w=validateCardWorkspaceCatalogue(M.combinedReadingWorkspace(v));const layout=snapshotTableSettings(v);w.settings={...w.settings,spread:layout.spread,spreadFigureOverride:layout.spreadFigureOverride};}catch(e){alert('結合デッキの占例を復元できません：'+e.message);return}
  if(!registry||!M.sameCombinedInventory(registry,v.combined)){
   if(!confirm('記録「'+v.name+'」の結合デッキを新たに卓へ追加しますか？ 現在の占具は維持されます。'))return;
   const wasPresent=liveCardPresent;
