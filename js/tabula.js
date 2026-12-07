@@ -3601,10 +3601,22 @@ function prepareSharedEnvironment(data,config){
  parseRetainedCards(ordinary.retainedCards,undefined,undefined,{settings,state:ordinary.state,customIds:ordinary.customIds,zoom:settings.cardSize||1});
  return {ordinary,mainTool:{id:mainId,dice},workspace:null,restoreDouble:false,lot,lotVessel:v.lotVessel&&lot?TabulaInstrumentStore.vesselAppearance(v.lotVessel):null};
 }
+// Global label preferences belong to the workspace, not individual card stocks.
+function captureLabelPreferences(){
+ return {mode:labelMode,placement:labelPlacement,cycle:[...labelCycleModes]};
+}
+function stageLabelPreferences(target,prefs){
+ if(prefs===undefined)return;
+ const allowed=labelChoices.map(([id])=>id);
+ if(!prefs||!allowed.includes(prefs.mode)||!['below','center','above'].includes(prefs.placement)||!Array.isArray(prefs.cycle)||!prefs.cycle.length||prefs.cycle.some(id=>!allowed.includes(id))||new Set(prefs.cycle).size!==prefs.cycle.length)throw Error('ラベル表示設定が不正です。');
+ target.set('tabula_label_mode',prefs.mode);
+ target.set('tabula_label_placement',prefs.placement);
+ target.set(labelCycleKey,JSON.stringify(prefs.cycle));
+}
 function captureEnvironment(){
  if(storageOperationBusy())throw Error('卓の操作が終わってから保存してください。');
  const multi=backupMultiWorkspace();
- if(!multi){const shared=captureSharedEnvironment();if(shared)return {format:EXPORT_FORMAT,version:1,kind:'environment',settings:environmentSettings({...settings,cardSize:zoom,candles:altarCandles()}),stock:[],mainTool:null,extra:null,shared,recipeId};}
+ if(!multi){const shared=captureSharedEnvironment();if(shared)return {format:EXPORT_FORMAT,version:1,kind:'environment',settings:environmentSettings({...settings,cardSize:zoom,candles:altarCandles()}),stock:[],mainTool:null,extra:null,shared,recipeId,labelPreferences:captureLabelPreferences()};}
  const liveDice=isDiceTool(activeToolId())?window.TabulaDiceTable?.snapshot?.():null;
  const ordinary=dualSession?(dualSingleBackup||JSON.parse(localStorage.getItem(KEY)||'null')):null;
  const mainSettings=environmentSettings(ordinary?.settings||{...settings,cardSize:zoom,candles:altarCandles()});
@@ -3624,7 +3636,7 @@ function captureEnvironment(){
    tables:{table1:environmentTable(multi.tables.table1),table2:environmentTable(multi.tables.table2)},
    appearances:multi.appearances,backColors:multi.backColors};
  }
- return {format:EXPORT_FORMAT,version:1,kind:'environment',settings:mainSettings,stock,mainTool,extra,recipeId};
+ return {format:EXPORT_FORMAT,version:1,kind:'environment',settings:mainSettings,stock,mainTool,extra,recipeId,labelPreferences:captureLabelPreferences()};
 }
 function downloadEnvironment(data,name){
  downloadJSON(data,'TABULA_ENVIRONMENT_'+fileNamePart(name)+'.json');
@@ -3768,6 +3780,7 @@ function importEnvironment(data){
   const values=new Map([[KEY,JSON.stringify(ordinary)],[TOOL_STORAGE_KEY,JSON.stringify(mainTool)],
    [DUAL_SESSION_KEY,workspace?JSON.stringify(workspace):null],[DUAL_RESTORE_ONCE_KEY,restoreDouble?'1':null],[TabulaInstrumentStore.LOT_KEY,lot?JSON.stringify(lot):null]]);
   if(lotVessel){const key='tabula_lot_vessel_preferences_v1',prefs=JSON.parse(localStorage.getItem(key)||'{}');prefs[TabulaContentIdentity.key(lot.state.set.identity)]=lotVessel;values.set(key,JSON.stringify(prefs));}
+  stageLabelPreferences(values,data.labelPreferences);
   writeRestoredStorage(values);
   location.reload();
  }catch(e){alert('作業環境を読み込めませんでした：'+e.message)}
@@ -3829,7 +3842,7 @@ function exportAllData(){
   base.sharedObjectOrder=reconcileSharedObjectOrder();
   downloadJSON({
    format:EXPORT_FORMAT,version:3,kind:'backup',exportedAt:new Date().toISOString(),
-   workspace:base,multiWorkspace,
+   workspace:base,multiWorkspace,labelPreferences:captureLabelPreferences(),
    mainToolState,activeMultiWorkspace:!!dualSession,
    snapshots,spreadLibrary,castingLibrary:castingLibrary(),methodPacks:methodPacks(),spreadMenu:readSpreadMenu(),castingMenu:readCastingMenu(),creatorProfile:currentCreator(),spreadPacks:packLibrary(),deckLibrary,blueprintLibrary:TabulaDeckBlueprint.load(),
    cardTextOverrides:cardTexts,deckIntroOverrides,environmentLibrary:readEnvironmentLibrary(),altarLibrary:readAltarLibrary(),instrumentSets:TabulaInstrumentStore.read(localStorage),lotWorkspace:TabulaLotWorkspace.snapshot(),lotVesselPreferences:JSON.parse(localStorage.getItem('tabula_lot_vessel_preferences_v1')||'{}'),normalDicePresets:JSON.parse(localStorage.getItem('tabula_normal_dice_presets_v1')||'[]'),dealActions:JSON.parse(localStorage.getItem('tabula-deal-actions-v1')||'[]')
@@ -3971,6 +3984,7 @@ function readExternalFile(file){
    if(data.lotVesselPreferences!==undefined){if(!data.lotVesselPreferences||typeof data.lotVesselPreferences!=='object'||Array.isArray(data.lotVesselPreferences))throw Error('籤筒の設定が不正です。');restored.set('tabula_lot_vessel_preferences_v1',JSON.stringify(Object.fromEntries(Object.entries(data.lotVesselPreferences).map(([key,value])=>[key,TabulaInstrumentStore.vesselAppearance(value)]))))}
    {const presets=data.normalDicePresets??[];if(!Array.isArray(presets)||!presets.every(v=>window.TabulaDiceWorkspace.validPreset(v))||new Set(presets.map(v=>v.name)).size!==presets.length)throw Error('ダイスプリセットが不正です。');restored.set('tabula_normal_dice_presets_v1',JSON.stringify(presets))}
    if(data.dealActions!==undefined){if(!Array.isArray(data.dealActions)||!data.dealActions.every(v=>TabulaDealWorkbench.validAction(v)))throw Error('ディール手順が不正です。');restored.set('tabula-deal-actions-v1',JSON.stringify(data.dealActions))}
+   stageLabelPreferences(restored,data.labelPreferences);
    writeRestoredStorage(restored);
   }catch(e){
    alert('保存領域への復元に失敗しました。\n'+e.message+'\n空き容量を確認してください。');return;
