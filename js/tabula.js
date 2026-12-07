@@ -3854,7 +3854,7 @@ function exportAllData(){
   base.sharedObjectOrder=reconcileSharedObjectOrder();
   downloadJSON({
    format:EXPORT_FORMAT,version:3,kind:'backup',exportedAt:new Date().toISOString(),
-   workspace:base,multiWorkspace,labelPreferences:captureLabelPreferences(),
+   workspace:base,multiWorkspace,labelPreferences:captureLabelPreferences(),facePreferences:Object.fromEntries(['major','pip','playing','lenormand'].map(key=>[key,facePrefs[key]])),
    mainToolState,activeMultiWorkspace:!!dualSession,
    snapshots,spreadLibrary,castingLibrary:castingLibrary(),methodPacks:methodPacks(),spreadMenu:readSpreadMenu(),castingMenu:readCastingMenu(),creatorProfile:currentCreator(),spreadPacks:packLibrary(),deckLibrary,blueprintLibrary:TabulaDeckBlueprint.load(),
    cardTextOverrides:cardTexts,deckIntroOverrides,environmentLibrary:readEnvironmentLibrary(),altarLibrary:readAltarLibrary(),instrumentSets:TabulaInstrumentStore.read(localStorage),lotWorkspace:TabulaLotWorkspace.snapshot(),lotVesselPreferences:JSON.parse(localStorage.getItem('tabula_lot_vessel_preferences_v1')||'{}'),normalDicePresets:JSON.parse(localStorage.getItem('tabula_normal_dice_presets_v1')||'[]'),dealActions:JSON.parse(localStorage.getItem('tabula-deal-actions-v1')||'[]')
@@ -3996,6 +3996,7 @@ function readExternalFile(file){
    if(data.lotVesselPreferences!==undefined){if(!data.lotVesselPreferences||typeof data.lotVesselPreferences!=='object'||Array.isArray(data.lotVesselPreferences))throw Error('籤筒の設定が不正です。');restored.set('tabula_lot_vessel_preferences_v1',JSON.stringify(Object.fromEntries(Object.entries(data.lotVesselPreferences).map(([key,value])=>[key,TabulaInstrumentStore.vesselAppearance(value)]))))}
    {const presets=data.normalDicePresets??[];if(!Array.isArray(presets)||!presets.every(v=>window.TabulaDiceWorkspace.validPreset(v))||new Set(presets.map(v=>v.name)).size!==presets.length)throw Error('ダイスプリセットが不正です。');restored.set('tabula_normal_dice_presets_v1',JSON.stringify(presets))}
    if(data.dealActions!==undefined){if(!Array.isArray(data.dealActions)||!data.dealActions.every(v=>TabulaDealWorkbench.validAction(v)))throw Error('ディール手順が不正です。');restored.set('tabula-deal-actions-v1',JSON.stringify(data.dealActions))}
+   if(data.facePreferences!==undefined){const v=data.facePreferences;const keys=['major','pip','playing','lenormand'];if(!v||keys.some(key=>!['roman','arabic'].includes(v[key])))throw Error('カードの数字表示設定が不正です。');restored.set(FACE_PREF_KEY,JSON.stringify(Object.fromEntries(keys.map(key=>[key,v[key]]))));}
    stageLabelPreferences(restored,data.labelPreferences);
    writeRestoredStorage(restored);
   }catch(e){
