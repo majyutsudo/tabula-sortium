@@ -7281,6 +7281,7 @@ function syncSharedSurface(){
  const empty=activeToolId()==='empty:';
  document.body.classList.toggle('tabula-shared-no-card',empty||(shared&&!liveCardPresent));
  document.body.classList.toggle('tabula-empty-table',empty);
+ for(const selector of ['.toolbar-spread-shortcut','.toolbar-card-size','#inspectCards','#newSessionStandalone','#spreadNotebook']){const control=document.querySelector('.toolbar '+selector);if(control)control.inert=empty;}
  document.body.classList.toggle('tabula-shared-dice-present',shared&&!!mainToolState.dice?.poses?.some(p=>p.visible));
  const passive=shared&&(!liveCardPresent||!activeToolId().startsWith('card:'));
  for(const id of ['zone','deck','deckCount','removedPile','shuffleLayer']){const el=$(id);if(el)el.inert=passive;}
