@@ -2276,6 +2276,9 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
 #toolbarDeckButton{display:flex;align-items:center;gap:6px;width:100%;height:38px;min-width:0;padding:5px 8px!important;
  border:1px solid #786b50;border-radius:5px;background:#27362e;color:#eedfbe;text-align:left;font:12px var(--tabula-ui-font,Arial,sans-serif)}
 #toolbarDeckButton svg{flex:none;color:#d5bb83}#toolbarDeckName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toolbarDeckName:has(.toolbar-stock-detail){display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.15;text-align:left}
+#toolbarDeckName .toolbar-stock-name,#toolbarDeckName .toolbar-stock-detail{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toolbarDeckName .toolbar-stock-detail{font-size:10px;opacity:.78}
 .toolbar-deck-chevron{flex:none;color:#bdaa83}#toolbarDeckButton[aria-expanded="true"]{border-color:#c7a66e;background:#3c4432}
 #toolbarDeckButton:disabled{opacity:.55;cursor:default}
 .toolbar-deck-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:7100;width:max-content;min-width:250px;max-width:min(340px,calc(100vw - 20px));max-height:min(65dvh,480px);
