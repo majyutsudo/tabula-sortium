@@ -7113,7 +7113,7 @@ function applySharedObjectLayers(){
  if(!sharedSurfaceEnabled()||spreadWorkbench){document.body.classList.remove('tabula-shared-flat-order');return}
  const owners=new Set(sharedObjectOrder.map(key=>JSON.parse(key)[0]));
  // Preserve the established single-instrument stacking and animation rules.
- const mixed=owners.size>1;
+ const mixed=owners.size>1||((transientLotTool||window.TabulaLotWorkspace?.isPresent?.())&&(!!mainToolState.dice||isDiceTool(activeToolId())));
  document.body.classList.toggle('tabula-shared-flat-order',mixed);
  if(!mixed)return;
  const rank=new Map(sharedObjectOrder.map((key,i)=>[key,100+Math.floor(i*1700/Math.max(1700,sharedObjectOrder.length))]));
