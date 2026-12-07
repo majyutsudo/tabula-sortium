@@ -3564,7 +3564,9 @@ function environmentCardWorkspace(workspace){
  const M=TabulaSharedTable,w=M.cardWorkspace(workspace),config={...w.settings};
  const all=[...w.state.deck,...w.state.placed,...(w.state.removed||[]),...(w.state.tablePiles||[]).flatMap(p=>p.cards)];
  let deck;
+ requireEnvironmentSpread(config.spread);
  if(w.combined){
+  for(const source of w.combined.sources)requireEnvironmentDeck(source.original.definitionId);
   deck=TabulaPhysicalIdentity.nextCombinedReading(w.state,w.combined.sources,{orderedIds:source=>orderedCardIds('ordered',source.original.definitionId)});
   if(config.initialOrder==='random')deck=randomize(deck.map(c=>({...c,reversed:!!config.reversals&&Math.random()<.5})));
  }else{
@@ -3723,12 +3725,20 @@ function openEnvironmentLibrary(){
   refresh();
  }catch(e){alert('作業環境の一覧を開けませんでした。'+e.message)}
 }
+function requireEnvironmentDeck(deckId){
+ if(!['builtin','simple'].includes(deckId)&&!blueprintFor(deckId)&&!deckLibrary.some(d=>d.id===deckId))
+  throw Error('使用するデッキが登録されていません：'+String(deckId));
+}
+function requireEnvironmentSpread(spread){
+ if(spread!=='free'&&!Object.hasOwn(presets,spread))throw Error('使用するスプレッドが登録されていません：'+String(spread));
+}
+function requireEnvironmentCasting(config){
+ if(config.castingId&&!castingLibrary().some(v=>v.id===config.castingId))throw Error('使用する投擲法が登録されていません：'+String(config.castingId));
+}
 function environmentStock(ids,config){
  const deckId=config.deckId;
- if(!['builtin','simple'].includes(deckId)&&!blueprintFor(deckId)&&!deckLibrary.some(d=>d.id===deckId)){
-  throw Error('使用するデッキが登録されていません。');
- }
- if(config.spread!=='free'&&!Object.hasOwn(presets,config.spread))throw Error('使用するスプレッドが登録されていません。');
+ requireEnvironmentDeck(deckId);
+ requireEnvironmentSpread(config.spread);
  const available=new Set(catalogueFor(deckId).map(c=>c.id));
  if(!Array.isArray(ids)||ids.length>400||new Set(ids).size!==ids.length||ids.some(id=>!available.has(id)))throw Error('デッキ構成が不正です。');
  const cards=ids.map(id=>({id,reversed:false}));
@@ -3742,6 +3752,7 @@ function environmentRecipeId(data){
 function prepareEnvironment(data){
  if(!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings))throw Error('作業環境の設定が不正です。');
  const config=createDefaultSettings(environmentSettings(data.settings));
+ requireEnvironmentCasting(config);
  if(data.shared)return prepareSharedEnvironment(data,config);
  const mainTool=environmentTool(data.mainTool?.id,data.mainTool?.dice,config.deckId);
  const deck=environmentStock(data.stock,config);
@@ -3755,6 +3766,7 @@ function prepareEnvironment(data){
  if(!['double','single-shared','independent'].includes(extra.kind)||
     !['table1','table2'].includes(extra.activeTable)||!extra.tables?.table1||!extra.tables?.table2)throw Error('追加卓の構成が不正です。');
  const t1=environmentTable(extra.tables.table1),t2=environmentTable(extra.tables.table2);
+ for(const t of [t1,t2])if(t.savedSettings)requireEnvironmentCasting(t.savedSettings);
  const independent=extra.kind==='independent';
  const stockFor=(ids,t)=>environmentStock(ids,{...config,...t.savedSettings,spread:t.spread,deckId:independent?t.deckId:config.deckId});
  const idsA=stockFor(extra.idsA,t1).map(c=>c.id),idsB=stockFor(extra.idsB,t2).map(c=>c.id);
