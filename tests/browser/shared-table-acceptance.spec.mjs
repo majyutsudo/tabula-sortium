@@ -446,11 +446,17 @@ test('named environment restores combined and separate stocks without restoring 
  await expect.poll(async()=>(await placed(page)).length).toBe(1);
  await expect(page.locator('#quickDeal')).toBeEnabled();
  const ids=(await inventory()).tools.map(t=>t.id).sort();
+ await page.evaluate(()=>{localStorage.setItem('tabula_label_mode','number');localStorage.setItem('tabula_label_placement','above');localStorage.setItem('tabula_label_cycle_v1',JSON.stringify(['number','off']));});
+ await page.reload();
+ await expect(page.locator('#quickDeal')).toBeVisible();
  await page.locator('#openEnvironmentLibrary').evaluate(button=>button.click());
  await page.locator('#environmentName').fill('Shared preset regression');
  await page.locator('#environmentSaveForm button[type=submit]').click();
  await expect(page.locator('#environmentMessage')).toContainText('保存しました');
  await page.locator('#modalClose').click();
+ await page.evaluate(()=>{localStorage.setItem('tabula_label_mode','card');localStorage.setItem('tabula_label_placement','below');localStorage.removeItem('tabula_label_cycle_v1');});
+ await page.reload();
+ await expect(page.locator('#quickDeal')).toBeVisible();
  await page.locator('#openEnvironmentLibrary').evaluate(button=>button.click());
  page.once('dialog',d=>d.accept());
  await page.locator('#environmentOpen').click();
@@ -459,4 +465,5 @@ test('named environment restores combined and separate stocks without restoring 
  expect((await workspace()).state.placed).toEqual([]);
  expect((await workspace()).retainedCards.liveCombined.sources.length).toBe(2);
  expect((await workspace()).retainedCards.tools.length).toBe(1);
+ expect(await page.evaluate(()=>({mode:localStorage.getItem('tabula_label_mode'),placement:localStorage.getItem('tabula_label_placement'),cycle:JSON.parse(localStorage.getItem('tabula_label_cycle_v1'))}))).toEqual({mode:'number',placement:'above',cycle:['number','off']});
 });
