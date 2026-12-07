@@ -423,3 +423,40 @@ test('combined reading can be restored after separation without replacing existi
  await expect.poll(async()=>(await inventory()).tools.length).toBe(3);
  expect((await workspace()).state.placed).toEqual(restored.state.placed);
 });
+
+
+test('named environment restores combined and separate stocks without restoring dealt cards',async({page})=>{
+ test.setTimeout(90000);
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ const inventory=()=>page.evaluate(()=>window.TabulaTableTools.sharedInventory());
+ const workspace=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),WORKSPACE);
+ expect(await page.evaluate(()=>window.TabulaTableTools.addSharedCard('builtin'))).toBe(true);
+ await page.locator('#toolbarDeckButton').click();
+ await page.getByRole('menuitem',{name:'カードデッキを結合…'}).click();
+ await page.locator('#combineCardChoices input:not(:disabled)').check();
+ await page.locator('#combineConfirm').click();
+ await expect.poll(async()=>(await inventory()).tools.length).toBe(1);
+ expect(await page.evaluate(()=>window.TabulaTableTools.addSharedCard('builtin'))).toBe(true);
+ const combined=(await inventory()).tools.find(t=>t.definitionId.startsWith('combined:'));
+ expect(combined).toBeTruthy();
+ await selectExisting(page,combined.id);
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await placed(page)).length).toBe(1);
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ const ids=(await inventory()).tools.map(t=>t.id).sort();
+ await page.locator('#openEnvironmentLibrary').evaluate(button=>button.click());
+ await page.locator('#environmentName').fill('Shared preset regression');
+ await page.locator('#environmentSaveForm button[type=submit]').click();
+ await expect(page.locator('#environmentMessage')).toContainText('保存しました');
+ await page.locator('#modalClose').click();
+ await page.locator('#openEnvironmentLibrary').evaluate(button=>button.click());
+ page.once('dialog',d=>d.accept());
+ await page.locator('#environmentOpen').click();
+ await expect.poll(async()=>(await inventory()).tools.map(t=>t.id).sort()).toEqual(ids);
+ await expect.poll(async()=>(await workspace()).state.deck.length).toBe(156);
+ expect((await workspace()).state.placed).toEqual([]);
+ expect((await workspace()).retainedCards.liveCombined.sources.length).toBe(2);
+ expect((await workspace()).retainedCards.tools.length).toBe(1);
+});
