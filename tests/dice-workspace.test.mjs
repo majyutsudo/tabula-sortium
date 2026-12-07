@@ -216,15 +216,16 @@ test('when an additional table uses dice, its card-only deck B settings stay hid
  assert.match(adapter,/presetSnapToggle/);
 });
 
-test('dice shows results by default and hides the card-only auxiliary panels',()=>{
+test('dice shows results by default, keeps the shared disclosure, and hides card-only auxiliary panels',()=>{
  const adapter=file('js/dice-workspace.js');
  const style=file('css/dice-workspace.css');
  assert.match(adapter,/results\.register\('dice',\{button:resultsButton,autoOpen:true\}\)/);
  assert.match(adapter,/results\.enter\('dice'\)/);
  assert.match(adapter,/results\.leave\('dice'\)/);
  assert.match(file('js/tool-results.js'),/paint\(defaultOpen\)/);
- for(const klass of ['table-utility-actions','table-record-actions','results-toggle-bar','info'])
+ for(const klass of ['table-utility-actions','table-record-actions','info'])
   assert.match(style,new RegExp('body\\.tabula-dice-mode \\.main>\\.'+klass));
+ assert.doesNotMatch(style,/body\.tabula-dice-mode \.main>\.results-toggle-bar/);
  assert.match(style,/body\.tabula-dice-mode \.main>\.live-results:not\(\[hidden\]\)/);
 });
 test('dice strength control is a single slider row without verbal intensity labels',()=>{
