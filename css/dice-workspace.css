@@ -172,7 +172,6 @@ body.tabula-dice-mode #presetSnapToggle{
 /* v0.729 — dice results take priority over disabled card-only actions.
    The card tool keeps its original auxiliary buttons and record controls. */
 body.tabula-dice-mode .main>.table-utility-actions,
-body.tabula-dice-mode .main>.results-toggle-bar,
 body.tabula-dice-mode .main>.info{
  display:none!important;
 }
