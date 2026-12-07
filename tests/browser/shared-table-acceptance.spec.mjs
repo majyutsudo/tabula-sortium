@@ -467,3 +467,47 @@ test('named environment restores combined and separate stocks without restoring 
  expect((await workspace()).retainedCards.tools.length).toBe(1);
  expect(await page.evaluate(()=>({mode:localStorage.getItem('tabula_label_mode'),placement:localStorage.getItem('tabula_label_placement'),cycle:JSON.parse(localStorage.getItem('tabula_label_cycle_v1'))}))).toEqual({mode:'number',placement:'above',cycle:['number','off']});
 });
+
+
+test('full backup restores combined stocks and display preferences in a fresh browser context',async({page,browser})=>{
+ test.setTimeout(90000);
+ await page.goto('/table.html');
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ expect(await page.evaluate(()=>window.TabulaTableTools.addSharedCard('builtin'))).toBe(true);
+ await page.locator('#toolbarDeckButton').click();
+ await page.getByRole('menuitem',{name:'カードデッキを結合…'}).click();
+ await page.locator('#combineCardChoices input:not(:disabled)').check();
+ await page.locator('#combineConfirm').click();
+ await expect.poll(()=>page.evaluate(()=>window.TabulaTableTools.sharedInventory().tools.length)).toBe(1);
+ await page.locator('#spreadQuickSelect').selectOption('free');
+ await page.locator('#quickDeal').click();
+ await expect.poll(async()=>(await placed(page)).length).toBe(1);
+ await expect(page.locator('#quickDeal')).toBeEnabled();
+ await page.evaluate(()=>{
+  localStorage.setItem('tabula_label_mode','number');
+  localStorage.setItem('tabula_label_placement','above');
+  localStorage.setItem('tabula_label_cycle_v1',JSON.stringify(['number','off']));
+  localStorage.setItem('tabula_face_preferences_v1',JSON.stringify({major:'arabic',pip:'roman',playing:'arabic',lenormand:'roman'}));
+ });
+ await page.reload();
+ await expect(page.locator('#quickDeal')).toBeVisible();
+ const before=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),WORKSPACE);
+ const downloadPromise=page.waitForEvent('download');
+ await page.locator('#exportAll').evaluate(button=>button.click());
+ const download=await downloadPromise;
+ const filename=await download.path();
+ const target=await browser.newContext({acceptDownloads:true});
+ try{
+  const fresh=await target.newPage();
+  await fresh.goto(page.url());
+  await expect(fresh.locator('#quickDeal')).toBeVisible();
+  fresh.on('dialog',d=>d.type()==='confirm'?d.accept():d.dismiss());
+  await fresh.locator('#externalFile').setInputFiles(filename);
+  await expect.poll(()=>fresh.evaluate(key=>JSON.parse(localStorage.getItem(key)||'null')?.retainedCards?.liveCombined?.id,WORKSPACE)).toBe(before.retainedCards.liveCombined.id);
+  await expect(fresh.locator('#quickDeal')).toBeVisible();
+  const after=await fresh.evaluate(key=>JSON.parse(localStorage.getItem(key)),WORKSPACE);
+  expect(after.state.placed).toEqual(before.state.placed);
+  expect(after.retainedCards.liveCombined).toEqual(before.retainedCards.liveCombined);
+  expect(await fresh.evaluate(()=>({mode:localStorage.getItem('tabula_label_mode'),placement:localStorage.getItem('tabula_label_placement'),cycle:JSON.parse(localStorage.getItem('tabula_label_cycle_v1')),faces:JSON.parse(localStorage.getItem('tabula_face_preferences_v1'))}))).toEqual({mode:'number',placement:'above',cycle:['number','off'],faces:{major:'arabic',pip:'roman',playing:'arabic',lenormand:'roman'}});
+ }finally{await target.close()}
+});
