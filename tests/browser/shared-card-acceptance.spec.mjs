@@ -572,7 +572,8 @@ test('mixed flat objects use one stacking context and rendered order',async({pag
  const vessel=page.locator('#lotTableLayer .lot-vessel');
  expect(await z(vessel)).toBeGreaterThan(await z(card.first()));
  expect(await z(vessel)).toBeGreaterThan(await z(paper));
- expect(await z(vessel)).toBeLessThan(2600);
+ expect(await z(vessel)).toBeGreaterThan(2600);
+ expect(await z(vessel)).toBeLessThan(2700);
  await page.locator('#toolbarDeckButton').click();
  await page.locator('[data-tool-instance-id="main-lot"]').click();
  expect(await z(vessel)).toBeGreaterThan(await z(card.first()));
