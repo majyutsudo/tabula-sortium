@@ -198,23 +198,7 @@ body.tabula-dice-mode #diceStrengthHolder .force-control output{
  body.tabula-dice-mode #diceStrengthHolder .force-control{gap:6px}
 }
 
-/* v0.730 — shared reading history now supports dice as well as cards.
-   Restore only the two applicable history buttons; retain card-only print hidden. */
-body.tabula-dice-mode .main>.table-record-actions{
- display:flex!important;
- align-items:center;
- gap:10px;
-}
-body.tabula-dice-mode #quickSnapshotSave,
-body.tabula-dice-mode #quickSnapshotList{
- display:inline-flex!important;
- flex:1 1 0;
- justify-content:center;
- align-items:center;
- opacity:1!important;
- filter:none!important;
- cursor:pointer!important;
-}
+/* Reading history uses the common three-column record-action grid. */
 .dice-record-board{
  display:flex;
  flex-direction:column;
@@ -230,9 +214,6 @@ body.tabula-dice-mode #quickSnapshotList{
 .dice-record-name{font:14px Georgia,serif;letter-spacing:.13em}
 .dice-record-faces{font-size:22px;font-weight:600;letter-spacing:.1em}
 #registerSpreadA[hidden]{display:none!important}
-@media(max-width:600px){
- body.tabula-dice-mode .main>.table-record-actions{gap:6px}
-}
 
 /* v0.731: individual custom names travel with the die, result and record. */
 .dice-dialog .die-setting .dice-custom-label{
@@ -241,8 +222,6 @@ body.tabula-dice-mode #quickSnapshotList{
  border-radius:4px;padding:6px 7px;font-size:12px;
 }
 .dice-dialog .die-setting .dice-custom-label::placeholder{color:#afaa9d}
-body.tabula-dice-mode .main>.table-record-actions{flex-wrap:wrap}
-body.tabula-dice-mode #printPlacement{display:inline-flex!important;align-items:center;justify-content:center;flex:1 1 100%}
 
 /* 3D tabletop labels track their own die after a roll, but never intercept a throw. */
 #diceFloatingLabels{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
