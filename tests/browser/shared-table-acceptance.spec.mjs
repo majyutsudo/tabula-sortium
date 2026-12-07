@@ -502,7 +502,11 @@ test('full backup restores combined stocks and display preferences in a fresh br
   await fresh.goto(page.url());
   await expect(fresh.locator('#quickDeal')).toBeVisible();
   fresh.on('dialog',d=>d.type()==='confirm'?d.accept():d.dismiss());
-  await fresh.locator('#externalFile').setInputFiles(filename);
+  await Promise.all([
+   fresh.waitForEvent('framenavigated',{predicate:frame=>frame===fresh.mainFrame()}),
+   fresh.locator('#externalFile').setInputFiles(filename)
+  ]);
+  await fresh.waitForLoadState('load');
   await expect.poll(()=>fresh.evaluate(key=>JSON.parse(localStorage.getItem(key)||'null')?.retainedCards?.liveCombined?.id,WORKSPACE)).toBe(before.retainedCards.liveCombined.id);
   await expect(fresh.locator('#quickDeal')).toBeVisible();
   const after=await fresh.evaluate(key=>JSON.parse(localStorage.getItem(key)),WORKSPACE);
