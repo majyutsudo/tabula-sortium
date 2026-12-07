@@ -41,7 +41,7 @@
   if(!snapshot?.settings?.length)return 'ダイス';
   const normalize=dice=>JSON.stringify(dice.map(window.TabulaStorage.restoreNormalDie));
   const signature=normalize(snapshot.settings);
-  const matches=[...builtInSets.filter(s=>s.mode==='normal'),...savedSets()].filter(s=>normalize(s.dice)===signature&&!!s.darkRoom===!!snapshot.darkRoom&&(s.resultMode||'sum')===(snapshot.resultMode||'sum')&&(s.cornerMode||'face')===(snapshot.cornerMode||'face'));
+  const matches=[...builtInSets.filter(s=>s.mode==='normal'),...savedSets()].filter(s=>normalize(s.dice)===signature&&!!s.darkRoom===!!snapshot.darkRoom&&(s.resultMode||'latest')===(snapshot.resultMode||'latest')&&window.TabulaStorage.diceCornerMode(s.cornerMode)===window.TabulaStorage.diceCornerMode(snapshot.cornerMode));
   return matches.length===1?matches[0].name:'ダイス';
  }
  const commonDiceMetadata=()=>window.TabulaInstrumentData;
