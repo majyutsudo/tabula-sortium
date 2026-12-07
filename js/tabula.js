@@ -3416,6 +3416,7 @@ function environmentSettings(source){
     &&typeof v===(key==='deckBackColors'?'string':'boolean')));
   }
  }
+ if(source.spreadDealOrders&&typeof source.spreadDealOrders==='object'&&!Array.isArray(source.spreadDealOrders))out.spreadDealOrders=Object.fromEntries(Object.entries(source.spreadDealOrders).filter(([id,order])=>Object.hasOwn(presets,id)&&Array.isArray(order)&&order.every(n=>Number.isInteger(n)&&n>=0&&n<400)&&new Set(order).size===order.length));
  return out;
 }
 function portableDiceDefinition(snapshot,mode){
@@ -3596,14 +3597,14 @@ function prepareSharedEnvironment(data,config){
  if(lot)lot.active=active==='lot:draw';
  const mainId=isDiceTool(active)?active:live?'card:'+live.settings.deckId:dice?'dice:'+dice.mode:'empty:';
  const settings=live?{...config,...live.settings,cardSize:config.cardSize||live.zoom}:config;
- const ordinary={schemaVersion:STORAGE_SCHEMA_VERSION,environmentStart:true,settings,state:live?.state||{deck:[],placed:[],removed:[],tablePiles:[],selected:null,cutStage:null,dealCheckpoint:null,completionShown:false},customIds:live?.customIds||[],recipes,recipeId,retainedCards:{schema:1,liveId:v.liveId,livePresent:!!live,tools,cardOrder:v.cardOrder,...(live?.combined?{liveCombined:live.combined}:{})}};
+ const ordinary={schemaVersion:STORAGE_SCHEMA_VERSION,environmentStart:true,settings,state:live?.state||{deck:[],placed:[],removed:[],tablePiles:[],selected:null,cutStage:null,dealCheckpoint:null,completionShown:false},customIds:live?.customIds||[],recipes,recipeId:environmentRecipeId(data),retainedCards:{schema:1,liveId:v.liveId,livePresent:!!live,tools,cardOrder:v.cardOrder,...(live?.combined?{liveCombined:live.combined}:{})}};
  parseRetainedCards(ordinary.retainedCards,undefined,undefined,{settings,state:ordinary.state,customIds:ordinary.customIds,zoom:settings.cardSize||1});
  return {ordinary,mainTool:{id:mainId,dice},workspace:null,restoreDouble:false,lot,lotVessel:v.lotVessel&&lot?TabulaInstrumentStore.vesselAppearance(v.lotVessel):null};
 }
 function captureEnvironment(){
  if(storageOperationBusy())throw Error('卓の操作が終わってから保存してください。');
  const multi=backupMultiWorkspace();
- if(!multi){const shared=captureSharedEnvironment();if(shared)return {format:EXPORT_FORMAT,version:1,kind:'environment',settings:environmentSettings({...settings,cardSize:zoom,candles:altarCandles()}),stock:[],mainTool:null,extra:null,shared};}
+ if(!multi){const shared=captureSharedEnvironment();if(shared)return {format:EXPORT_FORMAT,version:1,kind:'environment',settings:environmentSettings({...settings,cardSize:zoom,candles:altarCandles()}),stock:[],mainTool:null,extra:null,shared,recipeId};}
  const liveDice=isDiceTool(activeToolId())?window.TabulaDiceTable?.snapshot?.():null;
  const ordinary=dualSession?(dualSingleBackup||JSON.parse(localStorage.getItem(KEY)||'null')):null;
  const mainSettings=environmentSettings(ordinary?.settings||{...settings,cardSize:zoom,candles:altarCandles()});
@@ -3623,7 +3624,7 @@ function captureEnvironment(){
    tables:{table1:environmentTable(multi.tables.table1),table2:environmentTable(multi.tables.table2)},
    appearances:multi.appearances,backColors:multi.backColors};
  }
- return {format:EXPORT_FORMAT,version:1,kind:'environment',settings:mainSettings,stock,mainTool,extra};
+ return {format:EXPORT_FORMAT,version:1,kind:'environment',settings:mainSettings,stock,mainTool,extra,recipeId};
 }
 function downloadEnvironment(data,name){
  downloadJSON(data,'TABULA_ENVIRONMENT_'+fileNamePart(name)+'.json');
@@ -3721,6 +3722,11 @@ function environmentStock(ids,config){
  const cards=ids.map(id=>({id,reversed:false}));
  return config.initialOrder==='random'?randomize(cards):sortPhysicalCards(cards,config.initialOrder,deckId);
 }
+function environmentRecipeId(data){
+ if(data.recipeId===undefined)return recipeId;
+ if(!recipes.some(r=>r.id===data.recipeId))throw Error('保存時のシャッフル手順が登録されていません。');
+ return data.recipeId;
+}
 function prepareEnvironment(data){
  if(!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings))throw Error('作業環境の設定が不正です。');
  const config=createDefaultSettings(environmentSettings(data.settings));
@@ -3730,7 +3736,7 @@ function prepareEnvironment(data){
  if(mainTool.id==='empty:'?deck.length!==0:!deck.length)throw Error('メインのデッキ構成が不正です。');
  const ordinary={schemaVersion:STORAGE_SCHEMA_VERSION,environmentStart:true,settings:config,
   state:{deck,placed:[],removed:[],tablePiles:[],selected:null,cutStage:null,dealCheckpoint:null,completionShown:false},
-  customIds:config.pool==='custom'?data.stock.slice():customIds,recipes,recipeId,
+  customIds:config.pool==='custom'?data.stock.slice():customIds,recipes,recipeId:environmentRecipeId(data),
   ...(mainTool.id==='empty:'?{retainedCards:{schema:1,liveId:'main-card',livePresent:false,tools:[]}}:{})};
  const extra=data.extra;
  if(extra==null)return {ordinary,mainTool,workspace:null,restoreDouble:false};
@@ -4490,7 +4496,7 @@ function saveLocal(){
   settings.deckBackColors={builtin:settings.deckId==='builtin'&&settings.cardBackColor!=='green'&&Object.hasOwn(TABULA_BACK_PALETTE,settings.cardBackColor)?settings.cardBackColor:'sepia',[BUILTIN_LENORMAND.id]:'green'};
   if(settings.deckId==='builtin')settings.cardBackColor=settings.deckBackColors.builtin;
  }
- if(!liveCombinedRegistry()&&!catalogueFor(settings.deckId)){settings.deckId='builtin';settings.pool='all';settings.cardDesign='standard';customIds=cards.map(c=>c.id);sync();initialize();setStatus('標準デッキに切り替えました。');return}settings.dealSkipFirst=0;settings.dealSkipSchedule='';if(!settings.spreadDealOrders||typeof settings.spreadDealOrders!=='object')settings.spreadDealOrders={};workspaceRestoreFailed=false;state=restoredState;initializePresetFrames(state,settings.spread);customIds=data.customIds||customIds;if(Array.isArray(data.recipes)&&data.recipes.length){recipes=[recipes[0],...data.recipes.filter(r=>r.id!=='single'&&Array.isArray(r.steps))];const single=data.recipes.find(r=>r.id==='single');if(single&&Array.isArray(single.steps)&&single.steps.length)recipes[0]={...single,name:'単独シャッフル'};}recipeId=recipes.some(r=>r.id===data.recipeId)?data.recipeId:'single';setCardSize((data.environmentStart||sharedScaleLocked())&&validCardSize(data.settings?.cardSize)?data.settings.cardSize:settings.spread==='grandStar'?spreadCardSize('grandStar'):((!state.deck.length||state.placed.length||(state.tablePiles||[]).some(pile=>pile.cards.length))?(validCardSize(data.settings?.cardSize)?data.settings.cardSize:zoom):spreadCardSize(settings.spread)));syncRecipes();sync();render();setStatus('保存した卓を復元しました。')}catch(e){workspaceRestoreFailed=true;setStatus(String(e?.message||'').includes('duplicate')?'保存データ内でカードのIDが重複しています。復元できません。':'保存データの復元に失敗しました。')}}function updateDealRuleSummary(){const n=Number(settings.dealSkipFirst)||0,s=(settings.dealSkipSchedule||'').trim(),el=$('dealRuleSummary');if(!el)return;el.textContent=(n||s)?[n?`最初に${n}枚`:null,s?'途中除外あり':null].filter(Boolean).join(' / '):'設定なし'}
+ if(!liveCombinedRegistry()&&!catalogueFor(settings.deckId)){settings.deckId='builtin';settings.pool='all';settings.cardDesign='standard';customIds=cards.map(c=>c.id);sync();initialize();setStatus('標準デッキに切り替えました。');return}if(!data.environmentStart){settings.dealSkipFirst=0;settings.dealSkipSchedule='';}if(!settings.spreadDealOrders||typeof settings.spreadDealOrders!=='object')settings.spreadDealOrders={};workspaceRestoreFailed=false;state=restoredState;initializePresetFrames(state,settings.spread);customIds=data.customIds||customIds;if(Array.isArray(data.recipes)&&data.recipes.length){recipes=[recipes[0],...data.recipes.filter(r=>r.id!=='single'&&Array.isArray(r.steps))];const single=data.recipes.find(r=>r.id==='single');if(single&&Array.isArray(single.steps)&&single.steps.length)recipes[0]={...single,name:'単独シャッフル'};}recipeId=recipes.some(r=>r.id===data.recipeId)?data.recipeId:'single';setCardSize((data.environmentStart||sharedScaleLocked())&&validCardSize(data.settings?.cardSize)?data.settings.cardSize:settings.spread==='grandStar'?spreadCardSize('grandStar'):((!state.deck.length||state.placed.length||(state.tablePiles||[]).some(pile=>pile.cards.length))?(validCardSize(data.settings?.cardSize)?data.settings.cardSize:zoom):spreadCardSize(settings.spread)));syncRecipes();sync();render();setStatus('保存した卓を復元しました。')}catch(e){workspaceRestoreFailed=true;setStatus(String(e?.message||'').includes('duplicate')?'保存データ内でカードのIDが重複しています。復元できません。':'保存データの復元に失敗しました。')}}function updateDealRuleSummary(){const n=Number(settings.dealSkipFirst)||0,s=(settings.dealSkipSchedule||'').trim(),el=$('dealRuleSummary');if(!el)return;el.textContent=(n||s)?[n?`最初に${n}枚`:null,s?'途中除外あり':null].filter(Boolean).join(' / '):'設定なし'}
 function updateStandaloneAvailability(){const cutting=!!document.getElementById('physicalCutOverlay');const noWash=settings.quickWashDirection==='none',noCut=Number(settings.cutCount)===0;const w=$('quickWash'),c=$('quickCut');if(w){w.disabled=noWash||cutting;w.title=cutting?'カット中はウォッシュできません':noWash?'単独ウォッシュは「なし」に設定されています':'単独ウォッシュを実行'}for(const id of ['quickShuffle']){const button=$(id);if(button)button.disabled=cutting||shuffleBusy}if(c){c.disabled=noCut||cutting;c.title=cutting?'カット中です':noCut?'カットは「なし」に設定されています':'山札をカット'}for(const id of ['quickDeal','quickOpen','quickRevealAll']){const button=$(id);if(button&&cutting)button.disabled=true}}function sync(){if(settings.deckId==='simple'){settings.deckId='builtin';settings.cardDesign='standard'}syncDeckReversals();if(activeBlueprint())settings.cardDesign='simple';else if(activeDeck())settings.cardDesign=activeDeck().faceStyle||'standard';else if(settings.deckId==='builtin')settings.cardDesign='standard';updateAppearanceControls();refreshDeckPicker();$('cardLanguage').value=effectiveCardLanguage();$('tableCardLanguage').value=settings.tableCardLanguage||'linked';$('pipBackground').value=effectivePipBackground();if(['cups','swords','wands','pentacles'].includes(settings.pool)){customIds=cards.filter(c=>c.suit===settings.pool).map(c=>c.id);settings.pool='custom'}$('cardDesign').value=settings.cardDesign==='standard'?'standard':'simple';const poolInput=$('pool');
  const poolOptions=liveCombinedRegistry()?[['all','結合した全カード']]:cardPoolOptions(settings.deckId);
  poolInput.disabled=!!liveCombinedRegistry();
