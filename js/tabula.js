@@ -3558,9 +3558,52 @@ function importAltarDocument(data){
 }
 
 const ENVIRONMENT_LIBRARY_KEY='tabula_sortium_environment_library_v1';
+// Environment presets keep instrument configuration, never reading results.
+function environmentCardWorkspace(workspace){
+ const M=TabulaSharedTable,w=M.cardWorkspace(workspace),config={...w.settings};
+ const all=[...w.state.deck,...w.state.placed,...(w.state.removed||[]),...(w.state.tablePiles||[]).flatMap(p=>p.cards)];
+ let deck;
+ if(w.combined){
+  deck=TabulaPhysicalIdentity.nextCombinedReading(w.state,w.combined.sources,{orderedIds:source=>orderedCardIds('ordered',source.original.definitionId)});
+  if(config.initialOrder==='random')deck=randomize(deck.map(c=>({...c,reversed:!!config.reversals&&Math.random()<.5})));
+ }else{
+  deck=environmentStock(all.map(c=>c.id),config);
+ }
+ return validateCardWorkspaceCatalogue(M.cardWorkspace({...w,settings:config,state:{deck,placed:[],removed:[],tablePiles:[],selected:null,cutStage:null,dealCheckpoint:null,completionShown:false}}));
+}
+function captureSharedEnvironment(){
+ const retained=serializeRetainedCards(),lot=window.TabulaLotWorkspace?.isPresent()?window.TabulaLotWorkspace.snapshot():null;
+ const dice=isDiceTool(activeToolId())?window.TabulaDiceTable?.snapshot?.():mainToolState.dice;
+ if(!retained&&!lot&&!dice)return null;
+ const M=TabulaSharedTable,live=liveCardPresent?environmentCardWorkspace(sharedCardSnapshot()):null;
+ const tools=(retained?.tools||[]).map(t=>({...t,state:environmentCardWorkspace(t.state)}));
+ const cleanLot=lot?TabulaInstrumentStore.lotSnapshot({...lot,state:TabulaInstrumentStore.session(lot.state.set),opened:[]}):null;
+ const vesselPrefs=JSON.parse(localStorage.getItem('tabula_lot_vessel_preferences_v1')||'{}');
+ const vesselKey=lot?TabulaContentIdentity.key(lot.state.set.identity):null;
+ return {liveId:liveCardInstanceId,live,tools,cardOrder:syncCardMenuOrder(),dice:dice?portableDiceSettings(dice,{allowEmptyPreset:true}):null,activeId:activeToolId(),lot:cleanLot,...(vesselKey&&vesselPrefs[vesselKey]?{lotVessel:TabulaInstrumentStore.vesselAppearance(vesselPrefs[vesselKey])}:{})};
+}
+function prepareSharedEnvironment(data,config){
+ const v=data.shared,M=TabulaSharedTable;
+ if(!v||typeof v.liveId!=='string'||!v.liveId||!Array.isArray(v.tools)||!Array.isArray(v.cardOrder))throw Error('複合卓の構成が不正です。');
+ const live=v.live?environmentCardWorkspace(v.live):null;
+ const tools=v.tools.map(t=>{if(t.kind!=='card'||t.definitionId!==t.state?.settings?.deckId)throw Error('占具の構成が不正です。');return {...t,state:environmentCardWorkspace(t.state)}});
+ const ids=[...(live?[v.liveId]:[]),...tools.map(t=>t.id)];
+ if(new Set(ids).size!==ids.length||tools.some(t=>t.id===v.liveId)||(!live&&tools.length))throw Error('占具の識別情報が不正です。');
+ const lot=v.lot?TabulaInstrumentStore.lotSnapshot({...v.lot,state:TabulaInstrumentStore.session(v.lot.state.set),opened:[]}):null;
+ const dice=v.dice?portableDiceSettings(v.dice,{allowEmptyPreset:true}):null;
+ const active=v.activeId;
+ if(active==='lot:draw'?!lot:active==='empty:'?!!(live||dice||lot):isDiceTool(active)?dice?.mode!==active.slice(5):!live||active!=='card:'+live.settings.deckId)throw Error('操作対象の占具が不正です。');
+ if(lot)lot.active=active==='lot:draw';
+ const mainId=isDiceTool(active)?active:live?'card:'+live.settings.deckId:dice?'dice:'+dice.mode:'empty:';
+ const settings=live?{...config,...live.settings,cardSize:config.cardSize||live.zoom}:config;
+ const ordinary={schemaVersion:STORAGE_SCHEMA_VERSION,environmentStart:true,settings,state:live?.state||{deck:[],placed:[],removed:[],tablePiles:[],selected:null,cutStage:null,dealCheckpoint:null,completionShown:false},customIds:live?.customIds||[],recipes,recipeId,retainedCards:{schema:1,liveId:v.liveId,livePresent:!!live,tools,cardOrder:v.cardOrder,...(live?.combined?{liveCombined:live.combined}:{})}};
+ parseRetainedCards(ordinary.retainedCards,undefined,undefined,{settings,state:ordinary.state,customIds:ordinary.customIds,zoom:settings.cardSize||1});
+ return {ordinary,mainTool:{id:mainId,dice},workspace:null,restoreDouble:false,lot,lotVessel:v.lotVessel&&lot?TabulaInstrumentStore.vesselAppearance(v.lotVessel):null};
+}
 function captureEnvironment(){
  if(storageOperationBusy())throw Error('卓の操作が終わってから保存してください。');
  const multi=backupMultiWorkspace();
+ if(!multi){const shared=captureSharedEnvironment();if(shared)return {format:EXPORT_FORMAT,version:1,kind:'environment',settings:environmentSettings({...settings,cardSize:zoom,candles:altarCandles()}),stock:[],mainTool:null,extra:null,shared};}
  const liveDice=isDiceTool(activeToolId())?window.TabulaDiceTable?.snapshot?.():null;
  const ordinary=dualSession?(dualSingleBackup||JSON.parse(localStorage.getItem(KEY)||'null')):null;
  const mainSettings=environmentSettings(ordinary?.settings||{...settings,cardSize:zoom,candles:altarCandles()});
@@ -3681,6 +3724,7 @@ function environmentStock(ids,config){
 function prepareEnvironment(data){
  if(!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings))throw Error('作業環境の設定が不正です。');
  const config=createDefaultSettings(environmentSettings(data.settings));
+ if(data.shared)return prepareSharedEnvironment(data,config);
  const mainTool=environmentTool(data.mainTool?.id,data.mainTool?.dice,config.deckId);
  const deck=environmentStock(data.stock,config);
  if(mainTool.id==='empty:'?deck.length!==0:!deck.length)throw Error('メインのデッキ構成が不正です。');
@@ -3713,10 +3757,12 @@ function prepareEnvironment(data){
 function importEnvironment(data){
  try{
   if(storageOperationBusy())throw Error('卓の操作が終わってから読み込んでください。');
-  const {ordinary,mainTool,workspace,restoreDouble}=prepareEnvironment(data);
+  const {ordinary,mainTool,workspace,restoreDouble,lot,lotVessel}=prepareEnvironment(data);
   if(!confirm('作業環境を読み込むと、現在の卓の配札・出目が消えます。必要な占例は記録一覧に残してから読み込んでください。切り替えますか？'))return;
-  writeRestoredStorage(new Map([[KEY,JSON.stringify(ordinary)],[TOOL_STORAGE_KEY,JSON.stringify(mainTool)],
-   [DUAL_SESSION_KEY,workspace?JSON.stringify(workspace):null],[DUAL_RESTORE_ONCE_KEY,restoreDouble?'1':null]]));
+  const values=new Map([[KEY,JSON.stringify(ordinary)],[TOOL_STORAGE_KEY,JSON.stringify(mainTool)],
+   [DUAL_SESSION_KEY,workspace?JSON.stringify(workspace):null],[DUAL_RESTORE_ONCE_KEY,restoreDouble?'1':null],[TabulaInstrumentStore.LOT_KEY,lot?JSON.stringify(lot):null]]);
+  if(lotVessel){const key='tabula_lot_vessel_preferences_v1',prefs=JSON.parse(localStorage.getItem(key)||'{}');prefs[TabulaContentIdentity.key(lot.state.set.identity)]=lotVessel;values.set(key,JSON.stringify(prefs));}
+  writeRestoredStorage(values);
   location.reload();
  }catch(e){alert('作業環境を読み込めませんでした：'+e.message)}
 }
