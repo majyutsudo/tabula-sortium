@@ -352,8 +352,7 @@
   changeSet.hidden=false;
   const placementTools=document.getElementById('placementToolsContent');
   if(placementTools){placementTools.hidden=true;placementTools.style.display='none';}
-  // Dice outcomes are primary information: open immediately on entering
-  // a dice table; the five-button RESULTS action still toggles the panel.
+  // Use the common results disclosure; initially show dice outcomes.
   results.enter('dice');
   section.classList.remove('is-collapsed');
   const toggle=section.querySelector('.section-toggle');
