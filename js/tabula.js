@@ -1009,6 +1009,25 @@ function storeDeckLibrary(){try{TabulaDeckStore.write(localStorage,deckLibrary,c
 
 // The quick menu mirrors the original selector; the existing deck transition
 // remains the only place that changes cards and asks for confirmation.
+function cardStockLabel(definitionId,config,ids=[],combined=null){
+ if(combined)return {name:'結合デッキ',detail:'全'+combined.sources.reduce((n,source)=>n+source.instances.length,0)+'枚'};
+ const bp=blueprintFor(definitionId);
+ const name=definitionId==='builtin'?'TABULA TAROT':definitionId==='simple'?'シンプル・タロット':bp?.name||deckLibrary.find(d=>d.id===definitionId)?.name||'カード';
+ const pool=config?.pool||'all',count=cardsForPool(definitionId,pool,ids,bp).length;
+ const labels={major:'大アルカナ',minor:'小アルカナ',court:'コートカード',fiftyTwo:'ジョーカーなし',piquet32:'ピケ',russian36:'36枚組（6〜A）',euchre24:'ユーカー',latin40:'40枚組',custom:'任意選択'};
+ return {name,detail:pool==='all'?'全'+count+'枚':(labels[pool]||'選択カード')+'（'+count+'枚）'};
+}
+function liveCardStockLabel(){return cardStockLabel(settings.deckId,settings,customIds,liveCombinedRegistry())}
+function syncLiveCardStockLabel(){
+ const name=$('toolbarDeckName'),button=$('toolbarDeckButton');
+ if(!name||!button||!activeToolId().startsWith('card:')||spreadWorkbench)return;
+ const label=liveCardStockLabel();
+ const main=document.createElement('span'),detail=document.createElement('span');
+ main.className='toolbar-stock-name';main.textContent=label.name;
+ detail.className='toolbar-stock-detail';detail.textContent=label.detail;
+ name.replaceChildren(main,detail);
+ button.title=label.name+' — '+label.detail;
+}
 function refreshToolbarDeckPicker(){
  const root=$('toolbarDeckPicker'),menu=$('toolbarDeckMenu'),button=$('toolbarDeckButton'),name=$('toolbarDeckName'),source=$('deckLibrarySelect');
  if(!root||!menu||!button||!name||!source)return;
@@ -1019,8 +1038,7 @@ function refreshToolbarDeckPicker(){
  const entries=[...source.options],definitions=entries.filter(o=>!o.value.startsWith('combined:'));
  const chosen=entries.find(o=>o.value===selected);
  if(empty){name.textContent='占具を選択';button.title='卓に占具を追加する'}else if(lotActive){name.textContent='籤';button.title='使用する道具：籤'}else if(!diceActive){
-  name.textContent=chosen?chosen.text.replace(/（.*?枚）/g,'').trim():'デッキを選択';
-  button.title='使用デッキ：'+(chosen?.text||'')+'（クリックして変更）';
+  syncLiveCardStockLabel();
  }
  button.disabled=!!dualSession&&!isIndependentTables();
  menu.replaceChildren();
@@ -1066,8 +1084,10 @@ function refreshToolbarDeckPicker(){
    choice.setAttribute('aria-checked',String(active));choice.classList.toggle('selected',active);
    choice.dataset.toolInstanceId=tool.id;
    const ordinal=(ordinals.get(tool.definitionId)||0)+1;ordinals.set(tool.definitionId,ordinal);
-   const base=tool.kind==='card'?(entries.find(o=>o.value===tool.definitionId)?.text||(tool.definitionId.startsWith('combined:')?'結合デッキ':'カード')):tool.kind==='lot'?'籤':(diceNames[tool.definitionId]||'ダイス');
-   const label=base+((counts.get(tool.definitionId)||0)>1?' #'+ordinal:'');
+   const w=tool.kind==='card'&&tool.id!==liveCardInstanceId?parkedCardTools.tools.find(t=>t.id===tool.id)?.state:null;
+   const stock=tool.kind==='card'?(w?cardStockLabel(tool.definitionId,w.settings,w.customIds,w.combined):liveCardStockLabel()):null;
+   const base=stock?stock.name:tool.kind==='lot'?'籤':(diceNames[tool.definitionId]||'ダイス');
+   const label=base+((counts.get(tool.definitionId)||0)>1?' #'+ordinal:'')+(stock?' — '+stock.detail:'');
    choice.textContent=label;choice.title=active?'操作中：'+label:'操作対象にする：'+label;
    choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.selectSharedTool(tool.id)});
    row.append(choice);
@@ -2762,6 +2782,7 @@ function setFrameVisibility(visible,persist=true){
  if(persist)saveLocal();
 }
 function render(){
+ syncLiveCardStockLabel();
  syncOpenMode();
  renderActiveClothFigure();
  stopFreeSlide();
