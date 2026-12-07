@@ -1028,6 +1028,11 @@ function syncLiveCardStockLabel(){
  name.replaceChildren(main,detail);
  button.title=label.name+' — '+label.detail;
 }
+function concreteToolName(kind,definitionId,snapshot){
+ if(kind==='lot')return window.TabulaLotWorkspace?.displayName?.()||'籤';
+ const names={normal:'ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス',platonic:'プラトンダイス'};
+ return window.TabulaDiceWorkspace?.displayName?.(snapshot,definitionId)||names[definitionId]||'ダイス';
+}
 function refreshToolbarDeckPicker(){
  const root=$('toolbarDeckPicker'),menu=$('toolbarDeckMenu'),button=$('toolbarDeckButton'),name=$('toolbarDeckName'),source=$('deckLibrarySelect');
  if(!root||!menu||!button||!name||!source)return;
@@ -1037,7 +1042,7 @@ function refreshToolbarDeckPicker(){
  const selected=diceActive||lotActive||empty?null:source.value;
  const entries=[...source.options],definitions=entries.filter(o=>!o.value.startsWith('combined:'));
  const chosen=entries.find(o=>o.value===selected);
- if(empty){name.textContent='占具を選択';button.title='卓に占具を追加する'}else if(lotActive){name.textContent='籤';button.title='使用する道具：籤'}else if(!diceActive){
+ if(empty){name.textContent='占具を選択';button.title='卓に占具を追加する'}else if(lotActive||diceActive){const label=concreteToolName(lotActive?'lot':'dice',activeToolId().split(':')[1],activeDiceSnapshot());name.textContent=label;button.title='使用する道具：'+label}else{
   syncLiveCardStockLabel();
  }
  button.disabled=!!dualSession&&!isIndependentTables();
@@ -1073,7 +1078,6 @@ function refreshToolbarDeckPicker(){
  if(inventory?.tools.length){
   heading(inventory.tools.length>1?'卓上の占具':'現在の占具');
   const cardCount=inventory.tools.filter(t=>t.kind==='card').length;
-  const diceNames={normal:'ダイス',astro:'アストロダイス',iching:'易占ダイス',calendar:'暦占ダイス',platonic:'プラトンダイス'};
   const counts=new Map(),ordinals=new Map();
   for(const tool of inventory.tools)counts.set(tool.definitionId,(counts.get(tool.definitionId)||0)+1);
   for(const tool of inventory.tools){
@@ -1086,7 +1090,7 @@ function refreshToolbarDeckPicker(){
    const ordinal=(ordinals.get(tool.definitionId)||0)+1;ordinals.set(tool.definitionId,ordinal);
    const w=tool.kind==='card'&&tool.id!==liveCardInstanceId?parkedCardTools.tools.find(t=>t.id===tool.id)?.state:null;
    const stock=tool.kind==='card'?(w?cardStockLabel(tool.definitionId,w.settings,w.customIds,w.combined):liveCardStockLabel()):null;
-   const base=stock?stock.name:tool.kind==='lot'?'籤':(diceNames[tool.definitionId]||'ダイス');
+   const base=stock?stock.name:concreteToolName(tool.kind,tool.definitionId,mainToolState.dice);
    const label=base+((counts.get(tool.definitionId)||0)>1?' #'+ordinal:'')+(stock?' — '+stock.detail:'');
    choice.textContent=label;choice.title=active?'操作中：'+label:'操作対象にする：'+label;
    choice.addEventListener('click',()=>{closeToolbarDeckMenu(true);window.TabulaTableTools.selectSharedTool(tool.id)});
@@ -7754,7 +7758,7 @@ window.TabulaTableTools={renderCatalogueCard(ref,id,{tabletop=true}={}){const v=
  raiseSharedObject,
  diceTableScale(){return sharedSurfaceEnabled()?zoom:1},
  context(){return{id:activeToolId(),tableId:dualSession?.activeTable||'main',dice:activeDiceSnapshot()}},
- saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;return dualSave()}else{mainToolState.dice=snapshot;syncSharedSurface();return storeMainTool()}},
+ saveDice(snapshot){if(!snapshot||!isDiceTool(activeToolId())||snapshot.mode!==activeToolId().slice(5))return;const t=activeToolTable();if(t){t.diceSnapshot=snapshot;return dualSave()}else{mainToolState.dice=snapshot;syncSharedSurface();if(document.body.classList.contains('tabula-dice-mode')){const label=concreteToolName('dice',snapshot.mode,snapshot);$('toolbarDeckName').textContent=label;$('toolbarDeckButton').title='使用する道具：'+label}return storeMainTool()}},
  updateCard(id){if(transientLotTool||isDiceTool(activeToolId())||activeToolId()==='empty:')return;const t=activeToolTable();if(t)t.toolId='card:'+id;else{mainToolState.id='card:'+id;storeMainTool()}},
  switchTool(target,{replaceDice=false,snapshot=null}={}){
   if(target==='lot:draw'){
