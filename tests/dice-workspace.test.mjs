@@ -223,7 +223,7 @@ test('dice shows results by default, keeps the shared disclosure, and hides card
  assert.match(adapter,/results\.enter\('dice'\)/);
  assert.match(adapter,/results\.leave\('dice'\)/);
  assert.match(file('js/tool-results.js'),/paint\(defaultOpen\)/);
- for(const klass of ['table-utility-actions','table-record-actions','info'])
+ for(const klass of ['table-utility-actions','info'])
   assert.match(style,new RegExp('body\\.tabula-dice-mode \\.main>\\.'+klass));
  assert.doesNotMatch(style,/body\.tabula-dice-mode \.main>\.results-toggle-bar/);
  assert.match(style,/body\.tabula-dice-mode \.main>\.live-results:not\(\[hidden\]\)/);
@@ -268,9 +268,12 @@ test('history still supports both card and dice snapshot types',()=>{
 test('dice history actions and shared placement printing are active',()=>{
  const js=file('js/dice-workspace.js'),css=file('css/dice-workspace.css'),tab=file('js/tabula.js');
  assert.doesNotMatch(js,/quickRevealAll','presetSnapToggle','quickSnapshotSave'/);
- assert.match(css,/body\.tabula-dice-mode \.main>\.table-record-actions\{/);
- assert.match(css,/body\.tabula-dice-mode #quickSnapshotSave,/);
- assert.match(css,/body\.tabula-dice-mode #printPlacement\{display:inline-flex!important/);
+ assert.doesNotMatch(css,/body\.tabula-dice-mode \.main>\.table-record-actions/);
+ assert.match(file('css/tabula.css'),/\.table-record-actions:has\(#printPlacement\)\{grid-template-columns:repeat\(3,/);
+ assert.match(file('table.html'),/id="quickSnapshotSave"/);
+ assert.match(file('table.html'),/id="quickSnapshotList"/);
+ assert.doesNotMatch(css,/body\.tabula-dice-mode #printPlacement\{/);
+ assert.match(file('table.html'),/id="printPlacement"/);
  assert.match(tab,/function diceReadingSnapshot\(/);
  assert.match(tab,/function diceSnapshotPanel\(/);
  assert.match(tab,/if\(v.kind==='dice'\)return diceSnapshotPanel\(v\)/);
@@ -302,7 +305,8 @@ test('2D dice placement uses original card placement editor and export paths',()
  assert.match(printer,/function createPlacementPdf\(/);
  assert.match(printer,/SVG保存/);assert.match(printer,/PNG保存/);
  assert.doesNotMatch(adapter,/'presetSnapToggle','printPlacement'/);
- assert.match(style,/body\.tabula-dice-mode #printPlacement\{display:inline-flex!important/);
+ assert.doesNotMatch(style,/body\.tabula-dice-mode #printPlacement\{/);
+ assert.match(file('table.html'),/id="printPlacement"/);
 });
 test('custom die labels are editable and retained in results, snapshots, and 2D diagram',()=>{
  const engine=file('js/dice-table-engine.js'),printer=file('js/placement-print.js'),model=file('js/tabula.js');
