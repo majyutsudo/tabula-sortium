@@ -660,3 +660,43 @@ test('tabletop label language can follow card names or use an independent langua
  await page.reload();
  await expect(page.locator('#tableCardLanguage')).toHaveValue('ja');
 });
+
+
+test('standard altars and custom altar JSON survive storage round trips', async ({page})=>{
+ test.setTimeout(60000);
+ const key='tabula_sortium_altar_library_v1';
+ const choose=async id=>page.locator('#altarShortcut').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));},id);
+ await expect(page.locator('#altarShortcut optgroup[label="標準アルター"] option')).toHaveCount(17);
+ const before=await saved(page,WORKSPACE);
+ await choose('standard:twin-pillars');
+ await expect(page.locator('#altar .altar-object')).toHaveCount(6);
+ const candles=(await saved(page,WORKSPACE)).settings.candles;
+ expect(candles.map(c=>c.size)).toEqual([160,160,80,80,80,80]);
+ expect((await saved(page,WORKSPACE)).state.deck).toEqual(before.state.deck);
+ await choose('standard:hexagram');
+ await expect(page.locator('#altar .altar-object')).toHaveCount(6);
+ await page.locator('#openAltarLibrary').evaluate(b=>b.click());
+ await page.locator('#altarName').fill('保存検証');
+ await page.locator('#altarSaveForm button[type="submit"]').click();
+ const entry=(await saved(page,key))[0];
+ expect(entry.data.figure).toEqual({clothFigure:'hexagram',clothFigureSize:76});
+ const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#altarExport').click()]);
+ let raw='';for await(const chunk of await download.createReadStream())raw+=chunk.toString();
+ expect(JSON.parse(raw).altar).toEqual(entry);
+ page.once('dialog',d=>d.accept());
+ await page.locator('#altarDelete').click();
+ await expect.poll(async()=> (await saved(page,key)).length).toBe(0);
+ await page.locator('#modalClose').click();
+ await page.locator('#externalFile').setInputFiles({name:'altar.json',mimeType:'application/json',buffer:Buffer.from(raw)});
+ await expect.poll(async()=>await saved(page,key)).toEqual([entry]);
+ await choose('standard:planets');
+ await choose('saved:保存検証');
+ await expect(page.locator('#altar .altar-object')).toHaveCount(6);
+ const restored=await saved(page,WORKSPACE);
+ expect(restored.settings.clothFigure).toBe('hexagram');
+ expect(restored.settings.candles).toEqual(entry.data.objects.map(({type,...c})=>c));
+ await page.reload();
+ await expect(page.locator('#altar .altar-object')).toHaveCount(6);
+ expect((await saved(page,WORKSPACE)).settings.candles).toEqual(restored.settings.candles);
+ expect(await saved(page,key)).toEqual([entry]);
+});
