@@ -4,22 +4,22 @@ const out='promo-captures';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const scenes=[
- ['01-black-temple',null,'fiveCross',5,0,'gothic',1,8],
- ['02-astral-zodiac',null,'horoscope',13,0,'astral',2,12],
- ['03-red-witch','PLAYING CARD','pentagram',5,4,'gothic',1,10],
- ['04-white-oracle',null,'three',3,2,'minimal',2,6],
- ['05-rose-room','LENORMAND','three',3,2,'lovely',1,8],
- ['06-psychic-circle',null,'fiveCross',5,3,'psychic',2,12],
- ['07-golden-grand-figure',null,'foliGrandFigure',78,0,'classic',0,0],
- ['08-night-tableau','LENORMAND','grandTableau9',36,0,'astral',0,0],
- ['09-cardinal-altar','PLAYING CARD','fiveCross',5,3,'classic',2,4],
- ['10-twelve-flames',null,'three',3,0,'gothic',2,12],
- ['11-silver-pentacle',null,'pentagram',5,2,'astral',1,10],
- ['12-crimson-oracle',null,'three',3,4,'psychic',2,8]
+ ['01-zodiac-ring',null,'three',3,0,'astral',2,12,'ring'],
+ ['02-elemental-altar',null,'fiveCross',5,0,'classic',2,4,'cross'],
+ ['03-star-temple',null,'three',3,0,'gothic',3,5,'star'],
+ ['04-lunar-altar',null,'empty',0,0,'astral',2,9,'arc'],
+ ['05-seven-planets',null,'empty',0,3,'classic',1,7,'ring'],
+ ['06-oracle-of-the-dead',null,'three',3,0,'gothic',2,14,'gate'],
+ ['07-cosmos',null,'platonic',5,0,'astral',2,12,'ring'],
+ ['08-magicians-table',null,'three',3,0,'classic',1,6,'asymmetric'],
+ ['09-circle-of-fire',null,'empty',0,4,'gothic',1,16,'ring'],
+ ['10-white-sanctuary',null,'empty',0,2,'minimal',2,12,'square'],
+ ['11-rose-pentacle','LENORMAND','three',3,2,'lovely',3,5,'star'],
+ ['12-crimson-shrine','PLAYING CARD','pentagram',5,4,'psychic',1,10,'gate']
 ];
 const report=[];
 try{
- for(const [name,deck,spread,count,color,theme,figure,flames] of scenes){
+ for(const [name,deck,spread,count,color,theme,figure,flames,layout] of scenes){
   const context=await browser.newContext({viewport:{width:1600,height:900},deviceScaleFactor:1,locale:'ja-JP'});
   const page=await context.newPage();
   try{
@@ -33,7 +33,9 @@ try{
    }
    await page.locator('#visualTheme').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},theme);
    await page.locator('#clothFigureOptions button').nth(figure).evaluate(b=>b.click());
-   if(spread==='lot'){
+   if(spread==='empty'){
+    await page.evaluate(()=>{const t=window.TabulaTableTools;for(const item of t.sharedInventory().tools){if(!t.removeSharedTool(item.id,'占具',{confirmed:true}))throw Error('Could not clear table')}});
+   }else if(spread==='lot'){
     await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
     await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
     await page.locator('#lotTableLayer .instrument-lot-paper').first().waitFor({state:'visible'});
@@ -42,8 +44,8 @@ try{
     await page.evaluate(()=>window.TabulaDiceWorkspace.chooseSet());
     await page.locator('#diceSetDialog').getByRole('button',{name:spread==='platonic'?/プラトンダイス/:/アストロダイス/}).click();
     await page.waitForFunction(()=>window.TabulaDiceWorkspace.isContextReady(),{},{timeout:30000});
-    await page.locator('#diceQuickRoll').click();
-    await page.waitForFunction(()=>{const s=window.TabulaDiceTable.snapshot();return !s.held&&s.poses?.some(p=>p.visible)},{},{timeout:45000});
+    await page.evaluate(()=>window.TabulaDiceTable.roll());
+    await page.waitForFunction(()=>{const s=window.TabulaDiceTable.snapshot();return s.poses?.some(p=>p.visible)},{},{timeout:45000});
     await page.waitForTimeout(8000);
    }else{
     await page.locator('#spreadQuickSelect').selectOption(spread);
@@ -65,11 +67,19 @@ try{
      await page.locator('#altar .altar-object').first().evaluate(b=>b.click());
      await page.locator('#candleRemove').evaluate(b=>b.click());
     }
-    const positions=flames===4?[[.07,.12],[.93,.12],[.07,.86],[.93,.86]]:Array.from({length:flames},(_,i)=>[i%2?.94:.06,.12+Math.floor(i/2)*.74/(Math.ceil(flames/2)-1)]);
+    const positions=Array.from({length:flames},(_,i)=>{
+     const a=2*Math.PI*i/flames-Math.PI/2;
+     if(layout==='cross')return [[.5,.20],[.78,.50],[.5,.80],[.22,.50]][i];
+     if(layout==='arc'){const b=Math.PI*i/(flames-1);return [.5-.38*Math.cos(b),.60-.38*Math.sin(b)]}
+     if(layout==='gate')return [i%2?.82:.18,.16+Math.floor(i/2)*.68/(Math.ceil(flames/2)-1)];
+     if(layout==='square'){const k=i%3;return [[.18+.32*k,.15],[.85,.18+.32*k],[.82-.32*k,.85],[.15,.82-.32*k]][Math.floor(i/3)]}
+     if(layout==='asymmetric')return [[.12,.18],[.24,.12],[.82,.15],[.88,.35],[.80,.72],[.68,.85]][i];
+     return [.5+.40*Math.cos(a),.5+.40*Math.sin(a)];
+    });
     for(let i=0;i<flames;i++){
      await page.locator('#candleAdd').evaluate(b=>b.click());
-     const palette=page.locator(theme==='astral'?'#candleZodiacSwatches button':'#candleSwatches button');
-     await palette.nth(theme==='astral'?i%12:theme==='gothic'?1:i%Math.min(5,await palette.count())).evaluate(b=>b.click());
+     const palette=page.locator(name==='01-zodiac-ring'||name==='07-cosmos'?'#candleZodiacSwatches button':'#candleSwatches button');
+     await palette.nth(name==='01-zodiac-ring'||name==='07-cosmos'?i%12:name==='04-lunar-altar'?[1,11][i%2]:name==='05-seven-planets'?[5,1,3,4,6,7,2][i]:name==='02-elemental-altar'?[5,3,7,6][i]:name==='06-oracle-of-the-dead'||name==='12-crimson-shrine'?[2,3][i%2]:name==='10-white-sanctuary'?1:name==='11-rose-pentacle'?9:name==='09-circle-of-fire'?[3,4,5][i%3]:i%Math.min(5,await palette.count())).evaluate(b=>b.click());
      await page.locator('#candleSize').evaluate(e=>{e.value='60';e.dispatchEvent(new Event('change',{bubbles:true}))});
      await page.locator('#candleLength').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},i%2?'short':'long');
      const candle=page.locator('#altar .altar-object').last();
@@ -80,6 +90,11 @@ try{
      await page.mouse.move(surface.x+surface.width*positions[i][0],surface.y+surface.height*positions[i][1],{steps:8});
      await page.mouse.up();
     }
+   }
+   if(name==='08-magicians-table'){
+    await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
+    await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
+    await page.locator('#lotTableLayer .instrument-lot-paper').first().waitFor({state:'visible'});
    }
    for(let i=0;i<8&&await page.locator('#zone .zone-label').count();i++)await page.locator('#toolbarLabelToggle').click();
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))});
