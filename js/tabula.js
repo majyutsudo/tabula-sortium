@@ -3537,14 +3537,14 @@ function standardAltarPresets(){
   ['elements','四大元素','quarters',ring(4),['#44704b','#e4c65c',red,'#3c6091']],
   ['pentagram','五芒星','pentagram',ring(5),[white]],
   ['hexagram','六芒星','hexagram',ring(6),[white]],
-  ['planets','七惑星','heptagram-7-2',ring(7),[gold,white,red,'#d07c32','#44704b','#3c6091',black]],
+  ['planets','七惑星','heptagram-7-3',ring(7),[gold,'#44704b','#d07c32',white,black,'#3c6091',red]],
   ['eight','八方位','circle',ring(8),[white]],
   ['ten','十灯の祭壇',null,rows(5),[gold]],
   ['twelve','十二灯の円','circle',ring(12),[white]],
   ['zodiac','十二宮','twelve',ring(12),['#c62828','#e65100','#ff9800','#ffb300','#fdd835','#c0ca33','#43a047','#009688','#1565c0','#283593','#7b1fa2','#ad1457']],
   ['double','二重円','double-circle',[...ring(12),...ring(6,.5)],[white]],
   ['light','光の円','circle',ring(24),[white]],
-  ['red-black','赤と黒の祭壇',null,rows(7),[black,red]],
+  ['red-black','ヤキンとボアズ',null,rows(7),[black,white]],
   ['sun','太陽の祭壇','circle',ring(16),[red,gold]],
   ['moon','月の祭壇','circle',ring(12),[white,silver]]
  ];
