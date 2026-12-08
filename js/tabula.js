@@ -3541,22 +3541,22 @@ function standardAltarPresets(){
  const rows=(n)=>Array.from({length:n*2},(_,i)=>[i%2?.94:.06,.23+Math.floor(i/2)*.48/(n-1)]);
  return [
   ['quarters','四方位','quarters',ring(4),[white]],
-  ['elements','四大元素','quarters',ring(4),['#44704b','#e4c65c',red,'#3c6091']],
   ['pentagram','五芒星','pentagram',ring(5),[white]],
   ['hexagram','六芒星','hexagram',ring(6),[white]],
-  ['planets','七惑星','heptagram-7-3',ring(7),[gold,'#44704b','#d07c32',white,black,'#3c6091',red]],
   ['eight','八方位','circle',ring(8),[white]],
-  ['ten','十灯の祭壇',null,rows(5),[gold]],
-  ['twelve','十二灯の円','circle',ring(12),[white]],
+  ['elements','四大元素','quarters',ring(4),['#44704b','#e4c65c',red,'#3c6091']],
+  ['planets','七惑星','heptagram-7-3',ring(7),[gold,'#44704b','#d07c32',white,black,'#3c6091',red]],
   ['zodiac','十二宮','twelve',ring(12),['#c62828','#e65100','#ff9800','#ffb300','#fdd835','#c0ca33','#43a047','#009688','#1565c0','#283593','#7b1fa2','#ad1457']],
+  ['sun','太陽の祭壇','circle',ring(16),[red,gold]],
+  ['moon','月の祭壇','circle',ring(12),[white,silver]],
+  ['twelve','十二灯の円','circle',ring(12),[white]],
   ['double','二重円','double-circle',[...ring(12),...ring(6,.5)],[white]],
   ['light','光の円','circle',ring(24),[white]],
+  ['ten','十灯の祭壇',null,rows(5),[gold]],
   ['red-black','ヤキンとボアズ',null,[[.24,.32,180,'long'],[.76,.32,180,'long']],[black,white]],
   ['twin-pillars','双柱の祭壇',null,[[.24,.27,160,'long'],[.76,.27,160,'long'],[.16,.40,80,'short'],[.32,.40,80,'short'],[.68,.40,80,'short'],[.84,.40,80,'short']],[black,white,black,black,white,white]],
   ['temple-path','神殿への道',null,[[.33,.14,80,'short'],[.67,.14,80,'short'],[.24,.42,80,'short'],[.76,.42,80,'short'],[.15,.70,80,'short'],[.85,.70,80,'short']],[black,white]],
-  ['triangle-altar','三角の祭壇',null,[[.22,.25,140,'long'],[.78,.25,140,'long'],[.50,.74,100,'long']],[black,white,gold]],
-  ['sun','太陽の祭壇','circle',ring(16),[red,gold]],
-  ['moon','月の祭壇','circle',ring(12),[white,silver]]
+  ['triangle-altar','三角の祭壇',null,[[.22,.25,140,'long'],[.78,.25,140,'long'],[.50,.74,100,'long']],[black,white,gold]]
  ];
 }
 function standardAltarData(row){
