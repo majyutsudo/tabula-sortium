@@ -3551,10 +3551,10 @@ function standardAltarPresets(){
   ['zodiac','十二宮','twelve',ring(12),['#c62828','#e65100','#ff9800','#ffb300','#fdd835','#c0ca33','#43a047','#009688','#1565c0','#283593','#7b1fa2','#ad1457']],
   ['double','二重円','double-circle',[...ring(12),...ring(6,.5)],[white]],
   ['light','光の円','circle',ring(24),[white]],
-  ['red-black','ヤキンとボアズ',null,[[.24,.50,180,'long'],[.76,.50,180,'long']],[black,white]],
-  ['twin-pillars','双柱の祭壇',null,[[.24,.32,160,'long'],[.76,.32,160,'long'],[.15,.65,80,'short'],[.33,.65,80,'short'],[.67,.65,80,'short'],[.85,.65,80,'short']],[black,white,black,black,white,white]],
-  ['temple-path','神殿への道',null,[[.33,.20,80,'short'],[.67,.20,80,'short'],[.24,.48,80,'short'],[.76,.48,80,'short'],[.15,.76,80,'short'],[.85,.76,80,'short']],[black,white]],
-  ['triangle-altar','三角の祭壇',null,[[.22,.25,140,'long'],[.78,.25,140,'long'],[.50,.82,100,'long']],[black,white,gold]],
+  ['red-black','ヤキンとボアズ',null,[[.24,.32,180,'long'],[.76,.32,180,'long']],[black,white]],
+  ['twin-pillars','双柱の祭壇',null,[[.24,.27,160,'long'],[.76,.27,160,'long'],[.16,.40,80,'short'],[.32,.40,80,'short'],[.68,.40,80,'short'],[.84,.40,80,'short']],[black,white,black,black,white,white]],
+  ['temple-path','神殿への道',null,[[.32,.19,80,'short'],[.68,.19,80,'short'],[.25,.32,80,'short'],[.75,.32,80,'short'],[.18,.45,80,'short'],[.82,.45,80,'short']],[black,white]],
+  ['triangle-altar','三角の祭壇',null,[[.22,.25,140,'long'],[.78,.25,140,'long'],[.50,.74,100,'long']],[black,white,gold]],
   ['sun','太陽の祭壇','circle',ring(16),[red,gold]],
   ['moon','月の祭壇','circle',ring(12),[white,silver]]
  ];
