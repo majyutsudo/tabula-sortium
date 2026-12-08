@@ -3486,8 +3486,9 @@ function normalizeAltar(data){return TabulaSpreadStore.normalizeAltar(data)}
 function normalizeCandleSettings(candles){
  return normalizeAltar({schema:1,visible:true,color:0,objects:candles.map(c=>({type:'candle',...c,length:c?.length==='short'?'short':'long',size:[60,80,100,120,140,160,180].includes(Number(c?.size))?Number(c.size):100,lit:!!c?.lit}))}).objects.map(({type,...c})=>c);
 }
-function captureAltar(){
- return normalizeAltar({schema:1,visible:!!settings.altar,color:settings.color,objects:normalizeCandleSettings(altarCandles()).map(c=>({type:'candle',...c}))});
+function captureAltar(includeFigure=false){
+ const config=includeFigure?(isDiceTool(activeToolId())?castingConfig():cardFigureConfig()):null;
+ return normalizeAltar({schema:1,visible:!!settings.altar,color:settings.color,objects:normalizeCandleSettings(altarCandles()).map(c=>({type:'candle',...c})),...(config?{figure:TabulaClothFigures.normalize(config.clothFigure,config.clothFigureSize)}:{})});
 }
 function normalizeAltarEntry(entry){
  const name=typeof entry?.name==='string'?entry.name.trim():'';
@@ -3513,14 +3514,20 @@ function installAltarSettings(v,includeCloth=true){
  settings.candles=v.objects.map(({type,...c})=>c);
  selectedCandle=null;$('altarToggle').checked=settings.altar;
 }
-function applyAltar(data,includeCloth=true,closeLibrary=true){
+function applyAltar(data,includeCloth=true,closeLibrary=true,includeFigure=true){
  if(storageOperationBusy()||spreadWorkbench)throw Error('卓の操作が終わってからアルターを開いてください。');
- const v=normalizeAltar(data),previous={altar:settings.altar,color:settings.color,candles:settings.candles,selected:selectedCandle,visibility:settings.altarVisibilityByTool};
+ const v=normalizeAltar(data),previous={altar:settings.altar,color:settings.color,candles:settings.candles,selected:selectedCandle,visibility:settings.altarVisibilityByTool,clothFigure:settings.clothFigure,clothFigureSize:settings.clothFigureSize,castingFigure:settings.castingFigure,castingId:settings.castingId,spreadFigureOverride:settings.spreadFigureOverride};
  installAltarSettings(v,includeCloth);
- const refresh=()=>{$('altarToggle').checked=settings.altar;render();syncCandleControls();};
+ if(includeFigure&&v.figure){
+  if(isDiceTool(activeToolId())){delete settings.castingId;settings.castingFigure=v.figure;}
+  else if(spreadLibrary.find(q=>q.id===settings.spread)?.figure)settings.spreadFigureOverride={id:settings.spread,figure:v.figure};
+  else Object.assign(settings,v.figure);
+ }
+ const refresh=()=>{$('altarToggle').checked=settings.altar;render();renderActiveClothFigure();syncCandleControls();};
  refresh();
  if(!saveLocal()){
   settings.altar=previous.altar;settings.color=previous.color;settings.candles=previous.candles;selectedCandle=previous.selected;settings.altarVisibilityByTool=previous.visibility;
+  for(const key of ['clothFigure','clothFigureSize','castingFigure','castingId','spreadFigureOverride']){if(previous[key]===undefined)delete settings[key];else settings[key]=previous[key];}
   refresh();throw Error('アルターを保存できなかったため、元の設定に戻しました。');
  }
  if(closeLibrary)closeModal();setStatus('アルターを切り替えました。占具と配置は維持されています。');
@@ -3556,20 +3563,19 @@ function standardAltarData(row){
  if(!w||!h)throw Error('卓の表示を確認してください。');
  const radius=Math.min(w,h)*.76*.49;
  const objects=points.map(([x,y],i)=>({type:'candle',id:'standard-'+id+'-'+i,x:figure?50+x*radius/w*100:x*100,y:figure?50+y*radius/h*100:y*100,color:palette[i%palette.length],length:'short',size:60,lit:true}));
- return normalizeAltar({schema:1,visible:true,color:settings.color,objects});
+ return normalizeAltar({schema:1,visible:true,color:settings.color,objects,...(figure?{figure:TabulaClothFigures.normalize(figure,76)}:{})});
 }
 function openStandardAltar(id){
  const row=standardAltarPresets().find(v=>v[0]===id);
  if(!row)throw Error('標準アルターが見つかりません。');
  const [,name,figure]=row;
  applyAltar(standardAltarData(row),false,false);
- if(figure)TabulaClothFigures.choose(figure,76);
  setStatus('標準アルター「'+name+'」を開きました。');
 }
 function syncAltarShortcut(){
  const picker=$('altarShortcut');if(!picker)return;
  try{
-  const list=readAltarLibrary(),current=captureAltar(),signature=JSON.stringify(current);
+  const list=readAltarLibrary(),current=captureAltar(true),signature=JSON.stringify(current);
   const base=[['custom','カスタム（現在の配置）'],['hidden','キャンドルなし']];
   const standardChoices=standardAltarPresets().map(v=>['standard:'+v[0],v[1]]);
   const savedChoices=list.map(v=>['saved:'+v.name,v.name]);
@@ -3578,7 +3584,7 @@ function syncAltarShortcut(){
    const group=(label,rows)=>{const g=document.createElement('optgroup');g.label=label;g.append(...rows.map(([value,name])=>new Option(name,value)));return g;};
    picker.replaceChildren(...base.map(([value,label])=>new Option(label,value)),group('標準アルター',standardChoices),...(savedChoices.length?[group('マイアルター',savedChoices)]:[]));
   }
-  const match=list.find(v=>JSON.stringify(v.data)===signature);
+  const match=list.find(v=>JSON.stringify(v.data)===signature||(!v.data.figure&&JSON.stringify(v.data)===JSON.stringify(captureAltar())));
   const sameObjects=(a,b)=>a.length===b.length&&a.every((c,i)=>{const d=b[i];return Math.abs(c.x-d.x)<.01&&Math.abs(c.y-d.y)<.01&&c.color.toLowerCase()===d.color.toLowerCase()&&c.length===d.length&&c.size===d.size&&c.lit===d.lit;});
   const standard=current.visible&&standardAltarPresets().find(row=>{try{return sameObjects(current.objects,standardAltarData(row).objects)}catch(e){return false}});
   picker.value=!current.visible?'hidden':match?'saved:'+match.name:standard?'standard:'+standard[0]:'custom';
@@ -3602,10 +3608,11 @@ function openAltarShortcut(value){
 function openAltarLibrary(){
  try{
   readAltarLibrary();
-  modal(`<h2>アルターを保存・管理</h2><p class="mini">キャンドルとクロスの色を保存します。占具・配札・図柄・演出は変更しません。</p>
+  modal(`<h2>アルターを保存・管理</h2><p class="mini">キャンドルの配置とクロスの色・図柄を保存します。占具・配札・演出は変更しません。</p>
    <form id="altarSaveForm" class="stack"><strong>現在のアルターを保存</strong><label>アルターの名前 <input id="altarName" maxlength="80" required></label><button type="submit">保存</button></form>
    <hr><div class="stack"><strong>保存済みアルターの管理</strong><label>保存したアルター <select id="altarSelect"></select></label>
    <label class="choice"><input type="checkbox" id="altarIncludeCloth" checked>クロスの色も変更する</label>
+   <label class="choice"><input type="checkbox" id="altarIncludeFigure" checked>クロスの図柄も変更する</label>
    <div class="row"><button type="button" id="altarOpen">開く</button><button type="button" id="altarExport">書き出す（JSON）</button><button type="button" id="altarDelete">選択項目を削除</button></div></div><p class="mini" id="altarMessage" role="status"></p>`);
   const picker=$('altarSelect'),message=$('altarMessage');
   const refresh=(name='')=>{
@@ -3616,8 +3623,8 @@ function openAltarLibrary(){
   };
   const act=fn=>{try{fn()}catch(e){message.textContent=e.message}};
   const selected=()=>readAltarLibrary().find(v=>v.name===picker.value);
-  $('altarSaveForm').onsubmit=e=>{e.preventDefault();act(()=>{const name=$('altarName').value.trim();if(storeAltarEntry({name,data:captureAltar()})){refresh(name);message.textContent='「'+name+'」を保存しました。'}})};
-  $('altarOpen').onclick=()=>act(()=>{const v=selected();if(v)applyAltar(v.data,$('altarIncludeCloth').checked)});
+  $('altarSaveForm').onsubmit=e=>{e.preventDefault();act(()=>{const name=$('altarName').value.trim();if(storeAltarEntry({name,data:captureAltar(true)})){refresh(name);message.textContent='「'+name+'」を保存しました。'}})};
+  $('altarOpen').onclick=()=>act(()=>{const v=selected();if(v)applyAltar(v.data,$('altarIncludeCloth').checked,true,$('altarIncludeFigure').checked)});
   $('altarExport').onclick=()=>act(()=>{const v=selected();if(v)downloadJSON({format:EXPORT_FORMAT,kind:'altar',version:1,altar:v},'TABULA_ALTAR_'+fileNamePart(v.name)+'.json')});
   $('altarDelete').onclick=()=>act(()=>{const v=selected();if(v&&confirm('「'+v.name+'」を削除しますか？')){localStorage.setItem(ALTAR_LIBRARY_KEY,JSON.stringify(readAltarLibrary().filter(x=>x.name!==v.name)));refresh();message.textContent='アルターを削除しました。'}});
   refresh();
