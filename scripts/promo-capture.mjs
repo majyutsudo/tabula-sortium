@@ -19,7 +19,7 @@ const scenes=[
 ];
 const report=[];
 try{
- for(const [name,deck,spread,count,color,theme,preset,flames] of scenes){
+ for(const [name,deck,spread,count,color,theme,preset,flames] of scenes.filter(s=>s[2]==='platonic'||s[2]==='astro')){
   const context=await browser.newContext({viewport:{width:1600,height:900},deviceScaleFactor:1,locale:'ja-JP'});
   const page=await context.newPage();
   try{
@@ -78,8 +78,8 @@ try{
     await page.waitForFunction(()=>window.TabulaDiceTable.actionState().roll);
     await page.evaluate(()=>window.TabulaDiceTable.roll());
     await page.waitForTimeout(1000);
-    await page.waitForFunction(()=>!window.TabulaDiceTable.busy(),{},{timeout:45000});
-    console.log(name,'dice',JSON.stringify(window.TabulaDiceTable.snapshot()));
+    await page.waitForFunction(()=>!window.TabulaDiceTable.busy(),{},{timeout:90000}).catch(async()=>{console.log(name,'settle timeout',await page.evaluate(()=>({state:window.TabulaDiceTable.actionState(),snapshot:window.TabulaDiceTable.snapshot()})));});
+    console.log(name,'dice',JSON.stringify(await page.evaluate(()=>window.TabulaDiceTable.snapshot())));
    }
    for(let i=0;i<8&&await page.locator('#zone .zone-label').count();i++)await page.locator('#toolbarLabelToggle').click();
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))});
