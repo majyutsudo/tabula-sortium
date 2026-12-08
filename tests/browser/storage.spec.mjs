@@ -145,6 +145,8 @@ test('custom spreads retain positions, labels, and saved card size', async ({ pa
 });
 
 test('full JSON backup keeps schema, readings and custom spreads', async ({ page }) => {
+  await page.locator('#altarShortcut').evaluate(e=>{e.value='standard:twin-pillars';e.dispatchEvent(new Event('change',{bubbles:true}));});
+  await expect(page.locator('#altar .altar-object')).toHaveCount(6);
   await page.locator('#spreadQuickSelect').selectOption('three');
   await page.locator('#quickDeal').click();
   // The last card is persisted before the asynchronous deal releases its lock.
@@ -163,6 +165,7 @@ test('full JSON backup keeps schema, readings and custom spreads', async ({ page
   expect(exported).toMatchObject({ format: 'tabula-sortium', version: 3, kind: 'backup' });
   expect(exported.workspace.schemaVersion).toBe(1);
   expect(exported.workspace.state.placed).toEqual(before.state.placed);
+  expect(exported.workspace.settings.candles).toEqual(before.settings.candles);
   expect(exported.snapshots).toEqual([]);
   expect(Array.isArray(exported.spreadLibrary)).toBe(true);
 
@@ -179,6 +182,7 @@ test('full JSON backup keeps schema, readings and custom spreads', async ({ page
   const restored = await saved(page, WORKSPACE);
   expect(restored.state.deck).toEqual(before.state.deck);
   expect(restored.state.placed).toEqual(before.state.placed);
+  expect(restored.settings.candles).toEqual(before.settings.candles);
 });
 
 test('invalid JSON does not replace the current workspace', async ({ page }) => {
@@ -268,6 +272,8 @@ test('all-data reset discards readings and returns card size to its default', as
 });
 
 test('saved readings can be reopened and restored after page reload', async ({ page }) => {
+  await page.locator('#altarShortcut').evaluate(e=>{e.value='standard:twin-pillars';e.dispatchEvent(new Event('change',{bubbles:true}));});
+  await expect(page.locator('#altar .altar-object')).toHaveCount(6);
   await page.locator('#spreadQuickSelect').selectOption('three');
   await page.locator('#quickDeal').click();
   await expect.poll(async () => (await saved(page, WORKSPACE)).state.placed.length).toBe(3);
