@@ -712,3 +712,29 @@ test('standard altars and custom altar JSON survive storage round trips', async 
  expect((await saved(page,WORKSPACE)).settings.candles).toEqual(restored.settings.candles);
  expect(await saved(page,key)).toEqual([entry]);
 });
+
+
+test('independent tables retain their own altar presets when switching', async ({page})=>{
+ const key='tabula_sortium_dual_session_v1';
+ const choose=async id=>page.locator('#altarShortcut').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));},id);
+ await choose('standard:twin-pillars');
+ const main=(await saved(page,WORKSPACE)).settings.candles;
+ await page.locator('#tableAddOpen').click();
+ await page.locator('#tableAddMode').selectOption('independent');
+ await page.locator('#independentDeckSelect').selectOption('builtin');
+ await page.locator('#independentTableAdd').click();
+ await expect(page.locator('#workspaceTable')).toHaveValue('table2');
+ await choose('standard:planets');
+ await expect(page.locator('#altar .altar-object')).toHaveCount(7);
+ const extra=(await saved(page,key)).tables.table2.candles;
+ expect(extra).toHaveLength(7);
+ expect(extra).not.toEqual(main);
+ await page.locator('#workspaceTable').selectOption('main');
+ await expect(page.locator('#altar .altar-object')).toHaveCount(6);
+ expect((await saved(page,key)).tables.table1.candles).toEqual(main);
+ await page.locator('#workspaceTable').selectOption('table2');
+ await expect(page.locator('#altar .altar-object')).toHaveCount(7);
+ const restored=await saved(page,key);
+ expect(restored.tables.table1.candles).toEqual(main);
+ expect(restored.tables.table2.candles).toEqual(extra);
+});
