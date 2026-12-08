@@ -3570,9 +3570,14 @@ function syncAltarShortcut(){
  const picker=$('altarShortcut');if(!picker)return;
  try{
   const list=readAltarLibrary(),current=captureAltar(),signature=JSON.stringify(current);
-  const choices=[['custom','カスタム（現在の配置）'],['hidden','キャンドルなし'],...standardAltarPresets().map(v=>['standard:'+v[0],'標準：'+v[1]]),...list.map(v=>['saved:'+v.name,v.name])];
-  if(picker.options.length!==choices.length||choices.some(([value,label],i)=>picker.options[i]?.value!==value||picker.options[i]?.textContent!==label))
-   picker.replaceChildren(...choices.map(([value,label])=>new Option(label,value)));
+  const base=[['custom','カスタム（現在の配置）'],['hidden','キャンドルなし']];
+  const standardChoices=standardAltarPresets().map(v=>['standard:'+v[0],v[1]]);
+  const savedChoices=list.map(v=>['saved:'+v.name,v.name]);
+  const choices=[...base,...standardChoices,...savedChoices];
+  if(picker.options.length!==choices.length||choices.some(([value,label],i)=>picker.options[i]?.value!==value||picker.options[i]?.textContent!==label)||!picker.querySelector('optgroup')){
+   const group=(label,rows)=>{const g=document.createElement('optgroup');g.label=label;g.append(...rows.map(([value,name])=>new Option(name,value)));return g;};
+   picker.replaceChildren(...base.map(([value,label])=>new Option(label,value)),group('標準アルター',standardChoices),...(savedChoices.length?[group('マイアルター',savedChoices)]:[]));
+  }
   const match=list.find(v=>JSON.stringify(v.data)===signature);
   const sameObjects=(a,b)=>a.length===b.length&&a.every((c,i)=>{const d=b[i];return Math.abs(c.x-d.x)<.01&&Math.abs(c.y-d.y)<.01&&c.color.toLowerCase()===d.color.toLowerCase()&&c.length===d.length&&c.size===d.size&&c.lit===d.lit;});
   const standard=current.visible&&standardAltarPresets().find(row=>{try{return sameObjects(current.objects,standardAltarData(row).objects)}catch(e){return false}});
