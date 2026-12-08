@@ -27,7 +27,8 @@ function normalizeAltar(data){
   ids.add(o.id);
   return {type:o.type,id:o.id,x:o.x,y:o.y,color:o.color,length:o.length,size:o.size,lit:o.lit};
  });
- return {schema:1,visible:data.visible,color:data.color,objects};
+ if(data.figure!==undefined&&!validFigure(data.figure))throw Error('アルターの図柄設定が不正です。');
+ return {schema:1,visible:data.visible,color:data.color,objects,...(data.figure===undefined?{}:{figure:{clothFigure:data.figure.clothFigure,clothFigureSize:data.figure.clothFigureSize}})};
 }
 function validAltar(v){try{normalizeAltar(v);return true}catch(e){return false}}
 function validSpread(v){
