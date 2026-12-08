@@ -1,0 +1,32 @@
+name: TABULA promo capture
+on:
+  push:
+    branches: [experiment/promo-capture]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Capture actual TABULA scenes
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/tabula-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/table.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/promo-capture.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TABULA-promo-captures
+          path: promo-captures/
+          retention-days: 14
