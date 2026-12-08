@@ -3549,15 +3549,20 @@ function standardAltarPresets(){
   ['moon','月の祭壇','circle',ring(12),[white,silver]]
  ];
 }
-function openStandardAltar(id){
- const row=standardAltarPresets().find(v=>v[0]===id);
- if(!row)throw Error('標準アルターが見つかりません。');
+function standardAltarData(row){
+ const id=row[0];
  const [,name,figure,points,palette]=row;
  const host=$('altar'),surface=$('surface'),w=host.clientWidth||surface.clientWidth,h=host.clientHeight||surface.clientHeight;
  if(!w||!h)throw Error('卓の表示を確認してください。');
  const radius=Math.min(w,h)*.76*.49;
  const objects=points.map(([x,y],i)=>({type:'candle',id:'standard-'+id+'-'+i,x:figure?50+x*radius/w*100:x*100,y:figure?50+y*radius/h*100:y*100,color:palette[i%palette.length],length:'short',size:60,lit:true}));
- applyAltar({schema:1,visible:true,color:settings.color,objects},false,false);
+ return normalizeAltar({schema:1,visible:true,color:settings.color,objects});
+}
+function openStandardAltar(id){
+ const row=standardAltarPresets().find(v=>v[0]===id);
+ if(!row)throw Error('標準アルターが見つかりません。');
+ const [,name,figure]=row;
+ applyAltar(standardAltarData(row),false,false);
  if(figure)TabulaClothFigures.choose(figure,76);
  setStatus('標準アルター「'+name+'」を開きました。');
 }
@@ -3569,7 +3574,9 @@ function syncAltarShortcut(){
   if(picker.options.length!==choices.length||choices.some(([value,label],i)=>picker.options[i]?.value!==value||picker.options[i]?.textContent!==label))
    picker.replaceChildren(...choices.map(([value,label])=>new Option(label,value)));
   const match=list.find(v=>JSON.stringify(v.data)===signature);
-  picker.value=match?'saved:'+match.name:!current.visible?'hidden':'custom';
+  const sameObjects=(a,b)=>a.length===b.length&&a.every((c,i)=>{const d=b[i];return Math.abs(c.x-d.x)<.01&&Math.abs(c.y-d.y)<.01&&c.color.toLowerCase()===d.color.toLowerCase()&&c.length===d.length&&c.size===d.size&&c.lit===d.lit;});
+  const standard=current.visible&&standardAltarPresets().find(row=>{try{return sameObjects(current.objects,standardAltarData(row).objects)}catch(e){return false}});
+  picker.value=!current.visible?'hidden':match?'saved:'+match.name:standard?'standard:'+standard[0]:'custom';
   picker.disabled=false;
  }catch(e){picker.replaceChildren(new Option('アルター一覧を読み込めません',''));picker.disabled=true;}
 }
