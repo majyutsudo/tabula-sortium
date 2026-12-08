@@ -3603,10 +3603,10 @@ function openAltarLibrary(){
  try{
   readAltarLibrary();
   modal(`<h2>アルターを保存・管理</h2><p class="mini">キャンドルとクロスの色を保存します。占具・配札・図柄・演出は変更しません。</p>
-   <form id="altarSaveForm" class="stack"><label>アルターの名前 <input id="altarName" maxlength="80" required></label><button type="submit">現在のアルターを保存</button></form>
-   <hr><div class="stack"><label>保存したアルター <select id="altarSelect"></select></label>
+   <form id="altarSaveForm" class="stack"><strong>現在のアルターを保存</strong><label>アルターの名前 <input id="altarName" maxlength="80" required></label><button type="submit">保存</button></form>
+   <hr><div class="stack"><strong>保存済みアルターの管理</strong><label>保存したアルター <select id="altarSelect"></select></label>
    <label class="choice"><input type="checkbox" id="altarIncludeCloth" checked>クロスの色も変更する</label>
-   <div class="row"><button type="button" id="altarOpen">開く</button><button type="button" id="altarExport">書き出す（JSON）</button><button type="button" id="altarDelete">削除</button></div></div><p class="mini" id="altarMessage" role="status"></p>`);
+   <div class="row"><button type="button" id="altarOpen">開く</button><button type="button" id="altarExport">書き出す（JSON）</button><button type="button" id="altarDelete">選択項目を削除</button></div></div><p class="mini" id="altarMessage" role="status"></p>`);
   const picker=$('altarSelect'),message=$('altarMessage');
   const refresh=(name='')=>{
    const list=readAltarLibrary();syncAltarShortcut();picker.replaceChildren(...list.map(v=>new Option(v.name,v.name)));
