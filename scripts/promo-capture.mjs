@@ -4,18 +4,18 @@ const out='promo-captures';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const scenes=[
- ['01-solar-oracle',null,'three',3,0,'gothic','sun',16],
- ['02-hexagram',null,'three',3,0,'classic','hexagram',6],
- ['03-seven-planets',null,'empty',0,3,'classic','planets',7],
- ['04-jachin-boaz',null,'three',3,0,'gothic','red-black',14],
- ['05-light-circle',null,'empty',0,2,'minimal','light',24],
- ['06-double-circle',null,'three',3,0,'astral','double',18],
- ['07-cosmos',null,'platonic',5,0,'astral','zodiac',12],
- ['08-magicians-table',null,'three',3,0,'classic','pentagram',5],
- ['09-lunar-oracle',null,'lot',0,0,'astral','moon',12],
- ['10-elemental-dice',null,'astro',3,2,'classic','elements',4],
- ['11-rose-pentacle','LENORMAND','three',3,2,'lovely','pentagram',5],
- ['12-gate','PLAYING CARD','three',3,4,'psychic','ten',10]
+ ['01-pillars',null,'three',3,0,'gothic','red-black',2],
+ ['02-twin-pillars',null,'empty',0,0,'classic','twin-pillars',6],
+ ['03-temple-path',null,'pentagram',5,0,'gothic','temple-path',6],
+ ['04-triangle',null,'empty',0,0,'gothic','triangle-altar',3],
+ ['05-solar-oracle',null,'three',3,4,'psychic','sun',16],
+ ['06-cosmos',null,'platonic',5,0,'astral','zodiac',12],
+ ['07-elemental-dice',null,'astro',3,2,'classic','elements',4],
+ ['08-planetary-dice',null,'astro',3,3,'classic','planets',7],
+ ['09-platonic-star',null,'platonic',5,0,'gothic','pentagram',5],
+ ['10-rose-pentacle','LENORMAND','three',3,2,'lovely','pentagram',5],
+ ['11-gate','PLAYING CARD','three',3,4,'psychic','ten',10],
+ ['12-double-circle',null,'three',3,0,'astral','double',18]
 ];
 const report=[];
 try{
@@ -43,9 +43,9 @@ try{
     await page.evaluate(()=>window.TabulaDiceWorkspace.chooseSet());
     await page.locator('#diceSetDialog').getByRole('button',{name:spread==='platonic'?/プラトンダイス/:/アストロダイス/}).click();
     await page.waitForFunction(()=>window.TabulaDiceWorkspace.isContextReady(),{},{timeout:30000});
-    await page.evaluate(()=>window.TabulaDiceTable.roll());
-    await page.waitForFunction(()=>{const s=window.TabulaDiceTable.snapshot();return s.poses?.some(p=>p.visible)},{},{timeout:45000});
-    await page.waitForTimeout(8000);
+    // Roll after altar setup so applying the altar cannot reset the physical poses.
+
+
    }else{
     await page.locator('#spreadQuickSelect').selectOption(spread);
     await page.locator('#quickDeal').click();
@@ -62,12 +62,7 @@ try{
     if(revealed!==count){await page.locator('#quickRevealAll').evaluate(b=>{if(!b.disabled)b.click()});await page.waitForTimeout(2500);}
     console.log(name,'cards',await page.locator('#zone .card').count(),'faceup',await page.locator('#zone .card.faceup').count());
    }
-   if(name==='08-magicians-table'){
-    await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
-    await page.waitForTimeout(1800);
-    await page.locator('.lot-quick-actions button').filter({hasText:/引く/}).first().evaluate(b=>b.click());
-    await page.locator('#lotTableLayer .instrument-lot-paper').first().waitFor({state:'visible'});
-   }
+
    await page.waitForTimeout(1800);
    await page.locator('#altarShortcut').evaluate((e,id)=>{const value='standard:'+id;if(!Array.from(e.options).some(o=>o.value===value))throw Error('Missing altar preset '+id);e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));},preset);
    for(let attempt=0;attempt<4;attempt++){
@@ -77,6 +72,15 @@ try{
    }
    const actual=await page.locator('#altar .altar-object').count();
    if(actual!==flames)throw Error('Altar '+preset+' expected '+flames+' got '+actual+'; '+await page.locator('#altarShortcut').inputValue());
+   if(spread==='platonic'||spread==='astro'){
+    await page.waitForFunction(()=>window.TabulaDiceTable.actionState().roll||window.TabulaDiceTable.actionState().collect);
+    await page.evaluate(()=>{const t=window.TabulaDiceTable;if(!t.actionState().roll&&t.actionState().collect)t.collect();});
+    await page.waitForFunction(()=>window.TabulaDiceTable.actionState().roll);
+    await page.evaluate(()=>window.TabulaDiceTable.roll());
+    await page.waitForTimeout(1000);
+    await page.waitForFunction(()=>!window.TabulaDiceTable.busy(),{},{timeout:45000});
+    console.log(name,'dice',JSON.stringify(window.TabulaDiceTable.snapshot()));
+   }
    for(let i=0;i<8&&await page.locator('#zone .zone-label').count();i++)await page.locator('#toolbarLabelToggle').click();
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))});
    await page.waitForTimeout(5500);
