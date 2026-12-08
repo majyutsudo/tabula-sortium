@@ -288,10 +288,15 @@ test('saved readings can be reopened and restored after page reload', async ({ p
   expect(stored.name).toBe('自動テストの占例');
   expect(stored.placed).toEqual(before.state.placed);
   expect(stored.deck).toEqual(before.state.deck);
+  expect(stored.settings.candles).toEqual(before.settings.candles);
 
   await page.reload();
   await page.locator('#newSessionStandalone').click();
   expect((await saved(page, WORKSPACE)).state.placed).toHaveLength(0);
+  await page.locator('#altarShortcut').evaluate(e=>{e.value='standard:planets';e.dispatchEvent(new Event('change',{bubbles:true}));});
+  await expect(page.locator('#altar .altar-object')).toHaveCount(7);
+  const currentAltar=(await saved(page,WORKSPACE)).settings.candles;
+  expect(currentAltar).not.toEqual(before.settings.candles);
   await page.locator('#quickSnapshotList').click();
   await expect(page.locator('#compareA')).toHaveValue(stored.id);
   page.on('dialog', dialog => dialog.accept());
@@ -300,6 +305,7 @@ test('saved readings can be reopened and restored after page reload', async ({ p
   const after = await saved(page, WORKSPACE);
   expect(after.state.placed).toEqual(before.state.placed);
   expect(after.state.deck).toEqual(before.state.deck);
+  expect(after.settings.candles).toEqual(currentAltar);
   await page.reload();
   expect((await saved(page, WORKSPACE)).state.placed).toEqual(before.state.placed);
 });
