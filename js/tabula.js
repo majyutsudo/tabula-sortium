@@ -3551,7 +3551,10 @@ function standardAltarPresets(){
   ['zodiac','十二宮','twelve',ring(12),['#c62828','#e65100','#ff9800','#ffb300','#fdd835','#c0ca33','#43a047','#009688','#1565c0','#283593','#7b1fa2','#ad1457']],
   ['double','二重円','double-circle',[...ring(12),...ring(6,.5)],[white]],
   ['light','光の円','circle',ring(24),[white]],
-  ['red-black','ヤキンとボアズ',null,rows(7),[black,white]],
+  ['red-black','ヤキンとボアズ',null,[[.24,.50,180,'long'],[.76,.50,180,'long']],[black,white]],
+  ['twin-pillars','双柱の祭壇',null,[[.24,.32,160,'long'],[.76,.32,160,'long'],[.15,.65,80,'short'],[.33,.65,80,'short'],[.67,.65,80,'short'],[.85,.65,80,'short']],[black,white,black,black,white,white]],
+  ['temple-path','神殿への道',null,[[.33,.20,80,'short'],[.67,.20,80,'short'],[.24,.48,80,'short'],[.76,.48,80,'short'],[.15,.76,80,'short'],[.85,.76,80,'short']],[black,white]],
+  ['triangle-altar','三角の祭壇',null,[[.22,.25,140,'long'],[.78,.25,140,'long'],[.50,.82,100,'long']],[black,white,gold]],
   ['sun','太陽の祭壇','circle',ring(16),[red,gold]],
   ['moon','月の祭壇','circle',ring(12),[white,silver]]
  ];
@@ -3562,7 +3565,7 @@ function standardAltarData(row){
  const host=$('altar'),surface=$('surface'),w=host.clientWidth||surface.clientWidth,h=host.clientHeight||surface.clientHeight;
  if(!w||!h)throw Error('卓の表示を確認してください。');
  const radius=Math.min(w,h)*.76*.49;
- const objects=points.map(([x,y],i)=>({type:'candle',id:'standard-'+id+'-'+i,x:figure?50+x*radius/w*100:x*100,y:figure?50+y*radius/h*100:y*100,color:palette[i%palette.length],length:'short',size:60,lit:true}));
+ const objects=points.map(([x,y,size=60,length='short'],i)=>({type:'candle',id:'standard-'+id+'-'+i,x:figure?50+x*radius/w*100:x*100,y:figure?50+y*radius/h*100:y*100,color:palette[i%palette.length],length,size,lit:true}));
  return normalizeAltar({schema:1,visible:true,color:settings.color,objects,...(figure?{figure:TabulaClothFigures.normalize(figure,76)}:{})});
 }
 function openStandardAltar(id){
