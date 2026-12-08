@@ -11,6 +11,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Preserve capture script
+        run: cp scripts/promo-capture.mjs /tmp/promo-capture.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 1fcef88f61c74b0f3172507367b716d7d874d628
+      - name: Install capture script
+        run: mkdir -p scripts && cp /tmp/promo-capture.mjs scripts/promo-capture.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
