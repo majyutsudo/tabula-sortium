@@ -36,7 +36,7 @@ try{
     await page.evaluate(()=>{const t=window.TabulaTableTools;for(const item of t.sharedInventory().tools){if(!t.removeSharedTool(item.id,'占具',{confirmed:true}))throw Error('Could not clear table')}});
    }else if(spread==='lot'){
     await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
-    await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
+    await page.locator('.lot-quick-actions button').filter({hasText:/引く/}).first().evaluate(b=>b.click());
     await page.locator('#lotTableLayer .instrument-lot-paper').first().waitFor({state:'visible'});
     await page.waitForFunction(()=>!window.TabulaLotWorkspace.preferencesBusy());
    }else if(spread==='platonic'||spread==='astro'){
@@ -61,10 +61,10 @@ try{
    }
    if(name==='08-magicians-table'){
     await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
-    await page.locator('.lot-quick-actions').getByRole('button',{name:/引く/}).click();
+    await page.locator('.lot-quick-actions button').filter({hasText:/引く/}).first().evaluate(b=>b.click());
     await page.locator('#lotTableLayer .instrument-lot-paper').first().waitFor({state:'visible'});
    }
-   await page.locator('#altarShortcut').selectOption('standard:'+preset);
+   await page.locator('#altarShortcut').evaluate((e,id)=>{const value='standard:'+id;if(!Array.from(e.options).some(o=>o.value===value))throw Error('Missing altar preset '+id);e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));},preset);
    await page.waitForFunction(n=>document.querySelectorAll('#altar .altar-object').length===n&&!document.querySelector('#altar').hidden,flames);
    for(let i=0;i<8&&await page.locator('#zone .zone-label').count();i++)await page.locator('#toolbarLabelToggle').click();
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))});
