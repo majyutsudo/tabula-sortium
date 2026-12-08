@@ -3527,11 +3527,45 @@ function applyAltar(data,includeCloth=true,closeLibrary=true){
 }
 // Derive the shortcut from the current snapshot, not a persisted preset name.
  // This also works for independent tables, restored environments and edited presets.
+// Built-in altar templates are generated in the current table aspect ratio.
+function standardAltarPresets(){
+ const white='#eee4ce',gold='#d8b977',red='#a62f30',black='#343239',silver='#a8adb2';
+ const ring=(n,r=1)=>Array.from({length:n},(_,i)=>[r*Math.sin(i*2*Math.PI/n),-r*Math.cos(i*2*Math.PI/n)]);
+ const rows=(n)=>Array.from({length:n*2},(_,i)=>[i%2?.94:.06,.23+Math.floor(i/2)*.48/(n-1)]);
+ return [
+  ['quarters','四方位','quarters',ring(4),[white]],
+  ['elements','四大元素','quarters',ring(4),['#44704b','#e4c65c',red,'#3c6091']],
+  ['pentagram','五芒星','pentagram',ring(5),[white]],
+  ['hexagram','六芒星','hexagram',ring(6),[white]],
+  ['planets','七惑星','heptagram-7-2',ring(7),[gold,white,red,'#d07c32','#44704b','#3c6091',black]],
+  ['eight','八方位','circle',ring(8),[white]],
+  ['ten','十灯の祭壇',null,rows(5),[gold]],
+  ['twelve','十二灯の円','circle',ring(12),[white]],
+  ['zodiac','十二宮','twelve',ring(12),['#c62828','#e65100','#ff9800','#ffb300','#fdd835','#c0ca33','#43a047','#009688','#1565c0','#283593','#7b1fa2','#ad1457']],
+  ['double','二重円','double-circle',[...ring(12),...ring(6,.5)],[white]],
+  ['light','光の円','circle',ring(24),[white]],
+  ['red-black','赤と黒の祭壇',null,rows(7),[black,red]],
+  ['sun','太陽の祭壇','circle',ring(16),[red,gold]],
+  ['moon','月の祭壇','circle',ring(12),[white,silver]]
+ ];
+}
+function openStandardAltar(id){
+ const row=standardAltarPresets().find(v=>v[0]===id);
+ if(!row)throw Error('標準アルターが見つかりません。');
+ const [,name,figure,points,palette]=row;
+ const host=$('altar'),surface=$('surface'),w=host.clientWidth||surface.clientWidth,h=host.clientHeight||surface.clientHeight;
+ if(!w||!h)throw Error('卓の表示を確認してください。');
+ const radius=Math.min(w,h)*.76*.49;
+ const objects=points.map(([x,y],i)=>({type:'candle',id:'standard-'+id+'-'+i,x:figure?50+x*radius/w*100:x*100,y:figure?50+y*radius/h*100:y*100,color:palette[i%palette.length],length:'short',size:60,lit:true}));
+ applyAltar({schema:1,visible:true,color:settings.color,objects},false,false);
+ if(figure)TabulaClothFigures.choose(figure,76);
+ setStatus('標準アルター「'+name+'」を開きました。');
+}
 function syncAltarShortcut(){
  const picker=$('altarShortcut');if(!picker)return;
  try{
   const list=readAltarLibrary(),current=captureAltar(),signature=JSON.stringify(current);
-  const choices=[['custom','カスタム（現在の配置）'],['hidden','キャンドルなし'],...list.map(v=>['saved:'+v.name,v.name])];
+  const choices=[['custom','カスタム（現在の配置）'],['hidden','キャンドルなし'],...standardAltarPresets().map(v=>['standard:'+v[0],'標準：'+v[1]]),...list.map(v=>['saved:'+v.name,v.name])];
   if(picker.options.length!==choices.length||choices.some(([value,label],i)=>picker.options[i]?.value!==value||picker.options[i]?.textContent!==label))
    picker.replaceChildren(...choices.map(([value,label])=>new Option(label,value)));
   const match=list.find(v=>JSON.stringify(v.data)===signature);
@@ -3544,6 +3578,8 @@ function openAltarShortcut(value){
   if(value==='custom')return;
   if(value==='hidden'){
    const current=captureAltar();applyAltar({...current,visible:false},false,false);
+  }else if(value.startsWith('standard:')){
+   openStandardAltar(value.slice(9));
   }else if(value.startsWith('saved:')){
    const entry=readAltarLibrary().find(v=>v.name===value.slice(6));
    if(!entry)throw Error('登録されたアルターが見つかりません。');
