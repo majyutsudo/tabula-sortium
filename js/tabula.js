@@ -3592,7 +3592,27 @@ function syncAltarShortcut(){
   const standard=current.visible&&standardAltarPresets().find(row=>{try{return sameObjects(current.objects,standardAltarData(row).objects)}catch(e){return false}});
   picker.value=!current.visible?'hidden':match?'saved:'+match.name:standard?'standard:'+standard[0]:'custom';
   picker.disabled=false;
- }catch(e){picker.replaceChildren(new Option('アルター一覧を読み込めません',''));picker.disabled=true;}
+  syncAltarPicker(picker,list);
+ }catch(e){picker.replaceChildren(new Option('アルター一覧を読み込めません',''));picker.disabled=true;syncAltarPicker(picker,[]);}
+}
+function syncAltarPicker(picker,list){
+ const menu=$('altarPicker'),host=$('altarPickerOptions'),name=$('altarPickerName');if(!menu||!host||!name)return;
+ const figures=new Map(standardAltarPresets().map(v=>['standard:'+v[0],v[2]]));
+ for(const v of list)figures.set('saved:'+v.name,v.data.figure?.clothFigure);
+ const rows=Array.from(picker.options).map(o=>[o.value,o.textContent,o.parentElement.tagName==='OPTGROUP'?o.parentElement.label:'',figures.get(o.value)||'none']);
+ const signature=JSON.stringify(rows);
+ if(host.dataset.signature!==signature){
+  host.replaceChildren();let group='';
+  for(const [value,label,section,figure] of rows){
+   if(section&&section!==group){const heading=document.createElement('div');heading.className='altar-picker-heading';heading.textContent=section;host.append(heading);}group=section;
+   const button=document.createElement('button');button.type='button';button.dataset.value=value;button.innerHTML=TabulaClothFigures.icon(figure);button.append(label);
+   button.onclick=()=>{picker.value=value;picker.dispatchEvent(new Event('change',{bubbles:true}));menu.open=false;menu.querySelector('summary').focus();};host.append(button);
+  }
+  host.dataset.signature=signature;
+ }
+ name.textContent=picker.selectedOptions[0]?.textContent||'カスタム';
+ for(const button of host.querySelectorAll('button')){button.disabled=picker.disabled;button.setAttribute('aria-pressed',String(button.dataset.value===picker.value));}
+ menu.onkeydown=e=>{if(e.key==='Escape'&&menu.open){e.preventDefault();menu.open=false;menu.querySelector('summary').focus();}};
 }
 function openAltarShortcut(value){
  try{

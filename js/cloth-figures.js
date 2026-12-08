@@ -118,6 +118,7 @@
     normalize,
     render,
     entries: () => figures.map(([id,label]) => ({id,label})),
+    icon(id) { const row=figures.find(([key])=>key===id);return drawing(row?.[2]||'', 'currentColor', 8, row?.[3]); },
     artwork(id) { const row=figures.find(([key])=>key===id);return row&&row[2]?drawing(row[2],'#8b7956',.84,row[3]):''; },
     choose(id,percent) { onChange?.(id,percent ?? Number(size.value)); },
     bind(handler) { onChange = handler; },

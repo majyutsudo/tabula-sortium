@@ -74,3 +74,11 @@ body:has(#swatches > button.active:not(:first-child)) .cloth {
 .candle-disclosure[open] {
   padding-bottom: 8px;
 }
+
+.altar-figures summary { display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none; }
+.altar-figures summary::-webkit-details-marker { display:none; }
+.altar-figures summary::before { content:'▸'; flex:none; }
+.altar-figures[open] summary::before { content:'▾'; }
+#altarPickerName { color:#dfc89e; text-align:end; margin-inline-start:auto; overflow-wrap:anywhere; }
+#altarPickerOptions { max-height: min(50vh, 440px); overflow-y:auto; }
+.altar-picker-heading { font-size:.85em; opacity:.75; padding:5px 2px 2px; }
