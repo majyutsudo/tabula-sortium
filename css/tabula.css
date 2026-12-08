@@ -3217,3 +3217,6 @@ body.tabula-shared-surface.tabula-shared-flat-order #surface [data-table-object-
 body.tabula-shared-surface.tabula-shared-flat-order #surface [data-table-object-key]:is(.deck-stack-hover,.pile-drop-target){
  z-index:1900!important;
 }
+
+/* Consistent separators in stacked controls, including modal forms. */
+hr { box-sizing: border-box; width: 100%; height: 0; border: 0; border-top: 1px solid #c7a57455; margin: 4px 0; flex-shrink: 0; }
