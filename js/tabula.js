@@ -3553,7 +3553,7 @@ function standardAltarPresets(){
   ['light','光の円','circle',ring(24),[white]],
   ['red-black','ヤキンとボアズ',null,[[.24,.32,180,'long'],[.76,.32,180,'long']],[black,white]],
   ['twin-pillars','双柱の祭壇',null,[[.24,.27,160,'long'],[.76,.27,160,'long'],[.16,.40,80,'short'],[.32,.40,80,'short'],[.68,.40,80,'short'],[.84,.40,80,'short']],[black,white,black,black,white,white]],
-  ['temple-path','神殿への道',null,[[.33,.20,80,'short'],[.67,.20,80,'short'],[.24,.48,80,'short'],[.76,.48,80,'short'],[.15,.76,80,'short'],[.85,.76,80,'short']],[black,white]],
+  ['temple-path','神殿への道',null,[[.33,.14,80,'short'],[.67,.14,80,'short'],[.24,.42,80,'short'],[.76,.42,80,'short'],[.15,.70,80,'short'],[.85,.70,80,'short']],[black,white]],
   ['triangle-altar','三角の祭壇',null,[[.22,.25,140,'long'],[.78,.25,140,'long'],[.50,.74,100,'long']],[black,white,gold]],
   ['sun','太陽の祭壇','circle',ring(16),[red,gold]],
   ['moon','月の祭壇','circle',ring(12),[white,silver]]
