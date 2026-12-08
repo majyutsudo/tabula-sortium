@@ -57,15 +57,26 @@ try{
     await page.waitForFunction(n=>document.querySelectorAll('#zone .card').length===n,count,{timeout:90000});
     await page.waitForFunction(()=>!document.querySelector('#quickDeal').disabled);
     await page.locator('#quickRevealAll').evaluate(b=>{if(!b.disabled)b.click()});
-    await page.waitForFunction(n=>document.querySelectorAll('#zone .card.faceup').length===n,count,{timeout:30000});
+    await page.waitForTimeout(2500);
+    const revealed=await page.locator('#zone .card.faceup').count();
+    if(revealed!==count){await page.locator('#quickRevealAll').evaluate(b=>{if(!b.disabled)b.click()});await page.waitForTimeout(2500);}
+    console.log(name,'cards',await page.locator('#zone .card').count(),'faceup',await page.locator('#zone .card.faceup').count());
    }
    if(name==='08-magicians-table'){
     await page.evaluate(()=>window.TabulaTableTools.switchTool('lot:draw'));
+    await page.waitForTimeout(1800);
     await page.locator('.lot-quick-actions button').filter({hasText:/引く/}).first().evaluate(b=>b.click());
     await page.locator('#lotTableLayer .instrument-lot-paper').first().waitFor({state:'visible'});
    }
+   await page.waitForTimeout(1800);
    await page.locator('#altarShortcut').evaluate((e,id)=>{const value='standard:'+id;if(!Array.from(e.options).some(o=>o.value===value))throw Error('Missing altar preset '+id);e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));},preset);
-   await page.waitForFunction(n=>document.querySelectorAll('#altar .altar-object').length===n&&!document.querySelector('#altar').hidden,flames);
+   for(let attempt=0;attempt<4;attempt++){
+    if(await page.locator('#altar .altar-object').count()===flames)break;
+    await page.waitForTimeout(1500);
+    await page.locator('#altarShortcut').evaluate((e,id)=>{e.value='standard:'+id;e.dispatchEvent(new Event('change',{bubbles:true}));},preset);
+   }
+   const actual=await page.locator('#altar .altar-object').count();
+   if(actual!==flames)throw Error('Altar '+preset+' expected '+flames+' got '+actual+'; '+await page.locator('#altarShortcut').inputValue());
    for(let i=0;i<8&&await page.locator('#zone .zone-label').count();i++)await page.locator('#toolbarLabelToggle').click();
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))});
    await page.waitForTimeout(5500);
