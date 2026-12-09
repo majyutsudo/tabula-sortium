@@ -1,0 +1,54 @@
+name: TABULA video capture
+on:
+  push:
+    branches: [experiment/video-capture]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Record actual tabletop
+        run: |
+          mkdir -p capture
+          python3 -m http.server 4173 --bind 127.0.0.1 > capture/server.log 2>&1 &
+          node --input-type=module <<'JS'
+          import { chromium, expect } from '@playwright/test';
+          const browser = await chromium.launch();
+          const context = await browser.newContext({viewport:{width:1440,height:900},recordVideo:{dir:'capture',size:{width:1440,height:900}}});
+          const page = await context.newPage();
+          try {
+            await page.goto('http://127.0.0.1:4173/table.html');
+            await expect(page.locator('#quickDeal')).toBeVisible({timeout:30000});
+            await page.locator('#spreadQuickSelect').selectOption('free');
+            await page.waitForTimeout(1000);
+            await page.locator('#deck').click();
+            await expect(page.locator('#zone .card').first()).toBeVisible({timeout:10000});
+            await page.waitForTimeout(1800);
+            await page.screenshot({path:'capture/table.png'});
+          } finally {
+            await context.close();
+            await browser.close();
+          }
+          JS
+      - name: Convert recording
+        if: always()
+        run: |
+          for f in capture/*.webm; do
+            [ -f "$f" ] || continue
+            ffmpeg -y -i "$f" -c:v libx264 -pix_fmt yuv420p -movflags +faststart capture/tabula-test.mp4
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: tabula-video-test
+          path: capture/
+          retention-days: 7
