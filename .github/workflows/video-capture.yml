@@ -23,16 +23,29 @@ jobs:
           node --input-type=module <<'JS'
           import { chromium, expect } from '@playwright/test';
           const browser = await chromium.launch();
-          const context = await browser.newContext({viewport:{width:1440,height:900},recordVideo:{dir:'capture',size:{width:1440,height:900}}});
+          const context = await browser.newContext({viewport:{width:1920,height:1080},recordVideo:{dir:'capture',size:{width:1920,height:1080}}});
           const page = await context.newPage();
+          await page.emulateMedia({reducedMotion:'no-preference'});
           try {
             await page.goto('http://127.0.0.1:4173/table.html');
             await expect(page.locator('#quickDeal')).toBeVisible({timeout:30000});
-            await page.locator('#spreadQuickSelect').selectOption('free');
-            await page.waitForTimeout(1000);
-            await page.locator('#deck').click();
-            await expect(page.locator('#zone .card').first()).toBeVisible({timeout:10000});
-            await page.waitForTimeout(1800);
+            await page.locator('#spreadQuickSelect').selectOption('three');
+            await page.locator('#tableOpenMode').selectOption('normal');
+            await page.locator('#altarToggle').evaluate(el=>{if(!el.checked)el.click()});
+            await expect(page.locator('#altarToggle')).toBeChecked();
+            await page.locator('#quickDeal').click();
+            const cards=page.locator('#zone > .card');
+            await expect(cards).toHaveCount(3);
+            await page.locator('#tablePresentation').evaluate(el=>el.click());
+            await page.waitForTimeout(1500);
+            const start=Date.now();
+            for(let i=0;i<3;i++){
+              await cards.nth(i).click();
+              await expect(cards.nth(i)).toHaveClass(/faceup/);
+              await page.waitForTimeout(2100);
+            }
+            await page.waitForTimeout(2000);
+            console.log('Opening sequence duration ms:',Date.now()-start);
             await page.screenshot({path:'capture/table.png'});
           } finally {
             await context.close();
@@ -46,11 +59,11 @@ jobs:
         run: |
           for f in capture/*.webm; do
             [ -f "$f" ] || continue
-            ffmpeg -y -i "$f" -c:v libx264 -pix_fmt yuv420p -movflags +faststart capture/tabula-test.mp4
+            ffmpeg -y -i "$f" -c:v libx264 -pix_fmt yuv420p -movflags +faststart capture/tabula-three-cards.mp4
           done
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: tabula-video-test
+          name: tabula-three-cards
           path: capture/
           retention-days: 7
