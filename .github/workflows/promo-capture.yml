@@ -15,7 +15,7 @@ jobs:
         run: cp scripts/promo-capture.mjs /tmp/promo-capture.mjs
       - uses: actions/checkout@v4
         with:
-          ref: db9bdca51de4aba229f1897da53fec6b56575698
+          ref: a47395b3516f6a90a22a68e22aafc3ecf8624ea8
       - name: Install capture script
         run: mkdir -p scripts && cp /tmp/promo-capture.mjs scripts/promo-capture.mjs
       - uses: actions/setup-node@v4
