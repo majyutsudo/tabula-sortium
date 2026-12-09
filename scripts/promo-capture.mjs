@@ -3,22 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const out='promo-captures';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const scenes=[
- ['01-free-oracle',null,'free',7,0,'gothic','twin-pillars',6],
- ['02-free-wheel',null,'free',9,4,'astral','double',18],
- ['03-free-cartomancy','PLAYING CARD','free',12,0,'classic','ten',10],
- ['04-free-lenormand','LENORMAND','free',9,2,'lovely','moon',12],
- ['05-free-temple',null,'free',5,0,'gothic','temple-path',6],
- ['06-free-solar',null,'free',8,4,'psychic','sun',16]
-];
-const layouts=[
- [[32,28],[48,23],[64,30],[39,49],[57,51],[29,73],[67,73]],
- [[50,18],[68,27],[75,48],[68,69],[50,78],[32,69],[25,48],[32,27],[50,48]],
- [[25,25],[40,22],[55,28],[70,23],[30,47],[45,51],[60,46],[75,52],[25,73],[40,70],[55,76],[70,71]],
- [[30,24],[46,29],[63,23],[34,47],[50,49],[67,46],[29,72],[46,68],[64,74]],
- [[50,20],[39,39],[61,39],[35,66],[65,66]],
- [[32,25],[49,22],[66,28],[27,49],[70,49],[34,72],[50,66],[65,73]]
-];
+const scenes=[["01-free-study",null,"free",7,0,"gothic","twin-pillars",6],["02-free-study",null,"free",9,4,"astral","double",18],["03-free-study","PLAYING CARD","free",7,0,"classic","ten",10],["04-free-study","LENORMAND","free",9,2,"lovely","moon",12],["05-free-study",null,"free",9,0,"gothic","temple-path",6],["06-free-study","PLAYING CARD","free",12,3,"classic","quarters",4],["07-free-study",null,"free",6,4,"psychic","sun",16],["08-free-study",null,"free",7,0,"astral","triangle-altar",3],["09-free-study","LENORMAND","free",9,0,"classic","pentagram",5],["10-free-study",null,"free",9,2,"astral","planets",7],["11-free-study",null,"free",9,0,"gothic","light",24],["12-free-study","PLAYING CARD","free",9,4,"psychic","zodiac",12]];
+const layouts=[[[25,27],[40,32],[55,26],[70,31],[35,58],[50,62],[65,56]],[[50,19],[65,29],[73,49],[65,68],[50,78],[35,68],[27,49],[35,29],[50,48]],[[28,30],[36,34],[44,38],[52,42],[60,46],[68,50],[76,54]],[[28,26],[45,25],[62,27],[32,48],[49,46],[66,49],[36,70],[53,69],[70,72]],[[33,25],[38,30],[43,35],[57,35],[62,30],[67,25],[50,57],[45,73],[55,73]],[[25,25],[40,23],[55,27],[70,25],[30,46],[45,50],[60,45],[75,49],[25,72],[40,69],[55,74],[70,70]],[[50,23],[35,40],[65,40],[29,65],[50,62],[71,65]],[[30,30],[35,34],[40,38],[60,38],[65,34],[70,30],[50,65]],[[28,23],[44,29],[60,23],[72,39],[62,58],[46,53],[30,61],[42,76],[60,75]],[[25,36],[38,28],[51,36],[64,28],[77,36],[32,65],[46,58],[60,65],[73,58]],[[35,24],[50,20],[65,24],[32,46],[50,48],[68,46],[35,70],[50,76],[65,70]],[[28,27],[42,33],[56,28],[70,34],[34,55],[48,60],[62,55],[76,60],[48,77]]];
 const report=[];
 try{
  for(const [name,deck,spread,count,color,theme,preset,flames] of scenes){
