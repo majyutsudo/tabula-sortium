@@ -3,11 +3,11 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const out='promo-captures';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const scenes=[["01-free-study",null,"free",7,0,"gothic","twin-pillars",6],["02-free-study",null,"free",9,4,"astral","double",18],["03-free-study","PLAYING CARD","free",7,0,"classic","ten",10],["04-free-study","LENORMAND","free",9,2,"lovely","moon",12],["05-free-study",null,"free",9,0,"gothic","temple-path",6],["06-free-study","PLAYING CARD","free",12,3,"classic","quarters",4],["07-free-study",null,"free",6,4,"psychic","sun",16],["08-free-study",null,"free",7,0,"astral","triangle-altar",3],["09-free-study","LENORMAND","free",9,0,"classic","pentagram",5],["10-free-study",null,"free",9,2,"astral","planets",7],["11-free-study",null,"free",9,0,"gothic","light",24],["12-free-study","PLAYING CARD","free",9,4,"psychic","zodiac",12]];
-const layouts=[[[25,27],[40,32],[55,26],[70,31],[35,58],[50,62],[65,56]],[[50,19],[65,29],[73,49],[65,68],[50,78],[35,68],[27,49],[35,29],[50,48]],[[28,30],[36,34],[44,38],[52,42],[60,46],[68,50],[76,54]],[[28,26],[45,25],[62,27],[32,48],[49,46],[66,49],[36,70],[53,69],[70,72]],[[33,25],[38,30],[43,35],[57,35],[62,30],[67,25],[50,57],[45,73],[55,73]],[[25,25],[40,23],[55,27],[70,25],[30,46],[45,50],[60,45],[75,49],[25,72],[40,69],[55,74],[70,70]],[[50,23],[35,40],[65,40],[29,65],[50,62],[71,65]],[[30,30],[35,34],[40,38],[60,38],[65,34],[70,30],[50,65]],[[28,23],[44,29],[60,23],[72,39],[62,58],[46,53],[30,61],[42,76],[60,75]],[[25,36],[38,28],[51,36],[64,28],[77,36],[32,65],[46,58],[60,65],[73,58]],[[35,24],[50,20],[65,24],[32,46],[50,48],[68,46],[35,70],[50,76],[65,70]],[[28,27],[42,33],[56,28],[70,34],[34,55],[48,60],[62,55],[76,60],[48,77]]];
+const scenes=[["01-mixed-study",null,"free",6,0,"gothic","double",18,"プラトンダイス"],["02-mixed-study",null,"free",6,4,"astral","sun",16,"アストロダイス"],["03-mixed-study","PLAYING CARD","free",6,0,"classic","ten",10,"アストロダイス"],["04-mixed-study",null,"free",8,2,"astral","zodiac",12,"プラトンダイス"],["05-mixed-study","LENORMAND","free",7,0,"lovely","moon",12,"アストロダイス"],["06-mixed-study",null,"free",6,0,"gothic","twin-pillars",6,"プラトンダイス"],["07-mixed-study",null,"free",7,4,"psychic","triangle-altar",3,"プラトンダイス"],["08-mixed-study","PLAYING CARD","free",8,3,"classic","planets",7,"アストロダイス"]];
+const layouts=[[[29,25],[50,20],[71,25],[30,70],[50,76],[70,70]],[[28,26],[38,30],[62,30],[72,26],[30,65],[70,65]],[[25,28],[34,33],[43,38],[57,38],[66,33],[75,28]],[[30,23],[50,20],[70,23],[28,48],[72,48],[30,73],[50,77],[70,73]],[[27,27],[43,30],[59,26],[72,34],[29,68],[46,73],[64,68]],[[30,24],[45,28],[60,24],[70,42],[65,70],[35,70]],[[28,24],[36,29],[44,34],[56,34],[64,29],[72,24],[50,76]],[[25,25],[40,24],[55,27],[70,24],[25,74],[40,70],[55,75],[70,71]]];
 const report=[];
 try{
- for(const [name,deck,spread,count,color,theme,preset,flames] of scenes){
+ for(const [name,deck,spread,count,color,theme,preset,flames,dice] of scenes){
   const context=await browser.newContext({viewport:{width:1600,height:900},deviceScaleFactor:1,locale:'ja-JP'});
   const page=await context.newPage();
   try{
@@ -64,6 +64,14 @@ try{
     console.log(name,'cards',await page.locator('#zone .card').count(),'faceup',await page.locator('#zone .card.faceup').count());
    }
 
+   if(dice){
+    await page.locator('#toolbarDeckButton').click();
+    await page.locator('#toolbarDeckMenu .toolbar-add-tools summary').click();
+    await page.locator('#toolbarDeckMenu button').filter({hasText:'＋ ダイスを追加…'}).click();
+    await page.locator('#diceSetDialog').getByRole('button',{name:new RegExp(dice)}).click();
+    await page.waitForFunction(()=>window.TabulaDiceWorkspace.isContextReady(),{},{timeout:30000});
+    if(await page.locator('#zone .card').count()!==count)throw Error('Card count changed after adding dice');
+   }
    await page.waitForTimeout(1800);
    await page.locator('#altarShortcut').evaluate((e,id)=>{const value='standard:'+id;if(!Array.from(e.options).some(o=>o.value===value))throw Error('Missing altar preset '+id);e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));},preset);
    for(let attempt=0;attempt<4;attempt++){
@@ -73,7 +81,7 @@ try{
    }
    const actual=await page.locator('#altar .altar-object').count();
    if(actual!==flames)throw Error('Altar '+preset+' expected '+flames+' got '+actual+'; '+await page.locator('#altarShortcut').inputValue());
-   if(spread==='platonic'||spread==='astro'){
+   if(dice||spread==='platonic'||spread==='astro'){
     await page.waitForFunction(()=>window.TabulaDiceTable.actionState().roll||window.TabulaDiceTable.actionState().collect);
     await page.evaluate(()=>{const t=window.TabulaDiceTable;if(!t.actionState().roll&&t.actionState().collect)t.collect();});
     await page.waitForFunction(()=>window.TabulaDiceTable.actionState().roll);
@@ -82,7 +90,7 @@ try{
     await page.waitForFunction(()=>!window.TabulaDiceTable.busy(),{},{timeout:90000}).catch(async()=>{console.log(name,'settle timeout',await page.evaluate(()=>({state:window.TabulaDiceTable.actionState(),snapshot:window.TabulaDiceTable.snapshot()})));});
     console.log(name,'dice',JSON.stringify(await page.evaluate(()=>window.TabulaDiceTable.snapshot())));
    }
-   for(let i=0;i<8&&await page.locator('#zone .zone-label').count();i++)await page.locator('#toolbarLabelToggle').click();
+   if(!dice)for(let i=0;i<8&&await page.locator('#zone .zone-label').count();i++)await page.locator('#toolbarLabelToggle').click();
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))});
    await page.waitForTimeout(5500);
    await page.screenshot({path:out+'/'+name+'.png'});
