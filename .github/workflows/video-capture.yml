@@ -36,14 +36,14 @@ jobs:
             section('let polishedEnvironment','const HALO_DIAMETER'),
             "const POLISHED_COLORS={obsidian:'#24252b',gold:'#ebbe67',silver:'#e4e7eb'};",
             `const scene=new THREE.Scene();scene.background=new THREE.Color(0);
-          const camera=new THREE.PerspectiveCamera(42,1920/1080,.1,200);
+          const camera=new THREE.PerspectiveCamera(42,1920/1080,.1,200);camera.position.set(0,0,0);camera.lookAt(0,0,-1);camera.updateMatrixWorld(true);
           const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(1920,1080);document.body.append(renderer.domElement);
           scene.add(new THREE.HemisphereLight(0xfff4df,0x51483d,2.3));
           const light=new THREE.DirectionalLight(0xffe6c4,2.8);light.position.set(-3,5,4);scene.add(light);
           const events=[[2,-1,.2],[6,1,-.3],[10,-.8,-.5],[14,.9,.4],[18,-1,.3],[18.7,1,-.4],[22,-.8,.5],[22.4,.8,-.3],[25,-1,-.4],[25.3,1,.3],[25.8,.7,-.7]];
           const surfaces=['ivory','brass','standard','standard'];const colors=['#d9c6a0','#a88a50','#732e30','#34333a'];
           const dice=events.map((e,i)=>{const surface=surfaces[i%4],color=colors[i%4];const mesh=new THREE.Mesh(wornCubeGeometry('standard'),faceValues.map(n=>makeFaceMaterial(surface,{map:finishTexture(n,color,'ring',i,false,surface),roughness:surface==='brass'?.34:.47,metalness:surface==='brass'?.5:0})));scene.add(mesh);return mesh});
-          window.renderFrame=t=>{dice.forEach((m,i)=>{const [start,x,y]=events[i],u=(t-start)/2.2;m.visible=u>=0&&u<1;if(!m.visible)return;const z=65-67*u;m.position.set(x*(.5+2.2*u),y*(.4+1.4*u),-z);m.rotation.set(i+u*7,i*.7+u*9,u*4+i);});renderer.render(scene,camera);};window.renderFrame(0);`
+          window.renderFrame=t=>{dice.forEach((m,i)=>{const [start,x,y]=events[i],u=(t-start)/2.2;m.visible=u>=0&&u<1;if(!m.visible)return;const z=65-67*u;m.position.set(x*(.5+2.2*u),y*(.4+1.4*u),-z);m.rotation.set(i+u*7,i*.7+u*9,u*4+i);});renderer.render(scene,camera);renderer.getContext().finish();};window.renderFrame(0);`
           ].join('\n');
           fs.writeFileSync('sagitta-render.mjs',code);
           fs.writeFileSync('sagitta-render.html','<body style="margin:0;background:black"><script type="module" src="/sagitta-render.mjs"></script>');
@@ -53,9 +53,13 @@ jobs:
             page.on('pageerror',e=>console.log(e.message));
             await page.goto('http://127.0.0.1:4173/sagitta-render.html');
             await page.waitForFunction(()=>typeof window.renderFrame==='function',{},{timeout:30000});
-            for(let i=0;i<750;i++){await page.evaluate(t=>window.renderFrame(t),i/25);await page.screenshot({path:'capture/frames/'+String(i).padStart(4,'0')+'.jpg',quality:94});}
+            const render=async t=>page.evaluate(t=>{window.renderFrame(t);const c=document.querySelector('canvas');return c.toDataURL('image/jpeg',.95).split(',')[1];},t);
+            fs.writeFileSync('capture/probe.jpg',Buffer.from(await render(4),'base64'));
+            for(let i=0;i<750;i++){fs.writeFileSync('capture/frames/'+String(i).padStart(4,'0')+'.jpg',Buffer.from(await render(i/25),'base64'));}
           } finally {await browser.close();}
           JS
+          ffmpeg -hide_banner -i capture/probe.jpg -vf signalstats,metadata=print -f null - 2>&1 | tee capture/probe.log
+          awk -F= '/lavfi.signalstats.YMAX=/{if ($2>24) ok=1} END{exit !ok}' capture/probe.log
           ffmpeg -y -framerate 25 -i capture/frames/%04d.jpg -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart capture/SAGITTA.mp4
       - uses: actions/upload-artifact@v6
         if: always()
@@ -64,4 +68,6 @@ jobs:
           path: |
             capture/SAGITTA.mp4
             capture/server.log
+            capture/probe.jpg
+            capture/probe.log
           retention-days: 7
