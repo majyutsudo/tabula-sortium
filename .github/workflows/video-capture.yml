@@ -1,4 +1,4 @@
-name: FLAMMA actual dice capture
+name: Candle compositions
 on:
   push:
     branches: [experiment/video-capture]
@@ -8,7 +8,13 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        composition: [GEMINI, TRIAS, QUATERNITAS, PENTAGRAMMA, VIGILIA]
+    env:
+      COMPOSITION: ${{ matrix.composition }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -30,17 +36,31 @@ jobs:
             await page.goto('http://127.0.0.1:4173/table.html');
             await page.locator('#altarToggle').evaluate(el=>{if(!el.checked)el.click()});
             await page.locator('#altar .altar-object svg').first().waitFor({state:'visible',timeout:30000});
-            await page.evaluate(()=>{
+            await page.evaluate(composition=>{
               const svg=document.querySelector('#altar .altar-object svg').cloneNode(true);
-              document.body.replaceChildren(svg);
+              document.body.replaceChildren();
               document.documentElement.style.cssText='background:transparent!important';
               document.body.style.cssText='margin:0;background:transparent!important;display:grid;place-items:center;width:1920px;height:1080px;overflow:hidden';
-              svg.style.cssText='width:540px;height:945px;overflow:visible;display:block';
-              const flame=svg.querySelector('.candle-flame');
-              if(!flame)throw Error('Missing original candle flame');
-              flame.style.animation='none';
-              window.renderFrame=t=>{const p=2*Math.PI*t/60;flame.style.transform='rotate('+ (1.8*Math.sin(23*p)+.7*Math.sin(37*p))+'deg) scale('+ (1+.025*Math.sin(29*p))+','+(1+.045*Math.sin(31*p))+')';};
-            });
+              const layouts={
+                GEMINI:[[320,540,800],[1600,540,800]],
+                TRIAS:[[960,275,480],[450,760,480],[1470,760,480]],
+                QUATERNITAS:[[960,230,400],[350,540,400],[1570,540,400],[960,850,400]],
+                PENTAGRAMMA:Array.from({length:5},(_,i)=>[960+650*Math.sin(i*2*Math.PI/5),540-350*Math.cos(i*2*Math.PI/5),350]),
+                VIGILIA:[[260,650,480],[560,490,720],[960,700,420],[1350,470,760],[1660,680,500]]
+              };
+              const flames=layouts[composition].map(([x,y,h],i)=>{
+                const copy=svg.cloneNode(true);
+                const ids=new Map();
+                copy.querySelectorAll('[id]').forEach(el=>{ids.set(el.id,el.id+'-c'+i);el.id=ids.get(el.id);});
+                copy.querySelectorAll('*').forEach(el=>{for(const attr of [...el.attributes]){let v=attr.value;for(const [old,id] of ids){v=v.replaceAll('url(#'+old+')','url(#'+id+')');if(v==='#'+old)v='#'+id;}if(v!==attr.value)el.setAttribute(attr.name,v);}});
+                copy.style.cssText='position:absolute;left:'+x+'px;top:'+y+'px;transform:translate(-50%,-50%);width:'+h*540/945+'px;height:'+h+'px;overflow:visible;display:block';
+                document.body.append(copy);
+                const flame=copy.querySelector('.candle-flame');
+                if(!flame)throw Error('Missing original candle flame');
+                flame.style.animation='none';return flame;
+              });
+              window.renderFrame=t=>{const p=2*Math.PI*t/60;flames.forEach((flame,i)=>{const q=i*1.71;flame.style.transform='rotate('+(1.8*Math.sin((23+i)*p+q)+.7*Math.sin(37*p-q))+'deg) scale('+(1+.025*Math.sin(29*p+q))+','+(1+.045*Math.sin((31+i)*p-q))+')';});};
+            },process.env.COMPOSITION);
             const render=async t=>{await page.evaluate(t=>window.renderFrame(t),t);return page.screenshot({omitBackground:true});};
             fs.writeFileSync('capture/probe.png',await render(4));
             for(let i=0;i<1500;i++){fs.writeFileSync('capture/frames/'+String(i).padStart(4,'0')+'.png',await render(i/25));}
@@ -48,15 +68,15 @@ jobs:
           JS
           ffmpeg -hide_banner -i capture/probe.png -vf alphaextract,signalstats,metadata=print -f null - 2>&1 | tee capture/probe.log
           awk -F= '/lavfi.signalstats.YMAX=/{if ($2>24) ok=1} END{exit !ok}' capture/probe.log
-          ffmpeg -y -framerate 25 -i capture/frames/%04d.png -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 20 -auto-alt-ref 0 capture/FLAMMA-alpha.webm
-          ffmpeg -y -framerate 25 -i capture/frames/%04d.png -f lavfi -i color=black:s=1920x1080:r=25 -filter_complex '[1:v][0:v]overlay=shortest=1' -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart capture/FLAMMA-black.mp4
+          ffmpeg -y -framerate 25 -i capture/frames/%04d.png -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 20 -auto-alt-ref 0 capture/${COMPOSITION}-alpha.webm
+          ffmpeg -y -framerate 25 -i capture/frames/%04d.png -f lavfi -i color=black:s=1920x1080:r=25 -filter_complex '[1:v][0:v]overlay=shortest=1' -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart capture/${COMPOSITION}-black.mp4
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: FLAMMA
+          name: ${{ matrix.composition }}
           path: |
-            capture/FLAMMA-alpha.webm
-            capture/FLAMMA-black.mp4
+            capture/${{ matrix.composition }}-alpha.webm
+            capture/${{ matrix.composition }}-black.mp4
             capture/server.log
             capture/probe.png
             capture/probe.log
