@@ -33,16 +33,16 @@ jobs:
             section('let polishedEnvironment','const HALO_DIAMETER'),
             "const POLISHED_COLORS={obsidian:'#24252b',gold:'#ebbe67',silver:'#e4e7eb'};",
             "const resinColor=die=>POLISHED_COLORS[die.surface]??die.color;",
-            `const scene=new THREE.Scene();scene.background=new THREE.Color(0);
+            `const scene=new THREE.Scene();scene.background=null;
           const camera=new THREE.PerspectiveCamera(38,1920/1080,.1,100);camera.position.set(2.5,1.25,4.4);camera.lookAt(0,.65,0);
-          const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(1920,1080);document.body.append(renderer.domElement);
+          const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});renderer.setClearColor(0,0);renderer.setSize(1920,1080);document.body.append(renderer.domElement);
           scene.add(new THREE.HemisphereLight(0xfff4df,0x51483d,2.3));
           const light=new THREE.DirectionalLight(0xffe6c4,3);light.position.set(-3,5,4);scene.add(light);
           const rim=new THREE.DirectionalLight(0xffd291,2);rim.position.set(2,2,-4);scene.add(rim);
           const source=getSolid(12),solid={vertices:source.vertices.map(v=>v.map(x=>x*1.14)),faces:source.faces};
           const mesh=skeletonMesh(solid,.525,{surface:'brass',color:'#a88a50'});scene.add(mesh);
-          const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x100d09,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.015;scene.add(floor);
-          const marks=new THREE.Group();for(let i=0;i<28;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.025,1.6),new THREE.MeshBasicMaterial({color:0x302719,transparent:true,opacity:.35}));m.rotation.x=-Math.PI/2;m.position.set(i*.8-11,0,0);marks.add(m)}scene.add(marks);
+          const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x100d09,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.015;
+          const marks=new THREE.Group();for(let i=0;i<28;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.025,1.6),new THREE.MeshBasicMaterial({color:0x302719,transparent:true,opacity:.35}));m.rotation.x=-Math.PI/2;m.position.set(i*.8-11,0,0);marks.add(m)}
           const vertices=solid.vertices.map(vectorFrom),q0=new THREE.Quaternion().setFromUnitVectors(facePlane(solid.vertices,solid.faces[0]).normal,new THREE.Vector3(0,-1,0));
           window.renderFrame=t=>{mesh.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),-t*.85).multiply(q0);mesh.position.y=-Math.min(...vertices.map(v=>v.clone().applyQuaternion(mesh.quaternion).y))+.026;marks.position.x=-(t*.5)% .8;renderer.render(scene,camera);renderer.getContext().finish();};window.renderFrame(0);`
           ].join('\n');
@@ -54,21 +54,23 @@ jobs:
             page.on('pageerror',e=>console.log(e.message));
             await page.goto('http://127.0.0.1:4173/sagitta-render.html');
             await page.waitForFunction(()=>typeof window.renderFrame==='function',{},{timeout:30000});
-            const render=async t=>page.evaluate(t=>{window.renderFrame(t);const c=document.querySelector('canvas');return c.toDataURL('image/jpeg',.95).split(',')[1];},t);
-            fs.writeFileSync('capture/probe.jpg',Buffer.from(await render(4),'base64'));
-            for(let i=0;i<750;i++){fs.writeFileSync('capture/frames/'+String(i).padStart(4,'0')+'.jpg',Buffer.from(await render(i/25),'base64'));}
+            const render=async t=>page.evaluate(t=>{window.renderFrame(t);const c=document.querySelector('canvas');return c.toDataURL('image/png').split(',')[1];},t);
+            fs.writeFileSync('capture/probe.png',Buffer.from(await render(4),'base64'));
+            for(let i=0;i<750;i++){fs.writeFileSync('capture/frames/'+String(i).padStart(4,'0')+'.png',Buffer.from(await render(i/25),'base64'));}
           } finally {await browser.close();}
           JS
-          ffmpeg -hide_banner -i capture/probe.jpg -vf signalstats,metadata=print -f null - 2>&1 | tee capture/probe.log
+          ffmpeg -hide_banner -i capture/probe.png -vf alphaextract,signalstats,metadata=print -f null - 2>&1 | tee capture/probe.log
           awk -F= '/lavfi.signalstats.YMAX=/{if ($2>24) ok=1} END{exit !ok}' capture/probe.log
-          ffmpeg -y -framerate 25 -i capture/frames/%04d.jpg -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart capture/PEREGRINATIO-II.mp4
+          ffmpeg -y -framerate 25 -i capture/frames/%04d.png -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 20 -auto-alt-ref 0 capture/PEREGRINATIO-II-alpha.webm
+          ffmpeg -y -framerate 25 -i capture/frames/%04d.png -f lavfi -i color=black:s=1920x1080:r=25 -filter_complex '[1:v][0:v]overlay=shortest=1' -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart capture/PEREGRINATIO-II-black.mp4
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: PEREGRINATIO-II
           path: |
-            capture/PEREGRINATIO-II.mp4
+            capture/PEREGRINATIO-II-alpha.webm
+            capture/PEREGRINATIO-II-black.mp4
             capture/server.log
-            capture/probe.jpg
+            capture/probe.png
             capture/probe.log
           retention-days: 7
