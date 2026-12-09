@@ -4,22 +4,24 @@ const out='promo-captures';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const scenes=[
- ['01-pillars',null,'three',3,0,'gothic','red-black',2],
- ['02-twin-pillars',null,'empty',0,0,'classic','twin-pillars',6],
- ['03-temple-path',null,'pentagram',5,0,'gothic','temple-path',6],
- ['04-triangle',null,'empty',0,0,'gothic','triangle-altar',3],
- ['05-solar-oracle',null,'three',3,4,'psychic','sun',16],
- ['06-cosmos',null,'platonic',5,0,'astral','zodiac',12],
- ['07-elemental-dice',null,'astro',3,2,'classic','elements',4],
- ['08-planetary-dice',null,'astro',3,3,'classic','planets',7],
- ['09-platonic-star',null,'platonic',5,0,'gothic','pentagram',5],
- ['10-rose-pentacle','LENORMAND','three',3,2,'lovely','pentagram',5],
- ['11-gate','PLAYING CARD','three',3,4,'psychic','ten',10],
- ['12-double-circle',null,'three',3,0,'astral','double',18]
+ ['01-free-oracle',null,'free',7,0,'gothic','twin-pillars',6],
+ ['02-free-wheel',null,'free',9,4,'astral','double',18],
+ ['03-free-cartomancy','PLAYING CARD','free',12,0,'classic','ten',10],
+ ['04-free-lenormand','LENORMAND','free',9,2,'lovely','moon',12],
+ ['05-free-temple',null,'free',5,0,'gothic','temple-path',6],
+ ['06-free-solar',null,'free',8,4,'psychic','sun',16]
+];
+const layouts=[
+ [[32,28],[48,23],[64,30],[39,49],[57,51],[29,73],[67,73]],
+ [[50,18],[68,27],[75,48],[68,69],[50,78],[32,69],[25,48],[32,27],[50,48]],
+ [[25,25],[40,22],[55,28],[70,23],[30,47],[45,51],[60,46],[75,52],[25,73],[40,70],[55,76],[70,71]],
+ [[30,24],[46,29],[63,23],[34,47],[50,49],[67,46],[29,72],[46,68],[64,74]],
+ [[50,20],[39,39],[61,39],[35,66],[65,66]],
+ [[32,25],[49,22],[66,28],[27,49],[70,49],[34,72],[50,66],[65,73]]
 ];
 const report=[];
 try{
- for(const [name,deck,spread,count,color,theme,preset,flames] of scenes.filter(s=>s[2]==='platonic'||s[2]==='astro')){
+ for(const [name,deck,spread,count,color,theme,preset,flames] of scenes){
   const context=await browser.newContext({viewport:{width:1600,height:900},deviceScaleFactor:1,locale:'ja-JP'});
   const page=await context.newPage();
   try{
@@ -48,7 +50,20 @@ try{
 
    }else{
     await page.locator('#spreadQuickSelect').selectOption(spread);
-    await page.locator('#quickDeal').click();
+    if(spread==='free'){
+     for(let n=0;n<count;n++){
+      await page.locator('#quickDeal').click();
+      await page.waitForFunction(k=>document.querySelectorAll('#zone .card').length===k,n+1);
+      await page.waitForFunction(()=>!document.querySelector('#quickDeal').disabled);
+     }
+     await page.evaluate(points=>{
+      const key='tabula_sortium_v01',data=JSON.parse(localStorage.getItem(key));
+      data.state.placed.forEach((c,i)=>{c.x=points[i][0];c.y=points[i][1];});
+      localStorage.setItem(key,JSON.stringify(data));
+     },layouts[scenes.findIndex(v=>v[0]===name)]);
+     await page.reload();
+     await page.locator('#quickDeal').waitFor({state:'visible'});
+    }else await page.locator('#quickDeal').click();
     if(spread==='grandStar'||spread==='foliGrandFigure'){
      const dialog=page.getByRole('dialog',{name:'相談者カードを選択'});
      await dialog.waitFor({state:'visible',timeout:10000});
