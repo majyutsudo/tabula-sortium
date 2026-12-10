@@ -48,7 +48,7 @@ jobs:
           const manifest=await fetch('./cards.json').then(x=>x.json());
           const pool=manifest.filter(c=>c.deck==='tarot-table');
           if(pool.length!==78)throw Error('Expected 78 tarot cards');
-          const fool=pool.findIndex(c=>/fool/i.test(c.id));if(fool<0)throw Error('Fool not found');
+          const fool=pool.findIndex(c=>c.id==='major_00');if(fool<0)throw Error('Fool not found');
           const ordered=[pool[fool],...pool.filter((_,i)=>i!==fool)];
           const loader=new T.TextureLoader();
           const textures=await Promise.all(ordered.map(async(c,i)=>{const tex=await loader.loadAsync('./assets/tarot-table/png/'+c.id+'.png');tex.colorSpace=T.SRGBColorSpace;if(i!==0){const canvas=document.createElement('canvas');canvas.width=400;canvas.height=600;canvas.getContext('2d').drawImage(tex.image,0,0,400,600);tex.dispose();const small=new T.CanvasTexture(canvas);small.colorSpace=T.SRGBColorSpace;return small;}return tex;}));
