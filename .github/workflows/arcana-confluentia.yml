@@ -48,7 +48,7 @@ jobs:
           const manifest=await fetch('./cards.json').then(x=>x.json());
           const tarot=manifest.filter(c=>c.deck==='tarot-table'),playing=manifest.filter(c=>c.deck==='playing'&&!/joker|ジョーカー/i.test(c.id+' '+c.name)),lenormand=manifest.filter(c=>c.deck==='lenormand');
           if(tarot.length!==78||playing.length!==52||lenormand.length!==36)throw Error('Unexpected card counts '+[tarot.length,playing.length,lenormand.length]);
-          const first=mixed?tarot.find(c=>c.id==='major_00'):playing.find(c=>/spade/i.test(c.id)&&/(?:ace|_01$|[-_]a$|[-_]1$)/i.test(c.id))||playing.find(c=>/スペード.*(?:A|エース)/.test(c.name));
+          const first=mixed?tarot.find(c=>c.id==='major_00'):playing.find(c=>c.id==='c_spades_r1');
           if(!first)throw Error('Opening card not found: '+playing.map(c=>c.id).join(','));
           const pool=mixed?[...tarot,...playing,...lenormand]:playing;
           const ordered=[first,...pool.filter(c=>c!==first)];
