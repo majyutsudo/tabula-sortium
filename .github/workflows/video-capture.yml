@@ -1,4 +1,4 @@
-name: ALTARE IV chiaroscuro studies
+name: ALTARE V nocturnal still life
 on:
   push:
     branches: [experiment/video-capture]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        composition: [ALTARE-IV]
+        composition: [ALTARE-V]
     env:
       COMPOSITION: ${{ matrix.composition }}
     steps:
@@ -59,9 +59,12 @@ jobs:
               const gold=mat(0xb49758,.35,.65);
               for(const radius of [2.7,2.78]){const ring=mesh(new THREE.RingGeometry(radius-.009,radius+.009,160),new THREE.MeshStandardMaterial({color:0x9d8050,roughness:.85,side:THREE.DoubleSide}),0,.001,0);ring.rotation.x=-Math.PI/2;}
               const loader=new THREE.TextureLoader();
-              for(let i=0;i<3;i++){const tex=await loader.loadAsync(textures[i]);tex.colorSpace=THREE.SRGBColorSpace;const x=(i-1)*1.18,z=[.12,-.12,.19][i],angle=[.12,-.08,.17][i];const edge=mesh(new THREE.BoxGeometry(1.05,.012,1.8),mat(0xc4b99b),x,.009,z);edge.rotation.y=angle;const card=mesh(new THREE.PlaneGeometry(1.05,1.8),new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}), x,.019,z);card.rotation.order='YXZ';card.rotation.x=-Math.PI/2;card.rotation.y=angle;}
+              for(let i=0;i<3;i++){const tex=await loader.loadAsync(textures[i]);tex.colorSpace=THREE.SRGBColorSpace;const x=[-.85,.0,.8][i],z=[.45,.75,.35][i],angle=[-.23,.08,.32][i];const edge=mesh(new THREE.BoxGeometry(1.05,.012,1.8),mat(0xc4b99b),x,.009+i*.017,z);edge.rotation.y=angle;const card=mesh(new THREE.PlaneGeometry(1.05,1.8),new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}), x,.019+i*.017,z);card.rotation.order='YXZ';card.rotation.x=-Math.PI/2;card.rotation.y=angle;}
+              const backTexture=await loader.loadAsync(textures[0]);backTexture.colorSpace=THREE.SRGBColorSpace;
+              for(let j=0;j<38;j++){const layer=mesh(new THREE.BoxGeometry(1.05,.012,1.8),mat(j%3===0?0xb6a17b:0xd0bb94),-2.15,.009+j*.013,-.95);layer.rotation.y=-.24+.008*Math.sin(j);}
+              const deckTop=mesh(new THREE.PlaneGeometry(1.05,1.8),new THREE.MeshStandardMaterial({map:backTexture,roughness:.8,polygonOffset:true,polygonOffsetFactor:-1}),-2.15,.51,-.95);deckTop.rotation.order='YXZ';deckTop.rotation.x=-Math.PI/2;deckTop.rotation.y=-.24;
               const lights=[];
-              for(const [i,[x,z]] of [[-3,-2],[3,-2],[-3,2],[3,2]].entries()){
+              for(const [i,[x,z]] of [[1.95,-1.15]].entries()){
                 mesh(new THREE.CylinderGeometry(.32,.4,.12,48),gold,x,.06,z);
                 mesh(new THREE.CylinderGeometry(.13,.19,.35,32),gold,x,.26,z);
                 mesh(new THREE.CylinderGeometry(.19,.26,.1,48),gold,x,.46,z);
@@ -70,12 +73,12 @@ jobs:
                 const flame=mesh(new THREE.LatheGeometry([[0,0],[.045,.025],[.075,.09],[.065,.16],[.04,.23],[.018,.30],[0,.37]].map(([x,y])=>new THREE.Vector2(x,y-.15)),32),new THREE.MeshBasicMaterial({color:0xffd99b}),x,1.70,z);flame.scale.y=1;const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=128;const gc=glowCanvas.getContext('2d');const gr=gc.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,180,75,.45)');gr.addColorStop(.2,'rgba(255,140,45,.15)');gr.addColorStop(1,'rgba(255,100,20,0)');gc.fillStyle=gr;gc.fillRect(0,0,128,128);const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glowCanvas),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));glow.position.copy(flame.position);glow.scale.set(.95,.95,1);scene.add(glow);
                 const light=new THREE.PointLight(0xffb86b,0,9,2);light.position.set(x,1.75,z);light.castShadow=true;light.shadow.bias=-.0005;light.shadow.normalBias=.015;light.shadow.mapSize.set(1024,1024);scene.add(light);lights.push({light,flame,glow,i});
               }
-              scene.add(new THREE.AmbientLight(0xaaa6a0,.13));
+              scene.add(new THREE.AmbientLight(0xaaa6a0,.18));
               const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
-              window.renderFrame=t=>{const views=[[.18,5.2,7.8],[.62,3.4,7],[-.48,2.5,6.5],[.05,8.8,7]];const [a,h,d]=views[Math.min(3,Math.floor(t/20))];camera.position.set(d*Math.sin(a),h,d*Math.cos(a));camera.lookAt(0,.45,0);for(const {light,flame,glow,i} of lights){const lit=1;light.intensity=lit*(14+.7*Math.sin(t*7+i));flame.visible=lit>.01;flame.scale.set(.72,.72*(1+.08*Math.sin(t*5+i)),.72);glow.material.opacity=lit;}renderer.render(scene,camera);renderer.getContext().finish();};
+              window.renderFrame=t=>{const views=[[.18,4.4,6.2],[.62,2.9,5.8],[-.48,2.2,5.5],[.05,7.5,5.8]];const [a,h,d]=views[Math.min(3,Math.floor(t/20))];camera.position.set(d*Math.sin(a),h,d*Math.cos(a));camera.lookAt(0,.45,0);for(const {light,flame,glow,i} of lights){const lit=1;light.intensity=lit*(30+.7*Math.sin(t*7+i));flame.visible=lit>.01;flame.scale.set(.72,.72*(1+.08*Math.sin(t*5+i)),.72);glow.material.opacity=lit;}renderer.render(scene,camera);renderer.getContext().finish();};
             },textures);
             const render=async t=>{await page.evaluate(t=>window.renderFrame(t),t);return Buffer.from(await page.evaluate(()=>document.querySelector('canvas').toDataURL('image/png').split(',')[1]),'base64');};
-            for(let i=0;i<4;i++)fs.writeFileSync('capture/ALTARE-IV-view-'+(i+1)+'.png',await render(i*20+16));
+            for(let i=0;i<4;i++)fs.writeFileSync('capture/ALTARE-V-view-'+(i+1)+'.png',await render(i*20+16));
           } finally {await browser.close();}
           JS
       - uses: actions/upload-artifact@v6
@@ -83,6 +86,6 @@ jobs:
         with:
           name: ${{ matrix.composition }}
           path: |
-            capture/ALTARE-IV-view-*.png
+            capture/ALTARE-V-view-*.png
             capture/server.log
           retention-days: 7
