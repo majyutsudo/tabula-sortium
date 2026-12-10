@@ -1,0 +1,82 @@
+name: CIRCUM SORTIUM
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/circum-sortium.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [empty, tarot, playing, lenormand]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: TABULA-CARD-COLLECTION-HIRES
+          run-id: 48554956041
+          github-token: ${{ github.token }}
+          path: studio/assets
+      - run: |
+          npm install --no-save three@0.181.0 @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p capture/frames
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const manifest=JSON.parse(fs.readFileSync('studio/assets/manifest.json'));
+          fs.writeFileSync('studio/cards.json',JSON.stringify(manifest));
+          JS
+          cat > studio/circum.html <<'EOF'
+          <style>body{margin:0;background:black}</style>
+          <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+          <script type="module">
+          import * as T from 'three';
+          import {altaris} from './altaris.mjs';
+          const kind=new URLSearchParams(location.search).get('scene');
+          const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,16/9,.1,100);
+          const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
+          const model=altaris();model.group.position.set(2.05,0,-1.65);scene.add(model.group);
+          const floor=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({color:0x15110e,roughness:.9}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+          for(const radius of [2.7,2.78]){const ring=new T.Mesh(new T.TorusGeometry(radius,.008,8,256),new T.MeshStandardMaterial({color:0xa68a48,metalness:.5,roughness:.4}));ring.rotation.x=Math.PI/2;ring.position.y=.012;scene.add(ring);}
+          scene.add(new T.HemisphereLight(0xffe6c0,0x40352a,.75));
+          const key=new T.DirectionalLight(0xffe1b0,1.8);key.position.set(3,5,4);scene.add(key);
+          const rim=new T.DirectionalLight(0xbacfff,.7);rim.position.set(-3,3,-4);scene.add(rim);
+          const manifest=await fetch('./cards.json').then(x=>x.json());
+          const deck={tarot:'tarot-table',playing:'playing',lenormand:'lenormand'}[kind];
+          const pool=manifest.filter(c=>c.deck===deck);
+          const positions=kind==='tarot'?[[0,0,0],[0,0,Math.PI/2],[0,-1.12,0],[0,1.12,0],[-.78,0,0],[.78,0,0],[1.65,-1.5,0],[1.65,-.5,0],[1.65,.5,0],[1.65,1.5,0]]:kind==='playing'?Array.from({length:13},(_,i)=>i===12?[0,0,0]:[Math.sin(i*Math.PI/6)*1.7,Math.cos(i*Math.PI/6)*1.7,i*Math.PI/6]):kind==='lenormand'?Array.from({length:36},(_,i)=>[(i%9-4)*.49,(Math.floor(i/9)-1.5)*.72,0]):[];
+          const loader=new T.TextureLoader();
+          await Promise.all(positions.map(async ([x,z,a],i)=>{const card=pool[(i*7+3)%pool.length];const tex=await loader.loadAsync('./assets/'+deck+'/png/'+card.id+'.png');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=r.capabilities.getMaxAnisotropy();const w=kind==='lenormand'?.44:.55;const mesh=new T.Mesh(new T.PlaneGeometry(w,w*1.5),new T.MeshStandardMaterial({map:tex,roughness:.8,transparent:true}));mesh.rotation.x=-Math.PI/2;mesh.rotation.z=a;mesh.position.set(x,.018+i*.0002,z);scene.add(mesh);}));
+          window.draw=t=>{const a=2*Math.PI*t/32;camera.position.set(5.8*Math.sin(a),2.2+2.1*(1-Math.cos(a))/2,5.8*Math.cos(a));camera.lookAt(0,.45,0);model.update(t);r.render(scene,camera);r.getContext().finish();};draw(0);
+          </script>
+          EOF
+          python3 -m http.server 4173 >/tmp/circum-server.log 2>&1 &
+          cat > circum-capture.mjs <<'EOF'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page=await browser.newPage({viewport:{width:1920,height:1080}});
+          page.on('pageerror',e=>console.error(e));
+          await page.goto('http://127.0.0.1:4173/studio/circum.html?scene=${{ matrix.scene }}');
+          await page.waitForFunction(()=>typeof window.draw==='function',{},{timeout:120000});
+          for(let i=0;i<800;i++){const data=await page.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},i/25);fs.writeFileSync('capture/frames/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(data,'base64'));}
+          fs.copyFileSync('capture/frames/00400.jpg','capture/preview.jpg');
+          await browser.close();
+          EOF
+          node circum-capture.mjs
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p capture/CIRCUM-${{ matrix.scene }}.mp4
+          rm -r capture/frames
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CIRCUM-${{ matrix.scene }}
+          path: capture/
