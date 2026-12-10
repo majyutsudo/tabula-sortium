@@ -1,0 +1,89 @@
+name: VIA Card Journeys
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/via-journeys.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [VIA-ARCANA-II, VIA-CARTOMANTIA, VIA-UNIVERSALIS]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: TABULA-CARD-COLLECTION-HIRES
+          run-id: 48554956041
+          github-token: ${{ github.token }}
+          path: studio/assets
+      - run: |
+          npm install --no-save three@0.181.0 @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p capture/frames
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const manifest=JSON.parse(fs.readFileSync('studio/assets/manifest.json'));
+          fs.writeFileSync('studio/cards.json',JSON.stringify(manifest));
+          JS
+          cat > studio/circum.html <<'EOF'
+          <style>body{margin:0;background:black}</style>
+          <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+          <script type="module">
+          import * as T from 'three';
+          const shot=new URLSearchParams(location.search).get('scene');
+          const manifest=await fetch('./cards.json').then(x=>x.json());
+          const tarot=manifest.filter(c=>c.deck==='tarot-table'),playing=manifest.filter(c=>c.deck==='playing'&&!/joker|ジョーカー/i.test(c.id+' '+c.name)),lenormand=manifest.filter(c=>c.deck==='lenormand');
+          if(tarot.length!==78||playing.length!==52||lenormand.length!==36)throw Error('Unexpected counts');
+          const decks=shot==='VIA-ARCANA-II'?[tarot]:shot==='VIA-CARTOMANTIA'?[playing]:[tarot,playing,lenormand];
+          const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,16/9,.05,100);
+          const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.setClearColor(0x000000);document.body.append(r.domElement);
+          scene.add(new T.HemisphereLight(0xffecd1,0x635347,1.6));
+          const key=new T.DirectionalLight(0xffe2b7,1.4);key.position.set(-3,7,4);scene.add(key);
+          const floor=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x171310,roughness:1}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+          const loader=new T.TextureLoader();let offset=0;
+          for(const deck of decks){const cols=Math.ceil(deck.length/3);for(let i=0;i<deck.length;i++){const c=deck[i],tex=await loader.loadAsync('./assets/'+c.deck+'/png/'+c.id+'.png');tex.colorSpace=T.SRGBColorSpace;const canvas=document.createElement('canvas');canvas.width=800;canvas.height=1200;canvas.getContext('2d').drawImage(tex.image,0,0,800,1200);tex.dispose();const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=r.capabilities.getMaxAnisotropy();const m=new T.Mesh(new T.PlaneGeometry(.68,1.02),new T.MeshStandardMaterial({map,roughness:.85}));m.rotation.x=-Math.PI/2;m.position.set((Math.floor(i/cols)-1)*.78,.012,-(offset+i%cols)*1.13);scene.add(m);}offset+=cols+1;}
+          window.draw=t=>{const z=3-(offset-1)*1.13*Math.min(t/(shot==='VIA-UNIVERSALIS'?72:32),1);camera.position.set(.12*Math.sin(t*.24),.85,z);camera.lookAt(0,.04,z-2.7);r.render(scene,camera);r.getContext().finish();};draw(0);
+          </script>
+          EOF
+          python3 -m http.server 4173 >/tmp/circum-server.log 2>&1 &
+          cat > circum-capture.mjs <<'EOF'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page=await browser.newPage({viewport:{width:1920,height:1080}});
+          page.on('pageerror',e=>console.error(e));
+          await page.goto('http://127.0.0.1:4173/studio/circum.html?scene=${{ matrix.scene }}');
+          await page.waitForFunction(()=>typeof window.draw==='function',{},{timeout:120000});
+          for(let i=0;i<(process.env.LONG_VIA==='1'?1800:800);i++){const data=await page.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},i/25);fs.writeFileSync('capture/frames/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(data,'base64'));}fs.copyFileSync('capture/frames/00000.jpg','capture/preview.jpg');
+          await browser.close();
+          EOF
+          LONG_VIA=$([[ '${{ matrix.scene }}' == VIA-UNIVERSALIS ]] && echo 1 || echo 0) node circum-capture.mjs
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p capture/${{ matrix.scene }}.mp4
+          rm -r capture/frames
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FILM-${{ matrix.scene }}
+          path: capture/
+  collect:
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FILM-*
+          path: collection
+      - uses: actions/upload-artifact@v6
+        with:
+          name: VIA-CARD-JOURNEYS
+          path: collection/
