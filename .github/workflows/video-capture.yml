@@ -1,4 +1,4 @@
-name: ALTARE VI wax and scattered cards
+name: ALTARE VII scale calibration
 on:
   push:
     branches: [experiment/video-capture]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        composition: [ALTARE-VI]
+        composition: [ALTARE-VII]
     env:
       COMPOSITION: ${{ matrix.composition }}
     steps:
@@ -34,26 +34,18 @@ jobs:
           try {
             const page=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:2});
             await page.goto('http://127.0.0.1:4173/table.html');
-            await page.locator('#spreadQuickSelect').selectOption('three');
-            await page.locator('#quickDeal').click();
+            await page.locator('#spreadQuickSelect').selectOption('free');
+            for(let i=0;i<15;i++)await page.locator('#deck').click();
             await page.locator('#zone > .card').first().waitFor({state:'visible'});
             const cards=page.locator('#zone > .card');
             const textures=[];
             const back='data:image/png;base64,'+(await cards.first().screenshot({animations:'disabled'})).toString('base64');
-            for(let i=0;i<3;i++){
-              await cards.nth(i).click();
-              await page.waitForTimeout(1200);
-              textures.push('data:image/png;base64,'+(await cards.nth(i).screenshot({animations:'disabled'})).toString('base64'));
-            }
-            for(let round=0;round<4;round++){
-              await page.locator('#quickDeal').click();
-              await page.waitForTimeout(700);
-              const all=page.locator('#zone > .card');
-              for(let i=0;i<await all.count()&&textures.length<15;i++){
-                const c=all.nth(i);
-                if(!(await c.evaluate(el=>el.classList.contains('faceup')))){await c.click();await page.waitForTimeout(850);}
-                textures.push('data:image/png;base64,'+(await c.screenshot({animations:'disabled'})).toString('base64'));
-              }
+            if(await cards.count()!==15)throw Error('Expected 15 distinct dealt cards');
+            for(let i=0;i<15;i++){
+              const c=cards.nth(i);
+              if(!(await c.evaluate(el=>el.classList.contains('faceup'))))await c.click({force:true});
+              await page.waitForTimeout(850);
+              textures.push('data:image/png;base64,'+(await c.screenshot({animations:'disabled'})).toString('base64'));
             }
             await page.goto('http://127.0.0.1:4173/');
             await page.setContent('<body style="margin:0;background:black"><canvas></canvas></body>');
@@ -70,30 +62,30 @@ jobs:
               const gold=mat(0xb49758,.35,.65);
               for(const radius of [2.7,2.78]){const ring=mesh(new THREE.RingGeometry(radius-.009,radius+.009,160),new THREE.MeshStandardMaterial({color:0x9d8050,roughness:.85,side:THREE.DoubleSide}),0,.001,0);ring.rotation.x=-Math.PI/2;}
               const loader=new THREE.TextureLoader();
-              for(let i=0;i<textures.length;i++){const tex=await loader.loadAsync(textures[i]);tex.colorSpace=THREE.SRGBColorSpace;const x=1.65*Math.sin(i*2.4),z=.55+1.45*Math.cos(i*2.4),angle=.55*Math.sin(i*1.7);const edge=mesh(new THREE.BoxGeometry(1.05,.012,1.8),mat(0xc4b99b),x,.009+i*.017,z);edge.rotation.y=angle;const card=mesh(new THREE.PlaneGeometry(1.05,1.8),new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}), x,.019+i*.017,z);card.rotation.order='YXZ';card.rotation.x=-Math.PI/2;card.rotation.y=angle;}
+              for(let i=0;i<textures.length;i++){const tex=await loader.loadAsync(textures[i]);tex.colorSpace=THREE.SRGBColorSpace;const x=(i%5-2)*.69,z=(Math.floor(i/5)-1)*1.08,angle=0;const edge=mesh(new THREE.BoxGeometry(.55,.006,.943),mat(0xc4b99b),x,.004,z);edge.rotation.y=angle;const card=mesh(new THREE.PlaneGeometry(.55,.943),new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}), x,.008,z);card.rotation.order='YXZ';card.rotation.x=-Math.PI/2;card.rotation.y=angle;}
               const backTexture=await loader.loadAsync(back);backTexture.colorSpace=THREE.SRGBColorSpace;
-              for(let j=0;j<38;j++){const layer=mesh(new THREE.BoxGeometry(1.05,.012,1.8),mat(j%3===0?0xb6a17b:0xd0bb94),-2.15,.009+j*.013,-.95);layer.rotation.y=-.24+.008*Math.sin(j);}
-              const deckTop=mesh(new THREE.PlaneGeometry(1.05,1.8),new THREE.MeshStandardMaterial({map:backTexture,roughness:.8,polygonOffset:true,polygonOffsetFactor:-1}),-2.15,.51,-.95);deckTop.rotation.order='YXZ';deckTop.rotation.x=-Math.PI/2;deckTop.rotation.y=-.24;
+              for(let j=0;j<38;j++){const layer=mesh(new THREE.BoxGeometry(.55,.006,.943),mat(j%3===0?0xb6a17b:0xd0bb94),-2.15,.004+j*.0065,-1.65);layer.rotation.y=-.24+.008*Math.sin(j);}
+              const deckTop=mesh(new THREE.PlaneGeometry(.55,.943),new THREE.MeshStandardMaterial({map:backTexture,roughness:.8,polygonOffset:true,polygonOffsetFactor:-1}),-2.15,.253,-1.65);deckTop.rotation.order='YXZ';deckTop.rotation.x=-Math.PI/2;deckTop.rotation.y=-.24;
               const lights=[];
-              for(const [i,[x,z]] of [[1.95,-1.15]].entries()){
+              for(const [i,[x,z]] of [[2.05,-1.65]].entries()){
                 mesh(new THREE.CylinderGeometry(.32,.4,.12,48),gold,x,.06,z);
                 mesh(new THREE.CylinderGeometry(.13,.19,.35,32),gold,x,.26,z);
                 mesh(new THREE.CylinderGeometry(.19,.26,.1,48),gold,x,.46,z);
-                const wax=new THREE.MeshPhysicalMaterial({color:0xe6d5b0,roughness:.68,metalness:0,clearcoat:.12,clearcoatRoughness:.7,emissive:0x9b501b,emissiveIntensity:.055});
+                const wax=new THREE.MeshPhysicalMaterial({color:0xe6d5b0,roughness:.68,metalness:0,clearcoat:.12,clearcoatRoughness:.7,emissive:0x9b501b,emissiveIntensity:.25});
                 const profile=[[0,0],[.14,0],[.15,.025],[.148,.72],[.146,.94],[.15,1.02],[.137,1.05],[.112,1.015],[.075,.99],[0,.985]].map(([a,b])=>new THREE.Vector2(a,b));
-                mesh(new THREE.LatheGeometry(profile,64),wax,x,.51,z);
-                const pool=mesh(new THREE.CircleGeometry(.085,48),new THREE.MeshPhysicalMaterial({color:0xe3bd7e,roughness:.23,clearcoat:.7}),x,1.501,z);pool.rotation.x=-Math.PI/2;
-                const warm=mesh(new THREE.CylinderGeometry(.146,.147,.15,64,1,true),new THREE.MeshBasicMaterial({color:0xffb45e,transparent:true,opacity:.12,depthWrite:false}),x,1.46,z);
+                mesh(new THREE.LatheGeometry(profile,64),wax,x,.51,z).castShadow=false;
+                const pool=mesh(new THREE.CircleGeometry(.085,48),new THREE.MeshPhysicalMaterial({color:0xe3bd7e,roughness:.23,clearcoat:.7}),x,1.501,z);pool.rotation.x=-Math.PI/2;pool.castShadow=false;
+                
                 mesh(new THREE.CylinderGeometry(.018,.018,.09,12),mat(0x17100b),x,1.59,z);
                 const flame=mesh(new THREE.LatheGeometry([[0,0],[.045,.025],[.075,.09],[.065,.16],[.04,.23],[.018,.30],[0,.37]].map(([x,y])=>new THREE.Vector2(x,y-.15)),32),new THREE.MeshBasicMaterial({color:0xffad48}),x,1.70,z);flame.scale.y=1;const core=mesh(new THREE.SphereGeometry(.048,32,24),new THREE.MeshBasicMaterial({color:0xfff4d0}),x,1.68,z);core.scale.set(.7,1.9,.7);const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=128;const gc=glowCanvas.getContext('2d');const gr=gc.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,180,75,.45)');gr.addColorStop(.2,'rgba(255,140,45,.15)');gr.addColorStop(1,'rgba(255,100,20,0)');gc.fillStyle=gr;gc.fillRect(0,0,128,128);const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glowCanvas),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));glow.position.copy(flame.position);glow.scale.set(.95,.95,1);scene.add(glow);
                 const light=new THREE.PointLight(0xffb86b,0,9,2);light.position.set(x,1.75,z);light.castShadow=true;light.shadow.bias=-.0005;light.shadow.normalBias=.025;light.shadow.mapSize.set(1024,1024);scene.add(light);lights.push({light,flame,glow,i});
               }
-              scene.add(new THREE.AmbientLight(0xaaa6a0,.18));
+              scene.add(new THREE.AmbientLight(0xaaa6a0,.32));
               const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
               window.renderFrame=t=>{const views=[[.18,4.4,6.2],[.62,2.9,5.8],[-.48,2.2,5.5],[.05,7.5,5.8]];const [a,h,d]=views[Math.min(3,Math.floor(t/20))];camera.position.set(d*Math.sin(a),h,d*Math.cos(a));camera.lookAt(0,.45,0);for(const {light,flame,glow,i} of lights){const lit=1;light.intensity=lit*(22+.7*Math.sin(t*7+i));flame.visible=lit>.01;flame.scale.set(.72,.72*(1+.08*Math.sin(t*5+i)),.72);glow.material.opacity=lit;}renderer.render(scene,camera);renderer.getContext().finish();};
             },{textures,back});
             const render=async t=>{await page.evaluate(t=>window.renderFrame(t),t);return Buffer.from(await page.evaluate(()=>document.querySelector('canvas').toDataURL('image/png').split(',')[1]),'base64');};
-            for(let i=0;i<4;i++)fs.writeFileSync('capture/ALTARE-VI-view-'+(i+1)+'.png',await render(i*20+16));
+            for(let i=0;i<4;i++)fs.writeFileSync('capture/ALTARE-VII-view-'+(i+1)+'.png',await render(i*20+16));
           } finally {await browser.close();}
           JS
       - uses: actions/upload-artifact@v6
@@ -101,6 +93,6 @@ jobs:
         with:
           name: ${{ matrix.composition }}
           path: |
-            capture/ALTARE-VI-view-*.png
+            capture/ALTARE-VII-view-*.png
             capture/server.log
           retention-days: 7
