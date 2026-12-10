@@ -6,6 +6,10 @@ on:
   workflow_dispatch:
 jobs:
   preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        color: [ivory, crimson, black]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -26,12 +30,15 @@ jobs:
           import {altaris} from './altaris.mjs';
           const scene=new T.Scene(), camera=new T.PerspectiveCamera(36,16/9,.1,100);
           const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
-          const model=altaris();scene.add(model.group);
+          const colors={ivory:0xeee1bc,crimson:0x8e1425,black:0x171419};const model=altaris({color:colors[new URLSearchParams(location.search).get('color')]});scene.add(model.group);
           const floor=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({color:0x15110e,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.005;scene.add(floor);
+          const cards=new T.Group();scene.add(cards);
+          const loader=new T.TextureLoader();
+          for(let i=0;i<6;i++){const a=i*Math.PI/3;const tex=loader.load('../images/decks/tabula-tarot/base/'+['fool','magician','high-priestess','empress','emperor','hierophant'][i]+'.webp');tex.colorSpace=T.SRGBColorSpace;const card=new T.Mesh(new T.PlaneGeometry(.45,.68),new T.MeshStandardMaterial({map:tex,roughness:.8}));card.rotation.x=-Math.PI/2;card.rotation.z=a;card.position.set(Math.sin(a)*.85,.008,Math.cos(a)*.85);cards.add(card);}
           const ambient=new T.HemisphereLight(0xffe6c0,0x40352a,1.2);scene.add(ambient);
           const key=new T.DirectionalLight(0xffe1b0,3);key.position.set(3,5,4);scene.add(key);
           const rim=new T.DirectionalLight(0xbacfff,1.5);rim.position.set(-3,3,-4);scene.add(rim);
-          window.draw=(t,dark=false)=>{const a=t*Math.PI/10;camera.position.set(4*Math.sin(a),1.65,4*Math.cos(a));camera.lookAt(0,1.12,0);ambient.intensity=dark?0:1.2;key.intensity=dark?0:3;rim.intensity=dark?0:1.5;model.update(t);r.render(scene,camera);r.getContext().finish();};draw(0);
+          window.draw=(t,dark=false,showCards=false)=>{cards.visible=showCards;const a=t*Math.PI/10;camera.position.set(4*Math.sin(a),1.65,4*Math.cos(a));camera.lookAt(0,1.12,0);ambient.intensity=dark?0:1.2;key.intensity=dark?0:3;rim.intensity=dark?0:1.5;model.update(t);r.render(scene,camera);r.getContext().finish();};draw(0);
           </script>
           EOF
           python3 -m http.server 4173 >/tmp/altaris-server.log 2>&1 &
@@ -41,19 +48,22 @@ jobs:
           const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
           const page=await browser.newPage({viewport:{width:1920,height:1080}});
           page.on('pageerror',e=>console.error(e));
-          await page.goto('http://127.0.0.1:4173/studio/preview.html');
+          await page.goto('http://127.0.0.1:4173/studio/preview.html?color=${{ matrix.color }}');
           await page.waitForFunction(()=>typeof window.draw==='function');
-          async function shot(t,dark,path){const data=await page.evaluate(([t,dark])=>{window.draw(t,dark);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},[t,dark]);fs.writeFileSync(path,Buffer.from(data,'base64'));}
+          await page.waitForTimeout(1500);
+          async function shot(t,dark,path,showCards=false){const data=await page.evaluate(([t,dark,showCards])=>{window.draw(t,dark,showCards);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},[t,dark,showCards]);fs.writeFileSync(path,Buffer.from(data,'base64'));}
           for(let i=0;i<4;i++)await shot(i*5,false,'capture/view-'+i+'.jpg');
           await shot(2,true,'capture/flame-only.jpg');
+          await shot(2,true,'capture/cards-flame.jpg',true);
+          await shot(2,false,'capture/cards-studio.jpg',true);
           for(let i=0;i<500;i++)await shot(i/25,false,'capture/frames/'+String(i).padStart(5,'0')+'.jpg');
           await browser.close();
           EOF
           node altaris-capture.mjs
-          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -pix_fmt yuv420p capture/ALTARIS-I.mp4
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -pix_fmt yuv420p capture/ALTARIS-II-${{ matrix.color }}.mp4
           rm -r capture/frames
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: ALTARIS-I
+          name: ALTARIS-II-${{ matrix.color }}
           path: capture/
