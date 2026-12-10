@@ -1,7 +1,5 @@
 name: TABULA complete card artwork collection
 on:
-  push:
-    branches: [experiment/video-capture]
   workflow_dispatch:
 permissions:
   contents: read
