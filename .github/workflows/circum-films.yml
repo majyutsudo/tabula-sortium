@@ -1,0 +1,112 @@
+name: CIRCUM Selected Films
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/circum-films.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [playing-monte-carlo, lenormand-grand-tableau, tarot-rituale]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: TABULA-CARD-COLLECTION-HIRES
+          run-id: 48554956041
+          github-token: ${{ github.token }}
+          path: studio/assets
+      - run: |
+          npm install --no-save three@0.181.0 @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p capture/frames
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const manifest=JSON.parse(fs.readFileSync('studio/assets/manifest.json'));
+          fs.writeFileSync('studio/cards.json',JSON.stringify(manifest));
+          JS
+          cat > studio/circum.html <<'EOF'
+          <style>body{margin:0;background:black}</style>
+          <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+          <script type="module">
+          import * as T from 'three';
+          import {altaris} from './altaris.mjs';
+          const shot=new URLSearchParams(location.search).get('scene');const kind=shot.split('-')[0];const variant=({'playing-grand-star':4,'playing-monte-carlo':2,'playing-four-seasons':2,'tarot-pentagramma':3,'tarot-crux':3,'tarot-rituale':4,'mixed-sortium':3,'mixed-reliquiae':1,'empty-double':2,'empty-triple':3,'empty-quad':4})[shot]||0;
+          const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,16/9,.1,100);
+          const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
+          const lamps=[];const lampPositions={0:[],1:[[3.05,-1.25]],2:[[-3.05,0],[3.05,0]],3:[[-3.1,0],[3.1,0],[0,-3.1]],4:[[-3.1,0],[3.1,0],[0,-3.1],[0,3.1]]}[variant];for(const [x,z] of lampPositions){const model=altaris();model.group.position.set(x,0,z);scene.add(model.group);lamps.push(model);}
+          const cloth=document.createElement('canvas');cloth.width=cloth.height=256;const cx=cloth.getContext('2d');cx.fillStyle='#777';cx.fillRect(0,0,256,256);for(let i=0;i<256;i+=4){cx.fillStyle='#999';cx.fillRect(i,0,1,256);cx.fillStyle='#555';cx.fillRect(0,i,256,1);}const weave=new T.CanvasTexture(cloth);weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(350,350);
+          const floor=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({color:0x15110e,roughness:.9,bumpMap:weave,bumpScale:.018}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+          for(const radius of (['playing-four-seasons','playing-cartomantia','lenormand-grand-tableau','lenormand-free-table','mixed-reliquiae','empty-plain'].includes(shot)?[]:[2.7,2.78])){const ring=new T.Mesh(new T.TorusGeometry(radius,.008,8,256),new T.MeshStandardMaterial({color:0xa68a48,metalness:.5,roughness:.4}));ring.rotation.x=Math.PI/2;ring.position.y=.012;scene.add(ring);}
+          scene.add(new T.HemisphereLight(0xffe6c0,0x40352a,.75));
+          const key=new T.DirectionalLight(0xffe1b0,1.8);key.position.set(3,5,4);scene.add(key);
+          const rim=new T.DirectionalLight(0xbacfff,.7);rim.position.set(-3,3,-4);scene.add(rim);
+          const manifest=await fetch('./cards.json').then(x=>x.json());
+          const deck={tarot:'tarot-table',playing:'playing',lenormand:'lenormand'}[kind];
+          const pool=manifest.filter(c=>c.deck===deck);
+          const circle=(n,r,offset=0)=>Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n+offset;return [Math.sin(a)*r,Math.cos(a)*r,a+(i%2?Math.PI/2:0)];});
+          const grid=(n,cols,dx,dz)=>Array.from({length:n},(_,i)=>[(i%cols-(cols-1)/2)*dx+.009*Math.sin(i*7),(Math.floor(i/cols)-(Math.ceil(n/cols)-1)/2)*dz+.009*Math.cos(i*3),.018*Math.sin(i*5)]);
+          const layouts={
+          'playing-grand-star':circle(12,1.95).concat(circle(5,.92,.3),[[0,0,.08]]),
+          'playing-monte-carlo':grid(25,5,.61,.86).filter((_,i)=>![3,8,16,21].includes(i)).concat([[-2.1,1.1,.35],[-2.04,1.15,.15]]),
+          'lenormand-grand-tableau':grid(36,9,.465,.685),
+          'lenormand-free-table':[[-1.4,-.7,-.2],[-.7,-.65,.08],[0,-.75,-.05],[.8,-.5,.22],[1.45,-.35,-.12],[-.9,.55,.14],[-.15,.6,-.15],[.65,.7,.09],[1.35,1.1,.3],[1.5,1.2,-.18]],
+          'tarot-celtic-cross':[[0,0,.04],[0,0,1.53],[0,-1.05,-.04],[0,1.05,.08],[-.8,0,.06],[.8,0,-.07],[1.55,-1.35,.04],[1.5,-.42,-.06],[1.58,.5,.08],[1.53,1.42,-.04]],
+          'tarot-rituale':circle(8,1.58,.39).concat([[0,0,0],[0,-.95,0],[0,.95,Math.PI],[-.95,0,Math.PI/2],[.95,0,-Math.PI/2]]),
+          'playing-four-seasons':[[0,0,0],[-1,-1,.05],[0,-1.15,-.04],[1,-1,.08],[-1,0,-.07],[1,0,.04],[-1,1,.08],[0,1.15,-.03],[1,1,.04],[-1.8,0,1.57],[1.8,0,1.57],[0,-2.05,1.57],[0,2.05,1.57]],
+          'playing-cartomantia':[[-1.5,-.7,.1],[-.75,-.65,-.1],[0,-.8,.06],[.8,-.6,.2],[1.45,-.5,-.12],[-1.2,.45,.15],[-.4,.5,-.12],[.3,.55,.08],[1.1,.65,-.3],[1.3,.8,.4],[-.7,1.45,1.2]],
+          'tarot-pentagramma':circle(5,1.55,Math.PI).concat([[0,0,0]]),
+          'tarot-crux':[[0,0,0],[0,-1.05,.04],[0,1.05,-.03],[-1.05,0,1.57],[1.05,0,-1.57],[0,-2.05,0],[0,2.05,0]],
+          'mixed-sortium':[[-1.55,-.9,.04,'tarot'],[-.85,-.9,-.06,'tarot'],[-1.2,.15,.1,'tarot'],[.3,-1.2,.08,'playing'],[.95,-1.15,-.1,'playing'],[1.6,-1.1,.04,'playing'],[.3,-.25,.04,'playing'],[.95,-.2,.09,'playing'],[1.6,-.15,-.06,'playing'],[-.5,1.15,.12,'lenormand'],[.05,1.2,-.08,'lenormand'],[.6,1.15,.04,'lenormand'],[1.15,1.2,-.06,'lenormand']],
+          'mixed-reliquiae':[[-1.5,-.8,.4,'tarot'],[-1.1,-.6,-.2,'playing'],[-.8,-.4,.7,'lenormand'],[-.3,-.8,-.4,'tarot'],[.4,-.9,.1,'playing'],[.8,-.5,1.1,'playing'],[1.35,-.35,-.3,'lenormand'],[-1.4,.5,-.1,'playing'],[-.9,.65,.6,'tarot'],[-.45,.8,-.5,'lenormand'],[.25,.55,.25,'tarot'],[.65,.8,-.6,'playing'],[1.3,1.1,.2,'lenormand'],[.9,1.4,1.2,'tarot']],
+          'empty-double':[],'empty-triple':[],'empty-quad':[],'empty-plain':[]};
+          const positions=layouts[shot];
+          const loader=new T.TextureLoader();
+          await Promise.all(positions.map(async ([x,z,a,family],i)=>{const localDeck=family?({tarot:'tarot-table',playing:'playing',lenormand:'lenormand'}[family]):deck;const pool=manifest.filter(c=>c.deck===localDeck&&(localDeck!=='playing'||! /joker/i.test(c.id+' '+c.name)));const card=(shot==='tarot-rituale'?pool.find(c=>c.id===['magician','ace-cups','ace-wands','ace-swords','ace-pentacles'][i-8]):null)||pool[(i*11+variant*3)%pool.length];const tex=await loader.loadAsync('./assets/'+localDeck+'/png/'+card.id+'.png');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=r.capabilities.getMaxAnisotropy();const w=shot==='lenormand-grand-tableau'||family==='lenormand'?.44:family==='playing'?.49:.55;const mesh=new T.Mesh(new T.PlaneGeometry(w,w*1.5),new T.MeshStandardMaterial({map:tex,roughness:.8,transparent:true}));const g=new T.Group();g.rotation.y=a;g.position.set(x,.018+i*.003,z);mesh.rotation.x=-Math.PI/2;g.add(mesh);const paper=new T.Mesh(new T.BoxGeometry(w*.99,.003,w*1.485),new T.MeshStandardMaterial({color:0xd8c9a8}));paper.position.y=-.002;g.add(paper);scene.add(g);}));
+          if(['lenormand-free-table','playing-monte-carlo','playing-four-seasons','playing-cartomantia','mixed-sortium','mixed-reliquiae'].includes(shot)){for(const [stackKind,sx,sz] of (kind==='mixed'?[['tarot',-2.05,-.4],['playing',2.1,-.8],['lenormand',-1.8,1.5]]:[[kind,-2.05,shot==='playing-monte-carlo'?-1.25:-.7]])){
+          const family={tarot:'tabula-tarot',playing:'tabula-playing-cards',lenormand:'tabula-lenormand'}[stackKind];const back=await loader.loadAsync('../images/decks/'+family+'/backs/sepia.webp');back.colorSpace=T.SRGBColorSpace;const stack=new T.Group();stack.position.set(sx,.015,sz);stack.rotation.y=-.12;for(let i=0;i<38;i++){const p=new T.Mesh(new T.BoxGeometry(.55,.004,.825),new T.MeshStandardMaterial({color:i%3===0?0xc8b999:0xe3d7bc}));p.position.set(.006*Math.sin(i*2),i*.004,.004*Math.cos(i));stack.add(p);}const top=new T.Mesh(new T.PlaneGeometry(.55,.825),new T.MeshStandardMaterial({map:back}));top.rotation.x=-Math.PI/2;top.position.y=.154;stack.add(top);scene.add(stack);}}
+          window.draw=t=>{const a=2*Math.PI*t/32;camera.position.set(7.5*Math.sin(a),3.5+1.6*(1-Math.cos(a))/2,7.5*Math.cos(a));camera.lookAt(0,.45,0);lamps.forEach((m,i)=>m.update(t+i*1.37));r.render(scene,camera);r.getContext().finish();};draw(0);
+          </script>
+          EOF
+          python3 -m http.server 4173 >/tmp/circum-server.log 2>&1 &
+          cat > circum-capture.mjs <<'EOF'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page=await browser.newPage({viewport:{width:1920,height:1080}});
+          page.on('pageerror',e=>console.error(e));
+          await page.goto('http://127.0.0.1:4173/studio/circum.html?scene=${{ matrix.scene }}');
+          await page.waitForFunction(()=>typeof window.draw==='function',{},{timeout:120000});
+          for(let i=0;i<800;i++){const data=await page.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},i/25);fs.writeFileSync('capture/frames/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(data,'base64'));}fs.copyFileSync('capture/frames/00000.jpg','capture/preview.jpg');
+          await browser.close();
+          EOF
+          node circum-capture.mjs
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p capture/${{ matrix.scene }}.mp4
+          rm -r capture/frames
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FILM-${{ matrix.scene }}
+          path: capture/
+  collect:
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FILM-*
+          path: collection
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CIRCUM-SELECTED-FILMS
+          path: collection/
