@@ -63,7 +63,7 @@ jobs:
             const svg=await page.evaluate(({style,label})=>{const a=document.createElement('span');if(style==='wood'){a.innerHTML=__sortes.wood;if(!label)a.querySelectorAll('text').forEach(n=>n.remove());}else __sortes.lacquerArt(a,{name:label,suffix:'',right:''});const svg=a.querySelector('svg');svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('height','450');svg.setAttribute('width',String(450*svg.viewBox.baseVal.width/svg.viewBox.baseVal.height));svg.style.display='block';document.querySelector('#studio-export').replaceChildren(svg);return new XMLSerializer().serializeToString(svg);},{style,label});
             await save('vessels/'+name);fs.writeFileSync('capture/vessels/'+name+'-source.svg',svg);
           }
-          await page.evaluate(()=>{const a=document.createElement('i');a.className='lot-emerging-stick';a.style.cssText='position:relative;display:block;opacity:1;transform:none;animation:none;left:auto;top:auto;bottom:auto;';document.querySelector('#studio-export').replaceChildren(a);});
+          await page.evaluate(()=>{const a=document.createElement('i');a.className='lot-emerging-stick';a.style.cssText='position:relative;display:block;width:8px;height:150px;opacity:1;transform:none;animation:none;left:auto;top:auto;bottom:auto;';document.querySelector('#studio-export').replaceChildren(a);});
           await save('stick/emerging');
           fs.writeFileSync('capture/manifest.json',JSON.stringify(manifest,null,2));
           await browser.close();
