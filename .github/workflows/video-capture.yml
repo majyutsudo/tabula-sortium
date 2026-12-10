@@ -1,4 +1,4 @@
-name: ASCENSIO candle ascension
+name: Zodiac candle collection
 on:
   push:
     branches: [experiment/video-capture]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        composition: [ASCENSIO]
+        composition: [ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO, SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES]
     env:
       COMPOSITION: ${{ matrix.composition }}
     steps:
@@ -36,57 +36,26 @@ jobs:
             await page.goto('http://127.0.0.1:4173/table.html');
             await page.locator('#altarToggle').evaluate(el=>{if(!el.checked)el.click()});
             await page.locator('#altar .altar-object svg').first().waitFor({state:'visible',timeout:30000});
+            const signs=['ARIES','TAURUS','GEMINI','CANCER','LEO','VIRGO','LIBRA','SCORPIO','SAGITTARIUS','CAPRICORN','AQUARIUS','PISCES'];
+            const index=signs.indexOf(process.env.COMPOSITION);
+            await page.locator('#altar .altar-object').first().evaluate(el=>el.click());
+            const swatch=page.locator('#candleZodiacSwatches button').nth(index);
+            await swatch.evaluate(el=>{if(el.disabled)throw Error('Candle not selected');el.click();});
             await page.evaluate(composition=>{
               const svg=document.querySelector('#altar .altar-object svg').cloneNode(true);
               document.body.replaceChildren();
               document.documentElement.style.cssText='background:transparent!important';
               document.body.style.cssText='margin:0;background:transparent!important;display:grid;place-items:center;width:1920px;height:1080px;overflow:hidden';
-              const objects=[];
-              const count=composition==='VIA-LUCIS'?48:96;
-              for(let i=0;i<count;i++){
-                const copy=svg.cloneNode(true),ids=new Map();
-                copy.querySelectorAll('[id]').forEach(el=>{ids.set(el.id,el.id+'-c'+i);el.id=ids.get(el.id);});
-                copy.querySelectorAll('*').forEach(el=>{for(const attr of [...el.attributes]){let v=attr.value;for(const [old,id] of ids){v=v.replaceAll('url(#'+old+')','url(#'+id+')');if(v==='#'+old)v='#'+id;}if(v!==attr.value)el.setAttribute(attr.name,v);}});
-                copy.style.cssText='position:absolute;overflow:visible;display:block;transform:translate(-50%,-50%)';
-                document.body.append(copy);
-                const flame=copy.querySelector('.candle-flame');if(!flame)throw Error('Missing flame');flame.style.animation='none';
-                objects.push({copy,flame});
-              }
-              const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
-              window.renderFrame=t=>{
-                const fade=smooth(t/3);
-                objects.forEach(({copy,flame},i)=>{
-                  let x,y,z;
-                  if(composition==='ASCENSIO'){
-                    const row=Math.floor(i/12),col=i%12;
-                    const start=8+((i*37)%96)/9.6;
-                    const age=Math.max(0,t-start);
-                    const rise=.14*age+.018*age*age;
-                    const cameraRise=3.5*smooth((t-18)/12);
-                    z=4+row*1.5+Math.max(0,age-12)*.95;
-                    x=(col-5.5)*.85+Math.sin(i*2.4)*.18+Math.sin(age*.25+i)*Math.min(.8,age*.04);
-                    y=1.7+cameraRise-rise;
-                  }else if(composition==='VIA-LUCIS'){
-                    z=1+((Math.floor(i/2)*2.6-t*1.4+104)%62.4);
-                    x=(i%2?1:-1)*2.8;y=1.15;
-                  }else{
-                    z=1+((i*7.193-t*.72+192)%48);
-                    const angle=i*2.399963+t*.035;
-                    const radius=2.5+((i*13.71)%8);
-                    x=Math.cos(angle)*radius;y=Math.sin(angle)*radius*.7;
-                  }
-                  const h=1050/z,px=960+x*700/z,py=540+y*700/z;
-                  const visibility=composition==='ASCENSIO'?1:smooth((z-1)/1.8)*smooth((composition==='VIA-LUCIS'?63:49)-z);
-                  copy.style.left=px+'px';copy.style.top=py+'px';copy.style.height=h+'px';copy.style.width=h*540/945+'px';
-                  copy.style.zIndex=String(Math.round(10000-z*100));
-                  copy.style.opacity=String(fade*visibility*Math.min(1,14/z));
-                  flame.style.transform='rotate('+(2*Math.sin(t*2.4+i*1.7)+.7*Math.sin(t*4.1+i))+'deg) scale('+(1+.025*Math.sin(t*3.1+i))+','+(1+.045*Math.sin(t*2.9+i*2))+')';
-                });
-              };
+              svg.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:540px;height:945px;overflow:visible;display:block';
+              document.body.append(svg);
+              const flame=svg.querySelector('.candle-flame');
+              if(!flame)throw Error('Missing original candle flame');
+              flame.style.animation='none';
+              window.renderFrame=t=>{const p=2*Math.PI*t/60;flame.style.transform='rotate('+(1.8*Math.sin(23*p)+.7*Math.sin(37*p))+'deg) scale('+(1+.025*Math.sin(29*p))+','+(1+.045*Math.sin(31*p))+')';};
             },process.env.COMPOSITION);
             const render=async t=>{await page.evaluate(t=>window.renderFrame(t),t);return page.screenshot({omitBackground:true});};
-            fs.writeFileSync('capture/probe.png',await render(22));
-            for(let i=0;i<1000;i++){fs.writeFileSync('capture/frames/'+String(i).padStart(4,'0')+'.png',await render(i/25));}
+            fs.writeFileSync('capture/probe.png',await render(4));
+            for(let i=0;i<1500;i++){fs.writeFileSync('capture/frames/'+String(i).padStart(4,'0')+'.png',await render(i/25));}
           } finally {await browser.close();}
           JS
           ffmpeg -hide_banner -i capture/probe.png -vf alphaextract,signalstats,metadata=print -f null - 2>&1 | tee capture/probe.log
