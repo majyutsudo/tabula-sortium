@@ -84,3 +84,15 @@ jobs:
         with:
           name: STUDY-${{ matrix.scene }}
           path: capture/
+  collect:
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: STUDY-*
+          path: collection
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CIRCUM-ALL-STUDIES
+          path: collection/
