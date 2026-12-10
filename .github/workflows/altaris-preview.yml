@@ -1,0 +1,59 @@
+name: ALTARIS studio preview
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['studio/altaris.mjs', '.github/workflows/altaris-preview.yml']
+  workflow_dispatch:
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save three@0.181.0 @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p capture/frames
+          cat > studio/preview.html <<'EOF'
+          <style>body{margin:0;background:black}</style>
+          <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+          <script type="module">
+          import * as T from 'three';
+          import {altaris} from './altaris.mjs';
+          const scene=new T.Scene(), camera=new T.PerspectiveCamera(36,16/9,.1,100);
+          const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
+          const model=altaris();scene.add(model.group);
+          const floor=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({color:0x15110e,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.005;scene.add(floor);
+          const ambient=new T.HemisphereLight(0xffe6c0,0x40352a,1.2);scene.add(ambient);
+          const key=new T.DirectionalLight(0xffe1b0,3);key.position.set(3,5,4);scene.add(key);
+          const rim=new T.DirectionalLight(0xbacfff,1.5);rim.position.set(-3,3,-4);scene.add(rim);
+          window.draw=(t,dark=false)=>{const a=t*Math.PI/10;camera.position.set(4*Math.sin(a),1.65,4*Math.cos(a));camera.lookAt(0,1.12,0);ambient.intensity=dark?0:1.2;key.intensity=dark?0:3;rim.intensity=dark?0:1.5;model.update(t);r.render(scene,camera);r.getContext().finish();};draw(0);
+          </script>
+          EOF
+          python3 -m http.server 4173 >/tmp/altaris-server.log 2>&1 &
+          cat > altaris-capture.mjs <<'EOF'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page=await browser.newPage({viewport:{width:1920,height:1080}});
+          page.on('pageerror',e=>console.error(e));
+          await page.goto('http://127.0.0.1:4173/studio/preview.html');
+          await page.waitForFunction(()=>typeof window.draw==='function');
+          async function shot(t,dark,path){const data=await page.evaluate(([t,dark])=>{window.draw(t,dark);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},[t,dark]);fs.writeFileSync(path,Buffer.from(data,'base64'));}
+          for(let i=0;i<4;i++)await shot(i*5,false,'capture/view-'+i+'.jpg');
+          await shot(2,true,'capture/flame-only.jpg');
+          for(let i=0;i<500;i++)await shot(i/25,false,'capture/frames/'+String(i).padStart(5,'0')+'.jpg');
+          await browser.close();
+          EOF
+          node altaris-capture.mjs
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -pix_fmt yuv420p capture/ALTARIS-I.mp4
+          rm -r capture/frames
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ALTARIS-I
+          path: capture/
