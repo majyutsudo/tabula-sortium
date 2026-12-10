@@ -1,0 +1,93 @@
+name: INFINITUM and CHAOS II
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/arcana-films.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [INFINITUM-II, CHAOS-II]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: TABULA-CARD-COLLECTION-HIRES
+          run-id: 48554956041
+          github-token: ${{ github.token }}
+          path: studio/assets
+      - run: |
+          npm install --no-save three@0.181.0 @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p capture/frames
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const manifest=JSON.parse(fs.readFileSync('studio/assets/manifest.json'));
+          fs.writeFileSync('studio/cards.json',JSON.stringify(manifest));
+          JS
+          cat > studio/circum.html <<'EOF'
+          <style>body{margin:0;background:black}</style>
+          <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+          <script type="module">
+          import * as T from 'three';
+          const shot=new URLSearchParams(location.search).get('scene');
+          const infinite=shot==='INFINITUM-II';
+          const scene=new T.Scene(),camera=new T.PerspectiveCamera(40,16/9,.05,500);
+          const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.setClearColor(0x000000);document.body.append(r.domElement);
+          const manifest=await fetch('./cards.json').then(x=>x.json());
+          const pool=manifest.filter(c=>c.deck==='tarot-table');
+          if(pool.length!==78)throw Error('Expected 78 tarot cards');
+          const fool=pool.findIndex(c=>/fool/i.test(c.id));if(fool<0)throw Error('Fool not found');
+          const ordered=[pool[fool],...pool.filter((_,i)=>i!==fool)];
+          const loader=new T.TextureLoader();
+          const textures=await Promise.all(ordered.map(async(c,i)=>{const tex=await loader.loadAsync('./assets/tarot-table/png/'+c.id+'.png');tex.colorSpace=T.SRGBColorSpace;if(i!==0){const canvas=document.createElement('canvas');canvas.width=400;canvas.height=600;canvas.getContext('2d').drawImage(tex.image,0,0,400,600);tex.dispose();const small=new T.CanvasTexture(canvas);small.colorSpace=T.SRGBColorSpace;return small;}return tex;}));
+          const meshes=Array.from({length:infinite?234:78},(_,i)=>{const m=new T.Mesh(new T.PlaneGeometry(.68,1.02),new T.MeshBasicMaterial({map:textures[i%78],transparent:true,side:T.DoubleSide}));scene.add(m);return m;});
+          const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+          window.draw=t=>{
+          if(infinite){const p=smooth(t/25);camera.position.set(0,0,1.65*Math.pow(35,p));camera.lookAt(0,0,0);meshes.forEach((m,i)=>{const a=i*2.39996323+t*.045,rad=.72*Math.sqrt(i);m.position.set(rad*Math.cos(a),rad*Math.sin(a),-i*.002);m.rotation.set(0,0,i===0?0:a+Math.PI/2);m.visible=i===0||t>1+i*.075;});}
+          else{camera.position.set(0,0,19);camera.lookAt(0,0,0);const p=smooth((t-3)/22);meshes.forEach((m,i)=>{const ring=i%5,n=Math.floor(i/5),a=n*2*Math.PI/(ring<3?16:15)+ring*.17+t*(ring%2?-.07:.07),rad=1.35+ring*1.05;const x=Math.sin(i*17.31+t*.43)*6.1,y=Math.cos(i*9.17+t*.31)*3.7;m.position.set(x*(1-p)+rad*Math.cos(a)*p,y*(1-p)+rad*Math.sin(a)*p,Math.sin(i*4.7+t*.8)*1.8*(1-p)-i*.001);m.rotation.set(Math.sin(i+t*.6)*.9*(1-p),Math.cos(i*2+t*.4)*.8*(1-p),Math.sin(i*3+t*.5)*2*(1-p)+(a+Math.PI/2)*p);});}
+          r.render(scene,camera);r.getContext().finish();};draw(0);
+          </script>
+          EOF
+          python3 -m http.server 4173 >/tmp/circum-server.log 2>&1 &
+          cat > circum-capture.mjs <<'EOF'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page=await browser.newPage({viewport:{width:1920,height:1080}});
+          page.on('pageerror',e=>console.error(e));
+          await page.goto('http://127.0.0.1:4173/studio/circum.html?scene=${{ matrix.scene }}');
+          await page.waitForFunction(()=>typeof window.draw==='function',{},{timeout:120000});
+          for(let i=0;i<800;i++){const data=await page.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},i/25);fs.writeFileSync('capture/frames/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(data,'base64'));}fs.copyFileSync('capture/frames/00000.jpg','capture/preview.jpg');
+          await browser.close();
+          EOF
+          node circum-capture.mjs
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p capture/${{ matrix.scene }}.mp4
+          rm -r capture/frames
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FILM-${{ matrix.scene }}
+          path: capture/
+  collect:
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FILM-*
+          path: collection
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ARCANA-II-FILMS
+          path: collection/
