@@ -1,0 +1,75 @@
+name: SORTES Hires Collection
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/sortes-hires.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y fonts-noto-cjk poppler-utils
+      - run: |
+          python3 -m http.server 4173 >/tmp/sortes-server.log 2>&1 &
+          cat > sortes-export.mjs <<'EOF'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const browser=await chromium.launch();
+          const page=await browser.newPage({viewport:{width:1200,height:900},deviceScaleFactor:8});
+          await page.route('**/js/lot-workspace.js*',async route=>{
+            const response=await route.fetch();let s=await response.text();
+            const marker='root.TabulaLotWorkspace=';
+            if(!s.includes(marker))throw Error('Missing lot workspace marker');
+            const wood=s.match(/art\.innerHTML=("(?:[^"\\]|\\.)*");const appearance=vesselSettings/);
+            if(!wood)throw Error('Missing wood SVG');
+            s=s.replace(marker,'root.__sortes={sets,lacquerArt,wood:'+wood[1]+'};'+marker);
+            await route.fulfill({response,body:s});
+          });
+          await page.goto('http://127.0.0.1:4173/table.html');
+          await page.waitForFunction(()=>!!window.__sortes,{},{timeout:60000});
+          const items=await page.evaluate(()=>{const set=__sortes.sets().find(s=>s.items.length===100&&s.items.some(i=>String(i.source).includes('元三大師御鬮抄')));if(!set)throw Error('Hundred lots not found');return set.items;});
+          if(items.length!==100)throw Error('Expected 100 lots');
+          await page.addStyleTag({content:'html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:visible!important}#studio-export{position:absolute;left:0;top:0;margin:0;display:inline-block}#studio-export *{font-family:"Noto Serif CJK JP",serif!important} @media print{html,body{margin:0!important;padding:0!important;background:transparent!important}}'});
+          await page.evaluate(()=>{document.body.replaceChildren();const host=document.createElement('div');host.id='studio-export';document.body.append(host);});
+          await page.emulateMedia({media:'screen'});
+          const manifest=[];
+          async function save(name,vector=true){
+            const host=page.locator('#studio-export');await page.evaluate(()=>document.fonts.ready);
+            const box=await host.boundingBox();if(!box||box.width<1||box.height<1)throw Error('Empty '+name);
+            const base='capture/'+name;fs.mkdirSync(base.substring(0,base.lastIndexOf('/')),{recursive:true});
+            await host.screenshot({path:base+'.png',omitBackground:true,animations:'disabled'});
+            if(vector){await page.pdf({path:base+'.pdf',width:box.width+'px',height:box.height+'px',printBackground:true,margin:{top:0,bottom:0,left:0,right:0}});execFileSync('pdftocairo',['-svg',base+'.pdf',base+'.svg']);fs.unlinkSync(base+'.pdf');}
+            manifest.push({name,width:Math.round(box.width*8),height:Math.round(box.height*8)});
+          }
+          for(const item of items){
+            await page.evaluate(item=>{const a=TabulaObjectView.paperFace(item);a.style.setProperty('--paper-unit','150px');document.querySelector('#studio-export').replaceChildren(a);},item);
+            await save('open/'+String(item.number).padStart(3,'0'));
+          }
+          for(const number of [null,...items.map(i=>i.number)]){
+            await page.evaluate(number=>{const b=document.createElement('button');b.className='lot-stick';b.style.margin='0';if(number!=null){const n=document.createElement('span');n.className='lot-stick-number';n.textContent='第'+number+'番';b.append(n);}document.querySelector('#studio-export').replaceChildren(b);},number);
+            await save('closed/'+(number==null?'blank':String(number).padStart(3,'0')));
+          }
+          for(const [name,style,label] of [['wood','wood','御籤'],['wood-blank','wood',''],['lacquer','lacquer','魔術堂'],['lacquer-blank','lacquer','']]){
+            const svg=await page.evaluate(({style,label})=>{const a=document.createElement('span');if(style==='wood'){a.innerHTML=__sortes.wood;if(!label)a.querySelectorAll('text').forEach(n=>n.remove());}else __sortes.lacquerArt(a,{name:label,suffix:'',right:''});const svg=a.querySelector('svg');svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('height','450');svg.setAttribute('width',String(450*svg.viewBox.baseVal.width/svg.viewBox.baseVal.height));svg.style.display='block';document.querySelector('#studio-export').replaceChildren(svg);return new XMLSerializer().serializeToString(svg);},{style,label});
+            await save('vessels/'+name);fs.writeFileSync('capture/vessels/'+name+'-source.svg',svg);
+          }
+          await page.evaluate(()=>{const a=document.createElement('i');a.className='lot-emerging-stick';a.style.cssText='position:relative;display:block;opacity:1;transform:none;animation:none;left:auto;top:auto;bottom:auto;';document.querySelector('#studio-export').replaceChildren(a);});
+          await save('stick/emerging');
+          fs.writeFileSync('capture/manifest.json',JSON.stringify(manifest,null,2));
+          await browser.close();
+          EOF
+          node sortes-export.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: TABULA-SORTES-HIRES
+          path: capture/
