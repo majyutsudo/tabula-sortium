@@ -1,4 +1,4 @@
-name: ALTARE VII scale calibration
+name: ALTARE VIII direct artwork studio
 on:
   push:
     branches: [experiment/video-capture]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        composition: [ALTARE-VII]
+        composition: [ALTARE-VIII]
     env:
       COMPOSITION: ${{ matrix.composition }}
     steps:
@@ -33,20 +33,17 @@ jobs:
           const browser=await chromium.launch();
           try {
             const page=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:2});
+            const source=fs.readFileSync('js/tabula.js','utf8');
+            const images=JSON.parse(source.match(/const TABULA_TAROT_IMAGES=(\{[^;]+\});/)[1]);
+            const restored=JSON.parse(source.match(/const RESTORED_CARD_IMAGES=(\{[^;]+\});/)[1]);
+            const ids=['major_00','major_01','major_02','major_03','major_04','major_06','major_08','major_09','major_10','major_13','major_15','major_17','major_18','major_19','major_21'];
+            const textures=ids.map(id=>{const p=restored[id]||images[id];if(!p||!fs.existsSync(p))throw Error('Missing artwork '+id);return 'http://127.0.0.1:4173/'+p;});
             await page.goto('http://127.0.0.1:4173/table.html');
-            await page.locator('#spreadQuickSelect').selectOption('free');
-            for(let i=0;i<15;i++)await page.locator('#deck').click();
-            await page.locator('#zone > .card').first().waitFor({state:'visible'});
-            const cards=page.locator('#zone > .card');
-            const textures=[];
-            const back='data:image/png;base64,'+(await cards.first().screenshot({animations:'disabled'})).toString('base64');
-            if(await cards.count()!==15)throw Error('Expected 15 distinct dealt cards');
-            for(let i=0;i<15;i++){
-              const c=cards.nth(i);
-              if(!(await c.evaluate(el=>el.classList.contains('faceup'))))await c.click({force:true});
-              await page.waitForTimeout(850);
-              textures.push('data:image/png;base64,'+(await c.screenshot({animations:'disabled'})).toString('base64'));
-            }
+            await page.locator('#spreadQuickSelect').selectOption('three');
+            await page.locator('#quickDeal').click();
+            const first=page.locator('#zone > .card').first();
+            await first.waitFor({state:'visible'});
+            const back='data:image/png;base64,'+(await first.screenshot({animations:'disabled'})).toString('base64');
             await page.goto('http://127.0.0.1:4173/');
             await page.setContent('<body style="margin:0;background:black"><canvas></canvas></body>');
             await page.addScriptTag({url:'http://127.0.0.1:4173/node_modules/three/build/three.module.js',type:'module'}).catch(()=>{});
@@ -71,21 +68,21 @@ jobs:
                 mesh(new THREE.CylinderGeometry(.32,.4,.12,48),gold,x,.06,z);
                 mesh(new THREE.CylinderGeometry(.13,.19,.35,32),gold,x,.26,z);
                 mesh(new THREE.CylinderGeometry(.19,.26,.1,48),gold,x,.46,z);
-                const wax=new THREE.MeshPhysicalMaterial({color:0xe6d5b0,roughness:.68,metalness:0,clearcoat:.12,clearcoatRoughness:.7,emissive:0x9b501b,emissiveIntensity:.25});
+                const wax=new THREE.MeshPhysicalMaterial({color:0xf2e5c9,roughness:.82,metalness:0,emissive:0xd9ad76,emissiveIntensity:.18,side:THREE.DoubleSide});
                 const profile=[[0,0],[.14,0],[.15,.025],[.148,.72],[.146,.94],[.15,1.02],[.137,1.05],[.112,1.015],[.075,.99],[0,.985]].map(([a,b])=>new THREE.Vector2(a,b));
                 mesh(new THREE.LatheGeometry(profile,64),wax,x,.51,z).castShadow=false;
                 const pool=mesh(new THREE.CircleGeometry(.085,48),new THREE.MeshPhysicalMaterial({color:0xe3bd7e,roughness:.23,clearcoat:.7}),x,1.501,z);pool.rotation.x=-Math.PI/2;pool.castShadow=false;
                 
                 mesh(new THREE.CylinderGeometry(.018,.018,.09,12),mat(0x17100b),x,1.59,z);
                 const flame=mesh(new THREE.LatheGeometry([[0,0],[.045,.025],[.075,.09],[.065,.16],[.04,.23],[.018,.30],[0,.37]].map(([x,y])=>new THREE.Vector2(x,y-.15)),32),new THREE.MeshBasicMaterial({color:0xffad48}),x,1.70,z);flame.scale.y=1;const core=mesh(new THREE.SphereGeometry(.048,32,24),new THREE.MeshBasicMaterial({color:0xfff4d0}),x,1.68,z);core.scale.set(.7,1.9,.7);const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=128;const gc=glowCanvas.getContext('2d');const gr=gc.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,180,75,.45)');gr.addColorStop(.2,'rgba(255,140,45,.15)');gr.addColorStop(1,'rgba(255,100,20,0)');gc.fillStyle=gr;gc.fillRect(0,0,128,128);const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glowCanvas),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));glow.position.copy(flame.position);glow.scale.set(.95,.95,1);scene.add(glow);
-                const light=new THREE.PointLight(0xffb86b,0,9,2);light.position.set(x,1.75,z);light.castShadow=true;light.shadow.bias=-.0005;light.shadow.normalBias=.025;light.shadow.mapSize.set(1024,1024);scene.add(light);lights.push({light,flame,glow,i});
+                flame.castShadow=false;core.castShadow=false;const light=new THREE.PointLight(0xffb86b,0,9,2);light.position.set(x,1.75,z);light.castShadow=true;light.shadow.bias=-.0005;light.shadow.normalBias=.025;light.shadow.mapSize.set(1024,1024);scene.add(light);lights.push({light,flame,glow,i});
               }
-              scene.add(new THREE.AmbientLight(0xaaa6a0,.32));
+              scene.add(new THREE.AmbientLight(0xaaa6a0,.32));const fill=new THREE.DirectionalLight(0xffe9ce,.65);fill.position.set(-3,5,4);scene.add(fill);
               const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
               window.renderFrame=t=>{const views=[[.18,4.4,6.2],[.62,2.9,5.8],[-.48,2.2,5.5],[.05,7.5,5.8]];const [a,h,d]=views[Math.min(3,Math.floor(t/20))];camera.position.set(d*Math.sin(a),h,d*Math.cos(a));camera.lookAt(0,.45,0);for(const {light,flame,glow,i} of lights){const lit=1;light.intensity=lit*(22+.7*Math.sin(t*7+i));flame.visible=lit>.01;flame.scale.set(.72,.72*(1+.08*Math.sin(t*5+i)),.72);glow.material.opacity=lit;}renderer.render(scene,camera);renderer.getContext().finish();};
             },{textures,back});
             const render=async t=>{await page.evaluate(t=>window.renderFrame(t),t);return Buffer.from(await page.evaluate(()=>document.querySelector('canvas').toDataURL('image/png').split(',')[1]),'base64');};
-            for(let i=0;i<4;i++)fs.writeFileSync('capture/ALTARE-VII-view-'+(i+1)+'.png',await render(i*20+16));
+            for(let i=0;i<4;i++)fs.writeFileSync('capture/ALTARE-VIII-view-'+(i+1)+'.png',await render(i*20+16));
           } finally {await browser.close();}
           JS
       - uses: actions/upload-artifact@v6
@@ -93,6 +90,6 @@ jobs:
         with:
           name: ${{ matrix.composition }}
           path: |
-            capture/ALTARE-VII-view-*.png
+            capture/ALTARE-VIII-view-*.png
             capture/server.log
           retention-days: 7
