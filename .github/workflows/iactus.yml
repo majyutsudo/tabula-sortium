@@ -1,0 +1,87 @@
+name: IACTUS Dice Films
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/iactus.yml']
+  workflow_dispatch:
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        count: [1, 2, 3]
+        angle: [low, overhead]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save three@0.181.0 @dimforge/rapier3d-compat@0.17.3 @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p studio capture/frames
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const s=fs.readFileSync('js/dice-table-engine.js','utf8');
+          const extract=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0)throw Error(a);return s.slice(i,j)};
+          fs.writeFileSync('studio/iactus-model.mjs',"import * as THREE from 'three';\nconst diceScale=1;const cubeSize=()=>1.05;\n"+extract('const PLAIN_PIP_SPACING=','const pipGrid=')+extract('const pipGrid=','};')+'};\n'+extract('function faceTexture(','// Deterministic procedural face painting')+extract('function wornCubeGeometry(','function cubeFaceTexture(')+'\nexport {faceTexture,wornCubeGeometry};');
+          JS
+          cat > studio/iactus.html <<'EOF'
+          <style>body{margin:0;background:black}</style>
+          <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+          <script type="module">
+          import * as T from 'three';
+          import R from '../node_modules/@dimforge/rapier3d-compat/rapier.es.js';
+          import {faceTexture,wornCubeGeometry} from './iactus-model.mjs';
+          await R.init();
+          const count=${{ matrix.count }},angle='${{ matrix.angle }}';
+          const scene=new T.Scene(),camera=new T.PerspectiveCamera(40,16/9,.1,100);
+          const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.setClearColor(0);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;document.body.append(r.domElement);
+          const floor=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x080808,roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+          scene.add(new T.HemisphereLight(0xffffff,0x555555,1.4));
+          const key=new T.DirectionalLight(0xfff1dc,2.6);key.position.set(-3,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.1,far:30});scene.add(key);
+          const fill=new T.DirectionalLight(0xdde8ff,.8);fill.position.set(5,3,-4);scene.add(fill);
+          const world=new R.World({x:0,y:-9.81,z:0});world.timestep=1/120;
+          world.createCollider(R.ColliderDesc.cuboid(100,.2,100).setTranslation(0,-.2,0).setFriction(.86).setRestitution(.28));
+          const objects=[];
+          for(let i=0;i<count;i++){
+            const mesh=new T.Mesh(wornCubeGeometry('standard'),[3,4,1,6,2,5].map(n=>new T.MeshStandardMaterial({map:faceTexture(n,'#eee6d6','standard'),roughness:.47})));mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+            const body=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(-2.8+i*1.25,4.5+i*.55,-.5+i*.25).setLinearDamping(.13).setAngularDamping(.23).setCanSleep(true).setCcdEnabled(true));
+            world.createCollider(R.ColliderDesc.cuboid(.525,.525,.525).setRestitution(.38).setFriction(.76),body);
+            body.setLinvel({x:2.3-i*.45,y:-.3,z:.4-i*.35},true);body.setAngvel({x:5+i*1.7,y:3-i*1.2,z:-6+i*2},true);
+            objects.push({mesh,body});
+          }
+          if(angle==='low')camera.position.set(1.8,4.3,12);else camera.position.set(0,15,4);
+          camera.lookAt(0,1.6,0);
+          let steps=0;
+          window.draw=t=>{const target=Math.floor(t*120);while(steps<target){world.step();steps++;}for(const {mesh,body} of objects){const p=body.translation(),q=body.rotation();mesh.position.set(p.x,p.y,p.z);mesh.quaternion.set(q.x,q.y,q.z,q.w);}r.render(scene,camera);r.getContext().finish();};draw(0);
+          </script>
+          EOF
+          python3 -m http.server 4173 >/tmp/iactus.log 2>&1 &
+          cat > iactus.mjs <<'EOF'
+          import {chromium} from '@playwright/test';import fs from 'node:fs';
+          const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>console.error(e));await p.goto('http://127.0.0.1:4173/studio/iactus.html');await p.waitForFunction(()=>typeof window.draw==='function',{},{timeout:60000});
+          for(let i=0;i<300;i++){const d=await p.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},i/25);fs.writeFileSync('capture/frames/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(d,'base64'));}await b.close();
+          EOF
+          node iactus.mjs
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p capture/IACTUS-${{ matrix.count }}D6-${{ matrix.angle }}.mp4
+          rm -r capture/frames
+      - uses: actions/upload-artifact@v6
+        with:
+          name: IACTUS-${{ matrix.count }}D6-${{ matrix.angle }}
+          path: capture/
+  collect:
+    needs: film
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: IACTUS-*
+          path: collection
+      - uses: actions/upload-artifact@v6
+        with:
+          name: IACTUS-FILMS
+          path: collection/
