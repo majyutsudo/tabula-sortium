@@ -1,4 +1,4 @@
-name: Zodiac candle collection
+name: ZODIACUS cinematic zodiac ring
 on:
   push:
     branches: [experiment/video-capture]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        composition: [ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO, SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES]
+        composition: [ZODIACUS]
     env:
       COMPOSITION: ${{ matrix.composition }}
     steps:
@@ -36,26 +36,45 @@ jobs:
             await page.goto('http://127.0.0.1:4173/table.html');
             await page.locator('#altarToggle').evaluate(el=>{if(!el.checked)el.click()});
             await page.locator('#altar .altar-object svg').first().waitFor({state:'visible',timeout:30000});
-            const signs=['ARIES','TAURUS','GEMINI','CANCER','LEO','VIRGO','LIBRA','SCORPIO','SAGITTARIUS','CAPRICORN','AQUARIUS','PISCES'];
-            const index=signs.indexOf(process.env.COMPOSITION);
+            const artworks=[];
             await page.locator('#altar .altar-object').first().evaluate(el=>el.click());
-            const swatch=page.locator('#candleZodiacSwatches button').nth(index);
-            await swatch.evaluate(el=>{if(el.disabled)throw Error('Candle not selected');el.click();});
-            await page.evaluate(composition=>{
-              const svg=document.querySelector('#altar .altar-object svg').cloneNode(true);
+            for(let i=0;i<12;i++){
+              await page.locator('#candleZodiacSwatches button').nth(i).evaluate(el=>{if(el.disabled)throw Error('Candle not selected');el.click();});
+              artworks.push(await page.locator('#altar .altar-object svg').first().evaluate(el=>el.outerHTML));
+            }
+            await page.evaluate(artworks=>{
               document.body.replaceChildren();
               document.documentElement.style.cssText='background:transparent!important';
-              document.body.style.cssText='margin:0;background:transparent!important;display:grid;place-items:center;width:1920px;height:1080px;overflow:hidden';
-              svg.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:540px;height:945px;overflow:visible;display:block';
-              document.body.append(svg);
-              const flame=svg.querySelector('.candle-flame');
-              if(!flame)throw Error('Missing original candle flame');
-              flame.style.animation='none';
-              window.renderFrame=t=>{const p=2*Math.PI*t/60;flame.style.transform='rotate('+(1.8*Math.sin(23*p)+.7*Math.sin(37*p))+'deg) scale('+(1+.025*Math.sin(29*p))+','+(1+.045*Math.sin(31*p))+')';};
-            },process.env.COMPOSITION);
+              document.body.style.cssText='margin:0;background:transparent!important;width:1920px;height:1080px;overflow:hidden';
+              const objects=artworks.map((markup,i)=>{
+                const holder=document.createElement('div');holder.innerHTML=markup;
+                const svg=holder.firstElementChild;document.body.append(svg);
+                svg.style.cssText='position:absolute;overflow:visible;transform:translate(-50%,-50%)';
+                const flame=svg.querySelector('.candle-flame');if(!flame)throw Error('Missing flame');flame.style.animation='none';
+                return {svg,flame};
+              });
+              const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+              window.renderFrame=t=>{
+                const pull=smooth((t-2)/17),retreat=smooth((t-25)/15);
+                const distance=2.1+pull*13+retreat*13;
+                const angle=t*.065;
+                objects.forEach(({svg,flame},i)=>{
+                  const a=i*Math.PI/6+angle;
+                  const x=5.4*Math.sin(a),z=distance+5.4*(1-Math.cos(a));
+                  const h=2200/z;
+                  const focusY=540+140*(1-pull);
+                  svg.style.left=(960+1300*x/z)+'px';
+                  svg.style.top=(focusY+1300*(.65-1.45*Math.cos(a))/z)+'px';
+                  svg.style.width=h*120/210+'px';svg.style.height=h+'px';
+                  svg.style.zIndex=String(Math.round(10000-z*100));
+                  svg.style.opacity=String(smooth(t/2)*Math.min(1,22/z));
+                  flame.style.transform='rotate('+(2*Math.sin(t*2.4+i*1.7))+'deg) scale('+(1+.025*Math.sin(t*3.1+i))+','+(1+.045*Math.sin(t*2.9+i*2))+')';
+                });
+              };
+            },artworks);
             const render=async t=>{await page.evaluate(t=>window.renderFrame(t),t);return page.screenshot({omitBackground:true});};
-            fs.writeFileSync('capture/probe.png',await render(4));
-            for(let i=0;i<1500;i++){fs.writeFileSync('capture/frames/'+String(i).padStart(4,'0')+'.png',await render(i/25));}
+            fs.writeFileSync('capture/probe.png',await render(22));
+            for(let i=0;i<1000;i++){fs.writeFileSync('capture/frames/'+String(i).padStart(4,'0')+'.png',await render(i/25));}
           } finally {await browser.close();}
           JS
           ffmpeg -hide_banner -i capture/probe.png -vf alphaextract,signalstats,metadata=print -f null - 2>&1 | tee capture/probe.log
