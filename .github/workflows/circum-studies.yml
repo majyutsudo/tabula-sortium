@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [tarot-1, tarot-2, tarot-3, tarot-4, playing-1, playing-2, playing-3, playing-4, lenormand-1, lenormand-2, lenormand-3, lenormand-4]
+        scene: [playing-grand-star, playing-monte-carlo, lenormand-grand-tableau, lenormand-free-table, tarot-celtic-cross, tarot-rituale, empty-double, empty-quad]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -42,7 +42,7 @@ jobs:
           <script type="module">
           import * as T from 'three';
           import {altaris} from './altaris.mjs';
-          const [kind,variantText]=new URLSearchParams(location.search).get('scene').split('-');const variant=Number(variantText);
+          const shot=new URLSearchParams(location.search).get('scene');const kind=shot.split('-')[0];const variant=['playing-grand-star','lenormand-grand-tableau','tarot-rituale','empty-quad'].includes(shot)?4:2;
           const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,16/9,.1,100);
           const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
           const lamps=[];const lampPositions={1:[[3.05,-1.25]],2:[[-3.05,0],[3.05,0]],3:[[-2.8,1.65],[2.8,1.65],[0,-3.2]],4:[[-3.1,0],[3.1,0],[0,-3.1],[0,3.1]]}[variant];for(const [x,z] of lampPositions){const model=altaris();model.group.position.set(x,0,z);scene.add(model.group);lamps.push(model);}
@@ -55,14 +55,21 @@ jobs:
           const manifest=await fetch('./cards.json').then(x=>x.json());
           const deck={tarot:'tarot-table',playing:'playing',lenormand:'lenormand'}[kind];
           const pool=manifest.filter(c=>c.deck===deck);
+          const circle=(n,r,offset=0)=>Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n+offset;return [Math.sin(a)*r,Math.cos(a)*r,a+(i%2?Math.PI/2:0)];});
+          const grid=(n,cols,dx,dz)=>Array.from({length:n},(_,i)=>[(i%cols-(cols-1)/2)*dx+.025*Math.sin(i*7),(Math.floor(i/cols)-(Math.ceil(n/cols)-1)/2)*dz+.025*Math.cos(i*3),.055*Math.sin(i*5)]);
           const layouts={
-          1:[[-1.05,-.25,-.12],[-.32,-.35,.04],[.43,-.21,.13],[1.12,-.35,-.06],[-.65,.8,.2],[.15,.85,-.1],[.88,.77,.06],[-1.55,1.35,-.35],[-1.42,1.4,.17]],
-          2:[[0,0,.04],[0,0,1.53],[0,-1.05,-.04],[0,1.05,.08],[-.8,0,.06],[.8,0,-.07],[1.55,-1.35,.04],[1.5,-.42,-.06],[1.58,.5,.08],[1.53,1.42,-.04]],
-          3:Array.from({length:12},(_,i)=>[Math.sin(i*Math.PI/6)*1.65,Math.cos(i*Math.PI/6)*1.65,i*Math.PI/6+.09*Math.sin(i*4)]).concat([[0,0,.08],[.15,.12,-.23]]),
-          4:Array.from({length:kind==='lenormand'?36:20},(_,i)=>{const cols=kind==='lenormand'?9:5;return [(i%cols-(cols-1)/2)*(kind==='lenormand'?.49:.72)+.035*Math.sin(i*7),(Math.floor(i/cols)-1.5)*(kind==='lenormand'?.72:.94)+.045*Math.cos(i*3),.07*Math.sin(i*5)];})};
-          const positions=layouts[variant];
+          'playing-grand-star':circle(12,1.95).concat(circle(5,.92,.3),[[0,0,.08]]),
+          'playing-monte-carlo':grid(25,5,.69,.92).filter((_,i)=>![3,8,16,21].includes(i)).concat([[-2.1,1.1,.35],[-2.04,1.15,.15]]),
+          'lenormand-grand-tableau':grid(36,9,.49,.72),
+          'lenormand-free-table':[[-1.4,-.7,-.2],[-.7,-.65,.08],[0,-.75,-.05],[.8,-.5,.22],[1.45,-.35,-.12],[-.9,.55,.14],[-.15,.6,-.15],[.65,.7,.09],[1.35,1.1,.3],[1.5,1.2,-.18]],
+          'tarot-celtic-cross':[[0,0,.04],[0,0,1.53],[0,-1.05,-.04],[0,1.05,.08],[-.8,0,.06],[.8,0,-.07],[1.55,-1.35,.04],[1.5,-.42,-.06],[1.58,.5,.08],[1.53,1.42,-.04]],
+          'tarot-rituale':circle(8,1.85,.39).concat([[0,0,0],[0,-.95,0],[0,.95,Math.PI],[-.95,0,Math.PI/2],[.95,0,-Math.PI/2]]),
+          'empty-double':[],'empty-quad':[]};
+          const positions=layouts[shot];
           const loader=new T.TextureLoader();
-          await Promise.all(positions.map(async ([x,z,a],i)=>{const card=pool[(i*11+variant*3)%pool.length];const tex=await loader.loadAsync('./assets/'+deck+'/png/'+card.id+'.png');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=r.capabilities.getMaxAnisotropy();const w=kind==='lenormand'&&variant===4?.44:.55;const mesh=new T.Mesh(new T.PlaneGeometry(w,w*1.5),new T.MeshStandardMaterial({map:tex,roughness:.8,transparent:true}));mesh.rotation.x=-Math.PI/2;mesh.rotation.z=a;mesh.position.set(x,.018+i*.0002,z);scene.add(mesh);}));
+          await Promise.all(positions.map(async ([x,z,a],i)=>{const card=(shot==='tarot-rituale'?pool.find(c=>c.id===['magician','ace-cups','ace-wands','ace-swords','ace-pentacles'][i-8]):null)||pool[(i*11+variant*3)%pool.length];const tex=await loader.loadAsync('./assets/'+deck+'/png/'+card.id+'.png');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=r.capabilities.getMaxAnisotropy();const w=shot==='lenormand-grand-tableau'?.44:.55;const mesh=new T.Mesh(new T.PlaneGeometry(w,w*1.5),new T.MeshStandardMaterial({map:tex,roughness:.8,transparent:true}));const g=new T.Group();g.rotation.y=a;g.position.set(x,.018+i*.003,z);mesh.rotation.x=-Math.PI/2;g.add(mesh);const paper=new T.Mesh(new T.BoxGeometry(w*.99,.003,w*1.485),new T.MeshStandardMaterial({color:0xd8c9a8}));paper.position.y=-.002;g.add(paper);scene.add(g);}));
+          if(['tarot-celtic-cross','lenormand-free-table','playing-monte-carlo'].includes(shot)){
+          const family={tarot:'tabula-tarot',playing:'tabula-playing-cards',lenormand:'tabula-lenormand'}[kind];const back=await loader.loadAsync('../images/decks/'+family+'/backs/sepia.webp');back.colorSpace=T.SRGBColorSpace;const stack=new T.Group();stack.position.set(-2.05,.015,shot==='playing-monte-carlo'?-1.25:-.7);stack.rotation.y=-.12;for(let i=0;i<38;i++){const p=new T.Mesh(new T.BoxGeometry(.55,.004,.825),new T.MeshStandardMaterial({color:i%3===0?0xc8b999:0xe3d7bc}));p.position.set(.006*Math.sin(i*2),i*.004,.004*Math.cos(i));stack.add(p);}const top=new T.Mesh(new T.PlaneGeometry(.55,.825),new T.MeshStandardMaterial({map:back}));top.rotation.x=-Math.PI/2;top.position.y=.154;stack.add(top);scene.add(stack);}
           window.draw=t=>{const a=2*Math.PI*t/32;camera.position.set(7.5*Math.sin(a),3.5+1.6*(1-Math.cos(a))/2,7.5*Math.cos(a));camera.lookAt(0,.45,0);lamps.forEach((m,i)=>m.update(t+i*1.37));r.render(scene,camera);r.getContext().finish();};draw(0);
           </script>
           EOF
@@ -75,7 +82,7 @@ jobs:
           page.on('pageerror',e=>console.error(e));
           await page.goto('http://127.0.0.1:4173/studio/circum.html?scene=${{ matrix.scene }}');
           await page.waitForFunction(()=>typeof window.draw==='function',{},{timeout:120000});
-          for(let i=0;i<3;i++){const data=await page.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},i*8+3);fs.writeFileSync('capture/view-'+(i+1)+'.jpg',Buffer.from(data,'base64'));}
+          for(let i=0;i<3;i++){const data=await page.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},i*8);fs.writeFileSync('capture/view-'+(i+1)+'.jpg',Buffer.from(data,'base64'));}
           await browser.close();
           EOF
           node circum-capture.mjs
