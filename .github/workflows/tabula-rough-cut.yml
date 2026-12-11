@@ -1,0 +1,113 @@
+name: TABULA Rough Cut I
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/tabula-rough-cut.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  edit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48554917393
+          name: ALTARIS-I
+          path: source/altar
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48583885507
+          name: FILM-CHAOS-II
+          path: source/chaos
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48587137485
+          name: FILM-CHAOS-CONFLUENTIA
+          path: source/mixed
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48622189134
+          name: ALCHYMIA-slow-WIDE
+          path: source/dice
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48622189134
+          name: PLATONICA-slow-WIDE
+          path: source/plato
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48611110151
+          name: SORTES-PLUVIA-SORTIUM
+          path: source/lots
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48583885507
+          name: FILM-INFINITUM-II
+          path: source/infinity
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48602754670
+          name: FILM-VIA-FIGURARUM-OBLIQUA
+          path: source/via
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48576319342
+          name: FILM-playing-monte-carlo
+          path: source/monte
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48576319342
+          name: FILM-tarot-rituale
+          path: source/ritual
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48821454977
+          name: TABLE-pentagram
+          path: source/table
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48821454977
+          name: TABLE-grandTableau9
+          path: source/grand
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: |
+          mkdir -p cuts output
+          cat > edit.py <<'PY'
+          import pathlib, subprocess
+          def run(*args): subprocess.run(args,check=True)
+          def source(key):
+              files=sorted(pathlib.Path('source',key).rglob('*.mp4'))
+              if not files: raise RuntimeError('No MP4 '+key)
+              return next((p for p in files if 'ivory' in str(p).lower()),files[0])
+          shots=[('altar',1,8),('chaos',8,8),('mixed',17,6),('dice',0,6),('plato',0,6),('lots',5,5),('infinity',5,7),('via',12,8),('monte',4,7),('ritual',8,7),('table',2,9),('grand',8,8),('altar',2,7)]
+          for i,(key,start,duration) in enumerate(shots):
+              p=source(key)
+              length=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',str(p)]))
+              start=min(start,max(0,length-duration-.1))
+              vf='scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=25,tpad=stop_mode=clone:stop_duration=10,trim=duration='+str(duration)+',setpts=PTS-STARTPTS'
+              if i==0: vf+=',fade=t=in:st=0:d=1'
+              if i==len(shots)-1:
+                  vf+=",drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf:text='T A B U L A':fontsize=88:fontcolor=white:x=(w-tw)/2:y=h*0.72:alpha='min(1,t/1.5)',drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf:text='The Table of Fortune':fontsize=30:fontcolor=white:x=(w-tw)/2:y=h*0.82:alpha='min(1,t/1.5)',fade=t=out:st=6:d=1"
+              run('ffmpeg','-y','-ss',str(start),'-i',str(p),'-an','-vf',vf,'-t',str(duration),'-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p',f'cuts/{i:02}.mp4')
+          pathlib.Path('cuts/list.txt').write_text(''.join(f"file '{i:02}.mp4'\n" for i in range(len(shots))))
+          run('ffmpeg','-y','-f','concat','-safe','0','-i','cuts/list.txt','-c','copy','-movflags','+faststart','output/TABULA-ROUGH-CUT-I.mp4')
+          PY
+          python3 edit.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: TABULA-ROUGH-CUT-I
+          path: output/
