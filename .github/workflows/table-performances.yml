@@ -1,0 +1,89 @@
+name: TABULA Table Performances
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/table-performances.yml']
+  workflow_dispatch:
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {spread: three, deck: tarot, mode: normal, shuffle: overhand}
+          - {spread: pentagram, deck: tarot, mode: bloom, shuffle: riffle}
+          - {spread: celtic, deck: tarot, mode: normal, shuffle: overhand}
+          - {spread: grandStar, deck: tarot, mode: bloom, shuffle: riffle}
+          - {spread: foliGrandFigure, deck: tarot, mode: all, shuffle: overhand}
+          - {spread: monteCarlo, deck: playing, mode: all, shuffle: riffle}
+          - {spread: grandTableau9, deck: lenormand, mode: bloom, shuffle: overhand}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p capture raw
+          python3 -m http.server 4173 >/tmp/table-performance.log 2>&1 &
+          cat > performance.mjs <<'EOF'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          const browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+          const context=await browser.newContext({viewport:{width:1920,height:1080},recordVideo:{dir:'raw',size:{width:1920,height:1080}},deviceScaleFactor:1});
+          const page=await context.newPage();
+          page.on('dialog',d=>d.accept());page.on('pageerror',e=>console.error(e));
+          await page.route('**/js/tabula.js*',async route=>{
+            const response=await route.fetch();let s=await response.text();
+            const marker="document.documentElement.setAttribute('data-table-core-ready','');";
+            if(!s.includes(marker))throw Error('Missing core ready marker');
+            s=s.replace(marker,"globalThis.__performance={status:()=>({spread:settings.spread,deck:settings.deckId,placed:state.placed.length,open:state.placed.filter(p=>p.faceUp).length,shuffleBusy,autoDealBusy,openingBusy,spreadDealPreparing,mode:effectiveOpenMode()}),setup:(family,spread)=>{const id=family==='playing'?BUILTIN_PLAYING.id:family==='lenormand'?BUILTIN_LENORMAND.id:'builtin';if(settings.deckId!==id&&!activateDeck(id,false))throw Error('Deck selection failed');if(!changeActiveSpread(spread))throw Error('Spread selection failed');setTableLabelMode('off');}};"+marker);
+            await route.fulfill({response,body:s});
+          });
+          await page.goto('http://127.0.0.1:4173/table.html');
+          await page.waitForFunction(()=>!!window.__performance,{},{timeout:90000});
+          await page.evaluate(()=>__performance.setup('${{ matrix.deck }}','${{ matrix.spread }}'));
+          await page.addStyleTag({content:'#stage{position:fixed!important;inset:0!important;width:1920px!important;height:1080px!important;max-width:none!important;max-height:none!important;box-sizing:border-box!important;z-index:2147480000!important;margin:0!important;cursor:none!important} #stage *{cursor:none!important} #stage .deck-move-handle{display:none!important}'});
+          await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
+          const select=async(id,value)=>page.evaluate(({id,value})=>{const e=document.getElementById(id);if(!e||![...e.options].some(o=>o.value===value))throw Error('Missing option '+id+' '+value);e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));},{id,value});
+          const click=async id=>page.evaluate(id=>{const e=document.getElementById(id);if(!e||e.disabled)throw Error('Unavailable '+id);e.click();},id);
+          const idle=()=>page.waitForFunction(()=>{const s=__performance.status();return !s.shuffleBusy&&!s.autoDealBusy&&!s.openingBusy&&!s.spreadDealPreparing},{},{timeout:180000});
+          await select('quickShuffleChoice','method:${{ matrix.shuffle }}');
+          await select('tableDealFace','down');
+          await select('tableOpenMode','${{ matrix.mode }}');
+          await page.waitForTimeout(1800);
+          const start=Date.now();
+          await click('quickShuffle');await page.waitForTimeout(500);await idle();await page.waitForTimeout(700);
+          await click('quickDeal');await page.waitForTimeout(700);await idle();await page.waitForTimeout(800);
+          const dealt=await page.evaluate(()=>__performance.status());console.log('DEALT',dealt);if(dealt.placed<1)throw Error('No dealt cards');
+          if(dealt.open<dealt.placed){await click('quickOpen');await page.waitForTimeout(700);await idle();}
+          const opened=await page.evaluate(()=>__performance.status());console.log('OPENED',opened);if(opened.open<opened.placed)throw Error('Incomplete opening');
+          await page.waitForTimeout(3500);
+          const duration=(Date.now()-start)/1000+1.5;
+          await context.close();await browser.close();
+          fs.writeFileSync('duration.txt',String(duration));
+          EOF
+          node performance.mjs
+          input=$(find raw -name '*.webm' | head -1)
+          ffmpeg -y -sseof "-$(cat duration.txt)" -i "$input" -an -c:v libx264 -crf 17 -r 25 -pix_fmt yuv420p capture/${{ matrix.spread }}.mp4
+      - uses: actions/upload-artifact@v6
+        with:
+          name: TABLE-${{ matrix.spread }}
+          path: capture/
+  collect:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: TABLE-*
+          path: collection
+      - uses: actions/upload-artifact@v6
+        with:
+          name: TABULA-TABLE-PERFORMANCES
+          path: collection/
