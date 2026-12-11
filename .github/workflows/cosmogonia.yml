@@ -1,0 +1,111 @@
+name: COSMOGONIA Spread Convergence
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/cosmogonia.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [PENTAGRAMMA, STELLA, TABULA, FIGURA]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: TABULA-CARD-COLLECTION-HIRES
+          run-id: 48554956041
+          github-token: ${{ github.token }}
+          path: studio/assets
+      - run: |
+          npm install --no-save three@0.181.0 @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p capture/frames
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const manifest=JSON.parse(fs.readFileSync('studio/assets/manifest.json'));
+          fs.writeFileSync('studio/cards.json',JSON.stringify(manifest));
+          JS
+          cat > studio/circum.html <<'EOF'
+          <style>body{margin:0;background:black}</style>
+          <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+          <script type="module">
+          import * as T from 'three';
+          await import('../js/catalog.js');
+          const shot=new URLSearchParams(location.search).get('scene');
+          const id=({PENTAGRAMMA:'pentagram',STELLA:'grandStar',TABULA:'grandTableau9',FIGURA:'foliGrandFigure'})[shot];
+          const slots=globalThis.TabulaCatalog.presets[id];
+          const manifest=await fetch('./cards.json').then(x=>x.json());
+          let pool=manifest.filter(c=>c.deck===(shot==='TABULA'?'lenormand':'tarot-table'));
+          if(shot==='STELLA')pool=pool.filter(c=>c.id.startsWith('major_'));
+          const count=shot==='FIGURA'?234:pool.length;
+          if(!slots||slots.length>count)throw Error('Invalid spread '+id);
+          const scene=new T.Scene(),camera=new T.PerspectiveCamera(40,16/9,.05,200);
+          const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.setClearColor(0);document.body.append(r.domElement);
+          const loader=new T.TextureLoader();
+          const maps=await Promise.all(pool.map(async c=>{const tex=await loader.loadAsync('./assets/'+c.deck+'/png/'+c.id+'.png');const cv=document.createElement('canvas');cv.width=400;cv.height=600;cv.getContext('2d').drawImage(tex.image,0,0,400,600);tex.dispose();const m=new T.CanvasTexture(cv);m.colorSpace=T.SRGBColorSpace;return m;}));
+          const back=await loader.loadAsync('../images/decks/'+(shot==='TABULA'?'tabula-lenormand':'tabula-tarot')+'/backs/sepia.webp');back.colorSpace=T.SRGBColorSpace;
+          const cloth=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshBasicMaterial({color:0x10251e,transparent:true,opacity:0,depthWrite:false}));cloth.position.z=-2;scene.add(cloth);
+          const circle=new T.Mesh(new T.RingGeometry(6.45,6.48,160),new T.MeshBasicMaterial({color:0xa88b50,transparent:true,opacity:0}));circle.position.z=-1.98;scene.add(circle);
+          const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+          const w=shot==='FIGURA'?.67:shot==='TABULA'?.86:shot==='STELLA'?.78:1.25;
+          const meshes=Array.from({length:count},(_,i)=>{const g=new T.Group();const geo=new T.PlaneGeometry(w,w*1.5);const f=new T.Mesh(geo,new T.MeshBasicMaterial({map:maps[(i*11+7)%pool.length]}));const b=new T.Mesh(geo,new T.MeshBasicMaterial({map:back}));b.rotation.y=Math.PI;b.position.z=-.003;g.add(f,b);scene.add(g);return g;});
+          const rings=shot==='FIGURA'?7:shot==='STELLA'?2:shot==='TABULA'?3:5;
+          const finalScale=shot==='FIGURA'?.105:shot==='TABULA'?.12:shot==='STELLA'?.12:.12;
+          window.draw=t=>{
+            const p=smooth((t-2)/9),q=smooth((t-13)/8),fade=smooth((t-18)/5);
+            cloth.material.opacity=fade;circle.material.opacity=fade*.75;
+            camera.position.set(0,0,23+(shot==='FIGURA'?9:0)*(1-q));camera.lookAt(0,0,0);
+            meshes.forEach((m,i)=>{
+              const ring=i%rings,n=Math.floor(i/rings),num=Math.ceil((count-ring)/rings),a=n*2*Math.PI/num+ring*.19+Math.min(t,13)*(ring%2?-.10:.10),rad=1.8+ring*(shot==='FIGURA'?1.25:1.1);
+              const x=T.MathUtils.lerp(Math.sin(i*17.31+t*.6)*8,rad*Math.cos(a),p),y=T.MathUtils.lerp(Math.cos(i*9.17+t*.45)*5,rad*Math.sin(a),p);
+              const selected=i<slots.length,slot=slots[i],tx=selected?(slot.x-50)*finalScale:8.2,ty=selected?(50-slot.y)*finalScale:-3.8;
+              const u=smooth((t-13-(i%11)*.08)/7.2);
+              const flip=smooth((t-9)/3),open=selected?smooth((t-23-(i%9)*.12)/1.2):0;
+              m.position.set(T.MathUtils.lerp(x,tx,u),T.MathUtils.lerp(y,ty,u),T.MathUtils.lerp(Math.sin(i*4.7+t*.8)*2*(1-p)-i*.0002,selected?i*.0003:-.6+(i-slots.length)*.004,u)+Math.sin(Math.PI*u)*1.2);
+              m.rotation.set(Math.sin(i+t*.6)*.9*(1-p)*(1-u),Math.cos(i*2+t*.4)*.8*(1-p)*(1-u)+Math.PI*(flip+open),T.MathUtils.lerp(T.MathUtils.lerp(Math.sin(i*3+t*.5)*2,a+Math.PI/2,p),selected?-(slot.angle||0)*Math.PI/180:0,u),'ZYX');
+            });r.render(scene,camera);r.getContext().finish();
+          };draw(0);
+          </script>
+          EOF
+          python3 -m http.server 4173 >/tmp/circum-server.log 2>&1 &
+          cat > circum-capture.mjs <<'EOF'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page=await browser.newPage({viewport:{width:1920,height:1080}});
+          page.on('pageerror',e=>console.error(e));
+          await page.goto('http://127.0.0.1:4173/studio/circum.html?scene=${{ matrix.scene }}');
+          await page.waitForFunction(()=>typeof window.draw==='function',{},{timeout:120000});
+          for(let i=0;i<800;i++){const data=await page.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},i/25);fs.writeFileSync('capture/frames/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(data,'base64'));}fs.copyFileSync('capture/frames/00000.jpg','capture/preview.jpg');
+          await browser.close();
+          EOF
+          node circum-capture.mjs
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p capture/${{ matrix.scene }}.mp4
+          rm -r capture/frames
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FILM-${{ matrix.scene }}
+          path: capture/
+  collect:
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FILM-*
+          path: collection
+      - uses: actions/upload-artifact@v6
+        with:
+          name: COSMOGONIA-FILMS
+          path: collection/
