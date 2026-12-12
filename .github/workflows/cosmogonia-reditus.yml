@@ -1,0 +1,144 @@
+name: COSMOGONIA SORTIUM REDITUS
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/cosmogonia-reditus.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [SORTIUM]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: TABULA-CARD-COLLECTION-HIRES
+          run-id: 48554956041
+          github-token: ${{ github.token }}
+          path: studio/assets
+      - run: |
+          npm install --no-save three@0.181.0 @playwright/test
+          npx playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p capture/frames
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const manifest=JSON.parse(fs.readFileSync('studio/assets/manifest.json'));
+          fs.writeFileSync('studio/cards.json',JSON.stringify(manifest));
+          JS
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const s=fs.readFileSync('js/dice-table-engine.js','utf8');
+          const extract=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0)throw Error(a);return s.slice(i,j)};
+          fs.writeFileSync('studio/iactus-model.mjs',"import * as THREE from 'three';\nconst diceScale=1;const cubeSize=()=>1.05;\n"+extract('const PLAIN_PIP_SPACING=','const pipGrid=')+extract('const pipGrid=','};')+'};\n'+extract('function faceTexture(','// Deterministic procedural face painting')+extract('function wornCubeGeometry(','function cubeFaceTexture(') +extract('function normaliseSolid(','function ringNumberTexture(')+ 'const resinColor=s=>s.color;const makeFaceMaterial=(surface,o)=>new THREE.MeshStandardMaterial({...o,metalness:.85});\n'+extract('function skeletonMesh(','function makeDie(')+'\nexport {faceTexture,wornCubeGeometry,getSolid,skeletonMesh};');
+          JS
+          cat > studio/circum.html <<'EOF'
+          <style>body{margin:0;background:black}</style>
+          <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+          <script type="module">
+          import * as T from 'three';
+          import {getSolid,skeletonMesh} from './iactus-model.mjs';
+          await import('../js/catalog.js');
+          const presets=globalThis.TabulaCatalog.presets;
+          const manifest=await fetch('./cards.json').then(x=>x.json());
+          const families=['playing','lenormand','tarot-table'];
+          const pools=families.map(f=>manifest.filter(c=>c.deck===f&&(f!=='playing'||/^c_(clubs|diamonds|hearts|spades)_r(1[0-3]|[1-9])$/.test(c.id))));
+          if(pools.map(p=>p.length).join(',')!=='52,36,78')throw Error('Unexpected deck counts '+pools.map(p=>p.length));
+          const stages=[['monteCarlo',0],['grandTableau9',1],['pentagram',2],['foliGrandFigure',2]].map(([id,f])=>({slots:presets[id],f}));
+          const pool=pools.flat(),count=pool.length;
+          const scene=new T.Scene(),camera=new T.PerspectiveCamera(40,16/9,.05,200);
+          const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1920,1080);r.setClearColor(0);document.body.append(r.domElement);
+          const loader=new T.TextureLoader();
+          const maps=await Promise.all(pool.map(async c=>{const tex=await loader.loadAsync('./assets/'+c.deck+'/png/'+c.id+'.png');const cv=document.createElement('canvas');cv.width=400;cv.height=600;cv.getContext('2d').drawImage(tex.image,0,0,400,600);tex.dispose();const m=new T.CanvasTexture(cv);m.colorSpace=T.SRGBColorSpace;return m;}));
+          const backs=await Promise.all(['tabula-playing-cards','tabula-lenormand','tabula-tarot'].map(async f=>{const m=await loader.loadAsync('../images/decks/'+f+'/backs/sepia.webp');m.colorSpace=T.SRGBColorSpace;return m;}));
+          const cloth=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshBasicMaterial({color:0x10251e,transparent:true,opacity:0,depthWrite:false}));cloth.position.z=-2;scene.add(cloth);
+          const circle=new T.Mesh(new T.RingGeometry(6.45,6.48,160),new T.MeshBasicMaterial({color:0xa88b50,transparent:true,opacity:0}));circle.position.z=-1.98;scene.add(circle);
+          const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+          const meshes=pool.map((card,i)=>{const g=new T.Group(),f=families.indexOf(card.deck),geo=new T.PlaneGeometry(.67,.67*1.5);const front=new T.Mesh(geo,new T.MeshBasicMaterial({map:maps[i]})),back=new T.Mesh(geo,new T.MeshBasicMaterial({map:backs[f]}));back.rotation.y=Math.PI;back.position.z=-.003;g.add(front,back);scene.add(g);return g;});
+          scene.add(new T.HemisphereLight(0xffffff,0x555555,1.7));
+          const key=new T.DirectionalLight(0xfff1dc,3);key.position.set(-3,8,10);scene.add(key);
+          const fill=new T.DirectionalLight(0xdde8ff,1.5);fill.position.set(5,-3,6);scene.add(fill);
+          const dice=[4,6,8,20,12].map(sides=>{const solid=sides===6?null:getSolid(sides);if(solid){const k=({4:1.15,8:1.26,12:1.14,20:1.50})[sides];solid.vertices=solid.vertices.map(v=>v.map(x=>x*k));}const m=skeletonMesh(solid,.525,{surface:'silver',color:'#e4e7eb'});scene.add(m);return m;});
+          const offsets=[0,52,88],dur=28;
+          function pose(i,t,k){
+            const {slots,f}=stages[k],family=families.indexOf(pool[i].deck),j=i-offsets[family],selected=family===f&&j<slots.length,slot=selected?slots[j]:null;
+            const p=smooth((t-1)/7),u=smooth((t-10-(i%11)*.07)/7),ring=i%7,n=Math.floor(i/7),num=Math.ceil((count-ring)/7),a=n*2*Math.PI/num+ring*.19+Math.min(t,10)*(ring%2?-.10:.10),rad=1.4+ring*.98;
+            const x=T.MathUtils.lerp(Math.sin(i*17.31+t*.6+k)*9,rad*Math.cos(a),p),y=T.MathUtils.lerp(Math.cos(i*9.17+t*.45+k)*5.5,rad*Math.sin(a),p);
+            const scale=k===3?.105:k===1?.14:.12,tx=selected?(slot.x-50)*scale:8.4,ty=selected?(50-slot.y)*scale:3.4-family*3.2;
+            const flip=smooth((t-7)/3),open=selected?smooth((t-19-(j%9)*.12)/1.2):0;
+            return {x:T.MathUtils.lerp(x,tx,u),y:T.MathUtils.lerp(y,ty,u),z:T.MathUtils.lerp(Math.sin(i*4.7+t*.8)*2*(1-p)-i*.0002,selected?j*.0003:-.8+j*.006,u)+Math.sin(Math.PI*u)*1.2,rx:Math.sin(i+t*.6)*.9*(1-p)*(1-u),ry:Math.cos(i*2+t*.4)*.8*(1-p)*(1-u)+Math.PI*(flip+open),rz:T.MathUtils.lerp(T.MathUtils.lerp(Math.sin(i*3+t*.5)*2,a+Math.PI/2,p),selected?-(slot.angle||0)*Math.PI/180:0,u),size:T.MathUtils.lerp(1,selected?(k===2?1.85:k===3?1:1.25):1,u)};
+          }
+          window.draw=t=>{
+            const k=Math.min(3,Math.floor(t/dur)),local=t-k*dur,blend=k?smooth(local/4):1,tt=k?Math.max(0,local-4):local;
+            const fade=k&&local<4?1-blend:smooth((tt-14)/4);cloth.material.opacity=fade;circle.material.opacity=fade*.75;
+            camera.position.set(0,0,25);camera.lookAt(0,0,0);
+            meshes.forEach((m,i)=>{let v=pose(i,tt,k);if(k&&local<4){const old=pose(i,k===1?dur:dur-4,k-1);for(const key of ['x','y','z','rx','ry','rz','size'])v[key]=T.MathUtils.lerp(old[key],v[key],blend);v.z+=Math.sin(Math.PI*blend)*2;}m.position.set(v.x,v.y,v.z);m.rotation.set(v.rx,v.ry,v.rz,'ZYX');m.scale.setScalar(v.size);});
+            dice.forEach((m,i)=>{const slot=stages[2].slots[[3,0,2,1,4][i]],a=i*Math.PI*2/5+t*.17,enter=smooth((t-48-i*.3)/7),settle=smooth((t-70)/7),depart=smooth((t-84)/6),x=(slot.x-50)*.12,y=(50-slot.y)*.12;
+              m.visible=t>48;m.position.set(T.MathUtils.lerp(16*Math.cos(a),T.MathUtils.lerp(4*Math.cos(a),x,settle),enter)*(1-depart)+8.5*depart,T.MathUtils.lerp(12*Math.sin(a),T.MathUtils.lerp(4*Math.sin(a),y,settle),enter)*(1-depart)+(-5.5+i*.8)*depart,2.8*(1-depart)+.7*depart);m.rotation.set(t*.43+i,t*.61+i*.8,t*.23);m.scale.setScalar(1.25-.55*settle);});
+            // Close tracking passes during the three cosmic intervals.
+            const pulse=(center,width)=>Math.max(0,1-Math.abs(t-center)/width);
+            const close=Math.max(...[7,39,67,95].map(c=>smooth(pulse(c,5.5))));
+            const drift=Math.sin(t*.32)*3.8*close;
+            camera.position.set(drift,Math.cos(t*.27)*2.1*close,25-16.5*close);
+            camera.lookAt(drift*.75,Math.cos(t*.27)*1.6*close,0);
+            if(t>=116){
+              camera.position.set(0,0,25);camera.lookAt(0,0,0);
+              const devil=pool.findIndex(c=>c.deck==='tarot-table'&&c.id==='major_15');
+              if(devil<0)throw Error('Devil not found');
+              meshes.forEach((m,i)=>{
+                const rank=i===devil?count-1:i-(i>devil?1:0);
+                const start=116+rank/(count-1)*7.5;
+                const v=pose(i,28,3),u=smooth((t-start)/(i===devil?3.1:2.6));
+                const arc=Math.sin(Math.PI*u);
+                m.position.set(T.MathUtils.lerp(v.x,0,u)+Math.sin(i*2.4)*arc*2.5,T.MathUtils.lerp(v.y,-2.3,u)+arc*1.4,T.MathUtils.lerp(v.z,24.2,u));
+                m.rotation.set(v.rx*(1-u)+arc*.5,v.ry*(1-u)+(i===devil?Math.PI*2:Math.PI*(i%2))*u+arc*.8,v.rz*(1-u)+arc*Math.sin(i)*.6);
+                m.scale.setScalar(v.size);m.visible=u<.999;
+              });
+              const dark=smooth((t-116)/5);cloth.material.opacity=1-dark;circle.material.opacity=.75*(1-dark);
+              dice.forEach(m=>{m.visible=t<121;m.scale.multiplyScalar(1-dark);});
+            }
+            r.render(scene,camera);r.getContext().finish();
+          };draw(0);
+          </script>
+          EOF
+          python3 -m http.server 4173 >/tmp/circum-server.log 2>&1 &
+          cat > circum-capture.mjs <<'EOF'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page=await browser.newPage({viewport:{width:1920,height:1080}});
+          page.on('pageerror',e=>console.error(e));
+          await page.goto('http://127.0.0.1:4173/studio/circum.html?scene=${{ matrix.scene }}');
+          await page.waitForFunction(()=>typeof window.draw==='function',{},{timeout:120000});
+          for(let i=0;i<3225;i++){const data=await page.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.95).split(',')[1]},i/25);fs.writeFileSync('capture/frames/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(data,'base64'));}fs.copyFileSync('capture/frames/00000.jpg','capture/preview.jpg');
+          await browser.close();
+          EOF
+          node circum-capture.mjs
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p capture/COSMOGONIA-REDITUS.mp4
+          rm -r capture/frames
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FILM-${{ matrix.scene }}
+          path: capture/
+  collect:
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FILM-*
+          path: collection
+      - uses: actions/upload-artifact@v6
+        with:
+          name: COSMOGONIA-REDITUS
+          path: collection/
