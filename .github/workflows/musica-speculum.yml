@@ -1,0 +1,59 @@
+name: TABULA SORTIUM SPECULUM
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/musica-speculum.yml']
+jobs:
+  midi:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install mido
+          mkdir -p output
+          python - <<'PY'
+          import math
+          from mido import MidiFile,MidiTrack,Message,MetaMessage
+          motif=[67,48,49,69,59,48,None,66,62,65,67,56,69,60]
+          mid=MidiFile(type=1,ticks_per_beat=480)
+          end=256*480
+          t=MidiTrack();mid.tracks.append(t)
+          t.append(MetaMessage('track_name',name='SPECULUM'))
+          t.append(MetaMessage('set_tempo',tempo=625000))
+          t.append(MetaMessage('time_signature',numerator=4,denominator=4))
+          last=0
+          for b,n in [(0,'Exordium'),(32,'Reflectio'),(64,'Motus'),(112,'Speculum'),(176,'Lux'),(224,'Reditus'),(248,'Silentium')]:
+              t.append(MetaMessage('marker',text=n,time=b*480-last));last=b*480
+          t.append(MetaMessage('end_of_track',time=end-last))
+          def phrase(a,b,step,lo,hi,vel,gate,offset=0,reverse=False):
+              out=[];i=offset
+              while a<b:
+                  p=motif[(-i if reverse else i)%14]
+                  if p is not None:
+                      while p<lo:p+=12
+                      while p>hi:p-=12
+                      out.append((a,p,min(step*gate,b-a),vel+round(6*math.sin(i*.45))+ (5 if i%7==0 else 0)))
+                  a+=step;i+=1
+              return out
+          right=phrase(0,32,.5,60,71,57,.84)+phrase(32,64,.5,60,71,64,.88)+phrase(64,112,.5,72,83,70,.85)+phrase(112,176,.75,60,71,67,.92,3)+phrase(176,224,.5,72,83,81,.9)+phrase(224,248,1,60,71,51,.95)
+          left=phrase(16,64,1.5,36,47,47,.9)+phrase(64,112,.75,48,59,55,.85)+phrase(112,176,.5,48,59,61,.88,0,True)+phrase(176,224,1,36,47,67,.93)+phrase(224,248,2,36,47,43,.94)
+          for name,ch,notes in [('Piano RH',0,right),('Piano LH',1,left)]:
+              t=MidiTrack();mid.tracks.append(t)
+              t.append(MetaMessage('track_name',name=name))
+              t.append(Message('program_change',channel=ch,program=0))
+              ev=[]
+              for a,p,d,v in notes:
+                  ev.extend([(round(a*480),1,p,v),(round((a+d)*480),0,p,0)])
+              last=0
+              for tick,on,p,v in sorted(ev):
+                  t.append(Message('note_on' if on else 'note_off',channel=ch,note=p,velocity=v,time=tick-last));last=tick
+              t.append(MetaMessage('end_of_track',time=end-last))
+          mid.save('output/TABULA-SORTIUM-SPECULUM.mid')
+          check=MidiFile('output/TABULA-SORTIUM-SPECULUM.mid')
+          assert len(check.tracks)==3 and abs(check.length-160)<.01
+          print('Verified',check.length,'seconds')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SPECULUM-MIDI
+          path: output/
