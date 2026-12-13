@@ -1,0 +1,65 @@
+name: TABULA SORTIUM QUINTETUM
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/musica-quintetum.yml']
+jobs:
+  midi:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install mido
+          mkdir -p output
+          python - <<'PY'
+          import mido
+          from mido import MidiFile,MidiTrack,Message,MetaMessage
+          motif=[67,48,49,69,59,48,None,66,62,65,67,56,69,60]
+          mid=MidiFile(type=1,ticks_per_beat=480)
+          end=256*480
+          t=MidiTrack();mid.tracks.append(t)
+          t.append(MetaMessage('track_name',name='QUINTETUM'))
+          t.append(MetaMessage('set_tempo',tempo=625000))
+          t.append(MetaMessage('time_signature',numerator=4,denominator=4))
+          last=0
+          for b,n in [(0,'Exordium'),(32,'Canon'),(64,'Motus'),(112,'Confluentia'),(176,'Axis Mundi'),(224,'Reditus'),(248,'Silentium')]:
+              t.append(MetaMessage('marker',text=n,time=b*480-last));last=b*480
+          t.append(MetaMessage('end_of_track',time=end-last))
+          def phrase(a,b,step,octave,lo,hi,vel,gate,offset=0):
+              out=[];i=offset
+              while a<b:
+                  p=motif[i%14]
+                  if p is not None:
+                      p+=octave
+                      while p<lo:p+=12
+                      while p>hi:p-=12
+                      out.append((a,p,min(step*gate,b-a),vel+int(7*((i%14==0)))+int(5*__import__('math').sin(i*.39))))
+                  a+=step;i+=1
+              return out
+          def track(name,ch,program,sections):
+              t=MidiTrack();mid.tracks.append(t)
+              t.append(MetaMessage('track_name',name=name))
+              ev=[(0,0,Message('program_change',channel=ch,program=program))]
+              for start,pizz,notes in sections:
+                  ev.append((round(start*480),1,Message('program_change',channel=ch,program=45 if pizz else program)))
+                  for a,p,d,v in notes:
+                      ev.append((round(a*480),3,Message('note_on',channel=ch,note=p,velocity=v)))
+                      ev.append((round((a+d)*480),0,Message('note_off',channel=ch,note=p,velocity=0)))
+              last=0
+              for tick,order,msg in sorted(ev,key=lambda e:(e[0],e[1])):
+                  t.append(msg.copy(time=tick-last));last=tick
+              t.append(MetaMessage('end_of_track',time=end-last))
+          track('Violin I',0,40,[(32,False,phrase(32,64,1,12,67,88,64,.94)),(64,False,phrase(64,112,.5,12,67,88,75,.84)),(112,False,phrase(112,176,.75,12,67,88,76,.92)),(176,False,phrase(176,224,2,12,67,88,85,.98)),(224,False,phrase(224,248,2,12,67,88,54,.94))])
+          track('Violin II',1,40,[(16,True,phrase(16,64,.5,12,60,81,56,.48)),(64,False,phrase(64.25,112,.5,12,60,81,65,.88)),(112,False,phrase(112.5,176,.75,12,60,81,69,.9)),(176,False,phrase(176,224,1,12,60,81,73,.95)),(224,True,phrase(224,240,1,12,60,81,48,.45))])
+          track('Viola',2,41,[(0,True,phrase(0,64,.5,0,48,72,63,.48)),(64,False,phrase(64,112,.5,0,48,72,68,.85)),(112,True,phrase(112,176,.5,0,48,72,70,.52)),(176,False,phrase(176,224,.5,0,48,72,77,.91)),(224,True,phrase(224,248,.5,0,48,72,48,.45))])
+          track('Cello',3,42,[(8,False,phrase(8,64,2,-12,36,64,58,.95)),(64,False,phrase(64,112,1,-12,36,64,65,.91)),(112,False,phrase(112,176,2,-12,36,64,72,.97)),(176,False,phrase(176,224,4,-12,36,64,80,.98)),(224,False,phrase(224,248,2,-12,36,64,50,.96))])
+          track('Double Bass',4,43,[(24,True,phrase(24,64,4,-24,28,48,60,.35)),(64,True,phrase(64,112,2,-24,28,48,65,.4)),(112,False,phrase(112,224,4,-24,28,48,69,.96)),(224,False,phrase(224,248,4,-24,28,48,49,.95))])
+          mid.save('output/TABULA-SORTIUM-QUINTETUM.mid')
+          check=MidiFile('output/TABULA-SORTIUM-QUINTETUM.mid')
+          assert len(check.tracks)==6 and abs(check.length-160)<.01
+          print('Verified',len(check.tracks),'tracks',check.length,'seconds')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QUINTETUM-MIDI
+          path: output/
