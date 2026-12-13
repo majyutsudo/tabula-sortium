@@ -1,0 +1,62 @@
+name: MUSICA UNIVERSALIS MIDI
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/musica-universalis.yml']
+jobs:
+  midi:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install mido
+          mkdir -p output
+          python - <<'PY'
+          import mido
+          from mido import MidiFile,MidiTrack,Message,MetaMessage
+          motif=[67,48,49,69,59,48,None,66,62,65,67,56,69,60]
+          mid=MidiFile(type=1,ticks_per_beat=480)
+          end=256*480
+          conductor=MidiTrack();mid.tracks.append(conductor)
+          conductor.append(MetaMessage('track_name',name='TABULA SORTIUM'))
+          conductor.append(MetaMessage('set_tempo',tempo=625000))
+          conductor.append(MetaMessage('time_signature',numerator=4,denominator=4))
+          last=0
+          for beat,name in [(0,'Genesis'),(32,'Canon'),(64,'Orbits'),(112,'Constellations'),(176,'Axis Mundi'),(224,'Return'),(248,'Silence')]:
+              conductor.append(MetaMessage('marker',text=name,time=beat*480-last));last=beat*480
+          conductor.append(MetaMessage('end_of_track',time=end-last))
+          def track(name,ch,program,notes):
+              t=MidiTrack();mid.tracks.append(t)
+              t.append(MetaMessage('track_name',name=name))
+              t.append(Message('program_change',channel=ch,program=program))
+              ev=[]
+              for start,p,d,v in notes:
+                  a=round(start*480);b=min(end,round((start+d)*480))
+                  if a>=end or b<=a:continue
+                  ev.extend([(a,1,p,v),(b,0,p,0)])
+              last=0
+              for tick,on,p,v in sorted(ev):
+                  t.append(Message('note_on' if on else 'note_off',channel=ch,note=p,velocity=v,time=tick-last));last=tick
+              t.append(MetaMessage('end_of_track',time=end-last))
+          def phrase(start,stop,step,octave,vel,gate=0.72,offset=0):
+              out=[];i=offset;t=start
+              while t<stop:
+                  p=motif[i%14]
+                  if p is not None:out.append((t,p+octave,min(step*gate,stop-t),vel+(8 if i%14==0 else 0)))
+                  t+=step;i+=1
+              return out
+          track('OSTINATO - analog pluck',0,81,phrase(0,248,.5,0,66))
+          track('CANON - FM bell',1,14,phrase(32.25,224,.5,12,48)+phrase(224.25,244,.75,12,39))
+          track('AUGMENTATIO - deep bass',2,38,phrase(16,248,2,-12,59,.91))
+          track('CONSTELLATIO - glass',3,10,[(t,p+24,.8,43) for t,p,d,v in phrase(64,224,1.5,0,43) if int(t*2)%7 in (0,3)])
+          track('FIRMAMENTUM - warm pad',4,89,phrase(48,240,4,0,43,.96))
+          track('AXIS - slow upper voice',5,91,phrase(176,248,2,12,48,.94))
+          mid.save('output/TABULA-SORTIUM-MUSICA-UNIVERSALIS.mid')
+          check=MidiFile('output/TABULA-SORTIUM-MUSICA-UNIVERSALIS.mid')
+          assert len(check.tracks)==7 and abs(check.length-160)<.01
+          print('Verified:',len(check.tracks),'tracks;',check.length,'seconds')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MUSICA-UNIVERSALIS-MIDI
+          path: output/
