@@ -1,0 +1,92 @@
+name: AMOR TERRAE
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/musica-amor-terrae.yml']
+jobs:
+  midi:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install mido
+          mkdir -p output
+          python - <<'PY'
+          import math
+          from mido import MidiFile,MidiTrack,Message,MetaMessage
+          mid=MidiFile(type=1,ticks_per_beat=480)
+          end=288*480
+          t=MidiTrack();mid.tracks.append(t)
+          t.append(MetaMessage('track_name',name='AMOR TERRAE'))
+          t.append(MetaMessage('time_signature',numerator=4,denominator=4))
+          last=0
+          for b,bpm,n in [(0,64,'Alba'),(32,72,'Cantabile'),(80,84,'Vita'),(128,68,'Notturno'),(160,92,'Ascensio'),(192,76,'Grandioso'),(240,66,'Reditus'),(272,52,'Coda')]:
+              t.append(MetaMessage('set_tempo',tempo=round(60000000/bpm),time=b*480-last));last=b*480
+              t.append(MetaMessage('marker',text=n))
+          t.append(MetaMessage('end_of_track',time=end-last))
+          R=[];L=[]
+          def n(a,b,p,d,v):
+              a.append((b,p,d,max(1,min(127,round(v)))))
+          # LOVE, THE, EARTH: melodic octave placement, original pitch classes.
+          melody=[71,74,69,76, None,79,79,76,None,76,72,77,79,79,None,None]
+          chords=[(48,55,60,64),(43,55,59,62),(45,52,57,60),(40,52,55,59),(41,53,57,60),(36,48,55,64),(38,50,53,57),(43,50,59,65)]
+          # One 32-beat stanza, harmonic changes every four beats.
+          for b in range(0,272,4):
+              section=0 if b<32 else 1 if b<80 else 2 if b<128 else 3 if b<160 else 4 if b<192 else 5 if b<240 else 6
+              chord=chords[(b//4)%8]
+              root,*upper=chord
+              v=[42,52,61,38,70,84,45][section]
+              if section==5:
+                  n(L,b,root-12,1.7,v+5);n(L,b,root,1.7,v)
+                  for j,p in enumerate(upper):n(L,b+2,p,1.65,v-9)
+              else:
+                  pattern=[root,upper[0],upper[1],upper[2],upper[1],upper[0],upper[2],upper[1]]
+                  if section in (2,4):
+                      pattern=[root,upper[0],upper[1],upper[2],upper[1],upper[2],upper[0],upper[1],upper[2],upper[1],upper[0],upper[1],upper[2],upper[1],upper[0],upper[1]]
+                  step=4/len(pattern)
+                  for j,p in enumerate(pattern):n(L,b+j*step,p,step*.94,v+4*math.sin(j*.8))
+          for b in range(0,272,2):
+              i=(b//2)%16;p=melody[i]
+              if p is None:continue
+              section=0 if b<32 else 1 if b<80 else 2 if b<128 else 3 if b<160 else 4 if b<192 else 5 if b<240 else 6
+              v=[55,69,76,49,86,103,55][section]+5*math.sin(i*.6)
+              if section==3:p-=12
+              if section in (4,5):p+=12
+              n(R,b,p,1.8,v)
+              if section in (4,5):n(R,b,p-12,1.8,v-12)
+              if section==5:
+                  chord=chords[(b//4)%8]
+                  q=max(x+12*k for x in chord for k in range(5) if p-12<x+12*k<p)
+                  if q!=p-12:n(R,b,q,1.7,v-19)
+              if section==2:
+                  n(R,b+1,p+12,.45,v-20)
+          for j,p in enumerate([71,74,69,76,79,79,76,72,77,79,79]):
+              n(R,272+j*.75,p,.68,49-j*1.8)
+          n(L,272,36,4,42);n(L,276,43,4,35)
+          for p in [36,48,55,60]:n(L,281,p,3,30)
+          for p in [64,67,72]:n(R,281,p,3,35)
+          for name,notes in [('Piano RH',R),('Piano LH',L)]:
+              t=MidiTrack();mid.tracks.append(t)
+              t.append(MetaMessage('track_name',name=name))
+              t.append(Message('program_change',channel=0,program=0))
+              ev=[]
+              for b,p,d,v in notes:
+                  ev.extend([(round(b*480),2,Message('note_on',note=p,velocity=v)),(round((b+d)*480),0,Message('note_off',note=p,velocity=0))])
+              if name=='Piano LH':
+                  for b in range(0,280,4):
+                      ev.append((b*480,1,Message('control_change',control=64,value=100)))
+                      ev.append((b*480+int(3.85*480),1,Message('control_change',control=64,value=0)))
+                  ev.extend([(281*480,1,Message('control_change',control=64,value=110)),(286*480,1,Message('control_change',control=64,value=0))])
+              last=0
+              for tick,order,msg in sorted(ev,key=lambda x:(x[0],x[1])):
+                  t.append(msg.copy(time=tick-last));last=tick
+              t.append(MetaMessage('end_of_track',time=end-last))
+          mid.save('output/AMOR-TERRAE.mid')
+          check=MidiFile('output/AMOR-TERRAE.mid')
+          assert len(check.tracks)==3
+          print('Verified',check.length,'seconds')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AMOR-TERRAE-MIDI
+          path: output/
