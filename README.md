@@ -12,4 +12,4 @@ Reading data and settings are stored in each user's own browser (`localStorage`)
 
 ## Version
 
-Development version: see the version displayed in `table.html`. Package and storage schema versions are independent of the application display version.
+Application version: v1.0. See the version displayed in `table.html`. Package and storage schema versions are independent of the application display version.
