@@ -1,0 +1,129 @@
+name: MUSICA VISIBILIS I
+on:
+  push:
+    branches: [experiment/video-capture]
+    paths: ['.github/workflows/musica-visibilis.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save three@0.181.0 @playwright/test
+          npx playwright install --with-deps chromium
+          pip install mido numpy
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p capture/frames mv
+          cat > mv/music.py <<'PY'
+          import json, math, wave
+          import numpy as np
+          import mido
+          bpm=156
+          beat=60/bpm
+          duration=64*beat
+          events=[]
+          def add(track,p,b,d,v):
+              events.append(dict(track=track,p=p,t=b*beat,d=min(d,64-b)*beat,v=v))
+          for i in range(43):
+              for p,o,d in [(38,0,1),(43,1,1),(36,2,1),(38,3,1),(42,4,2)]:
+                  b=(i*6+o)/4
+                  if b<64:add(0,p,b,d/4,90)
+          for i in range(11):
+              for p,o,d in [(71,0,10),(69,10,2),(63,12,2),(69,14,2),(66,16,8)]:
+                  b=(i*24+o)/4
+                  if b<64:add(1,p,b,d/4,105)
+          for b in range(64):add(2,36,b,.35,115)
+          for b in range(128):
+              if b%2:add(2,42,b/2,.12,70)
+          json.dump(dict(duration=duration,events=events),open('mv/score.json','w'))
+          midi=mido.MidiFile(ticks_per_beat=480)
+          meta=midi.add_track();meta.append(mido.MetaMessage('set_tempo',tempo=mido.bpm2tempo(bpm)))
+          for k,name,program in [(0,'CHAOS',38),(1,'LUDUS',81),(2,'PULSE',0)]:
+              tr=midi.add_track(name);ch=9 if k==2 else k
+              if k!=2:tr.append(mido.Message('program_change',channel=ch,program=program))
+              seq=[]
+              for e in events:
+                  if e['track']!=k:continue
+                  a=round(e['t']/beat*480);z=round((e['t']+e['d'])/beat*480)
+                  seq.extend([(a,1,e),(z,0,e)])
+              last=0
+              for tick,on,e in sorted(seq,key=lambda x:(x[0],x[1])):
+                  tr.append(mido.Message('note_on' if on else 'note_off',channel=ch,note=e['p'],velocity=e['v'] if on else 0,time=tick-last));last=tick
+          midi.save('capture/LUDUS-IN-CHAOS.mid')
+          sr=44100
+          audio=np.zeros(int(duration*sr))
+          rng=np.random.default_rng(42)
+          for e in events:
+              a=int(e['t']*sr);n=min(len(audio)-a,int((e['d']+.045)*sr))
+              if n<=0:continue
+              t=np.arange(n)/sr;f=440*2**((e['p']-69)/12)
+              env=np.minimum(t/.006,1)*np.clip((e['d']+.045-t)/.045,0,1)
+              if e['track']==0:
+                  y=sum(np.sin(2*np.pi*f*h*t)/h*np.exp(-h*t*5) for h in range(1,9))*.16*env
+              elif e['track']==1:
+                  y=sum(np.sin(2*np.pi*f*q*h*t)/h for q in [.997,1,1.003] for h in range(1,6))*.035*env
+              elif e['p']==36:
+                  y=.55*np.sin(2*np.pi*(48*t+4*(1-np.exp(-t*35))))*np.exp(-t*15)
+              else:y=.08*rng.normal(size=n)*np.exp(-t*55)
+              audio[a:a+n]+=y
+          audio=np.tanh(audio*1.4)*np.minimum(np.arange(len(audio))/200,1)*np.minimum(np.arange(len(audio))[::-1]/1500,1)
+          with wave.open('capture/LUDUS-IN-CHAOS.wav','wb') as w:
+              w.setparams((1,2,sr,0,'NONE','not compressed'));w.writeframes((audio*30000).astype('<i2').tobytes())
+          PY
+          python mv/music.py
+          cat > mv/index.html <<'HTML'
+          <style>body{margin:0;background:#000}</style>
+          <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+          <script type="module">
+          import * as T from 'three';
+          const score=await fetch('score.json').then(r=>r.json());
+          const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,9/16,.1,100);
+          const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1080,1920);document.body.append(r.domElement);
+          const geos=[new T.TetrahedronGeometry(.85),new T.BoxGeometry(1.2,1.2,1.2),new T.OctahedronGeometry(.85),new T.IcosahedronGeometry(.85),new T.DodecahedronGeometry(.85)];
+          const notes=[38,43,36,38,42],offsets=[0,1,2,3,4];
+          const bass=score.events.filter(e=>e.track===0),lead=score.events.filter(e=>e.track===1),kick=score.events.filter(e=>e.track===2&&e.p===36);
+          const solids=geos.map(g=>{const m=new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:0xb99b62,transparent:true}));scene.add(m);return m});
+          const rings=Array.from({length:5},(_,i)=>{const m=new T.Mesh(new T.TorusGeometry(2.8+i*.43,.012,8,160),new T.MeshBasicMaterial({color:0x8a6b38,transparent:true}));scene.add(m);return m});
+          const trail=new T.BufferGeometry();trail.setAttribute('position',new T.BufferAttribute(new Float32Array(240*3),3));
+          const line=new T.Line(trail,new T.LineBasicMaterial({color:0xffe7a6}));line.frustumCulled=false;scene.add(line);
+          const orb=new T.Mesh(new T.SphereGeometry(.09,24,16),new T.MeshBasicMaterial({color:0xffffff}));scene.add(orb);
+          const pulse=(es,t)=>Math.max(0,...es.filter(e=>e.t<=t&&t-e.t<.5).map(e=>Math.exp(-(t-e.t)*14)));
+          const path=t=>{const e=lead.find(e=>e.t<=t&&t<e.t+e.d)||lead[0];const a=t*1.8;return new T.Vector3(Math.sin(a)*2.8,Math.cos(a*.73)*2.5,(e.p-66)*.18+Math.sin(a*.5)*.8)};
+          window.draw=t=>{
+            const k=pulse(kick,t),beat=t*156/60;
+            camera.position.set(Math.sin(t*.18)*2,Math.cos(t*.13)*1.1,15-k*.22);camera.lookAt(0,0,0);
+            solids.forEach((m,i)=>{const a=i*2*Math.PI/5+t*.55;const p=pulse(bass.filter((e,j)=>j%5===i),t);m.position.set(Math.sin(a)*2.3,Math.cos(a)*2.3,0);m.rotation.set(t*.7+i,t*.9+i,t*.3);m.scale.setScalar(1+p*.45);m.material.color.setRGB(.45+p*.55,.31+p*.69,.13+p*.65);m.material.opacity=.65+p*.35});
+            rings.forEach((m,i)=>{m.rotation.set(Math.sin(t*.22+i)*.5,Math.cos(t*.19+i)*.5,t*.15);m.material.opacity=.22+k*.65});
+            const arr=trail.attributes.position.array;
+            for(let i=0;i<240;i++){const p=path(Math.max(0,t-(239-i)*.006));arr.set([p.x,p.y,p.z],i*3)}
+            trail.attributes.position.needsUpdate=true;orb.position.copy(path(t));orb.scale.setScalar(1+pulse(lead,t)*2);
+            r.render(scene,camera);r.getContext().finish();
+          };window.draw(0);
+          </script>
+          HTML
+          python3 -m http.server 4173 >/tmp/mv-server.log 2>&1 &
+          cat > capture-mv.mjs <<'JS'
+          import {chromium} from '@playwright/test';
+          import fs from 'node:fs';
+          const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const p=await b.newPage({viewport:{width:1080,height:1920}});
+          await p.goto('http://localhost:4173/mv/');
+          await p.waitForFunction(()=>typeof window.draw==='function',{},{timeout:120000});
+          const score=JSON.parse(fs.readFileSync('mv/score.json'));
+          for(let i=0;i<Math.ceil(score.duration*25);i++){const data=await p.evaluate(t=>{window.draw(t);return document.querySelector('canvas').toDataURL('image/jpeg',.94).split(',')[1]},i/25);fs.writeFileSync('capture/frames/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(data,'base64'))}
+          await b.close();
+          JS
+          node capture-mv.mjs
+          ffmpeg -y -framerate 25 -i capture/frames/%05d.jpg -i capture/LUDUS-IN-CHAOS.wav -c:v libx264 -crf 17 -pix_fmt yuv420p -c:a aac -b:a 256k -shortest capture/MUSICA-VISIBILIS-I.mp4
+          rm -r capture/frames
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MUSICA-VISIBILIS-I
+          path: capture/
