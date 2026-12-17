@@ -20,3 +20,14 @@
 .scene .mc-track{display:none;}
 .scene .magic-clock-face:hover,.scene .magic-clock-face:focus-visible{color:#f1d9aa;}
 @media(max-width:650px){.scene>[data-magic-clock]{max-width:58%;bottom:max(5px,env(safe-area-inset-bottom));}.scene .magic-clock-face{font-size:10px;gap:2px 7px;}}
+
+/* Entrance inscription: two readable lines, hidden during the card ritual. */
+.scene>[data-magic-clock]{bottom:max(8px,env(safe-area-inset-bottom));max-width:58%;transition:opacity .8s ease,visibility .8s;}
+.scene .magic-clock-face{display:block;font-size:16px;line-height:1.4;color:#e1c79b;padding:4px 10px;text-shadow:0 1px 4px #000,0 0 8px #000;}
+.scene .magic-clock-face>.mc-day,.scene .magic-clock-face>.mc-moon{display:none;}
+.scene .magic-clock-face>.mc-hour{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:6px;row-gap:0;}
+.scene .mc-hour b{font-size:23px;color:#e1c79b;}
+.scene .mc-hour>span:last-child{grid-column:1/-1;font-size:14px;}
+.scene.ritual:not(.clock-revealed)>[data-magic-clock]{opacity:0;visibility:hidden;pointer-events:none;}
+@media(max-width:650px){.scene .magic-clock-face{font-size:15px;}.scene .mc-hour>span:last-child{font-size:13px;}}
+@media(prefers-reduced-motion:reduce){.scene>[data-magic-clock]{transition:none;}}
