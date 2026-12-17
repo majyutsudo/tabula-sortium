@@ -1,0 +1,40 @@
+name: Public manual preview
+on:
+  push:
+    branches: [cleanup/schema-v1]
+    paths: ['.github/workflows/manual-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p preview
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/manual-server.log 2>&1 &
+          cat > manual-preview.mjs <<'JS'
+          import {chromium} from '@playwright/test';
+          const browser=await chromium.launch();
+          for(const [device,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
+            const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+            for(const [lang,path] of [['ja','/manual/'],['en','/manual/en/'],['entrance','/']]){
+              await page.goto('http://127.0.0.1:4173'+path);
+              await page.evaluate(()=>document.fonts.ready);
+              await page.screenshot({path:'preview/'+device+'-'+lang+'.png',fullPage:lang!=='entrance'});
+            }
+            await page.close();
+          }
+          await browser.close();
+          JS
+          node manual-preview.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: TABULA-MANUAL-PREVIEW
+          path: preview/
