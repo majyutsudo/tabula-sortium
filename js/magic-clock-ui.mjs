@@ -23,7 +23,7 @@ if(root){
  shortcut?.addEventListener('click',e=>{e.preventDefault();openClock();});
  shortcut?.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();openClock();}});
  form.onsubmit=e=>{e.preventDefault();save(Number(form.elements.lat.value),Number(form.elements.lon.value));q('.mc-message').textContent='設定しました。';};
- q('.mc-geo').onclick=()=>{if(!navigator.geolocation){q('.mc-message').textContent='位置情報を利用できません。';return;}navigator.geolocation.getCurrentPosition(p=>{save(p.coords.latitude,p.coords.longitude);form.elements.lat.value=locationData.lat;form.elements.lon.value=locationData.lon;q('.mc-message').textContent='現在地を設定しました。';},()=>{q('.mc-message').textContent='位置情報を取得できません。緯度経度を入力してください。';});};
+ q('.mc-geo').onclick=()=>{const msg=q('.mc-message'),button=q('.mc-geo');if(!window.isSecureContext){msg.textContent='位置情報にはHTTPS接続が必要です。';return;}if(!navigator.geolocation){msg.textContent='このブラウザでは位置情報を利用できません。Safariなどで開いてください。';return;}button.disabled=true;msg.textContent='現在地を取得中…';navigator.geolocation.getCurrentPosition(p=>{button.disabled=false;save(p.coords.latitude,p.coords.longitude);form.elements.lat.value=locationData.lat;form.elements.lon.value=locationData.lon;msg.textContent='現在地を設定しました。';},e=>{button.disabled=false;msg.textContent=e.code===1?'位置情報の許可がありません。ブラウザと端末の位置情報設定を確認してください。':e.code===2?'現在地を特定できません。通信状態を確認するか、緯度経度を入力してください。':e.code===3?'位置情報の取得がタイムアウトしました。もう一度お試しください。':'位置情報を取得できません。緯度経度を入力してください。';},{enableHighAccuracy:false,timeout:20000,maximumAge:300000});};
  const planet=(p,suffix)=>{const i=ORDER.indexOf(p);return '<b>'+symbols[i]+'</b><span>'+names[i]+suffix+'</span>';};
  const fmt=t=>new Date(t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
  let lastDetail='';
