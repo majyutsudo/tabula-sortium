@@ -1,0 +1,8 @@
+# TABULA SORTIUM
+
+> A virtual divination table by MAJYUTSUDO for cards, dice and lots. Users interpret their own readings.
+
+## Official documentation
+- [Japanese manual](https://tabula-sortium.pages.dev/manual/)
+- [English quick guide](https://tabula-sortium.pages.dev/manual/en/)
+- [Application](https://tabula-sortium.pages.dev/)
