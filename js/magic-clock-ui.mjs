@@ -8,7 +8,11 @@ if(root){
  root.innerHTML='<button type="button" class="magic-clock-face" aria-label="魔術時計の詳細"><span class="mc-day"></span><span class="mc-hour"></span><span class="mc-moon"></span><span class="mc-track"><i></i></span></button><dialog class="mc-dialog"><form method="dialog"><button class="mc-close">閉じる</button></form><header class="mc-heading"><small>TABULA SORTIUM</small><h2>HOROLOGIUM MAGICUM</h2><p>魔術時計</p></header><section class="mc-now"></section><div class="mc-details"></div><details class="mc-settings"><summary>観測地点の設定</summary><form class="mc-location"><label>緯度 <input name="lat" type="number" min="-90" max="90" step="any" required></label><label>経度（東経＋） <input name="lon" type="number" min="-180" max="180" step="any" required></label><button>設定</button><button type="button" class="mc-geo">現在地を使用</button></form><p class="mc-message"></p></details></dialog>';
  const q=s=>root.querySelector(s),dialog=q('dialog'),form=q('.mc-location');
  function save(lat,lon){locationData={lat,lon};try{localStorage.setItem(key,JSON.stringify(locationData));}catch{}tick();}
- q('.magic-clock-face').onclick=()=>{if(locationData){form.elements.lat.value=locationData.lat;form.elements.lon.value=locationData.lon;}q('.mc-settings').open=!locationData;lastDetail='';dialog.showModal();tick();};
+ const openClock=()=>{if(locationData){form.elements.lat.value=locationData.lat;form.elements.lon.value=locationData.lon;}q('.mc-settings').open=!locationData;lastDetail='';if(!dialog.open)dialog.showModal();tick();};
+ q('.magic-clock-face').onclick=openClock;
+ const shortcut=document.querySelector('.hourglass-secret');
+ shortcut?.addEventListener('click',e=>{e.preventDefault();openClock();});
+ shortcut?.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();openClock();}});
  form.onsubmit=e=>{e.preventDefault();save(Number(form.elements.lat.value),Number(form.elements.lon.value));q('.mc-message').textContent='設定しました。';};
  q('.mc-geo').onclick=()=>{if(!navigator.geolocation){q('.mc-message').textContent='位置情報を利用できません。';return;}navigator.geolocation.getCurrentPosition(p=>{save(p.coords.latitude,p.coords.longitude);form.elements.lat.value=locationData.lat;form.elements.lon.value=locationData.lon;q('.mc-message').textContent='現在地を設定しました。';},()=>{q('.mc-message').textContent='位置情報を取得できません。緯度経度を入力してください。';});};
  const planet=(p,suffix)=>{const i=ORDER.indexOf(p);return '<b>'+symbols[i]+'</b><span>'+names[i]+suffix+'</span>';};
