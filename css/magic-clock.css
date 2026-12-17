@@ -10,3 +10,13 @@
 .mc-dialog::backdrop{background:#0009}.mc-dialog h2{font:20px Georgia,serif;color:#e5d4ae}.mc-dialog button,.mc-dialog input{background:#26372d;color:#e5d4ae;border:1px solid #88734b;padding:6px;font:inherit}.mc-close{float:right}.mc-location{display:grid;gap:8px;clear:both}.mc-location label{display:grid;gap:3px}.mc-details ol{padding-left:28px}.mc-active{color:#ffe0a0;font-weight:bold}.mc-message{min-height:1em}
 @media(max-width:650px){.scene>[data-magic-clock]{top:30%;width:min(300px,85%)}.magic-clock-face{font-size:11px}}
 @media(max-height:480px){.scene>[data-magic-clock]{top:22%;width:260px}.magic-clock-face{padding:4px;font-size:10px}.magic-clock-face b{font-size:18px}}
+
+/* Entrance: quiet inscription rather than a tabletop panel. */
+.scene>[data-magic-clock]{top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:max-content;max-width:65%;}
+.scene .magic-clock-face{background:transparent;border:0;box-shadow:none;padding:3px 6px;display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;color:#c5a77b;font:11px/1.4 Georgia,'Yu Mincho',serif;text-shadow:0 1px 4px #000,0 0 6px #000;}
+.scene .magic-clock-face>span:not(.mc-track){flex-direction:row;gap:4px;flex-wrap:wrap;justify-content:center;}
+.scene .magic-clock-face b{font-size:15px;color:#c5a77b;}
+.scene .mc-hour{border:0;}
+.scene .mc-track{display:none;}
+.scene .magic-clock-face:hover,.scene .magic-clock-face:focus-visible{color:#f1d9aa;}
+@media(max-width:650px){.scene>[data-magic-clock]{max-width:58%;bottom:max(5px,env(safe-area-inset-bottom));}.scene .magic-clock-face{font-size:10px;gap:2px 7px;}}
