@@ -4,5 +4,9 @@
 
 ## Official documentation
 - [Japanese manual](https://tabula-sortium.pages.dev/manual/)
-- [English quick guide](https://tabula-sortium.pages.dev/manual/en/)
+- [English manual](https://tabula-sortium.pages.dev/manual/en/)
 - [Application](https://tabula-sortium.pages.dev/)
+
+## Plain text references
+- [Japanese Markdown](https://tabula-sortium.pages.dev/manual/reference.md)
+- [English Markdown](https://tabula-sortium.pages.dev/manual/en/reference.md)
