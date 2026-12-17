@@ -293,3 +293,7 @@
 .entry-v30 .book-secret:hover .book-hint,.entry-v30 .book-secret:focus-visible .book-hint{opacity:1;}
 .entry-v30 .book-hint rect{fill:#21180f;stroke:#b99a62;stroke-width:1;pointer-events:none;}
 .entry-v30 .book-hint text{fill:#f0d5a2;font:14px Georgia,serif;text-anchor:middle;}
+
+.entry-v30 .cat-secret-map .hourglass-secret > rect{cursor:pointer;fill:transparent;stroke:none;}
+.entry-v30 .hourglass-secret:hover .book-hint,.entry-v30 .hourglass-secret:focus-visible .book-hint{opacity:1;}
+.entry-v30 .hourglass-secret:focus-visible .book-hint rect{stroke:#e7c98e;stroke-width:2;}
