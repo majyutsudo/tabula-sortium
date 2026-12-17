@@ -71,14 +71,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
 <script src="js/tool-workspace.js?v=shared1" defer></script>
 <style>
 .archive-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}.archive-tabs button{min-height:40px;letter-spacing:.08em}.archive-tabs button[aria-selected=true]{background:#3a4238;border-color:#bda36e;color:#ead3a1}.archive-my-actions{display:flex;gap:6px;margin:6px 0}.archive-my-actions button{flex:1;min-width:0}.archive-my-actions #archiveCreatorProfile{flex:0 1 auto}.archive-pack-folder{border-top:1px solid #594e3f;padding:6px 0}.archive-pack-folder summary{cursor:pointer;color:#d7bd89;padding:10px 4px;overflow-wrap:anywhere}.archive-pack-folder .archive-entry{padding-left:8px}.archive-pack-toolbar{justify-content:flex-end;margin:4px 0}.archive-pack-choice{display:flex;align-items:center;gap:8px;min-height:32px;overflow-wrap:anywhere}.archive-pack-choice input{appearance:auto;width:18px;height:18px;flex:none;accent-color:#ac925e}#archiveLibraryTools:not([hidden]){display:grid;gap:8px}#archiveLibraryTools input[type=search]{width:100%;min-width:0}#archiveMyTools[hidden],#archiveLibraryTools[hidden]{display:none!important}.archive-actions button{min-width:0;white-space:normal}
-</style></head><body>
+</style><link rel="stylesheet" href="css/magic-clock.css?v=1"><script type="module" src="js/magic-clock-ui.mjs?v=1"></script></head><body>
 <div id="tableStartup">
  <strong>TABULA SORTIUM</strong>
  <p id="tableStartupStatus" role="status">卓を準備しています…</p>
  <a id="tableStartupRetry" href="" hidden>再読み込み</a>
  <noscript>卓を開くにはJavaScriptを有効にしてください。</noscript>
 </div>
-<div class="shell"><aside><header><a id="tabulaEntranceLink" class="tabula-brand tabula-entrance-link" href="index.html" title="入口へ戻る" aria-label="TABULAの入口へ戻る"><h1>TABULA</h1><div class="tabula-series"><span>SORTIUM</span></div></a><div class="version">THE VIRTUAL DIVINATION TABLE<br>v1.0</div><p class="mini">占術の設計・実験・実行のための仮想卓</p></header>
+<div class="shell"><aside><header><a id="tabulaEntranceLink" class="tabula-brand tabula-entrance-link" href="index.html" title="入口へ戻る" aria-label="TABULAの入口へ戻る"><h1>TABULA</h1><div class="tabula-series"><span>SORTIUM</span></div></a><div class="version">THE VIRTUAL DIVINATION TABLE<br>v1.0</div><p class="mini">占術の設計・実験・実行のための仮想卓</p></header><div data-magic-clock></div>
 <section class="section stack" id="tableManagement"><h2><button type="button" class="section-toggle" aria-expanded="false"><span class="section-heading"><span class="section-title">Ⅰ. 卓の管理</span><span class="section-hint">卓の追加・切り替え・管理</span></span><span class="fold-indicator" aria-hidden="true">▾</span></button></h2>
 <div class="table-workspace-start">
  <div class="deck-setting-heading">現在の卓</div>
