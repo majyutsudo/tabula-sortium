@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tabula-sortium.pages.dev/sitemap.xml
