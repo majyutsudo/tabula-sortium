@@ -1,0 +1,16 @@
+import {test,expect} from '@playwright/test';
+for(const path of ['/manual/','/manual/en/']){
+ test('manual navigation and responsive layout '+path,async({page})=>{
+  await page.goto(path);
+  await expect(page.locator('article h3')).toHaveCount(10);
+  await expect(page.locator('.contents a')).toHaveCount(10);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await page.locator('.contents a[href="#backups"]').click();
+  await expect(page).toHaveURL(/#backups$/);
+  await expect(page.locator('#backups')).toBeInViewport();
+  await expect(page.locator('a.launch')).toHaveAttribute('href','/table');
+  const md=await page.request.get(path+'reference.md');
+  expect(md.ok()).toBeTruthy();
+ });
+}
+test('entrance links to manual',async({page})=>{await page.goto('/');await expect(page.locator('a[href="/manual/"]')).toBeVisible();});
