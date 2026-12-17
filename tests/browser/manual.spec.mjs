@@ -13,4 +13,4 @@ for(const path of ['/manual/','/manual/en/']){
   expect(md.ok()).toBeTruthy();
  });
 }
-test('entrance links to manual',async({page})=>{await page.goto('/');await expect(page.locator('a[href="/manual/"]')).toBeVisible();});
+test('entrance links to manual',async({page})=>{await page.goto('/');const book=page.locator('a.book-secret[href="/manual/"]');await expect(book).toHaveCount(1);await book.locator('rect').first().click();await expect(page).toHaveURL(/\/manual\/$/);});
