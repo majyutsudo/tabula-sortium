@@ -16,4 +16,4 @@ Application version: v1.0. See the version displayed in `table.html`. Package an
 
 ## Public documentation
 
-The Japanese manual is generated from `content/manual.html`. After editing the source, run `node scripts/sync-public-manual.mjs` and commit the resulting `manual/index.html`. Run the same command with `--check` to detect drift. Review the English summary separately.
+The Japanese and English public manuals use `content/manual.html` and `content/manual-en.html` respectively. Review both sources when functionality changes. Run `node scripts/sync-public-manual.mjs` and commit the generated HTML and Markdown in `manual/`. The static test suite checks synchronization. The English translation must be reviewed separately.
