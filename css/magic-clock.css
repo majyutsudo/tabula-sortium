@@ -28,6 +28,6 @@
 .scene .magic-clock-face>.mc-hour{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:6px;row-gap:0;}
 .scene .mc-hour b{font-size:23px;color:#e1c79b;}
 .scene .mc-hour>span:last-child{grid-column:1/-1;font-size:14px;}
-.scene.ritual:not(.clock-revealed)>[data-magic-clock]{opacity:0;visibility:hidden;pointer-events:none;}
+.scene:not(.clock-revealed)>[data-magic-clock]{opacity:0;visibility:hidden;pointer-events:none;}
 @media(max-width:650px){.scene .magic-clock-face{font-size:15px;}.scene .mc-hour>span:last-child{font-size:13px;}}
 @media(prefers-reduced-motion:reduce){.scene>[data-magic-clock]{transition:none;}}
