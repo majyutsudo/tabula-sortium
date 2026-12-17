@@ -284,3 +284,11 @@
 .entry-v30 .cat-secret-map a{pointer-events:none}
 .entry-v30 .cat-secret-map a rect{pointer-events:all;cursor:default}
 .entry-v30 .cat-secret-map a:focus-visible rect{stroke:#cda96e;stroke-width:3}
+
+/* Illustrated manual passage, aligned with the existing cat map. */
+.entry-v30 .cat-secret-map .book-secret > rect{cursor:pointer;transition:fill .25s ease;}
+.entry-v30 .cat-secret-map .book-secret:hover > rect,.entry-v30 .cat-secret-map .book-secret:focus-visible > rect{fill:#e7bb6520;stroke:#d8b477;stroke-width:2;filter:drop-shadow(0 0 9px #e7bb65);}
+.entry-v30 .book-hint{opacity:0;pointer-events:none;transition:opacity .25s ease;}
+.entry-v30 .book-secret:hover .book-hint,.entry-v30 .book-secret:focus-visible .book-hint{opacity:1;}
+.entry-v30 .book-hint rect{fill:#21180f;stroke:#b99a62;stroke-width:1;pointer-events:none;}
+.entry-v30 .book-hint text{fill:#f0d5a2;font:14px Georgia,serif;text-anchor:middle;}
