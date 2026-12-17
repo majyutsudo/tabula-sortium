@@ -14,18 +14,21 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-cjk
       - run: |
           mkdir -p preview
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/manual-server.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4173/manual/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4173/manual/ >/dev/null
           cat > manual-preview.mjs <<'JS'
           import {chromium} from '@playwright/test';
           const browser=await chromium.launch();
           for(const [device,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
-            const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+            const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:device==='mobile',hasTouch:device==='mobile'});
             for(const [lang,path] of [['ja','/manual/'],['en','/manual/en/'],['entrance','/']]){
-              await page.goto('http://127.0.0.1:4173'+path);
+              const response=await page.goto('http://127.0.0.1:4173'+path); if(!response?.ok())throw Error('Failed to load '+path);
               await page.evaluate(()=>document.fonts.ready);
               await page.screenshot({path:'preview/'+device+'-'+lang+'.png',fullPage:lang!=='entrance'});
             }
