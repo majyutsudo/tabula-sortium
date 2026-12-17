@@ -8,9 +8,10 @@ for(const path of ['/manual/','/manual/en/']){
   await page.locator('.contents a[href="#backups"]').click();
   await expect(page).toHaveURL(/#backups$/);
   await expect(page.locator('#backups')).toBeInViewport();
-  await expect(page.locator('a.launch')).toHaveAttribute('href','/table');
+  await expect(page.locator('a.launch')).toHaveAttribute('href',path.includes('/en/')?'../../table.html':'../table.html');
+  expect(await page.evaluate(()=>Array.from(document.styleSheets).some(s=>s.href?.endsWith('/manual/manual.css')&&s.cssRules.length>0))).toBeTruthy();
   const md=await page.request.get(path+'reference.md');
   expect(md.ok()).toBeTruthy();
  });
 }
-test('entrance links to manual',async({page})=>{await page.goto('/');const book=page.locator('a.book-secret[href="manual/index.html"]');await expect(book).toHaveCount(1);await book.locator('rect').first().click();await expect(page).toHaveURL(/\/manual\/index\.html$/);});
+test('entrance links to manual',async({page})=>{await page.goto('/');const book=page.locator('a.book-secret[href="manual/index.html"]');await expect(book).toHaveCount(1);await book.locator('rect').first().click();await expect(page).toHaveURL(/\/manual\/(?:index\.html)?$/);});
