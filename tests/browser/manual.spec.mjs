@@ -4,7 +4,7 @@ for(const path of ['/manual/','/manual/en/']){
   await page.goto(path);
   await expect(page.locator('article h3')).toHaveCount(14);
   await expect(page.locator('.contents a')).toHaveCount(14);
-  await expect(page.locator('article h4')).toHaveCount(38);
+  await expect(page.locator('article h4')).toHaveCount(45);
   await expect(page.locator('.contents a[href="#shuffle"]')).toHaveCount(1);
   await expect(page.locator('.contents a[href="#celestial-time"]')).toHaveCount(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
