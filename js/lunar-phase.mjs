@@ -16,25 +16,34 @@ export function zodiacPosition(longitude){
  const lon=mod(longitude),index=Math.floor(lon/30);
  return {index,degree:lon-index*30,longitude:lon};
 }
-// Entries into tropical signs, first integer UTC millisecond of each crossing.
+// Equal 28-part mansion model; practical tropical adaptation of Agrippa II.33.
+// Compare boundaries using exact multiples of 360/28 rather than rounded arcminutes.
+export function mansionPosition(longitude){
+ const lon=longitude>=0&&longitude<360?longitude:mod(longitude);
+ let index=0;while(index<27&&lon>=(index+1)*360/28)index++;
+ return {index,number:index+1,degree:lon-index*360/28,longitude:lon};
+}
+// Entries into equal sectors, first integer UTC millisecond of each crossing.
 // Interval [start,end); the six-hour steps are shorter than any sign transit.
-export function lunarIngresses(start,end){
+function sectorIngresses(start,end,position,count){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return [];
  const events=[],step=day/4,first=Math.ceil(start),last=Math.ceil(end)-1;
  if(last<first)return events;
- let lo=first-1,from=zodiacPosition(moonLongitude(lo)).index;
+ let lo=first-1,from=position(moonLongitude(lo)).index;
  while(lo<last){
-  const hi=Math.min(last,lo+step),to=zodiacPosition(moonLongitude(hi)).index;
+  const hi=Math.min(last,lo+step),to=position(moonLongitude(hi)).index;
   if(from!==to){
-   const index=(from+1)%12;
+   const index=(from+1)%count;
    let left=lo,right=hi;
-   while(right-left>1){const mid=Math.floor((left+right)/2);if(zodiacPosition(moonLongitude(mid)).index===from)left=mid;else right=mid;}
+   while(right-left>1){const mid=Math.floor((left+right)/2);if(position(moonLongitude(mid)).index===from)left=mid;else right=mid;}
    events.push({index,time:right});
   }
   lo=hi;from=to;
  }
  return events;
 }
+export function lunarIngresses(start,end){return sectorIngresses(start,end,zodiacPosition,12);}
+export function mansionIngresses(start,end){return sectorIngresses(start,end,mansionPosition,28);}
 // Principal geocentric phase crossings, UTC milliseconds; interval [start,end).
 // Sample in six-hour steps, then bisect the unwrapped longitude crossing.
 export function lunarEvents(start,end){
@@ -60,7 +69,7 @@ export function lunarPhase(ms){
  // Locate the most recent wrap from 360 to zero.
  for(let t=ms-day;t>=ms-32*day;t-=day){if(elongation(t)>elongation(t+day)){lo=t;hi=t+day;break;}}
  for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(elongation(mid)>180)lo=mid;else hi=mid;}
- return {angle,zodiac:zodiacPosition(moonLongitude(ms)),age:(ms-hi)/day,illumination:(1-Math.cos(angle*rad))/2,waxing:angle<180};
+ return {angle,zodiac:zodiacPosition(moonLongitude(ms)),mansion:mansionPosition(moonLongitude(ms)),age:(ms-hi)/day,illumination:(1-Math.cos(angle*rad))/2,waxing:angle<180};
 }
 // Shadow is the complement of the illuminated lune. The terminator is
 // a projected ellipse: its horizontal semiaxis is R * |cos(elongation)|.
