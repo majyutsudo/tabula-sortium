@@ -103,6 +103,8 @@
 .mc-mansion-list li small{font-size:15px;color:#d4c39e}
 .mc-mansion-list li div{color:#dcc9a4}
 .mc-sphere-chart{max-width:580px}
+.mc-sphere-mansion-caption{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 12px;color:#e4c995;font-size:16px;line-height:1.5;text-align:center}
+.mc-sphere-mansion-caption>.mc-planet-symbol{width:20px;height:20px;flex:none}
 .mc-sphere-readout{max-width:580px}
 .mc-sphere-body{font-size:16px;grid-template-columns:20px 2em 18px minmax(0,1fr);gap:6px}
 .mc-month-grid button{min-height:76px;grid-template-rows:minmax(0,1fr) 22px 18px}
