@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {elongation,lunarPhase,lunarEvents,moonShadowPath,moonSVG,moonLongitude,zodiacPosition,lunarIngresses} from '../js/lunar-phase.mjs';
+import {elongation,lunarPhase,lunarEvents,moonShadowPath,moonSVG,moonLongitude,zodiacPosition,lunarIngresses,mansionPosition,mansionIngresses} from '../js/lunar-phase.mjs';
 import {planetaryClock} from '../js/planetary-clock.mjs';
 // NAOJ 2026 almanac, JST:
 // https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html
@@ -106,4 +106,24 @@ test('lunar ingress list over one year is chronological and cyclic',()=>{
  for(let i=1;i<events.length;i++){assert.equal(events[i].index,(events[i-1].index+1)%12);assert.ok(events[i].time>events[i-1].time);}
  const split=Date.UTC(2026,6,1);
  assert.deepEqual([...lunarIngresses(start,split),...lunarIngresses(split,end)],events);
+});
+
+import {MANSIONS} from '../js/lunar-mansions.mjs';
+test('28 equal mansion boundaries, names and positions',()=>{
+ assert.equal(MANSIONS.length,28);assert.equal(new Set(MANSIONS.map(m=>m[0])).size,28);
+ for(let i=0;i<28;i++){const boundary=i*360/28;assert.equal(mansionPosition(boundary).number,i+1);assert.equal(mansionPosition(boundary+1e-6).index,i);if(i)assert.equal(mansionPosition(boundary-1e-6).index,i-1);}
+ assert.equal(mansionPosition(360).number,1);assert.equal(mansionPosition(-1).number,28);
+ assert.equal(lunarPhase(Date.parse('2026-12-18T03:00:00Z')).mansion.number,1);
+});
+test('mansion crossing times agree with JPL geocentric longitude samples',()=>{
+ const events=mansionIngresses(Date.parse('2026-12-17T03:00:00Z'),Date.parse('2026-12-20T03:00:00Z'));
+ assert.deepEqual(events.map(e=>e.index),[0,1,2]);
+ const refs=['2026-12-17T14:34:22Z','2026-12-18T14:12:53Z','2026-12-19T13:03:20Z'];
+ for(let i=0;i<events.length;i++){const e=events[i];assert.ok(Math.abs(e.time-Date.parse(refs[i]))<15*60000);assert.equal(mansionPosition(moonLongitude(e.time)).index,e.index);assert.equal(mansionPosition(moonLongitude(e.time-1)).index,(e.index+27)%28);assert.deepEqual(mansionIngresses(e.time,e.time+1),[e]);}
+});
+test('mansion crossings wrap and remain complete over a year',()=>{
+ const start=Date.UTC(2026,0,1),end=Date.UTC(2027,0,1),events=mansionIngresses(start,end);
+ assert.ok(events.length>370&&events.length<380);
+ for(let i=1;i<events.length;i++){assert.equal(events[i].index,(events[i-1].index+1)%28);assert.ok(events[i].time>events[i-1].time);}
+ const split=Date.UTC(2026,6,1);assert.deepEqual([...mansionIngresses(start,split),...mansionIngresses(split,end)],events);
 });
