@@ -186,3 +186,11 @@
 .mc-dignity-ref-row dt{font-size:15px}
 .mc-dignity-ref-row dd{margin:0;color:#dcc9a4;font-size:16px}
 @media(max-width:360px){.mc-dignity-ref-row dl{margin-left:0;gap:6px}}
+
+.mc-body-dignities [data-dignity=term],.mc-body-dignities [data-dignity=face]{color:#c8d8b9}
+.mc-body-degree-rulers{display:block;font-size:14px!important;line-height:1.5;color:#d4c39e;font-weight:normal;white-space:normal;margin-top:3px}
+.mc-dignity-ref-row>strong .mc-zodiac-symbol{width:20px;height:20px}
+.mc-degree-ref-line{display:grid;grid-template-columns:4.1em minmax(0,1fr);gap:5px;margin:5px 0}
+.mc-degree-ref-line>span{color:#c9d7b9;font-size:15px}
+.mc-degree-ref-line>div{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:15px;color:#dcc9a4}
+.mc-degree-ref-line>div>span{white-space:nowrap}
