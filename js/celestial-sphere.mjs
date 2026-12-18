@@ -43,7 +43,7 @@ export function renderCelestialSphere(state,zodiacGlyphs,planetGlyphs){
  }
  for(let i=0;i<28;i++){
   const a=i*360/28;s+=radial(a,151,187,'stroke="'+muted+'" stroke-width=".9"');
-  s+=label(spherePoint(a+180/28,169),i+1,'fill="'+(i===moon.mansion.index?'#ffedb9':'#c7b68f')+'" font-size="12" font-family="Georgia,serif"'+(i===moon.mansion.index?' font-weight="bold"':''));
+  s+=label(spherePoint(a+180/28,169),i+1,'fill="'+(i===moon.mansion.index?'#ffedb9':'#c7b68f')+'" font-size="17" font-family="Georgia,serif"'+(i===moon.mansion.index?' font-weight="bold"':''));
  }
  for(const [,,r] of SPHERE_BODIES)s+=circle(r,'fill="none" stroke="'+muted+'" stroke-opacity=".68" stroke-width=".8"');
  // Fixed reference axes; 0 Aries to the right, longitudes counterclockwise.
@@ -58,6 +58,6 @@ export function renderCelestialSphere(state,zodiacGlyphs,planetGlyphs){
  }
  s+=circle(18,'fill="#14231c" stroke="'+stroke+'" stroke-width="1.1"');
  s+='<circle cx="240" cy="236" r="7.5" fill="none" stroke="'+stroke+'" stroke-width="1"/><path d="M232.5 236h15M240 228.5v15" stroke="'+stroke+'" stroke-width="1"/>';
- s+=label({x:240,y:251},'TERRA','fill="'+gold+'" font-size="7" font-family="Georgia,serif"');
+ s+=label({x:240,y:251},'TERRA','fill="'+gold+'" font-size="9" font-family="Georgia,serif"');
  return s+'</svg>';
 }
