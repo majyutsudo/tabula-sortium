@@ -36,7 +36,7 @@ test('solar events are unique and respect half-open boundaries',()=>{
 test('Western ecclesiastical dates and folk observances remain distinct on shared dates',()=>{
  const rows=specialDaysForYear(2026,'Asia/Tokyo');
  assert.equal(rows.filter(e=>e.category==='religion').length,17);
- assert.equal(rows.filter(e=>e.category==='folklore').length,10);
+ assert.equal(rows.filter(e=>e.category==='folklore').length,19);
  const date=name=>rows.find(e=>e.name===name).date;
  assert.equal(date('復活祭（イースター）'),'2026-04-05');
  assert.equal(date('灰の水曜日'),'2026-02-18');
@@ -54,7 +54,7 @@ test('eight modern sabbats use customary dates or solar crossings without changi
  const solar=specialDaysForYear(2026,'Asia/Tokyo','solar');
  const wheel=rows=>rows.filter(e=>e.category==='sabbat');
  assert.equal(wheel(customary).length,8);assert.equal(wheel(solar).length,8);
- assert.equal(customary.filter(e=>e.category!=='esbat').length,72);assert.equal(solar.filter(e=>e.category!=='esbat').length,72);
+ assert.equal(customary.filter(e=>e.category!=='esbat').length,81);assert.equal(solar.filter(e=>e.category!=='esbat').length,81);
  assert.deepEqual(wheel(customary).map(e=>e.date),['2026-02-01','2026-03-20','2026-05-01','2026-06-21','2026-08-01','2026-09-23','2026-10-31','2026-12-22']);
  assert.deepEqual(wheel(solar).map(e=>e.date),['2026-02-04','2026-03-20','2026-05-05','2026-06-21','2026-08-07','2026-09-23','2026-11-07','2026-12-22']);
  for(const e of wheel(solar)){
@@ -73,4 +73,16 @@ test('esbats reuse every local-year new and full moon without duplicating other 
  assert.equal(rows.filter(e=>e.angle===180).length,13);
  assert.equal(rows.filter(e=>e.angle===0).length,12);
  assert.ok(rows.every(e=>e.kind==='月の祭儀'));
+});
+
+test('social customs include fixed dates, actual Fridays the thirteenth and leap days only when valid',()=>{
+ const rows=specialDaysForYear(2026,'Asia/Tokyo');
+ const date=name=>rows.find(e=>e.name===name).date;
+ assert.equal(date('ヴァレンタインデー'),'2026-02-14');
+ assert.equal(date('ホワイトデー'),'2026-03-14');
+ assert.equal(date('七夕'),'2026-07-07');
+ assert.deepEqual(rows.filter(e=>e.name==='13日の金曜日').map(e=>e.date),['2026-02-13','2026-03-13','2026-11-13']);
+ assert.equal(rows.filter(e=>e.name==='うるう日・婚姻の風習').length,0);
+ assert.equal(specialDaysForYear(2028,'Asia/Tokyo').find(e=>e.name==='うるう日・婚姻の風習').date,'2028-02-29');
+ assert.equal(specialDaysForYear(2100,'Asia/Tokyo').filter(e=>e.name==='うるう日・婚姻の風習').length,0);
 });

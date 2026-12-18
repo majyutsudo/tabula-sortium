@@ -172,6 +172,59 @@ const FOLK=[
   "ビャウィストク工科大学"
  ]
 ];
+// Social customs, auspicious days and recurring popular beliefs.
+const CUSTOMS=[
+ [
+  "01-01",
+  "元日・初詣",
+  "日本・年中行事",
+  "年初の参拝と祈願。お御籤で一年の運勢を占い、願いに応じた御守りなどを受ける習慣がある。",
+  "https://www.japan.travel/en/japan-magazine/1812_newyear/",
+  "日本政府観光局"
+ ],
+ [
+  "01-02",
+  "初夢",
+  "日本・民間伝承",
+  "年初の夢から新年の吉凶を読む習俗。「一富士二鷹三茄子」がよく知られる。初夢とする夜には諸説あり、ここでは正月二日に表示。",
+  "https://intojapanwaraku.com/rock/culture-rock/65931/",
+  "和樂web（日本の年中行事）"
+ ],
+ [
+  "02-14",
+  "ヴァレンタインデー",
+  "欧米・現代風俗と民間伝承",
+  "愛情や友情を伝える日。イギリスには名前を書いた紙を籤で引き、相手を占う習俗が伝わる。スコットランド国境地方には同じ名前が三回出ると結婚の予兆とする伝承もある。恋愛・縁結びを主題とする現代の占術にも関わる。",
+  "https://www.folkengland.org/learning/resources/beginners-guides/48-british-folk-customs-from-plough-monday-to-hocktide/3372-valentines",
+  "English Folk Dance and Song Society"
+ ],
+ [
+  "03-14",
+  "ホワイトデー",
+  "日本・現代風俗",
+  "ヴァレンタインデーへの返礼の贈り物をする日本発祥の習慣。歴史的な魔術祭ではないが、恋愛や関係性を主題に占う機会として掲載。",
+  "https://www.japan.travel/en/us/blog/valentines-day-white-day-in-japan/",
+  "日本政府観光局"
+ ],
+ [
+  "07-07",
+  "七夕",
+  "日本・年中行事",
+  "織姫と彦星の伝説にちなみ、短冊に願いを書いて笹竹に飾る習慣。ここでは新暦七月七日を表示し、月遅れ・旧暦で祝う地域もある。",
+  "https://www.japan.travel/en/sg/story/tanabata-a-wish-upon-a-star/",
+  "日本政府観光局"
+ ],
+ [
+  "12-31",
+  "大晦日・年越しの風習",
+  "各地・民間伝承",
+  "一年の終わりと新年への境目。新年の幸運を願う習俗や、年越しの予兆を読む伝承が世界各地に見られる。",
+  "https://blogs.loc.gov/headlinesandheroes/2021/12/good-luck-in-the-new-year/",
+  "米国議会図書館（歴史新聞資料）"
+ ]
+];
+const LEAP=["02-29","うるう日・婚姻の風習","アイルランド・民間伝承","うるう年には女性から結婚を申し込めるとする伝承があり、二月二十九日に限る習俗も伝わる。歴史的な性別役割に由来する風習であり、現代の規範ではない。","https://blogs.loc.gov/headlinesandheroes/2024/02/leap-day/","米国議会図書館（歴史新聞資料）"];
+const FRIDAY13=['13日の金曜日','欧米・民間伝承','不吉な日とする俗信が知られる一方、確実な起源は特定されていない。魔術や占いに関わる風俗的な節目として掲載。','https://blogs.loc.gov/folklife/2024/12/on-the-possible-origins-of-friday-the-thirteenth-metafolklore-fear-and-fun/','米国議会図書館・American Folklife Center'];
 const DAY=86400000;
 const shift=(date,n)=>new Date(Date.parse(date+'T00:00:00Z')+n*DAY).toISOString().slice(0,10);
 // Gregorian ecclesiastical computus (not the astronomical full moon).
@@ -187,6 +240,9 @@ export function culturalSpecialDays(year){
  const religion=(date,name,description)=>({date,name,description,category:'religion',kind:'西方教会',source:CHURCH,sourceLabel:'英国国教会 Common Worship・教会暦'});
  const rows=FIXED.map(([md,name,desc])=>religion(year+'-'+md,name,desc));
  for(const [offset,name,desc] of MOVABLE)rows.push(religion(shift(easter,offset),name,desc));
- for(const [md,name,kind,description,source,sourceLabel] of FOLK)rows.push({date:year+'-'+md,name,kind,description,source,sourceLabel,category:'folklore'});
+ const addFolk=(date,[name,kind,description,source,sourceLabel])=>rows.push({date,name,kind,description,source,sourceLabel,category:'folklore'});
+ for(const [md,...record] of [...FOLK,...CUSTOMS])addFolk(year+'-'+md,record);
+ if(year%4===0&&(year%100!==0||year%400===0))addFolk(year+'-'+LEAP[0],LEAP.slice(1));
+ for(let month=0;month<12;month++)if(new Date(Date.UTC(year,month,13)).getUTCDay()===5)addFolk(year+'-'+String(month+1).padStart(2,'0')+'-13',FRIDAY13);
  return rows;
 }
