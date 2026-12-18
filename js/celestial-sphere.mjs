@@ -1,6 +1,7 @@
 // SPHAERA CAELESTIS — geocentric ecliptic longitude diagram, not a local sky chart.
 import {sunLongitude,moonLongitude,zodiacPosition,mansionPosition} from './lunar-phase.mjs?v=7';
 import {planetLongitudes} from './planetary-longitude.mjs?v=1';
+import {planetaryClock} from './planetary-clock.mjs';
 const C=240;
 // Traditional geocentric order, from the Earth outward. Radii are schematic.
 export const SPHERE_BODIES=Object.freeze([
@@ -45,8 +46,34 @@ export function degreeRulers(sign,degree){
  if(!Number.isInteger(sign)||sign<0||sign>11||!Number.isFinite(degree)||degree<0||degree>=30)throw new RangeError('Invalid zodiac degree');
  return {term:EGYPTIAN_TERMS[sign].find(t=>degree<t.end),face:CHALDEAN_FACES[sign][Math.floor(degree/10)]};
 }
+// Triplicity groups by zodiac index modulo four: fire, earth, air, water.
+const triplicityTable=rows=>Object.freeze(rows.map(([day,night,participating=null])=>Object.freeze({day,night,participating})));
+export const TRIPLICITY_SYSTEMS=Object.freeze({
+ lilly:triplicityTable([['sun','jupiter'],['venus','moon'],['saturn','mercury'],['mars','mars']]),
+ dorotheus:triplicityTable([['sun','jupiter','saturn'],['venus','moon','mars'],['saturn','mercury','jupiter'],['venus','mars','moon']])
+});
+// Same approximate sunrise/sunset convention as the planetary clock;
+// no guess when an observation site is missing or polar events are unavailable.
+export function solarSect(ms,location){
+ if(!location||!Number.isFinite(location.lat)||!Number.isFinite(location.lon))return null;
+ try{const c=planetaryClock(ms,location.lat,location.lon);return c?(c.current.night?'night':'day'):null;}catch{return null;}
+}
+export function triplicityRulers(sign,sect=null,system='lilly'){
+ const table=TRIPLICITY_SYSTEMS[system];
+ if(!table||!Number.isInteger(sign)||sign<0||sign>11||![null,'day','night'].includes(sect))throw new RangeError('Invalid triplicity parameters');
+ const row=table[sign%4];
+ return {...row,primary:sect?row[sect]:null,secondary:sect&&system==='dorotheus'?row[sect==='day'?'night':'day']:null};
+}
+export function triplicityRank(name,sign,sect=null,system='lilly'){
+ if(!sect)return null;
+ const r=triplicityRulers(sign,sect,system);
+ if(name===r.primary)return 'primary';
+ if(name===r.secondary)return 'secondary';
+ if(name===r.participating)return 'participating';
+ return null;
+}
 export const oppositeSign=i=>(i+6)%12;
-export function planetDignities(name,sign,degree){
+export function planetDignities(name,sign,degree,sect=null,system='lilly'){
  const ref=DIGNITY_REFERENCE[name];if(!ref||!Number.isInteger(sign)||sign<0||sign>11)throw new RangeError('Invalid dignity position');
  const out=[];
  if(ref.domicile.includes(sign))out.push('domicile');
@@ -54,6 +81,7 @@ export function planetDignities(name,sign,degree){
  if(ref.domicile.some(i=>oppositeSign(i)===sign))out.push('detriment');
  if(oppositeSign(ref.exaltation)===sign)out.push('fall');
  if(degree!==undefined){const {term,face}=degreeRulers(sign,degree);if(term.ruler===name)out.push('term');if(face.ruler===name)out.push('face');}
+ if(triplicityRank(name,sign,sect,system)==='primary')out.push('triplicity');
  return out;
 }
 // Geometric major aspects in ecliptic longitude. The uniform orb is a TABULA display setting.
@@ -99,12 +127,12 @@ export function spherePoint(longitude,radius){
  return {x:C+radius*Math.cos(a),y:C-radius*Math.sin(a)};
 }
 function longitudes(ms){return {sun:sunLongitude(ms),moon:moonLongitude(ms),...planetLongitudes(ms)};}
-export function sphereState(ms){
+export function sphereState(ms,sect=null,system='lilly'){
  const positions=longitudes(ms),before=longitudes(ms-3600000),after=longitudes(ms+3600000),state={};
  for(const [name,longitude] of Object.entries(positions)){
   const rate=longitudeRate(before[name],after[name]);
   const zodiac=zodiacPosition(longitude);
-  state[name]={longitude,zodiac,rate,motion:planetMotion(rate),dignities:planetDignities(name,zodiac.index,zodiac.degree),...degreeRulers(zodiac.index,zodiac.degree)};
+  state[name]={longitude,zodiac,rate,motion:planetMotion(rate),dignities:planetDignities(name,zodiac.index,zodiac.degree,sect,system),triplicity:triplicityRulers(zodiac.index,sect,system),triplicityRank:triplicityRank(name,zodiac.index,sect,system),...degreeRulers(zodiac.index,zodiac.degree)};
   if(name==='moon')state[name].mansion=mansionPosition(longitude);
  }
  return state;
