@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {elongation,lunarPhase,lunarEvents,moonShadowPath,moonSVG,moonLongitude,zodiacPosition} from '../js/lunar-phase.mjs';
+import {elongation,lunarPhase,lunarEvents,moonShadowPath,moonSVG,moonLongitude,zodiacPosition,lunarIngresses} from '../js/lunar-phase.mjs';
 import {planetaryClock} from '../js/planetary-clock.mjs';
 // NAOJ 2026 almanac, JST:
 // https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html
@@ -84,4 +84,26 @@ test('December geocentric lunar longitude matches JPL Horizons within 0.4 degree
  assert.ok(Math.abs(diff(lon,expected))<0.4,date+' '+lon);
  assert.equal(lunarPhase(t).zodiac.index,index);
  }
+});
+
+test('lunar ingress timestamps agree with JPL Horizons and wrap Pisces to Aries',()=>{
+ // 10-minute geocentric ecliptic longitude samples (JPL Horizons quantity 31),
+ // linearly interpolated across the 0 and 30 degree boundaries.
+ const events=lunarIngresses(Date.parse('2026-12-17T03:00:00Z'),Date.parse('2026-12-20T03:00:00Z'));
+ assert.deepEqual(events.map(e=>e.index),[0,1]);
+ const refs=['2026-12-17T14:34:22Z','2026-12-19T20:29:42Z'];
+ for(let i=0;i<events.length;i++){
+  const e=events[i];assert.ok(Math.abs(e.time-Date.parse(refs[i]))<15*60000);
+  assert.equal(zodiacPosition(moonLongitude(e.time)).index,e.index);
+  assert.equal(zodiacPosition(moonLongitude(e.time-1)).index,(e.index+11)%12);
+  assert.deepEqual(lunarIngresses(e.time,e.time+1),[e]);
+  assert.deepEqual(lunarIngresses(e.time-1,e.time),[]);
+ }
+});
+test('lunar ingress list over one year is chronological and cyclic',()=>{
+ const start=Date.UTC(2026,0,1),end=Date.UTC(2027,0,1),events=lunarIngresses(start,end);
+ assert.ok(events.length>=159&&events.length<=162);
+ for(let i=1;i<events.length;i++){assert.equal(events[i].index,(events[i-1].index+1)%12);assert.ok(events[i].time>events[i-1].time);}
+ const split=Date.UTC(2026,6,1);
+ assert.deepEqual([...lunarIngresses(start,split),...lunarIngresses(split,end)],events);
 });
