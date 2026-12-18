@@ -76,3 +76,51 @@
 
 /* Seven planetary positions follow classical sphere order. */
 .mc-sphere-readout{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}.mc-sphere-mansion{grid-column:1/-1}.mc-sphere-body{grid-template-columns:20px 2em 18px minmax(0,1fr);gap:5px;font-size:13px}.mc-sphere-body strong{white-space:nowrap}.mc-sphere-body>.mc-planet-symbol{width:20px;height:20px}.mc-sphere-body>.mc-zodiac-symbol{width:18px;height:18px}@media(max-width:540px){.mc-sphere-readout{grid-template-columns:1fr;max-width:260px}.mc-sphere-body{font-size:14px;gap:7px}}
+
+/* Legibility: body text 16px, reference notes 14–15px, generous leading.
+   Only the calendar's tiny grid labels need a compact exception. */
+[data-magic-clock]{font-size:14px}
+.sidebar-magic-clock .magic-clock-face{font-size:14px}
+.scene .mc-hour>span:last-child{font-size:14px}
+.mc-dialog{font-size:16px;line-height:1.6}
+.mc-dialog small{font-size:14px}
+.mc-heading small{font-size:14px;letter-spacing:.16em}
+.mc-zone,.mc-lunar-note,.mc-ingress-note,.mc-sphere-note,.mc-mansion-source{font-size:15px;line-height:1.6;color:#d4c39e}
+.mc-lunar-credit,.mc-mansion-card small{font-size:14px;line-height:1.55;color:#d4c39e}
+.mc-lunar-card small{font-size:15px;line-height:1.55;color:#d4c39e}
+.mc-hours h3,.mc-hours li{font-size:16px}
+.mc-hours li{padding-block:7px}
+.mc-number{font-size:14px;color:#c9b792}
+.mc-phase-event,.mc-ingress-event,.mc-zodiac-line,.mc-sphere-mansion{font-size:16px;line-height:1.5}
+.mc-ingress-sign .mc-zodiac-symbol{width:18px;height:18px}
+.mc-mansion-card h3{font-size:19px}
+.mc-mansion-card h3 span{font-size:15px;line-height:1.5;color:#d4c39e}
+.mc-mansion-name{font-size:16px}
+.mc-mansion-gloss,.mc-mansion-tradition,.mc-mansion-event{font-size:16px;line-height:1.55}
+.mc-mansion-list{font-size:16px;line-height:1.55;padding-left:28px;column-gap:26px}
+.mc-mansion-list li{padding:9px 0}
+.mc-mansion-list li b{font-size:19px;line-height:1.35}
+.mc-mansion-list li small{font-size:15px;color:#d4c39e}
+.mc-mansion-list li div{color:#dcc9a4}
+.mc-sphere-chart{max-width:580px}
+.mc-sphere-readout{max-width:580px}
+.mc-sphere-body{font-size:16px;grid-template-columns:20px 2em 18px minmax(0,1fr);gap:6px}
+.mc-month-grid button{min-height:76px;grid-template-rows:minmax(0,1fr) 22px 18px}
+.mc-month-grid .mc-cell-events{min-height:18px}
+.mc-month-grid .mc-cell-events .mc-phase-label{font-size:14px;line-height:1.15}
+.mc-month-grid .mc-cell-ingress .mc-zodiac-symbol{width:15px;height:15px}
+@media(max-width:620px){.mc-mansion-list{columns:1}.mc-sphere-readout{grid-template-columns:1fr;max-width:320px}}
+@media(max-width:540px){
+ .mc-dialog{font-size:16px}
+ .mc-month-grid button{min-height:92px;grid-template-rows:minmax(0,1fr) 22px 33px;padding-inline:2px}
+ .mc-month-grid button>.mc-cell-events{display:grid;grid-template-rows:16px 16px;gap:1px;justify-items:center;min-height:33px}
+ .mc-cell-events>.mc-phase-label{grid-row:1}.mc-cell-events>.mc-cell-ingress{grid-row:2}
+ .mc-lunar-card{gap:12px;align-items:flex-start}
+ .mc-lunar-card .mc-moon-disc{width:76px;height:76px;margin-top:5px}
+}
+@media(max-width:360px){
+ .mc-dialog{padding-inline:12px}
+ .mc-month-grid{gap:3px}
+ .mc-month-grid .mc-cell-events .mc-phase-label{font-size:13px}
+ .mc-lunar-card{gap:8px}.mc-lunar-card .mc-moon-disc{width:62px;height:62px}
+}
