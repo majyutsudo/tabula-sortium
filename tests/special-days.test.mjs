@@ -1,0 +1,34 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {solarSpecialEvents,specialDaysForYear} from '../js/special-days.mjs';
+import {sunLongitude} from '../js/lunar-phase.mjs';
+test('2026 solar terms agree with NAOJ dates and approximate times within 25 minutes',()=>{
+ const refs=[[285,'01-05T17:23'],[300,'01-20T10:45'],[315,'02-04T05:02'],[330,'02-19T00:52'],[345,'03-05T22:59'],[0,'03-20T23:46'],[15,'04-05T03:40'],[30,'04-20T10:39'],[45,'05-05T20:49'],[60,'05-21T09:37'],[75,'06-06T00:48'],[90,'06-21T17:25'],[105,'07-07T10:57'],[120,'07-23T04:13'],[135,'08-07T20:43'],[150,'08-23T11:19'],[165,'09-07T23:41'],[180,'09-23T09:05'],[195,'10-08T15:29'],[210,'10-23T18:38'],[225,'11-07T18:52'],[240,'11-22T16:23'],[255,'12-07T11:53'],[270,'12-22T05:50']];
+ const rows=specialDaysForYear(2026,'Asia/Tokyo').filter(e=>e.kind==='二十四節気');
+ assert.equal(rows.length,24);
+ for(const [i,[angle,date]] of refs.entries()){
+  assert.equal(rows[i].angle,angle);assert.equal(rows[i].date,'2026-'+date.slice(0,5));
+  assert.ok(Math.abs(rows[i].time-Date.parse('2026-'+date+':00+09:00'))<25*60000,rows[i].name);
+ }
+ assert.deepEqual(rows.filter(e=>e.category==='astronomy').map(e=>e.angle),[0,90,180,270]);
+});
+test('Japanese seasonal dates are calculated from the Japan civil calendar regardless of display timezone',()=>{
+ for(const zone of ['Asia/Tokyo','America/Los_Angeles']){
+  const rows=specialDaysForYear(2026,zone);
+  const date=name=>rows.find(e=>e.name===name).date;
+  assert.equal(date('節分'),'2026-02-03');
+  assert.equal(date('八十八夜'),'2026-05-02');
+  assert.equal(date('二百十日'),'2026-09-01');
+  assert.equal(date('春の彼岸入り'),'2026-03-17');
+  assert.equal(date('秋の彼岸入り'),'2026-09-20');
+  assert.equal(date('夏越の祓'),'2026-06-30');
+  assert.equal(date('年越の祓'),'2026-12-31');
+ }
+});
+test('solar events are unique and respect half-open boundaries',()=>{
+ const out=solarSpecialEvents(Date.UTC(2026,0,1),Date.UTC(2027,0,1));
+ assert.equal(out.length,30);
+ const event=out.find(e=>e.angle===0);assert.ok(Math.abs(((sunLongitude(event.time)-event.angle+540)%360)-180)<1e-6);
+ assert.equal(solarSpecialEvents(event.time,event.time+1000).length,1);
+ assert.equal(solarSpecialEvents(event.time-1000,event.time).length,0);
+});

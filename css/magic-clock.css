@@ -202,3 +202,27 @@
 .mc-sect-status{flex-basis:100%;text-align:center;font-size:15px;color:#d4c39e;margin:0}
 .mc-sect-location{font-size:14px!important;padding:3px 8px!important}
 .mc-body-dignities [data-dignity=triplicity]{color:#c8d8b9}
+
+/* Special days: compact markers do not consume the lunar cell's event row. */
+.mc-month-grid button{position:relative}
+.mc-special-marks{position:absolute;top:5px;right:4px;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
+.mc-special-mark{display:inline-block;width:7px;height:7px;flex:none;box-sizing:border-box;transform:rotate(45deg);vertical-align:middle}
+.mc-special-mark[data-category="astronomy"]{background:#e1bf79;border:1px solid #e1bf79}
+.mc-special-mark[data-category="calendar"]{background:transparent;border:1px solid #a9c2b0}
+.mc-special-legend{display:flex;align-items:center;justify-content:center;gap:7px;color:#d4c39e;font-size:14px;margin:4px 0 9px}
+.mc-special-legend .mc-special-mark[data-category="calendar"]{margin-left:10px}
+.mc-special-section{border-top:1px solid #766342;border-bottom:1px solid #766342;padding:14px 0;margin:14px 0;color:#e4c995}
+.mc-special-section h3{text-align:center;font:19px/1.4 Georgia,serif;letter-spacing:.06em;margin:0 0 10px}
+.mc-special-section h3 span{display:block;font:15px/1.5 system-ui,sans-serif;letter-spacing:0;color:#d4c39e}
+.mc-special-detail{padding:9px 4px;display:grid;grid-template-columns:12px 1fr;align-items:center;gap:4px 7px}
+.mc-special-detail strong{font-size:17px;font-weight:500}
+.mc-special-detail small,.mc-special-detail p{grid-column:2;font-size:14px;color:#d4c39e;margin:0;line-height:1.5}
+.mc-special-empty{font-size:14px;color:#d4c39e;margin:5px 0 12px;text-align:center}
+.mc-special-list h4{font-size:15px;font-weight:500;margin:10px 0 5px;padding-top:8px;border-top:1px solid #76634255}
+.mc-special-section .mc-special-row{width:100%;display:grid;grid-template-columns:46px 10px minmax(0,1fr) auto;align-items:center;gap:7px;text-align:left;padding:8px 5px;background:transparent;border:0;border-bottom:1px solid #76634255;color:inherit;font-size:15px;line-height:1.4;border-radius:0}
+.mc-special-row:hover,.mc-special-row:focus-visible{background:#66563744}
+.mc-special-row time,.mc-special-row small{font-size:14px;color:#d4c39e;white-space:nowrap}
+.mc-special-year{margin:10px 0}.mc-special-year summary{cursor:pointer;font-size:15px;color:#e4c995}
+.mc-special-year-list{max-height:320px;overflow:auto;margin-top:7px}
+.mc-special-note{font-size:14px;color:#d4c39e;line-height:1.55;margin:10px 0 0}.mc-special-note a{color:inherit;text-decoration:underline}
+@media(max-width:420px){.mc-special-marks{top:4px;right:3px}.mc-special-mark{width:6px;height:6px}.mc-special-section .mc-special-row{grid-template-columns:38px 8px minmax(0,1fr) auto;gap:5px}}

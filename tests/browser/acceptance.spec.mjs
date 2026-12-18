@@ -1264,3 +1264,18 @@ test('opening preference survives spread overrides and reload',async({page})=>{
  await page.reload();
  await expect(mode).toHaveValue('bloom');
 });
+
+test('special days appear in calendar and annual navigation selects the date',async({page})=>{
+ await page.locator('.magic-clock-face').click();
+ await page.locator('[data-tab="calendar"]').click();
+ await page.locator('.mc-date').fill('2026-12-22');
+ await page.locator('.mc-date').dispatchEvent('change');
+ // The astronomical instant is December 21 or 22 depending on local timezone.
+ await expect(page.locator('.mc-special-list')).toContainText('冬至');
+ await expect(page.locator('.mc-month-grid .mc-special-day')).not.toHaveCount(0);
+ await page.locator('.mc-special-year summary').click();
+ await page.locator('.mc-special-year-list button[data-special-date="2026-02-03"]').click();
+ await expect(page.locator('.mc-date')).toHaveValue('2026-02-03');
+ await expect(page.locator('.mc-special-selected')).toContainText('節分');
+ await expect(page.locator('.mc-month-grid button[data-date="2026-02-03"] .mc-special-mark[data-category="calendar"]')).toBeVisible();
+});
