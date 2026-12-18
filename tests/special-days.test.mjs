@@ -94,11 +94,17 @@ test('eclipses use local dates including a UTC year boundary',()=>{
  assert.equal(specialDaysForYear(2029,'Asia/Tokyo').find(e=>e.time===Date.parse('2028-12-31T16:52:00Z')).date,'2029-01-01');
  assert.equal(specialDaysForYear(2032,'Asia/Tokyo').filter(e=>e.kind==='日食・月食').length,0);
 });
-test('Deipnon date proxy matches new moon without attributing an exact ritual time',()=>{
- const rows=specialDaysForYear(2026,'Asia/Tokyo');
- assert.deepEqual(rows.filter(e=>e.name.startsWith('ヘカテ')).map(e=>e.date),rows.filter(e=>e.category==='esbat'&&e.angle===0).map(e=>e.date));
- assert.ok(rows.filter(e=>e.category==='deity').every(e=>e.source&&!e.time));
- assert.equal(rows.find(e=>e.name.startsWith('サトゥルナリア')).date,'2026-12-17');
+test('deity festivals are fixed references and independent of new moons and time zone',()=>{
+ const expected=['02-15','04-01','04-28','05-15','06-09','08-13','12-17'].map(d=>'2026-'+d);
+ for(const zone of ['Asia/Tokyo','America/Los_Angeles']){
+  const rows=specialDaysForYear(2026,zone);
+  const deities=rows.filter(e=>e.category==='deity');
+  assert.deepEqual(deities.map(e=>e.date),expected);
+  assert.ok(deities.every(e=>e.source&&!e.time));
+  assert.ok(!rows.some(e=>e.name.includes('デイプノン')));
+  assert.equal(deities.find(e=>e.name.includes('ウェヌス祭')).date,'2026-04-01');
+  assert.equal(deities.find(e=>e.name.includes('メルクリウス祭')).date,'2026-05-15');
+ }
 });
 test('planetary stations alternate and include retrograde period references',()=>{
  const rows=specialDaysForYear(2026,'Asia/Tokyo').filter(e=>e.kind==='惑星の留・逆行');
