@@ -226,3 +226,5 @@
 .mc-special-year-list{max-height:320px;overflow:auto;margin-top:7px}
 .mc-special-note{font-size:14px;color:#d4c39e;line-height:1.55;margin:10px 0 0}.mc-special-note a{color:inherit;text-decoration:underline}
 @media(max-width:420px){.mc-special-marks{top:4px;right:3px}.mc-special-mark{width:6px;height:6px}.mc-special-section .mc-special-row{grid-template-columns:38px 8px minmax(0,1fr) auto;gap:5px}}
+
+.mc-special-sources{margin-top:8px}.mc-special-sources summary{cursor:pointer;color:#d4c39e;font-size:14px}.mc-special-sources .mc-special-note{margin-top:6px}
