@@ -296,3 +296,10 @@
 .scene .magic-clock-face>.mc-today-special{display:block;font-size:12px;margin:3px auto 0}
 .mc-dialog .mc-clock-special{display:block;max-width:100%;margin:8px auto 10px;padding:4px 10px;border:1px solid #76634266;background:transparent;color:#e4c995;text-align:center;line-height:1.45;font-size:14px;overflow-wrap:anywhere;cursor:pointer}
 .mc-dialog .mc-clock-special:hover,.mc-dialog .mc-clock-special:focus-visible{border-color:#b99b62}
+
+/* Calendar controls and its legend belong together; calculation notes are in the source disclosure. */
+.mc-calendar>.mc-special-legend{margin:10px 0 6px;gap:5px}
+.mc-calendar>.mc-calendar-grid-note{margin:6px 0 10px;text-align:center;font-size:14px;line-height:1.5}
+.mc-calendar>.mc-calendar-date-controls{margin:12px 0 14px;gap:7px}
+.mc-calendar-date-controls .mc-calendar-hours{margin:0;display:inline-block;white-space:nowrap}
+@media(max-width:480px){.mc-calendar>.mc-calendar-date-controls{gap:5px}.mc-calendar-date-controls label{gap:5px}.mc-calendar>.mc-calendar-grid-note{font-size:14px}}
