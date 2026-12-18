@@ -158,3 +158,10 @@
 .mc-aspect-row strong{font-weight:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mc-aspect-values{grid-column:1/-1;font-size:15px;color:#d4c39e;font-variant-numeric:tabular-nums}
 .mc-aspect-note,.mc-aspect-empty{font-size:15px;color:#d4c39e;line-height:1.6;margin:8px 0}
+
+/* Motion: readable status labels without relying on colour alone. */
+.mc-body-motion{display:block;font-size:14px!important;font-weight:normal;line-height:1.4;color:#d4c39e;white-space:nowrap}
+.mc-body-motion[data-motion=retrograde],.mc-aspect-motion[data-motion=separating]{color:#f3baaa}
+.mc-body-motion[data-motion=stationary],.mc-aspect-motion[data-motion=exact]{color:#ffe0a0}
+.mc-aspect-motion[data-motion=applying]{color:#c2d8ae}
+.mc-aspect-motion{display:inline-block;border:1px solid #76634288;padding:0 5px;margin-left:4px;white-space:nowrap}
