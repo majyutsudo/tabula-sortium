@@ -165,3 +165,24 @@
 .mc-body-motion[data-motion=stationary],.mc-aspect-motion[data-motion=exact]{color:#ffe0a0}
 .mc-aspect-motion[data-motion=applying]{color:#c2d8ae}
 .mc-aspect-motion{display:inline-block;border:1px solid #76634288;padding:0 5px;margin-left:4px;white-space:nowrap}
+
+/* DIGNITATES: four independent sign conditions; no numeric strength score. */
+.mc-planet-section{max-width:580px;margin:14px auto}
+.mc-planet-section h3{font:19px Georgia,serif;text-align:center;color:#e4c995;letter-spacing:.06em;margin:0 0 8px}
+.mc-planet-section h3 span{display:block;font:15px/1.5 system-ui,sans-serif;letter-spacing:0;color:#d4c39e}
+.mc-body-dignities{display:flex;flex-wrap:wrap;gap:3px 5px;margin-top:3px;font-size:14px;line-height:1.45;white-space:normal}
+.mc-body-dignities>span:not(.mc-dignity-none){border:1px solid currentColor;padding:0 4px;white-space:nowrap}
+.mc-dignity-none{color:#d4c39e}
+.mc-planet-section [data-dignity=domicile],.mc-planet-section [data-dignity=exaltation]{color:#f7db95}
+.mc-planet-section [data-dignity=detriment],.mc-planet-section [data-dignity=fall]{color:#e3a193}
+.mc-dignity-note{font-size:15px;line-height:1.6;color:#d4c39e;margin:8px 0}
+.mc-dignity-reference{border-top:1px solid #766342;padding-top:10px;margin-top:14px}
+.mc-dignity-reference summary{color:#e4c995;cursor:pointer}
+.mc-dignity-note a{color:inherit;text-decoration:underline}
+.mc-dignity-ref-row{border-bottom:1px solid #76634255;padding:8px 0}
+.mc-dignity-ref-row>strong{display:flex;align-items:center;gap:6px;color:#e4c995;font-weight:normal}
+.mc-dignity-ref-row>strong .mc-planet-symbol{width:20px;height:20px}
+.mc-dignity-ref-row dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:5px 0 0 26px}
+.mc-dignity-ref-row dt{font-size:15px}
+.mc-dignity-ref-row dd{margin:0;color:#dcc9a4;font-size:16px}
+@media(max-width:360px){.mc-dignity-ref-row dl{margin-left:0;gap:6px}}
