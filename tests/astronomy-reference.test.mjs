@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {elongation,lunarPhase,lunarEvents,moonShadowPath,moonSVG} from '../js/lunar-phase.mjs';
+import {elongation,lunarPhase,lunarEvents,moonShadowPath,moonSVG,moonLongitude,zodiacPosition} from '../js/lunar-phase.mjs';
 import {planetaryClock} from '../js/planetary-clock.mjs';
 // NAOJ 2026 almanac, JST:
 // https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html
@@ -65,4 +65,23 @@ test('lunar shadow has correct new/full and quarter geometry',()=>{
  assert.match(moonShadowPath(270),/A48 48 0 0 1 50 98 A0\.001 48/);
  assert.match(moonSVG({angle:90}),/fill-opacity="\.94"/);
  for(let angle=0;angle<360;angle++)assert.doesNotMatch(moonShadowPath(angle),/NaN|Infinity/);
+});
+
+test('tropical zodiac divides the ecliptic into twelve 30-degree signs',()=>{
+ for(let i=0;i<12;i++){assert.deepEqual(zodiacPosition(i*30),{index:i,degree:0,longitude:i*30});}
+ assert.equal(zodiacPosition(359.99).index,11);
+ assert.equal(zodiacPosition(360).index,0);
+ assert.equal(zodiacPosition(-1).index,11);
+});
+test('December geocentric lunar longitude matches JPL Horizons within 0.4 degrees',()=>{
+ // JPL Horizons: Moon (301), geocenter (500@399), observer ecliptic longitude of date (31).
+ for(const [date,expected,index] of [
+ ['2026-12-17T03:00:00Z',353.8563635,11],
+ ['2026-12-18T03:00:00Z',6.7041630,0],
+ ['2026-12-19T03:00:00Z',19.9985863,0],
+ ['2026-12-20T03:00:00Z',33.7876253,1]
+ ]){const t=Date.parse(date),lon=moonLongitude(t);
+ assert.ok(Math.abs(diff(lon,expected))<0.4,date+' '+lon);
+ assert.equal(lunarPhase(t).zodiac.index,index);
+ }
 });
