@@ -6,6 +6,23 @@ const C=240;
 export const SPHERE_BODIES=Object.freeze([
  ['moon',6,32,'#ddd8c7'],['mercury',5,50,'#b4c8d0'],['venus',4,68,'#a7c8a4'],['sun',3,86,'#e4c995'],['mars',2,104,'#d99a82'],['jupiter',1,122,'#a5b9db'],['saturn',0,140,'#b6b3b0']
 ].map(Object.freeze));
+// Geometric major aspects in ecliptic longitude. The uniform orb is a TABULA display setting.
+export const ASPECTS=Object.freeze([
+ [0,'合','#e7cc92',''],[60,'六分','#8fbdc0','3 3'],[90,'四分','#d69a8a',''],[120,'三分','#a9c8a0',''],[180,'衝','#d69a8a','6 4']
+].map(Object.freeze));
+export function sphereAspects(state,orb=5){
+ if(!Number.isFinite(orb)||orb<0||orb>15)throw new RangeError('Invalid aspect orb');
+ const out=[];
+ for(let i=0;i<SPHERE_BODIES.length;i++)for(let j=i+1;j<SPHERE_BODIES.length;j++){
+  const a=SPHERE_BODIES[i][0],b=SPHERE_BODIES[j][0];
+  const separation=Math.abs(((state[b].longitude-state[a].longitude+540)%360+360)%360-180);
+  for(const [angle,name,color,dash] of ASPECTS){
+   const deviation=Math.abs(separation-angle);
+   if(deviation<=orb)out.push({a,b,angle,name,color,dash,separation,deviation});
+  }
+ }
+ return out.sort((a,b)=>a.deviation-b.deviation);
+}
 export function spherePoint(longitude,radius){
  const a=longitude*Math.PI/180;
  return {x:C+radius*Math.cos(a),y:C-radius*Math.sin(a)};
@@ -28,7 +45,7 @@ function glyph(markup,p,size,attrs=''){
  return '<g transform="translate('+xy(p)+') scale('+size/32+') translate(-16 -16)" '+attrs+'>'+markup+'</g>';
 }
 const label=(p,txt,attrs='')=>'<text x="'+n(p.x)+'" y="'+n(p.y)+'" text-anchor="middle" dominant-baseline="central" '+attrs+'>'+txt+'</text>';
-export function renderCelestialSphere(state,zodiacGlyphs,planetGlyphs){
+export function renderCelestialSphere(state,zodiacGlyphs,planetGlyphs,aspects=[]){
  const {sun,moon}=state;
  const stroke='#b89a62',muted='#766342',gold='#e4c995',silver='#ddd8c7';
  let s='<svg class="mc-sphere-svg" viewBox="0 0 480 480" role="img" aria-label="七惑星の黄道十二宮・月の二十八宿における位置。春分点を右、黄経を反時計回りに表示。" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="480" height="480" rx="4" fill="#0e1d17"/>';
@@ -49,6 +66,19 @@ export function renderCelestialSphere(state,zodiacGlyphs,planetGlyphs){
  // Fixed reference axes; 0 Aries to the right, longitudes counterclockwise.
  for(let i=0;i<4;i++)s+=radial(i*90,18,151,'stroke="'+muted+'" stroke-opacity=".4" stroke-dasharray="2 5"');
  s+=radial(0,151,224,'stroke="#ede0ad" stroke-width="1.5"');
+ // Aspect chords use a single projected radius, not the unequal schematic planetary orbits.
+ if(aspects.length){
+  s+='<g class="mc-aspect-lines" fill="none" stroke-linecap="round">';
+  for(const a of aspects){
+   const p=spherePoint(state[a.a].longitude,144),q=spherePoint(state[a.b].longitude,144);
+   s+='<g data-aspect="'+a.angle+'" stroke="'+a.color+'" stroke-opacity=".85"><title>'+a.a+' / '+a.b+' — '+a.angle+'° (orb '+a.deviation.toFixed(1)+'°)</title>';
+   s+='<path d="M'+xy(p)+' L'+xy(q)+'" stroke-width="1.6"'+(a.dash?' stroke-dasharray="'+a.dash+'"':'')+'/>';
+   if(a.angle===0){const x=(p.x+q.x)/2,y=(p.y+q.y)/2;s+='<circle cx="'+n(x)+'" cy="'+n(y)+'" r="4" stroke-width="1.5"/>';}
+   else for(const v of [p,q])s+='<circle cx="'+n(v.x)+'" cy="'+n(v.y)+'" r="1.7" fill="'+a.color+'" stroke="none"/>';
+   s+='</g>';
+  }
+  s+='</g>';
+ }
  // Render the pointers as a separate layer so no pointer cuts through another glyph.
  for(const [name,,r,color] of SPHERE_BODIES)s+=radial(state[name].longitude,r+9,151,'stroke="'+color+'" stroke-width=".85" stroke-opacity=".52"');
  for(const [name,index,r,color] of SPHERE_BODIES){
