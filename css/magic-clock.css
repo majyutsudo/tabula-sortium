@@ -265,3 +265,25 @@
 .mc-esbat-phases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;color:#e4c995}
 .mc-esbat-phases div{border-top:1px solid #76634255;padding:5px 0}
 .mc-esbat-phases dt{font-size:15px}.mc-esbat-phases dd{margin:2px 0 0;font-size:14px;color:#d4c39e}
+
+.mc-special-mark[data-category="private"]{transform:none;border-radius:2px;background:#8bb5db;border:1px solid #8bb5db}
+.mc-special-mark[data-category="private"][data-color="gold"]{background:#e1bf79;border-color:#e1bf79}
+.mc-special-mark[data-category="private"][data-color="green"]{background:#a9c2b0;border-color:#a9c2b0}
+.mc-special-mark[data-category="private"][data-color="red"]{background:#cf8b81;border-color:#cf8b81}
+.mc-special-mark[data-category="private"][data-color="violet"]{background:#c4acd3;border-color:#c4acd3}
+.mc-special-mark[data-category="private"][data-color="white"]{background:#e8e2d4;border-color:#e8e2d4}
+.mc-private-days{margin:0 0 14px;border-bottom:1px solid #76634255;padding-bottom:9px}
+.mc-private-days>summary{cursor:pointer;color:#e4c995;font-size:15px}
+.mc-private-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.mc-private-toolbar button,.mc-private-entry button,.mc-private-detail-edit{font-size:14px}
+.mc-private-form{display:grid;gap:9px;border:1px solid #76634277;padding:10px;margin:10px 0}
+.mc-private-form label{display:grid;gap:3px;font-size:14px}
+.mc-private-form input,.mc-private-form textarea,.mc-private-form select{box-sizing:border-box;width:100%;min-width:0;background:#26372d;color:#e5d4ae;border:1px solid #88734b;padding:6px;font:inherit}
+.mc-private-form textarea{resize:vertical}
+.mc-private-entry{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:7px;align-items:center;padding:7px 2px;border-bottom:1px solid #76634255}
+.mc-private-entry strong{font-size:15px;font-weight:500;overflow-wrap:anywhere}
+.mc-private-entry small{display:block;font-size:13px;color:#d4c39e;overflow-wrap:anywhere}
+.mc-private-message{font-size:14px;color:#e4c995;margin:5px 0;overflow-wrap:anywhere}
+.mc-special-detail strong,.mc-special-detail p,.mc-special-row span{overflow-wrap:anywhere}
+.mc-special-detail p{white-space:pre-wrap}.mc-private-notes{opacity:.86}
+.mc-private-detail-edit{grid-column:2;justify-self:start}

@@ -1336,3 +1336,36 @@ test('esbats share the witchcraft category and can use full-moon or new-moon dis
  await page.locator('[data-special-category="sabbat"]').click();
  await expect(page.locator('.mc-special-selected')).not.toContainText('新月のエスバト');
 });
+
+test('private special days save, recur, display literal text and persist after reload',async({page})=>{
+ await page.locator('.magic-clock-face').click();
+ await page.locator('[data-tab="calendar"]').click();
+ await page.locator('.mc-date').fill('2026-07-15');
+ await page.locator('.mc-date').dispatchEvent('change');
+ await page.locator('.mc-private-days>summary').click();
+ await page.locator('.mc-private-new').click();
+ const form=page.locator('.mc-private-form');
+ await form.locator('[name="name"]').fill('<祭日> & 記念');
+ await form.locator('[name="repeat"]').selectOption('yearly');
+ await form.locator('[name="color"]').selectOption('red');
+ await form.locator('[name="description"]').fill('伝承のメモ');
+ await form.locator('[name="notes"]').fill('備考');
+ await form.locator('.mc-private-save').click();
+ await expect(page.locator('.mc-private-message')).toContainText('保存しました');
+ await expect(page.locator('.mc-special-selected')).toContainText('<祭日> & 記念');
+ await expect(page.locator('.mc-month-grid button[data-date="2026-07-15"] .mc-special-mark[data-category="private"][data-color="red"]')).toBeVisible();
+ await page.reload();
+ await page.locator('.magic-clock-face').click();
+ await page.locator('[data-tab="calendar"]').click();
+ await page.locator('.mc-date').fill('2027-07-15');
+ await page.locator('.mc-date').dispatchEvent('change');
+ await expect(page.locator('.mc-special-selected')).toContainText('<祭日> & 記念');
+ await page.locator('.mc-private-detail-edit').click();
+ await expect(page.locator('.mc-private-form [name="date"]')).toHaveValue('2026-07-15');
+ await page.locator('.mc-private-form [name="name"]').fill('改訂した祭日');
+ await page.locator('.mc-private-save').click();
+ await expect(page.locator('.mc-special-selected')).toContainText('改訂した祭日');
+ page.once('dialog',d=>d.accept());
+ await page.locator('[data-private-remove]').click();
+ await expect(page.locator('.mc-special-selected')).not.toContainText('改訂した祭日');
+});
