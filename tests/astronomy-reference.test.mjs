@@ -187,3 +187,47 @@ test('aspect chords use equal projected radii and can be hidden without changing
  const [,x,y]=svg.match(/data-aspect="[^"]+"[^>]*><title>[^<]*<\/title><path d="M([\d.]+) ([\d.]+)/);
  assert.ok(Math.abs(Math.hypot(Number(x)-240,Number(y)-240)-144)<.002);
 });
+
+import {longitudeRate,planetMotion,aspectMotion} from '../js/celestial-sphere.mjs';
+test('longitude rate handles wraparound and classifies motion including near station',()=>{
+ assert.ok(Math.abs(longitudeRate(359.9,0.1)-2.4)<1e-8);
+ assert.ok(Math.abs(longitudeRate(0.1,359.9)+2.4)<1e-8);
+ assert.equal(planetMotion(0.02),'direct');
+ assert.equal(planetMotion(-0.02),'retrograde');
+ assert.equal(planetMotion(-0.005),'stationary');
+ assert.equal(planetMotion(0.01),'stationary');
+});
+test('aspect motion follows both directed branches and conjunction/opposition wraparound',()=>{
+ const motion=(a,b,angle,va=0,vb=1)=>aspectMotion({longitude:a,rate:va},{longitude:b,rate:vb},angle);
+ assert.equal(motion(0,59,60),'applying');
+ assert.equal(motion(0,61,60),'separating');
+ assert.equal(motion(0,299,60),'applying');
+ assert.equal(motion(0,301,60),'separating');
+ assert.equal(motion(359,0,0,1,0),'applying');
+ assert.equal(motion(359,0,0),'separating');
+ assert.equal(motion(0,179,180),'applying');
+ assert.equal(motion(0,181,180),'separating');
+ assert.equal(motion(0,180.005,180),'exact');
+ assert.equal(motion(0,119,120,.001,.002),'indeterminate');
+ assert.equal(motion(10,8,0,0,-1),'separating');
+});
+test('computed motion agrees with nearby longitude and aspect changes; retrograde marker is drawn',()=>{
+ const t=Date.parse('2026-03-01T11:00:00Z'),s=sphereState(t),later=sphereState(t+60000);
+ assert.equal(s.mercury.motion,'retrograde');
+ assert.equal(s.sun.motion,'direct');
+ for(const [name] of SPHERE_BODIES){
+  assert.ok(Number.isFinite(s[name].rate));
+  assert.ok(Math.abs(diff(later[name].longitude,s[name].longitude)*1440-s[name].rate)<.015);
+ }
+ const next=sphereAspects(later,8);
+ for(const a of sphereAspects(s,5)){
+  const n=next.find(b=>a.a===b.a&&a.b===b.b&&a.angle===b.angle);
+  assert.ok(n);
+  if(a.motion==='applying')assert.ok(n.deviation<a.deviation);
+  if(a.motion==='separating')assert.ok(n.deviation>a.deviation);
+ }
+ const svg=renderCelestialSphere(s,Array(12).fill('<path d="M0 0"/>'),Array(7).fill('<path d="M0 0"/>'));
+ assert.match(svg,/data-motion="retrograde" data-motion-for="mercury"/);
+ assert.doesNotMatch(svg,/data-motion-for="sun"/);
+ assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
+});
