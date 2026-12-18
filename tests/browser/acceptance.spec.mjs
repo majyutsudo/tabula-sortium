@@ -1274,7 +1274,8 @@ test('special days appear in calendar and annual navigation selects the date',as
  await expect(page.locator('.mc-special-list')).toContainText('冬至');
  await expect(page.locator('.mc-month-grid .mc-special-day')).not.toHaveCount(0);
  await page.locator('.mc-special-year summary').click();
- await page.locator('.mc-special-year-list button[data-special-date="2026-02-03"]').click();
+ // More than one event may share a calendar date (e.g. Setsubun and Risshun in UTC).
+ await page.locator('.mc-special-year-list button[data-special-date="2026-02-03"]').filter({hasText:'節分'}).click();
  await expect(page.locator('.mc-date')).toHaveValue('2026-02-03');
  await expect(page.locator('.mc-special-selected')).toContainText('節分');
  await expect(page.locator('.mc-month-grid button[data-date="2026-02-03"] .mc-special-mark[data-category="calendar"]')).toBeVisible();
