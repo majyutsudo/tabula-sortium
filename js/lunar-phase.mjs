@@ -9,6 +9,7 @@ function longitudes(ms){
  const moon=L+6.289*sin(A)+1.274*sin(2*D-A)+0.658*sin(2*D)+0.214*sin(2*A)-0.186*sin(M)-0.114*sin(2*F)+0.059*sin(2*D-2*A)+0.057*sin(2*D-M-A)+0.053*sin(2*D+A);
  return {moon:mod(moon),sun:mod(sun)};
 }
+export function sunLongitude(ms){return longitudes(ms).sun;}
 export function moonLongitude(ms){return longitudes(ms).moon;}
 export function elongation(ms){const {moon,sun}=longitudes(ms);return mod(moon-sun);}
 // Tropical zodiac: 0 degrees at the vernal equinox, twelve equal 30-degree sectors.
