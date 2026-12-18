@@ -1,4 +1,4 @@
-import {lunarPhase,moonSVG,lunarEvents} from './lunar-phase.mjs?v=2';
+import {lunarPhase,moonSVG,lunarEvents} from './lunar-phase.mjs?v=3';
 import {planetaryClock,ORDER} from './planetary-clock.mjs';
 const names=['土星','木星','火星','太陽','金星','水星','月'];
 // Seven traditional planetary glyphs: same optical box, stroke, and center.
@@ -24,7 +24,7 @@ if(root){
  const phaseTime=t=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
  const eventLabel=e=>phaseName[e.angle]+' '+phaseTime(e.time);
  let nextPhase=null,monthEvents=[],monthKey='';
- function lunarCard(p,events=[],next=null){return '<div class="mc-lunar-card">'+moonSVG(p)+'<div><strong>LUNA</strong><div>月齢 '+p.age.toFixed(1)+' · 照明率 約'+Math.round(p.illumination*100)+'%</div><small>'+(p.waxing?'満ちゆく月':'欠けゆく月')+' · 近似計算</small>'+events.map(e=>'<div class="mc-phase-event">'+eventLabel(e)+'</div>').join('')+(next?'<div class="mc-phase-event">次の月相：'+eventLabel(next)+'</div>':'')+'</div></div>';}
+ function lunarCard(p,events=[],next=null){return '<div class="mc-lunar-card">'+moonSVG(p)+'<div><strong>LUNA</strong><div>月齢 '+p.age.toFixed(1)+' · 照明率 約'+Math.round(p.illumination*100)+'%</div><small>'+(p.waxing?'満ちゆく月':'欠けゆく月')+' · 近似計算</small>'+events.map(e=>'<div class="mc-phase-event">'+eventLabel(e)+'</div>').join('')+(next?'<div class="mc-phase-event">次の月相：'+eventLabel(next)+'</div>':'')+'<div class="mc-lunar-credit">月面：NASA SVS · 北半球向き（模式）</div></div></div>';}
  function dateInstant(y,m,d){return new Date(y,m-1,d,12).getTime();}
  function todayDate(){return civilDate(Date.now());}
  function eventsForMonth(y,m){
