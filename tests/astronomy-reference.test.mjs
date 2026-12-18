@@ -127,3 +127,17 @@ test('mansion crossings wrap and remain complete over a year',()=>{
  for(let i=1;i<events.length;i++){assert.equal(events[i].index,(events[i-1].index+1)%28);assert.ok(events[i].time>events[i-1].time);}
  const split=Date.UTC(2026,6,1);assert.deepEqual([...mansionIngresses(start,split),...mansionIngresses(split,end)],events);
 });
+
+import {spherePoint,sphereState,renderCelestialSphere} from '../js/celestial-sphere.mjs';
+test('celestial sphere uses counterclockwise longitude with spring equinox at right',()=>{
+ const near=(p,x,y)=>{assert.ok(Math.abs(p.x-x)<1e-9);assert.ok(Math.abs(p.y-y)<1e-9);};
+ near(spherePoint(0,100),340,240);near(spherePoint(90,100),240,140);near(spherePoint(180,100),140,240);near(spherePoint(270,100),240,340);
+});
+test('celestial diagram shares lunar zodiac, mansion and phase data',()=>{
+ const t=Date.parse('2026-12-18T03:00:00Z'),s=sphereState(t),p=lunarPhase(t);
+ assert.deepEqual(s.moon.zodiac,p.zodiac);assert.deepEqual(s.moon.mansion,p.mansion);
+ assert.ok(Math.abs(diff(s.moon.longitude-s.sun.longitude,p.angle))<1e-9);
+ assert.notEqual(sphereState(t+86400000).moon.longitude,s.moon.longitude);
+ const svg=renderCelestialSphere(s,Array(12).fill('<path d="M0 0"/>'),Array(7).fill('<path d="M0 0"/>'));
+ assert.match(svg,/TERRA/);assert.match(svg,/>28<\/text>/);assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
+});
