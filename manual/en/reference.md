@@ -302,7 +302,7 @@ See the current ruler, remaining time, next ruler and the list of daytime and ni
 
 Consult the lunar phase, lunar age, illumination, zodiac position, sign ingresses and lunar mansions. The monthly calendar marks principal lunar phases and sign ingresses. Select a date to read more details. Lunar illustrations for dates other than today are approximate noon displays. The planetary-hours command opens the timetable for the selected date.
 
-The names and traditions of the 28 lunar mansions follow Agrippa's Three Books of Occult Philosophy, Book II, chapter 33. TABULA divides the zodiac into 28 equal parts from the vernal equinox. This differs from schemes based on fixed stars and from East Asian lunar mansions. Detailed mansion names, traditions and transition times are available in the calendar.
+The 28 lunar mansions used here are those transmitted in Western magical literature, distinct from the East Asian lunar mansion system used in China, Japan and elsewhere. Their names and traditions follow Agrippa's Three Books of Occult Philosophy, Book II, chapter 33. TABULA divides the ecliptic into 28 equal parts from the vernal equinox, a computational model distinct from fixed-star-based schemes. Detailed mansion names, traditions and transition times are available in the calendar.
 
 ### SPHAERA CAELESTIS — Celestial sphere
 
