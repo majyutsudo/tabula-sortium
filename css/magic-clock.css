@@ -228,3 +228,14 @@
 @media(max-width:420px){.mc-special-marks{top:4px;right:3px}.mc-special-mark{width:6px;height:6px}.mc-special-section .mc-special-row{grid-template-columns:38px 8px minmax(0,1fr) auto;gap:5px}}
 
 .mc-special-sources{margin-top:8px}.mc-special-sources summary{cursor:pointer;color:#d4c39e;font-size:14px}.mc-special-sources .mc-special-note{margin-top:6px}
+
+/* Different shapes as well as colors distinguish the four categories. */
+.mc-special-mark[data-category="religion"]{transform:none;background:#d4cdc1;border:1px solid #d4cdc1}
+.mc-special-mark[data-category="folklore"]{transform:none;border-radius:50%;background:#c4acd3;border:1px solid #c4acd3}
+.mc-special-legend{flex-wrap:wrap;gap:5px}
+.mc-special-legend button{display:inline-flex;align-items:center;gap:6px;padding:3px 7px;font-size:13px;border:1px solid #76634266;background:#26372d;color:#d4c39e;white-space:nowrap}
+.mc-special-legend button[aria-pressed="false"]{opacity:.48;background:transparent}
+.mc-special-legend .mc-special-mark[data-category="calendar"]{margin-left:0}
+.mc-special-event-source{grid-column:2;color:#d4c39e;font-size:14px}
+.mc-special-event-source summary{cursor:pointer}
+.mc-special-event-source a{color:inherit;text-decoration:underline;overflow-wrap:anywhere}

@@ -1279,3 +1279,23 @@ test('special days appear in calendar and annual navigation selects the date',as
  await expect(page.locator('.mc-special-selected')).toContainText('節分');
  await expect(page.locator('.mc-month-grid button[data-date="2026-02-03"] .mc-special-mark[data-category="calendar"]')).toBeVisible();
 });
+
+test('calendar shows distinct cultural categories on shared dates and filters them',async({page})=>{
+ await page.locator('.magic-clock-face').click();
+ await page.locator('[data-tab="calendar"]').click();
+ await page.locator('.mc-date').fill('2026-11-01');
+ await page.locator('.mc-date').dispatchEvent('change');
+ const detail=page.locator('.mc-special-selected');
+ await expect(detail).toContainText('諸聖人の日');
+ await expect(detail).toContainText('サウィン');
+ const cell=page.locator('.mc-month-grid button[data-date="2026-11-01"]');
+ await expect(cell.locator('[data-category="religion"]')).toBeVisible();
+ await expect(cell.locator('[data-category="folklore"]')).toBeVisible();
+ await expect(detail.locator('details[open]')).toHaveCount(0);
+ await page.locator('[data-special-category="folklore"]').click();
+ await expect(detail).not.toContainText('サウィン');
+ await expect(detail).toContainText('諸聖人の日');
+ await expect(cell.locator('[data-category="folklore"]')).toHaveCount(0);
+ await page.locator('[data-special-category="folklore"]').click();
+ await expect(detail).toContainText('サウィン');
+});

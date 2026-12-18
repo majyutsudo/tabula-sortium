@@ -32,3 +32,19 @@ test('solar events are unique and respect half-open boundaries',()=>{
  assert.equal(solarSpecialEvents(event.time,event.time+1000).length,1);
  assert.equal(solarSpecialEvents(event.time-1000,event.time).length,0);
 });
+
+test('Western ecclesiastical dates and folk observances remain distinct on shared dates',()=>{
+ const rows=specialDaysForYear(2026,'Asia/Tokyo');
+ assert.equal(rows.filter(e=>e.category==='religion').length,17);
+ assert.equal(rows.filter(e=>e.category==='folklore').length,10);
+ const date=name=>rows.find(e=>e.name===name).date;
+ assert.equal(date('復活祭（イースター）'),'2026-04-05');
+ assert.equal(date('灰の水曜日'),'2026-02-18');
+ assert.equal(date('昇天祭'),'2026-05-14');
+ assert.equal(date('聖霊降臨祭（ペンテコステ）'),'2026-05-24');
+ assert.equal(date('ワルプルギスの夜'),'2026-04-30');
+ assert.equal(date('聖アンデレ祭前夜（アンジェイキ）'),'2026-11-29');
+ assert.deepEqual(rows.filter(e=>e.date==='2026-11-01').map(e=>e.category).sort(),['folklore','religion']);
+ assert.ok(rows.filter(e=>['religion','folklore'].includes(e.category)).every(e=>e.source&&e.description));
+ assert.equal(specialDaysForYear(2030,'Asia/Tokyo').find(e=>e.name==='復活祭（イースター）').date,'2030-04-21');
+});
