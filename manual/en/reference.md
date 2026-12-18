@@ -215,6 +215,8 @@ Open the small dot button at the lower-right corner of the table to reveal place
 
 Choose the add-pile command in the placement settings and click or tap a desired location on the table. An empty pile is created. Drag cards onto it to stack them.
 
+You need not create an empty pile first. Drag one card over another on the table, pause until the lower card glows, and release. The two cards form a single pile. You can add more cards to the pile in the same way.
+
 - Drag the pile's ✥ handle to move the entire pile. Drop it on another pile to combine their contents.
 - Click or tap its top card to turn it over, or drag it away to remove it from the pile. Drag the fan handle in any direction to spread the cards and click the handle to close them. Dragging a card from within an expanded pile takes that card and all those above it, forming a new pile or transferring them to another one.
 - Press the pile's ✥ handle to choose its role, such as a pile, tableau, foundation, waste or discard. Rotation is available when it is selected.
