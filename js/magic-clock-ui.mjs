@@ -2,7 +2,7 @@ import {lunarPhase,moonSVG,lunarEvents,lunarIngresses,mansionIngresses,sunLongit
 import {sphereState,renderCelestialSphere,SPHERE_BODIES,sphereAspects,DIGNITY_REFERENCE,oppositeSign,EGYPTIAN_TERMS,CHALDEAN_FACES,TRIPLICITY_SYSTEMS,solarSect} from './celestial-sphere.mjs?v=8';
 import {MANSIONS} from './lunar-mansions.mjs?v=1';
 import {planetaryClock,ORDER} from './planetary-clock.mjs';
-import {specialDaysForYear} from './special-days.mjs?v=3';
+import {specialDaysForYear} from './special-days.mjs?v=4';
 const names=['土星','木星','火星','太陽','金星','水星','月'];
 // Seven traditional planetary glyphs: same optical box, stroke, and center.
 const glyphs=[

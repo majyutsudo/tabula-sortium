@@ -1,6 +1,5 @@
 // Modern Wiccan / contemporary witchcraft observances, Northern Hemisphere.
 // The fixed civil dates are a TABULA convention, not a universal ritual calendar.
-const SOURCE='https://www.bop.gov/foia/docs/wiccamanual.pdf';
 export const SABBATS=[
  {id:'ostara',latin:'OSTARA',name:'オスタラ',angle:0,description:'春分。春の到来と生長、昼夜の均衡を主題とする現代のサバト。'},
  {id:'beltane',latin:'BELTANE',name:'ベルテイン',angle:45,fixed:'05-01',description:'生命力、豊穣、火を主題とするサバト。五月祭前夜に祝う伝統もある。'},
@@ -20,7 +19,7 @@ export function sabbatDays(year,solar,zone,mode='customary'){
   if(timed&&!event)continue;
   const date=timed?dateKey(event.time,zone):year+'-'+s.fixed;
   if(!date.startsWith(String(year)+'-'))continue;
-  rows.push({...s,date,...(timed?{time:event.time}:{}),category:'sabbat',kind:'現代魔女のサバト',source:SOURCE,sourceLabel:'米国連邦刑務所局 Wicca 資料'});
+  rows.push({...s,date,...(timed?{time:event.time}:{}),category:'sabbat',kind:'現代魔女のサバト'});
  }
  return rows.sort((a,b)=>a.date.localeCompare(b.date));
 }
