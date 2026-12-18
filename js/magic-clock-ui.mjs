@@ -57,7 +57,7 @@ if(root){
  q('.mc-sabbat-mode').value=sabbatMode;
  q('.mc-sabbat-mode').onchange=()=>{sabbatMode=q('.mc-sabbat-mode').value;try{localStorage.setItem('tabula.magicClock.sabbatMode',sabbatMode);}catch{}specialYear=null;renderCalendar();};
  function specialForYear(y){if(specialYear!==y){specialYear=y;specialRows=specialDaysForYear(y,undefined,sabbatMode);}return specialRows;}
- const categories={astronomy:'天文',calendar:'暦',religion:'宗教',folklore:'風俗・民間伝承',sabbat:'魔女の祭儀',deity:'神々の祭儀',private:'独自'};
+ const categories={astronomy:'天文',calendar:'暦',religion:'宗教',deity:'神々',sabbat:'魔女',folklore:'民俗',private:'独自'};
  const activeCategories=new Set(Object.keys(categories));
  const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const categoryLabel=e=>e.category==='esbat'?'エスバト':e.category==='sabbat'?'サバト':categories[e.category]||e.category;
