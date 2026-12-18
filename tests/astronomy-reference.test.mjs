@@ -155,3 +155,35 @@ test('seven planets are ordered from Moon to Saturn and drawn once each',()=>{
  for(const [name] of SPHERE_BODIES){assert.ok(Number.isFinite(state[name].longitude));assert.equal(svg.match(new RegExp('data-planet="'+name+'"','g')).length,1);}
  assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
 });
+
+import {sphereAspects,ASPECTS} from '../js/celestial-sphere.mjs';
+test('major aspects use shortest longitude separation, including wraparound and orb boundaries',()=>{
+ const base=Object.fromEntries(SPHERE_BODIES.map(([name])=>[name,{longitude:0}]));
+ const pair=(a,b,orb)=>sphereAspects({...base,moon:{longitude:a},mercury:{longitude:b}},orb).find(x=>x.a==='moon'&&x.b==='mercury');
+ for(const [angle] of ASPECTS){
+  assert.equal(pair(359,(359+angle)%360,0).angle,angle);
+ }
+ assert.equal(pair(359,1,5).deviation,2);
+ assert.equal(pair(359,4,5).deviation,5);
+ assert.equal(pair(359,4.01,5),undefined);
+ assert.equal(pair(0,270,0).angle,90);
+ assert.equal(pair(0,178,2).angle,180);
+ assert.equal(sphereAspects(base,0).length,21);
+ assert.throws(()=>sphereAspects(base,-1),RangeError);
+});
+test('aspect chords use equal projected radii and can be hidden without changing positions',()=>{
+ const t=Date.parse('2026-12-18T11:00:00Z'),s=sphereState(t);
+ const options=[Array(12).fill('<path d="M0 0"/>'),Array(7).fill('<path d="M0 0"/>')];
+ const aspects=sphereAspects(s,5),wide=sphereAspects(s,8),narrow=sphereAspects(s,3);
+ assert.ok(aspects.length>0);
+ assert.ok(wide.length>=aspects.length&&aspects.length>=narrow.length);
+ assert.equal(new Set(aspects.map(a=>a.a+'-'+a.b)).size,aspects.length);
+ assert.ok(aspects.every(a=>a.deviation<=5));
+ const svg=renderCelestialSphere(s,...options,aspects),plain=renderCelestialSphere(s,...options);
+ assert.equal((svg.match(/data-aspect="/g)||[]).length,aspects.length);
+ assert.doesNotMatch(plain,/data-aspect=/);
+ assert.equal((svg.match(/data-planet="/g)||[]).length,7);
+ assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
+ const [,x,y]=svg.match(/data-aspect="[^"]+"[^>]*><title>[^<]*<\/title><path d="M([\d.]+) ([\d.]+)/);
+ assert.ok(Math.abs(Math.hypot(Number(x)-240,Number(y)-240)-144)<.002);
+});
