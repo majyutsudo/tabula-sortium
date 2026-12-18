@@ -12,5 +12,5 @@ const ROMAN=[
  ['12-17','サトゥルナリア（初日）','農耕の神サトゥルヌスの祭り。','https://academic.oup.com/edited-volume/61673/chapter-abstract/550497338','Oxford Classical Dictionary：Saturnalia']
 ];
 export function deityDaysForYear(year){
- return ROMAN.map(([date,name,description,source,sourceLabel])=>({name,date:year+'-'+date,category:'deity',kind:'古代ローマの祭儀',description:description+' 古代ローマ暦の月日を現行暦の同じ月日に置いた参照日で、歴史上の日付の換算ではありません。',source,sourceLabel}));
+ return ROMAN.map(([date,name,description,source,sourceLabel])=>({name,date:year+'-'+date,category:'deity',kind:'古代ローマの祭儀',description:description+'（日付は古代ローマ暦の月日に準拠）',source,sourceLabel}));
 }
