@@ -9,6 +9,26 @@ export function elongation(ms){
  const moon=L+6.289*sin(A)+1.274*sin(2*D-A)+0.658*sin(2*D)+0.214*sin(2*A)-0.186*sin(M)-0.114*sin(2*F)+0.059*sin(2*D-2*A)+0.057*sin(2*D-M-A)+0.053*sin(2*D+A);
  return mod(moon-sun);
 }
+// Principal geocentric phase crossings, UTC milliseconds; interval [start,end).
+// Sample in six-hour steps, then bisect the unwrapped longitude crossing.
+export function lunarEvents(start,end){
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return [];
+ const events=[],step=day/4;
+ const diff=(a,b)=>mod(a-b+180)-180;
+ let lo=start-1,a=elongation(lo);
+ while(lo<end){
+  const hi=Math.min(end,lo+step),b=elongation(hi);
+  for(const angle of [0,90,180,270]){
+   if(diff(a,angle)<0&&diff(b,angle)>=0&&diff(b,a)>0&&diff(b,angle)<30){
+    let left=lo,right=hi;
+    while(right-left>1){const mid=(left+right)/2;if(diff(elongation(mid),angle)<0)left=mid;else right=mid;}
+    if(right>=start&&right<end)events.push({angle,time:right});
+   }
+  }
+  lo=hi;a=b;
+ }
+ return events.sort((a,b)=>a.time-b.time);
+}
 export function lunarPhase(ms){
  const angle=elongation(ms);let lo=ms-32*day,hi=ms;
  // Locate the most recent wrap from 360 to zero.
@@ -21,3 +41,4 @@ export function moonSVG(p){
  const path='M50 2 A48 48 0 0 '+(wax?1:0)+' 50 98 A'+r+' 48 0 0 '+(wax?(c>0?0:1):(c>0?1:0))+' 50 2Z';
  return '<svg class="mc-moon-disc" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#26332c" stroke="#8e805e" stroke-width="1"/><path d="'+path+'" fill="#e4d7b6"/></svg>';
 }
+
