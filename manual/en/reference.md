@@ -300,9 +300,17 @@ See the current ruler, remaining time, next ruler and the list of daytime and ni
 
 ### CALENDARIUM MAGICUM — Magical calendar
 
-Consult the lunar phase, lunar age, illumination, zodiac position, sign ingresses and lunar mansions. The monthly calendar marks principal lunar phases and sign ingresses. Select a date to read more details. Lunar illustrations for dates other than today are approximate noon displays. The planetary-hours command opens the timetable for the selected date.
+Consult the lunar phase, lunar age, illumination, zodiac position, sign ingresses and lunar mansions. The monthly calendar marks principal lunar phases and sign ingresses. Select a date to read more details. The lunar illustrations in the monthly calendar are approximate noon displays. The planetary-hours command opens the timetable for the selected date.
 
 The 28 lunar mansions used here are those transmitted in Western magical literature, distinct from the East Asian lunar mansion system used in China, Japan and elsewhere. Their names and traditions follow Agrippa's Three Books of Occult Philosophy, Book II, chapter 33. TABULA divides the ecliptic into 28 equal parts from the vernal equinox, a computational model distinct from fixed-star-based schemes. Detailed mansion names, traditions and transition times are available in the calendar.
+
+Special Days (DIES INSIGNES) are grouped into seven categories: astronomy, calendar, religion, deities, witchcraft, folklore and personal dates. Use the category buttons below the calendar to filter the display. Entries include equinoxes, solstices, the 24 solar terms, festivals and folk customs, planetary retrograde and direct stations, and solar and lunar eclipses. Consult the selected date, monthly and annual lists for descriptions and sources where available. Stations are approximate calculations; eclipse data gives published times of greatest eclipse for 2026–2030 (UT).
+
+The Wheel of the Year displays the eight sabbats of modern witchcraft in a circular diagram. Choose customary dates or solar longitude crossings. Esbats can be shown for new and full moons, either one alone, or hidden.
+
+Register your own anniversaries and ritual dates under Personal Special Days, with a name, date, category, colour, description and notes. Entries may occur once, annually or monthly. Dates that do not exist in a particular month or year are omitted. Entries are stored in the browser and can be exported and imported separately.
+
+Special-day names also appear on the magical clock at the entrance and at the table. If there are several, the compact clock indicates the number of additional events. The clock's detailed view shows events for the selected date. Select the inscription to open the corresponding date in the magical calendar.
 
 ### SPHAERA CAELESTIS — Celestial sphere
 

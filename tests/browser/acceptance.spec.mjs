@@ -1369,3 +1369,39 @@ test('private special days save, recur, display literal text and persist after r
  await page.locator('[data-private-remove]').click();
  await expect(page.locator('.mc-special-selected')).not.toContainText('改訂した祭日');
 });
+
+test('deity dates follow the revised category order and open from the selected-day clock',async({page})=>{
+ await page.locator('.magic-clock-face').click();
+ await page.locator('[data-tab="calendar"]').click();
+ await expect(page.locator('.mc-special-legend button')).toHaveText(['天文','暦','宗教','神々','魔女','民俗','独自']);
+ await page.locator('.mc-date').fill('2026-06-24');
+ await page.locator('.mc-date').dispatchEvent('change');
+ await expect(page.locator('.mc-special-selected')).toContainText('フォルス・フォルトゥナ祭');
+ await page.locator('[data-special-category="deity"]').click();
+ await expect(page.locator('.mc-special-selected')).not.toContainText('フォルス・フォルトゥナ祭');
+ await page.locator('[data-special-category="deity"]').click();
+ await page.locator('.mc-calendar-hours').click();
+ await expect(page.locator('.mc-clock-special')).toBeVisible();
+ await expect(page.locator('.mc-clock-special')).toContainText('フォルス・フォルトゥナ祭');
+ await page.locator('.mc-clock-special').click();
+ await expect(page.locator('.mc-date')).toHaveValue('2026-06-24');
+ await expect(page.locator('.mc-special-selected')).toContainText('フォルス・フォルトゥナ祭');
+});
+test('a private special day for today appears on the compact clock and opens the calendar',async({page})=>{
+ await page.locator('.magic-clock-face').click();
+ await page.locator('[data-tab="calendar"]').click();
+ await page.locator('.mc-today').click();
+ const today=await page.locator('.mc-date').inputValue();
+ await page.locator('.mc-private-days>summary').click();
+ await page.locator('.mc-private-new').click();
+ await page.locator('.mc-private-form [name="name"]').fill('時計表示テスト記念日');
+ await page.locator('.mc-private-save').click();
+ await expect(page.locator('.mc-private-message')).toContainText('保存しました');
+ await page.locator('.mc-dialog .mc-close').click();
+ const notice=page.locator('.mc-today-special');
+ await expect(notice).toBeVisible();
+ await expect(notice).toHaveAttribute('title',/時計表示テスト記念日/);
+ await notice.click();
+ await expect(page.locator('.mc-date')).toHaveValue(today);
+ await expect(page.locator('.mc-special-selected')).toContainText('時計表示テスト記念日');
+});
