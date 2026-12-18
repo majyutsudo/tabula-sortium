@@ -43,3 +43,15 @@
 
 
 .mc-month-grid button{min-height:68px}.mc-month-grid .mc-principal{border-color:#b99b62}.mc-phase-label{font-size:10px;line-height:1.1;color:#e4c995;white-space:nowrap}.mc-phase-event{color:#e4c995;font-size:12px;margin-top:4px}.mc-lunar-note{font-size:11px;color:#b9aa8d;text-align:center;margin:6px 0}.mc-lunar-card>div{min-width:0}
+
+/* Equal optical boxes for the traditional planetary signs, independent of fonts. */
+.mc-planet-symbol{display:inline-block;width:1em;height:1em;vertical-align:middle;flex:none;overflow:visible}
+.magic-clock-face b,.mc-ruler b,.mc-dominant b,.mc-calendar .mc-now>b,.mc-hours li b{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.magic-clock-face b .mc-planet-symbol{width:1em;height:1em}
+.mc-ruler b,.mc-calendar .mc-now>b{font-size:20px;vertical-align:middle}
+.mc-dominant b{width:64px;height:76.8px;filter:drop-shadow(0 0 8px #b99b6255)}
+.mc-dominant b .mc-planet-symbol{width:64px;height:64px}
+.mc-hours li b .mc-planet-symbol{width:20px;height:20px}
+.mc-hours h3 .mc-planet-symbol,.mc-solar .mc-planet-symbol{width:15px;height:15px}
+.mc-month-grid .mc-weekday{display:flex;align-items:center;justify-content:center;height:33px;box-sizing:border-box;padding:5px 0}
+.mc-month-grid .mc-weekday .mc-planet-symbol{width:23px;height:23px}
