@@ -19,14 +19,41 @@ export const DIGNITY_REFERENCE=Object.freeze({
  jupiter:Object.freeze({domicile:Object.freeze([8,11]),exaltation:3}),
  saturn:Object.freeze({domicile:Object.freeze([9,10]),exaltation:6})
 });
+// Egyptian bounds in Ptolemy, Tetrabiblos I. (Robbins trans., p. 97).
+// Entries store consecutive widths, not cumulative end degrees.
+const EGYPTIAN_WIDTHS=[
+ [['jupiter',6],['venus',6],['mercury',8],['mars',5],['saturn',5]],
+ [['venus',8],['mercury',6],['jupiter',8],['saturn',5],['mars',3]],
+ [['mercury',6],['jupiter',6],['venus',5],['mars',7],['saturn',6]],
+ [['mars',7],['venus',6],['mercury',6],['jupiter',7],['saturn',4]],
+ [['jupiter',6],['venus',5],['saturn',7],['mercury',6],['mars',6]],
+ [['mercury',7],['venus',10],['jupiter',4],['mars',7],['saturn',2]],
+ [['saturn',6],['mercury',8],['jupiter',7],['venus',7],['mars',2]],
+ [['mars',7],['venus',4],['mercury',8],['jupiter',5],['saturn',6]],
+ [['jupiter',12],['venus',5],['mercury',4],['saturn',5],['mars',4]],
+ [['mercury',7],['jupiter',7],['venus',8],['saturn',4],['mars',4]],
+ [['mercury',7],['venus',6],['jupiter',7],['mars',5],['saturn',5]],
+ [['venus',12],['jupiter',4],['mercury',3],['mars',9],['saturn',2]]
+];
+export const EGYPTIAN_TERMS=Object.freeze(EGYPTIAN_WIDTHS.map(row=>{
+ let end=0;return Object.freeze(row.map(([ruler,width])=>{const start=end;end+=width;return Object.freeze({ruler,start,end});}));
+}));
+// Chaldean faces, beginning with Mars at the first face of Aries (Lilly, CA I).
+const FACE_ORDER=['mars','sun','venus','mercury','moon','saturn','jupiter'];
+export const CHALDEAN_FACES=Object.freeze(Array.from({length:12},(_,sign)=>Object.freeze(Array.from({length:3},(_,i)=>Object.freeze({ruler:FACE_ORDER[(sign*3+i)%7],start:i*10,end:(i+1)*10})))));
+export function degreeRulers(sign,degree){
+ if(!Number.isInteger(sign)||sign<0||sign>11||!Number.isFinite(degree)||degree<0||degree>=30)throw new RangeError('Invalid zodiac degree');
+ return {term:EGYPTIAN_TERMS[sign].find(t=>degree<t.end),face:CHALDEAN_FACES[sign][Math.floor(degree/10)]};
+}
 export const oppositeSign=i=>(i+6)%12;
-export function planetDignities(name,sign){
+export function planetDignities(name,sign,degree){
  const ref=DIGNITY_REFERENCE[name];if(!ref||!Number.isInteger(sign)||sign<0||sign>11)throw new RangeError('Invalid dignity position');
  const out=[];
  if(ref.domicile.includes(sign))out.push('domicile');
  if(ref.exaltation===sign)out.push('exaltation');
  if(ref.domicile.some(i=>oppositeSign(i)===sign))out.push('detriment');
  if(oppositeSign(ref.exaltation)===sign)out.push('fall');
+ if(degree!==undefined){const {term,face}=degreeRulers(sign,degree);if(term.ruler===name)out.push('term');if(face.ruler===name)out.push('face');}
  return out;
 }
 // Geometric major aspects in ecliptic longitude. The uniform orb is a TABULA display setting.
@@ -77,7 +104,7 @@ export function sphereState(ms){
  for(const [name,longitude] of Object.entries(positions)){
   const rate=longitudeRate(before[name],after[name]);
   const zodiac=zodiacPosition(longitude);
-  state[name]={longitude,zodiac,rate,motion:planetMotion(rate),dignities:planetDignities(name,zodiac.index)};
+  state[name]={longitude,zodiac,rate,motion:planetMotion(rate),dignities:planetDignities(name,zodiac.index,zodiac.degree),...degreeRulers(zodiac.index,zodiac.degree)};
   if(name==='moon')state[name].mansion=mansionPosition(longitude);
  }
  return state;
