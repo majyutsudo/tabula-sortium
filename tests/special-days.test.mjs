@@ -95,7 +95,7 @@ test('eclipses use local dates including a UTC year boundary',()=>{
  assert.equal(specialDaysForYear(2032,'Asia/Tokyo').filter(e=>e.kind==='日食・月食').length,0);
 });
 test('deity festivals are fixed references and independent of new moons and time zone',()=>{
- const expected=['02-15','04-01','04-28','05-15','06-09','08-13','12-17'].map(d=>'2026-'+d);
+ const expected=['02-15','03-05','04-01','04-28','05-15','06-09','06-24','08-13','10-28','12-17'].map(d=>'2026-'+d);
  for(const zone of ['Asia/Tokyo','America/Los_Angeles']){
   const rows=specialDaysForYear(2026,zone);
   const deities=rows.filter(e=>e.category==='deity');
@@ -104,6 +104,9 @@ test('deity festivals are fixed references and independent of new moons and time
   assert.ok(!rows.some(e=>e.name.includes('デイプノン')));
   assert.equal(deities.find(e=>e.name.includes('ウェヌス祭')).date,'2026-04-01');
   assert.equal(deities.find(e=>e.name.includes('メルクリウス祭')).date,'2026-05-15');
+  assert.equal(deities.find(e=>e.name.includes('フォルス・フォルトゥナ')).date,'2026-06-24');
+  assert.equal(deities.find(e=>e.name.startsWith('イシスの船')).date,'2026-03-05');
+  assert.equal(deities.find(e=>e.name.startsWith('イシア')).date,'2026-10-28');
  }
 });
 test('planetary stations alternate and include retrograde period references',()=>{
