@@ -1,13 +1,20 @@
 // SPHAERA CAELESTIS — geocentric ecliptic longitude diagram, not a local sky chart.
 import {sunLongitude,moonLongitude,zodiacPosition,mansionPosition} from './lunar-phase.mjs?v=7';
+import {planetLongitudes} from './planetary-longitude.mjs?v=1';
 const C=240;
+// Traditional geocentric order, from the Earth outward. Radii are schematic.
+export const SPHERE_BODIES=Object.freeze([
+ ['moon',6,32,'#ddd8c7'],['mercury',5,50,'#b4c8d0'],['venus',4,68,'#a7c8a4'],['sun',3,86,'#e4c995'],['mars',2,104,'#d99a82'],['jupiter',1,122,'#a5b9db'],['saturn',0,140,'#b6b3b0']
+].map(Object.freeze));
 export function spherePoint(longitude,radius){
  const a=longitude*Math.PI/180;
  return {x:C+radius*Math.cos(a),y:C-radius*Math.sin(a)};
 }
 export function sphereState(ms){
  const sun=sunLongitude(ms),moon=moonLongitude(ms);
- return {sun:{longitude:sun,zodiac:zodiacPosition(sun)},moon:{longitude:moon,zodiac:zodiacPosition(moon),mansion:mansionPosition(moon)}};
+ const state={sun:{longitude:sun,zodiac:zodiacPosition(sun)},moon:{longitude:moon,zodiac:zodiacPosition(moon),mansion:mansionPosition(moon)}};
+ for(const [name,longitude] of Object.entries(planetLongitudes(ms)))state[name]={longitude,zodiac:zodiacPosition(longitude)};
+ return state;
 }
 const n=v=>Number(v.toFixed(3));
 const xy=p=>n(p.x)+' '+n(p.y);
@@ -24,7 +31,7 @@ const label=(p,txt,attrs='')=>'<text x="'+n(p.x)+'" y="'+n(p.y)+'" text-anchor="
 export function renderCelestialSphere(state,zodiacGlyphs,planetGlyphs){
  const {sun,moon}=state;
  const stroke='#b89a62',muted='#766342',gold='#e4c995',silver='#ddd8c7';
- let s='<svg class="mc-sphere-svg" viewBox="0 0 480 480" role="img" aria-label="太陽と月の黄道十二宮・月の二十八宿における位置。春分点を右、黄経を反時計回りに表示。" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="480" height="480" rx="4" fill="#0e1d17"/>';
+ let s='<svg class="mc-sphere-svg" viewBox="0 0 480 480" role="img" aria-label="七惑星の黄道十二宮・月の二十八宿における位置。春分点を右、黄経を反時計回りに表示。" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="480" height="480" rx="4" fill="#0e1d17"/>';
  s+=circle(231,'fill="none" stroke="'+stroke+'" stroke-width=".8"');
  s+=sector(moon.zodiac.index*30,(moon.zodiac.index+1)*30,187,224,'fill="#7f7545" fill-opacity=".34"');
  s+=sector(moon.mansion.index*360/28,(moon.mansion.index+1)*360/28,151,187,'fill="#9e8955" fill-opacity=".42"');
@@ -38,18 +45,19 @@ export function renderCelestialSphere(state,zodiacGlyphs,planetGlyphs){
   const a=i*360/28;s+=radial(a,151,187,'stroke="'+muted+'" stroke-width=".9"');
   s+=label(spherePoint(a+180/28,169),i+1,'fill="'+(i===moon.mansion.index?'#ffedb9':'#c7b68f')+'" font-size="12" font-family="Georgia,serif"'+(i===moon.mansion.index?' font-weight="bold"':''));
  }
- for(const r of [125,93,61])s+=circle(r,'fill="none" stroke="'+muted+'" stroke-opacity=".68" stroke-dasharray="2 5"');
+ for(const [,,r] of SPHERE_BODIES)s+=circle(r,'fill="none" stroke="'+muted+'" stroke-opacity=".68" stroke-width=".8"');
  // Fixed reference axes; 0 Aries to the right, longitudes counterclockwise.
- for(let i=0;i<4;i++)s+=radial(i*90,26,151,'stroke="'+muted+'" stroke-opacity=".4" stroke-dasharray="2 5"');
+ for(let i=0;i<4;i++)s+=radial(i*90,18,151,'stroke="'+muted+'" stroke-opacity=".4" stroke-dasharray="2 5"');
  s+=radial(0,151,224,'stroke="#ede0ad" stroke-width="1.5"');
- for(const [body,r,color,g] of [[sun,93,gold,planetGlyphs[3]],[moon,125,silver,planetGlyphs[6]]]){
-  s+=radial(body.longitude,27,151,'stroke="'+color+'" stroke-width="1" stroke-opacity=".8"');
-  const p=spherePoint(body.longitude,r);
-  s+='<circle cx="'+n(p.x)+'" cy="'+n(p.y)+'" r="15" fill="#14231c" stroke="'+color+'" stroke-width="1.2"/>';
-  s+=glyph(g.replaceAll('currentColor',color),p,23,'fill="none" color="'+color+'" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"');
+ // Render the pointers as a separate layer so no pointer cuts through another glyph.
+ for(const [name,,r,color] of SPHERE_BODIES)s+=radial(state[name].longitude,r+9,151,'stroke="'+color+'" stroke-width=".85" stroke-opacity=".52"');
+ for(const [name,index,r,color] of SPHERE_BODIES){
+  const p=spherePoint(state[name].longitude,r),g=planetGlyphs[index];
+  s+='<g data-planet="'+name+'"><title>'+name.toUpperCase()+' '+state[name].longitude.toFixed(2)+'°</title><circle cx="'+n(p.x)+'" cy="'+n(p.y)+'" r="8.6" fill="#14231c" stroke="'+color+'" stroke-width="1.2"/>';
+  s+=glyph(g.replaceAll('currentColor',color),p,13.5,'fill="none" color="'+color+'" stroke="'+color+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"')+'</g>';
  }
- s+=circle(26,'fill="#14231c" stroke="'+stroke+'" stroke-width="1.1"');
- s+='<circle cx="240" cy="234" r="11" fill="none" stroke="'+stroke+'" stroke-width="1"/><path d="M229 234h22M240 223v22" stroke="'+stroke+'" stroke-width="1"/>';
- s+=label({x:240,y:256},'TERRA','fill="'+gold+'" font-size="9" font-family="Georgia,serif"');
+ s+=circle(18,'fill="#14231c" stroke="'+stroke+'" stroke-width="1.1"');
+ s+='<circle cx="240" cy="236" r="7.5" fill="none" stroke="'+stroke+'" stroke-width="1"/><path d="M232.5 236h15M240 228.5v15" stroke="'+stroke+'" stroke-width="1"/>';
+ s+=label({x:240,y:251},'TERRA','fill="'+gold+'" font-size="7" font-family="Georgia,serif"');
  return s+'</svg>';
 }
