@@ -6,6 +6,29 @@ const C=240;
 export const SPHERE_BODIES=Object.freeze([
  ['moon',6,32,'#ddd8c7'],['mercury',5,50,'#b4c8d0'],['venus',4,68,'#a7c8a4'],['sun',3,86,'#e4c995'],['mars',2,104,'#d99a82'],['jupiter',1,122,'#a5b9db'],['saturn',0,140,'#b6b3b0']
 ].map(Object.freeze));
+// Sign-based essential dignities/debilities, traditional seven-planet scheme.
+// William Lilly, Christian Astrology, Book I, table of essential dignities.
+// Zodiac indices start at Aries. Detriment/fall oppose domicile/exaltation.
+// This is deliberately not a complete essential-dignity score.
+export const DIGNITY_REFERENCE=Object.freeze({
+ moon:Object.freeze({domicile:Object.freeze([3]),exaltation:1}),
+ mercury:Object.freeze({domicile:Object.freeze([2,5]),exaltation:5}),
+ venus:Object.freeze({domicile:Object.freeze([1,6]),exaltation:11}),
+ sun:Object.freeze({domicile:Object.freeze([4]),exaltation:0}),
+ mars:Object.freeze({domicile:Object.freeze([0,7]),exaltation:9}),
+ jupiter:Object.freeze({domicile:Object.freeze([8,11]),exaltation:3}),
+ saturn:Object.freeze({domicile:Object.freeze([9,10]),exaltation:6})
+});
+export const oppositeSign=i=>(i+6)%12;
+export function planetDignities(name,sign){
+ const ref=DIGNITY_REFERENCE[name];if(!ref||!Number.isInteger(sign)||sign<0||sign>11)throw new RangeError('Invalid dignity position');
+ const out=[];
+ if(ref.domicile.includes(sign))out.push('domicile');
+ if(ref.exaltation===sign)out.push('exaltation');
+ if(ref.domicile.some(i=>oppositeSign(i)===sign))out.push('detriment');
+ if(oppositeSign(ref.exaltation)===sign)out.push('fall');
+ return out;
+}
 // Geometric major aspects in ecliptic longitude. The uniform orb is a TABULA display setting.
 export const ASPECTS=Object.freeze([
  [0,'合','#e7cc92',''],[60,'六分','#8fbdc0','3 3'],[90,'四分','#d69a8a',''],[120,'三分','#a9c8a0',''],[180,'衝','#d69a8a','6 4']
@@ -53,7 +76,8 @@ export function sphereState(ms){
  const positions=longitudes(ms),before=longitudes(ms-3600000),after=longitudes(ms+3600000),state={};
  for(const [name,longitude] of Object.entries(positions)){
   const rate=longitudeRate(before[name],after[name]);
-  state[name]={longitude,zodiac:zodiacPosition(longitude),rate,motion:planetMotion(rate)};
+  const zodiac=zodiacPosition(longitude);
+  state[name]={longitude,zodiac,rate,motion:planetMotion(rate),dignities:planetDignities(name,zodiac.index)};
   if(name==='moon')state[name].mansion=mansionPosition(longitude);
  }
  return state;
@@ -109,6 +133,8 @@ export function renderCelestialSphere(state,zodiacGlyphs,planetGlyphs,aspects=[]
  for(const [name,index,r,color] of SPHERE_BODIES){
   const p=spherePoint(state[name].longitude,r),g=planetGlyphs[index];
   s+='<g data-planet="'+name+'"><title>'+name.toUpperCase()+' '+state[name].longitude.toFixed(2)+'°</title><circle cx="'+n(p.x)+'" cy="'+n(p.y)+'" r="8.6" fill="#14231c" stroke="'+color+'" stroke-width="1.2"/>';
+  const dignities=state[name].dignities||[],positive=dignities.some(d=>d==='domicile'||d==='exaltation'),negative=dignities.some(d=>d==='detriment'||d==='fall');
+  if(positive||negative)s+='<circle data-dignity-for="'+name+'" cx="'+n(p.x)+'" cy="'+n(p.y)+'" r="10.6" fill="none" stroke="'+(positive?'#f7db95':'#e3a193')+'" stroke-width="1.3"'+(negative?' stroke-dasharray="2 2"':'')+'/>';
   s+=glyph(g.replaceAll('currentColor',color),p,13.5,'fill="none" color="'+color+'" stroke="'+color+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"')+'</g>';
  }
  // Small tangential badges sit on the same orbit, away from adjacent radial tracks.
