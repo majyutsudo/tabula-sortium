@@ -1,4 +1,4 @@
-import {lunarPhase,moonSVG,lunarEvents} from './lunar-phase.mjs?v=3';
+import {lunarPhase,moonSVG,lunarEvents} from './lunar-phase.mjs?v=4';
 import {planetaryClock,ORDER} from './planetary-clock.mjs';
 const names=['土星','木星','火星','太陽','金星','水星','月'];
 // Seven traditional planetary glyphs: same optical box, stroke, and center.
@@ -12,19 +12,40 @@ const glyphs=[
  '<path d="M9 4C20 1 28 9 28 16S20 31 9 28C20 22 20 10 9 4Z"/>'
 ];
 const symbol=i=>'<svg class="mc-planet-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">'+glyphs[i]+'</svg>';
+// Twelve traditional zodiac glyphs use the same optical box as the seven planets.
+const zodiacNames=['白羊宮','金牛宮','双児宮','巨蟹宮','獅子宮','処女宮','天秤宮','天蠍宮','人馬宮','磨羯宮','宝瓶宮','双魚宮'];
+const zodiacGlyphs=[
+ '<path d="M16 29V12C16 1 3 1 3 10c0 4 3 6 7 7M16 12C16 1 29 1 29 10c0 4-3 6-7 7"/>',
+ '<circle cx="16" cy="20" r="9"/><path d="M5 3c0 11 22 11 22 0"/>',
+ '<path d="M5 4c6 4 16 4 22 0M5 28c6-4 16-4 22 0M11 6v20M21 6v20"/>',
+ '<circle cx="9" cy="12" r="5"/><circle cx="23" cy="20" r="5"/><path d="M4 12C4 4 17 3 26 7M28 20c0 8-13 9-22 5"/>',
+ '<circle cx="9" cy="19" r="5"/><path d="M13 16C8 2 25 0 25 11c0 7-7 12-4 17 2 3 6 0 8-3"/>',
+ '<path d="M4 5v23M4 10c3-8 10-8 10 0v18M14 10c3-8 10-8 10 0v8c0 7-4 12-9 12M24 16c10-7 11 7-8 13"/>',
+ '<path d="M3 21h9a7 7 0 1 1 8 0h9M3 28h26"/>',
+ '<path d="M4 5v23M4 10c3-8 10-8 10 0v18M14 10c3-8 10-8 10 0v13c0 4 1 5 6 5M26 24l4 4-4 3"/>',
+ '<path d="M5 27 27 5M17 5h10v10M9 14l9 9"/>',
+ '<path d="M3 5c5 0 7 4 7 9v14M10 11c5-10 13-9 13-1 0 5-9 11-6 16 3 6 13 3 13-3 0-5-6-7-10-4"/>',
+ '<path d="m3 13 5-5 5 5 5-5 5 5 6-5M3 25l5-5 5 5 5-5 5 5 6-5"/>',
+ '<path d="M5 3c12 8 12 18 0 26M27 3c-12 8-12 18 0 26M5 16h22"/>'
+];
+const zodiacSymbol=i=>'<svg class="mc-zodiac-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">'+zodiacGlyphs[i]+'</svg>';
+function zodiacLine(z){
+ const degree=Math.min(29.9,Math.round(z.degree*10)/10).toFixed(1);
+ return '<div class="mc-zodiac-line" title="地心黄経・春分点を起点とする十二宮（トロピカル）">'+zodiacSymbol(z.index)+'<span>'+zodiacNames[z.index]+' '+degree+'°</span></div>';
+}
 const key='tabula.magicClock.location';
 let locationData=null;
 try{locationData=JSON.parse(localStorage.getItem(key));}catch{}
 const root=document.querySelector('[data-magic-clock]');
 if(root){
- root.innerHTML='<button type="button" class="magic-clock-face" aria-label="魔術時計の詳細"><span class="mc-day"></span><span class="mc-hour"></span><span class="mc-moon"></span><span class="mc-track"><i></i></span></button><dialog class="mc-dialog"><form method="dialog"><button class="mc-close">閉じる</button></form><header class="mc-heading"><small>TABULA SORTIUM</small><h2>HOROLOGIUM MAGICUM</h2><p>魔術時計</p></header><nav class="mc-tabs" aria-label="時間の機能"><button type="button" data-tab="clock" aria-pressed="true">魔術時計</button><button type="button" data-tab="calendar" aria-pressed="false">魔術暦</button></nav><div class="mc-live"><section class="mc-now"></section><div class="mc-lunar-live"></div><div class="mc-details"></div></div><section class="mc-calendar" hidden><h3>CALENDARIUM MAGICUM</h3><div class="mc-month-nav"><button type="button" data-month="-1" aria-label="前月">‹</button><strong class="mc-month-title"></strong><button type="button" data-month="1" aria-label="翌月">›</button></div><div class="mc-month-grid"></div><p class="mc-lunar-note">月相は端末の時間帯・月の図は正午の近似表示</p><div class="mc-date-controls"><label>日付 <input type="date" class="mc-date"></label><button type="button" class="mc-today">今日</button></div><div class="mc-lunar-date"></div><div class="mc-calendar-result"></div></section><details class="mc-settings"><summary>観測地点の設定</summary><form class="mc-location"><label>緯度 <input name="lat" type="number" min="-90" max="90" step="any" required></label><label>経度（東経＋） <input name="lon" type="number" min="-180" max="180" step="any" required></label><button>設定</button><button type="button" class="mc-geo">現在地を使用</button></form><p class="mc-message"></p></details></dialog>';
+ root.innerHTML='<button type="button" class="magic-clock-face" aria-label="魔術時計の詳細"><span class="mc-day"></span><span class="mc-hour"></span><span class="mc-moon"></span><span class="mc-track"><i></i></span></button><dialog class="mc-dialog"><form method="dialog"><button class="mc-close">閉じる</button></form><header class="mc-heading"><small>TABULA SORTIUM</small><h2>HOROLOGIUM MAGICUM</h2><p>魔術時計</p></header><nav class="mc-tabs" aria-label="時間の機能"><button type="button" data-tab="clock" aria-pressed="true">魔術時計</button><button type="button" data-tab="calendar" aria-pressed="false">魔術暦</button></nav><div class="mc-live"><section class="mc-now"></section><div class="mc-lunar-live"></div><div class="mc-details"></div></div><section class="mc-calendar" hidden><h3>CALENDARIUM MAGICUM</h3><div class="mc-month-nav"><button type="button" data-month="-1" aria-label="前月">‹</button><strong class="mc-month-title"></strong><button type="button" data-month="1" aria-label="翌月">›</button></div><div class="mc-month-grid"></div><p class="mc-lunar-note">月相は端末の時間帯・月の図と十二宮は正午の近似表示</p><div class="mc-date-controls"><label>日付 <input type="date" class="mc-date"></label><button type="button" class="mc-today">今日</button></div><div class="mc-lunar-date"></div><div class="mc-calendar-result"></div></section><details class="mc-settings"><summary>観測地点の設定</summary><form class="mc-location"><label>緯度 <input name="lat" type="number" min="-90" max="90" step="any" required></label><label>経度（東経＋） <input name="lon" type="number" min="-180" max="180" step="any" required></label><button>設定</button><button type="button" class="mc-geo">現在地を使用</button></form><p class="mc-message"></p></details></dialog>';
  const q=s=>root.querySelector(s),dialog=q('dialog'),form=q('.mc-location');
  const phaseName={0:'新月',90:'上弦',180:'満月',270:'下弦'};
  const civilDate=t=>new Date(t).toLocaleDateString('sv-SE');
  const phaseTime=t=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
  const eventLabel=e=>phaseName[e.angle]+' '+phaseTime(e.time);
  let nextPhase=null,monthEvents=[],monthKey='';
- function lunarCard(p,events=[],next=null){return '<div class="mc-lunar-card">'+moonSVG(p)+'<div><strong>LUNA</strong><div>月齢 '+p.age.toFixed(1)+' · 照明率 約'+Math.round(p.illumination*100)+'%</div><small>'+(p.waxing?'満ちゆく月':'欠けゆく月')+' · 近似計算</small>'+events.map(e=>'<div class="mc-phase-event">'+eventLabel(e)+'</div>').join('')+(next?'<div class="mc-phase-event">次の月相：'+eventLabel(next)+'</div>':'')+'<div class="mc-lunar-credit">月面：NASA SVS · 北半球向き（模式）</div></div></div>';}
+ function lunarCard(p,events=[],next=null){return '<div class="mc-lunar-card">'+moonSVG(p)+'<div><strong>LUNA</strong><div>月齢 '+p.age.toFixed(1)+' · 照明率 約'+Math.round(p.illumination*100)+'%</div><small>'+(p.waxing?'満ちゆく月':'欠けゆく月')+' · 近似計算</small>'+zodiacLine(p.zodiac)+events.map(e=>'<div class="mc-phase-event">'+eventLabel(e)+'</div>').join('')+(next?'<div class="mc-phase-event">次の月相：'+eventLabel(next)+'</div>':'')+'<div class="mc-lunar-credit">月面：NASA SVS · 北半球向き（模式）<br>十二宮：トロピカル（地心黄経）</div></div></div>';}
  function dateInstant(y,m,d){return new Date(y,m-1,d,12).getTime();}
  function todayDate(){return civilDate(Date.now());}
  function eventsForMonth(y,m){
