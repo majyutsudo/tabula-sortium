@@ -141,3 +141,17 @@ test('celestial diagram shares lunar zodiac, mansion and phase data',()=>{
  const svg=renderCelestialSphere(s,Array(12).fill('<path d="M0 0"/>'),Array(7).fill('<path d="M0 0"/>'));
  assert.match(svg,/TERRA/);assert.match(svg,/>28<\/text>/);assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
 });
+
+import {planetLongitudes} from '../js/planetary-longitude.mjs';
+import {SPHERE_BODIES} from '../js/celestial-sphere.mjs';
+test('five planets agree with JPL Horizons geocentric ecliptic longitudes at sampled dates',()=>{
+ // JPL Horizons quantity 31, geocenter 500@399; UTC; Mercury, Venus, Mars, Jupiter, Saturn.
+ const cases=[['1900-01-01T03:00:00Z',[259.1574854,306.5298084,283.9639835,241.1603256,267.7312811]],['2026-12-18T03:00:00Z',[258.0651056,220.4810232,157.3066230,146.9820982,7.9776740]],['2050-07-01T03:00:00Z',[112.2143351,141.6682937,325.4474366,127.3442976,307.4941026]],['2100-12-31T03:00:00Z',[297.0548188,264.7182009,253.3845373,226.8586611,216.8894973]]];
+ for(const [date,refs] of cases){const p=planetLongitudes(Date.parse(date));Object.values(p).forEach((lon,i)=>assert.ok(Math.abs(diff(lon,refs[i]))<0.3,date+' '+i+' '+lon));}
+});
+test('seven planets are ordered from Moon to Saturn and drawn once each',()=>{
+ assert.deepEqual(SPHERE_BODIES.map(p=>p[0]),['moon','mercury','venus','sun','mars','jupiter','saturn']);
+ const state=sphereState(Date.parse('2026-12-18T03:00:00Z')),svg=renderCelestialSphere(state,Array(12).fill('<path d="M0 0"/>'),Array(7).fill('<path d="M0 0"/>'));
+ for(const [name] of SPHERE_BODIES){assert.ok(Number.isFinite(state[name].longitude));assert.equal(svg.match(new RegExp('data-planet="'+name+'"','g')).length,1);}
+ assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
+});
