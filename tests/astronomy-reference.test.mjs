@@ -291,3 +291,41 @@ test('traditional faces follow Mars-first Chaldean sequence and both minor digni
  assert.deepEqual(planetDignities('venus',0,11),['detriment','term']);
  assert.deepEqual(planetDignities('jupiter',9,8),['fall','term','face']);
 });
+
+import {TRIPLICITY_SYSTEMS,triplicityRulers,triplicityRank,solarSect} from '../js/celestial-sphere.mjs';
+test('Lilly and Dorothean triplicities retain distinct water rulers and rank exchange',()=>{
+ const lilly=[['sun','jupiter'],['venus','moon'],['saturn','mercury'],['mars','mars']];
+ const dorothean=[['sun','jupiter','saturn'],['venus','moon','mars'],['saturn','mercury','jupiter'],['venus','mars','moon']];
+ for(let i=0;i<12;i++){
+  const [day,night]=lilly[i%4],d=dorothean[i%4];
+  assert.equal(triplicityRulers(i,'day').primary,day);
+  assert.equal(triplicityRulers(i,'night').primary,night);
+  assert.equal(triplicityRulers(i,'day').participating,null);
+  assert.deepEqual([triplicityRulers(i,'day','dorotheus').primary,triplicityRulers(i,'day','dorotheus').secondary,triplicityRulers(i,'day','dorotheus').participating],d);
+  assert.deepEqual([triplicityRulers(i,'night','dorotheus').primary,triplicityRulers(i,'night','dorotheus').secondary,triplicityRulers(i,'night','dorotheus').participating],[d[1],d[0],d[2]]);
+ }
+ assert.equal(triplicityRank('moon',3,'day','dorotheus'),'participating');
+ assert.equal(triplicityRank('mars',3,'day','dorotheus'),'secondary');
+ assert.equal(triplicityRank('venus',3,'day','dorotheus'),'primary');
+ assert.equal(triplicityRank('venus',3,'day','lilly'),null);
+ assert.equal(triplicityRank('mars',3,null,'lilly'),null);
+ assert.ok(planetDignities('mars',3,5,'day','lilly').includes('triplicity'));
+ assert.ok(!planetDignities('mars',3,5,'day','dorotheus').includes('triplicity'));
+});
+test('sect follows observation-site sunrise and sunset; unset or polar sites stay unresolved',()=>{
+ const loc={lat:35.68,lon:139.76},t=Date.parse('2026-12-18T03:00:00Z');
+ assert.equal(solarSect(t,loc),'day');
+ assert.equal(solarSect(t+12*3600000,loc),'night');
+ assert.equal(solarSect(t,{lat:0,lon:-100}),'night');
+ assert.equal(solarSect(t,null),null);
+ assert.equal(solarSect(t,{lat:89,lon:0}),null);
+ assert.equal(solarSect(t,{lat:100,lon:0}),null);
+ for(const sect of ['day','night',null]){
+  const s=sphereState(t,sect,'dorotheus');
+  for(const [name] of SPHERE_BODIES){
+   const b=s[name];
+   assert.equal(b.dignities.includes('triplicity'),b.triplicity.primary===name);
+   assert.equal(b.triplicityRank,triplicityRank(name,b.zodiac.index,sect,'dorotheus'));
+  }
+ }
+});
