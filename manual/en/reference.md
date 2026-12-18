@@ -13,9 +13,9 @@ TABULA is a table on which you handle divinatory instruments yourself, rather th
 Click the instrument name at the top of the table to open its menu. Section II of the left menu also lets you choose an instrument and configure its settings.
 
 - Select an instrument: when the table is empty, choose an instrument to place on it.
-- Exchange an instrument: replace the currently active instrument with a different one. Other instruments remain on the table. Its current cards, dice results or drawn lots may be lost in an exchange; save any readings you wish to retain first.
+- Exchange an instrument: replace only the currently active instrument with a different one. Other instruments on the table are unaffected. Its current cards, dice results or drawn lots may be lost in an exchange; save any readings you wish to retain first.
 - Add another instrument: open the add-another-instrument submenu in the top instrument menu, then select another deck, dice or lots. This places an additional instrument without putting the existing ones away.
-- Select an instrument already on the table: choose its name in the tabletop inventory to activate it. Interacting with an instrument on the table can also switch the active instrument.
+- Select an instrument already on the table: choose its name in the tabletop inventory to activate it. You can also select an instrument by clicking or tapping it directly on the table.
 - Put away an instrument: press the × beside the instrument name in the inventory and confirm. Its current reading results are removed; this does not delete saved readings or unregister the instrument itself.
 
 An ordinary table can hold several card decks along with dice and lots. Selecting existing dice or lots by name in the table inventory switches the active instrument to them. Available options depend on the table configuration. The tabletop buttons, settings, encyclopedia and handbook change with the active instrument.
