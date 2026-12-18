@@ -36,9 +36,15 @@ export function lunarPhase(ms){
  for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(elongation(mid)>180)lo=mid;else hi=mid;}
  return {angle,age:(ms-hi)/day,illumination:(1-Math.cos(angle*rad))/2,waxing:angle<180};
 }
-export function moonSVG(p){
- const c=Math.cos(p.angle*rad),r=Math.max(.001,Math.abs(c)*48),wax=p.waxing;
- const path='M50 2 A48 48 0 0 '+(wax?1:0)+' 50 98 A'+r+' 48 0 0 '+(wax?(c>0?0:1):(c>0?1:0))+' 50 2Z';
- return '<svg class="mc-moon-disc" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#26332c" stroke="#8e805e" stroke-width="1"/><path d="'+path+'" fill="#e4d7b6"/></svg>';
+// Shadow is the complement of the illuminated lune. The terminator is
+// a projected ellipse: its horizontal semiaxis is R * |cos(elongation)|.
+export function moonShadowPath(angle){
+ const a=mod(angle),c=-Math.cos(a*rad),r=Math.max(.001,Math.abs(c)*48),wax=a>=180;
+ if(Math.abs(a-180)<1e-8)return '';
+ if(a<1e-8||360-a<1e-8)return 'M50 2 A48 48 0 1 1 50 98 A48 48 0 1 1 50 2Z';
+ return 'M50 2 A48 48 0 0 '+(wax?1:0)+' 50 98 A'+r+' 48 0 0 '+(wax?(c>0?0:1):(c>0?1:0))+' 50 2Z';
 }
-
+export function moonSVG(p){
+ const shadow=moonShadowPath(p.angle);
+ return '<svg class="mc-moon-disc" viewBox="0 0 100 100" aria-hidden="true"><path d="'+shadow+'" fill="#0b1110" fill-opacity=".94"/><circle cx="50" cy="50" r="48" fill="none" stroke="#a38e68" stroke-opacity=".64" stroke-width=".8"/></svg>';
+}
