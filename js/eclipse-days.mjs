@@ -11,6 +11,6 @@ export function eclipseDaysForYear(year,zone){
  const fmt=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',...(zone?{timeZone:zone}:{})});
  return Object.entries(DATA).flatMap(([y,rows])=>rows.map(([iso,name])=>{
   const time=Date.parse(y+'-'+iso+':00Z');
-  return {name,time,date:fmt.format(time),category:'astronomy',kind:'日食・月食',description:'地球全体での最大食の時刻（NASA公表値、分単位）。観測地点での見え方や可視性は出典の地図・資料を参照してください。収録範囲：2026～2030年（世界時）。',source:'https://eclipse.gsfc.nasa.gov/OH/OH'+y+'.html',sourceLabel:'NASA・日食月食暦 '+y};
+  return {name,time,date:fmt.format(time),category:'astronomy',kind:'日食・月食',description:'地球全体での最大食の時刻（NASA公表値、分単位）。収録範囲：2026～2030年（世界時）。',source:'https://eclipse.gsfc.nasa.gov/OH/OH'+y+'.html',sourceLabel:'NASA・日食月食暦 '+y};
  })).filter(e=>e.date.startsWith(year+'-'));
 }

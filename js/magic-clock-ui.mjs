@@ -3,7 +3,7 @@ import {sphereState,renderCelestialSphere,SPHERE_BODIES,sphereAspects,DIGNITY_RE
 import {MANSIONS} from './lunar-mansions.mjs?v=1';
 import {planetaryClock,ORDER} from './planetary-clock.mjs';
 import {PRIVATE_KEY,PRIVATE_COLORS,REPEAT_LABEL,normalizePrivateDay,encodePrivateDays,decodePrivateDays,mergePrivateDays,privateDaysForYear} from './private-days.mjs?v=1';
-import {specialDaysForYear} from './special-days.mjs?v=11';
+import {specialDaysForYear} from './special-days.mjs?v=12';
 const names=['土星','木星','火星','太陽','金星','水星','月'];
 // Seven traditional planetary glyphs: same optical box, stroke, and center.
 const glyphs=[
