@@ -10,15 +10,36 @@ export const SPHERE_BODIES=Object.freeze([
 export const ASPECTS=Object.freeze([
  [0,'合','#e7cc92',''],[60,'六分','#8fbdc0','3 3'],[90,'四分','#d69a8a',''],[120,'三分','#a9c8a0',''],[180,'衝','#d69a8a','6 4']
 ].map(Object.freeze));
+// Rates in degrees per day from a centered two-hour longitude sample.
+export const MOTION_THRESHOLD=.01;
+export const EXACT_THRESHOLD=.01;
+export const signedAngle=delta=>((delta+180)%360+360)%360-180;
+export function longitudeRate(before,after,halfStepDays=1/24){
+ return signedAngle(after-before)/(2*halfStepDays);
+}
+export function planetMotion(rate){
+ return Math.abs(rate)<=MOTION_THRESHOLD?'stationary':rate<0?'retrograde':'direct';
+}
+export function aspectMotion(a,b,angle){
+ if(!Number.isFinite(a.rate)||!Number.isFinite(b.rate))return null;
+ const delta=signedAngle(b.longitude-a.longitude);
+ // For an undirected aspect, follow the closest directed branch; conjunction
+ // and opposition use circular residuals, avoiding the 0/360 and 180° cusps.
+ const target=angle===0||angle===180?angle:(delta<0?-angle:angle);
+ const residual=signedAngle(delta-target),relative=b.rate-a.rate;
+ if(Math.abs(residual)<=EXACT_THRESHOLD)return 'exact';
+ if(Math.abs(relative)<=MOTION_THRESHOLD)return 'indeterminate';
+ return residual*relative<0?'applying':'separating';
+}
 export function sphereAspects(state,orb=5){
  if(!Number.isFinite(orb)||orb<0||orb>15)throw new RangeError('Invalid aspect orb');
  const out=[];
  for(let i=0;i<SPHERE_BODIES.length;i++)for(let j=i+1;j<SPHERE_BODIES.length;j++){
   const a=SPHERE_BODIES[i][0],b=SPHERE_BODIES[j][0];
-  const separation=Math.abs(((state[b].longitude-state[a].longitude+540)%360+360)%360-180);
+  const separation=Math.abs(signedAngle(state[b].longitude-state[a].longitude));
   for(const [angle,name,color,dash] of ASPECTS){
    const deviation=Math.abs(separation-angle);
-   if(deviation<=orb)out.push({a,b,angle,name,color,dash,separation,deviation});
+   if(deviation<=orb)out.push({a,b,angle,name,color,dash,separation,deviation,motion:aspectMotion(state[a],state[b],angle)});
   }
  }
  return out.sort((a,b)=>a.deviation-b.deviation);
@@ -27,10 +48,14 @@ export function spherePoint(longitude,radius){
  const a=longitude*Math.PI/180;
  return {x:C+radius*Math.cos(a),y:C-radius*Math.sin(a)};
 }
+function longitudes(ms){return {sun:sunLongitude(ms),moon:moonLongitude(ms),...planetLongitudes(ms)};}
 export function sphereState(ms){
- const sun=sunLongitude(ms),moon=moonLongitude(ms);
- const state={sun:{longitude:sun,zodiac:zodiacPosition(sun)},moon:{longitude:moon,zodiac:zodiacPosition(moon),mansion:mansionPosition(moon)}};
- for(const [name,longitude] of Object.entries(planetLongitudes(ms)))state[name]={longitude,zodiac:zodiacPosition(longitude)};
+ const positions=longitudes(ms),before=longitudes(ms-3600000),after=longitudes(ms+3600000),state={};
+ for(const [name,longitude] of Object.entries(positions)){
+  const rate=longitudeRate(before[name],after[name]);
+  state[name]={longitude,zodiac:zodiacPosition(longitude),rate,motion:planetMotion(rate)};
+  if(name==='moon')state[name].mansion=mansionPosition(longitude);
+ }
  return state;
 }
 const n=v=>Number(v.toFixed(3));
@@ -85,6 +110,12 @@ export function renderCelestialSphere(state,zodiacGlyphs,planetGlyphs,aspects=[]
   const p=spherePoint(state[name].longitude,r),g=planetGlyphs[index];
   s+='<g data-planet="'+name+'"><title>'+name.toUpperCase()+' '+state[name].longitude.toFixed(2)+'°</title><circle cx="'+n(p.x)+'" cy="'+n(p.y)+'" r="8.6" fill="#14231c" stroke="'+color+'" stroke-width="1.2"/>';
   s+=glyph(g.replaceAll('currentColor',color),p,13.5,'fill="none" color="'+color+'" stroke="'+color+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"')+'</g>';
+ }
+ // Small tangential badges sit on the same orbit, away from adjacent radial tracks.
+ for(const [name,,r] of SPHERE_BODIES){
+  const b=state[name];if(b.motion!=='retrograde'&&b.motion!=='stationary')continue;
+  const p=spherePoint(b.longitude-12/r*180/Math.PI,r),mark=b.motion==='retrograde'?'R':'S',ink=b.motion==='retrograde'?'#f3baaa':'#e4c995';
+  s+='<g data-motion="'+b.motion+'" data-motion-for="'+name+'"><title>'+name.toUpperCase()+' '+mark+'</title><circle cx="'+n(p.x)+'" cy="'+n(p.y)+'" r="5.6" fill="#14231c" stroke="'+ink+'" stroke-width=".8"/>'+label(p,mark,'fill="'+ink+'" font-size="8.5" font-family="Georgia,serif" font-weight="bold"')+'</g>';
  }
  s+=circle(18,'fill="#14231c" stroke="'+stroke+'" stroke-width="1.1"');
  s+='<circle cx="240" cy="236" r="7.5" fill="none" stroke="'+stroke+'" stroke-width="1"/><path d="M232.5 236h15M240 228.5v15" stroke="'+stroke+'" stroke-width="1"/>';
