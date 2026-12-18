@@ -66,3 +66,6 @@
 .mc-month-grid button{display:grid;grid-template-rows:minmax(0,1fr) 22px 12px;justify-items:center;align-items:center;gap:3px;min-height:68px}
 .mc-month-grid button>span:first-child{grid-row:1;align-self:center}.mc-month-grid button>.mc-moon-disc{grid-row:2}.mc-month-grid button>.mc-phase-label{grid-row:3}
 .mc-zodiac-line{display:flex;align-items:center;gap:6px;font-size:14px;font-variant-numeric:tabular-nums;color:#e4c995;margin-top:5px}.mc-zodiac-symbol{display:block;width:20px;height:20px;flex:none}
+
+.mc-month-grid button>.mc-cell-events{grid-row:3;display:flex;align-items:center;justify-content:center;gap:2px;max-width:100%;white-space:nowrap}.mc-cell-ingress .mc-zodiac-symbol{width:11px;height:11px}.mc-cell-events .mc-phase-label{font-size:10px}.mc-cell-ingress{color:#d6b77e}.mc-ingress-event{display:flex;align-items:center;flex-wrap:wrap;gap:3px;color:#e4c995;font-size:12px;margin-top:4px}.mc-ingress-sign .mc-zodiac-symbol{width:15px;height:15px}.mc-ingress-note{font-size:11px;color:#b9aa8d;text-align:center;margin:3px 0 6px}
+@media(max-width:380px){.mc-month-grid button{padding-inline:2px}.mc-cell-events .mc-phase-label{font-size:9px}.mc-cell-ingress .mc-zodiac-symbol{width:10px;height:10px}}
