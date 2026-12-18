@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {elongation,lunarPhase,lunarEvents} from '../js/lunar-phase.mjs';
+import {elongation,lunarPhase,lunarEvents,moonShadowPath,moonSVG} from '../js/lunar-phase.mjs';
 import {planetaryClock} from '../js/planetary-clock.mjs';
 // NAOJ 2026 almanac, JST:
 // https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html
@@ -56,4 +56,13 @@ test('year range includes each crossing exactly once in sequence',()=>{
   assert.equal(result[i].angle,(result[i-1].angle+90)%360);
   assert.ok(result[i].time>result[i-1].time);
  }
+});
+
+test('lunar shadow has correct new/full and quarter geometry',()=>{
+ assert.equal(moonShadowPath(180),'');
+ assert.match(moonShadowPath(0),/A48 48 0 1 1 50 98/);
+ assert.match(moonShadowPath(90),/A48 48 0 0 0 50 98 A0\.001 48/);
+ assert.match(moonShadowPath(270),/A48 48 0 0 1 50 98 A0\.001 48/);
+ assert.match(moonSVG({angle:90}),/fill-opacity="\.94"/);
+ for(let angle=0;angle<360;angle++)assert.doesNotMatch(moonShadowPath(angle),/NaN|Infinity/);
 });
