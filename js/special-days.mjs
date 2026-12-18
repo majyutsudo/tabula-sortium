@@ -2,6 +2,9 @@
 import {sunLongitude,lunarEvents} from './lunar-phase.mjs?v=7';
 import {culturalSpecialDays} from './cultural-special-days.mjs?v=3';
 import {sabbatDays} from './sabbat-days.mjs?v=2';
+import {retrogradeDaysForYear} from './retrograde-calendar.mjs?v=1';
+import {eclipseDaysForYear} from './eclipse-days.mjs?v=1';
+import {deityDaysForYear} from './deity-days.mjs?v=1';
 const DAY=86400000, mod=x=>((x%360)+360)%360;
 const TERMS=['春分','清明','穀雨','立夏','小満','芒種','夏至','小暑','大暑','立秋','処暑','白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至','小寒','大寒','立春','雨水','啓蟄'];
 const SOLAR=TERMS.map((name,i)=>({name,angle:i*15,category:i%6===0?'astronomy':'calendar',kind:'二十四節気'}));
@@ -55,5 +58,6 @@ export function specialDaysForYear(year,zone,sabbatMode='customary'){
  }
  add('夏越の祓',year+'-06-30','年中行事','六月の大祓（一般的な日付）');
  add('年越の祓',year+'-12-31','年中行事','十二月の大祓（一般的な日付）');
- return [...result,...culturalSpecialDays(year),...sabbatDays(year,solar,zone,sabbatMode),...esbatDaysForYear(year,zone)].filter(e=>e.date.startsWith(String(year)+'-')).sort((a,b)=>a.date.localeCompare(b.date)||(a.time??0)-(b.time??0)||a.name.localeCompare(b.name,'ja'));
+ const esbats=esbatDaysForYear(year,zone);
+ return [...result,...culturalSpecialDays(year),...sabbatDays(year,solar,zone,sabbatMode),...esbats,...deityDaysForYear(year,esbats),...retrogradeDaysForYear(year,zone),...eclipseDaysForYear(year,zone)].filter(e=>e.date.startsWith(String(year)+'-')).sort((a,b)=>a.date.localeCompare(b.date)||(a.time??0)-(b.time??0)||a.name.localeCompare(b.name,'ja'));
 }

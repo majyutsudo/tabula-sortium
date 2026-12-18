@@ -44,7 +44,7 @@ test('Western ecclesiastical dates and folk observances remain distinct on share
  assert.equal(date('聖霊降臨祭（ペンテコステ）'),'2026-05-24');
  assert.equal(date('ワルプルギスの夜'),'2026-04-30');
  assert.equal(date('聖アンデレ祭前夜（アンジェイキ）'),'2026-11-29');
- assert.deepEqual(rows.filter(e=>e.date==='2026-11-01').map(e=>e.category).sort(),['folklore','religion']);
+ assert.deepEqual(rows.filter(e=>e.date==='2026-11-01'&&['folklore','religion'].includes(e.category)).map(e=>e.category).sort(),['folklore','religion']);
  assert.ok(rows.filter(e=>['religion','folklore'].includes(e.category)).every(e=>e.description&&(e.name==='初夢'?!e.source:!!e.source)));
  assert.equal(specialDaysForYear(2030,'Asia/Tokyo').find(e=>e.name==='復活祭（イースター）').date,'2030-04-21');
 });
@@ -54,7 +54,7 @@ test('eight modern sabbats use customary dates or solar crossings without changi
  const solar=specialDaysForYear(2026,'Asia/Tokyo','solar');
  const wheel=rows=>rows.filter(e=>e.category==='sabbat');
  assert.equal(wheel(customary).length,8);assert.equal(wheel(solar).length,8);
- assert.equal(customary.filter(e=>e.category!=='esbat').length,81);assert.equal(solar.filter(e=>e.category!=='esbat').length,81);
+ assert.equal(customary.filter(e=>e.category!=='esbat'&&e.category!=='deity'&&!['惑星の留・逆行','日食・月食'].includes(e.kind)).length,81);assert.equal(solar.filter(e=>e.category!=='esbat'&&e.category!=='deity'&&!['惑星の留・逆行','日食・月食'].includes(e.kind)).length,81);
  assert.deepEqual(wheel(customary).map(e=>e.date),['2026-02-01','2026-03-20','2026-05-01','2026-06-21','2026-08-01','2026-09-23','2026-10-31','2026-12-22']);
  assert.deepEqual(wheel(solar).map(e=>e.date),['2026-02-04','2026-03-20','2026-05-05','2026-06-21','2026-08-07','2026-09-23','2026-11-07','2026-12-22']);
  for(const e of wheel(solar)){
@@ -85,4 +85,28 @@ test('social customs include fixed dates, actual Fridays the thirteenth and leap
  assert.equal(rows.filter(e=>e.name==='うるう日・婚姻の風習').length,0);
  assert.equal(specialDaysForYear(2028,'Asia/Tokyo').find(e=>e.name==='うるう日・婚姻の風習').date,'2028-02-29');
  assert.equal(specialDaysForYear(2100,'Asia/Tokyo').filter(e=>e.name==='うるう日・婚姻の風習').length,0);
+});
+
+test('eclipses use local dates including a UTC year boundary',()=>{
+ const rows=specialDaysForYear(2026,'Asia/Tokyo').filter(e=>e.kind==='日食・月食');
+ assert.equal(rows.length,4);
+ assert.equal(rows.find(e=>e.name==='皆既日食').date,'2026-08-13');
+ assert.equal(specialDaysForYear(2029,'Asia/Tokyo').find(e=>e.time===Date.parse('2028-12-31T16:52:00Z')).date,'2029-01-01');
+ assert.equal(specialDaysForYear(2032,'Asia/Tokyo').filter(e=>e.kind==='日食・月食').length,0);
+});
+test('Deipnon date proxy matches new moon without attributing an exact ritual time',()=>{
+ const rows=specialDaysForYear(2026,'Asia/Tokyo');
+ assert.deepEqual(rows.filter(e=>e.name.startsWith('ヘカテ')).map(e=>e.date),rows.filter(e=>e.category==='esbat'&&e.angle===0).map(e=>e.date));
+ assert.ok(rows.filter(e=>e.category==='deity').every(e=>e.source&&!e.time));
+ assert.equal(rows.find(e=>e.name.startsWith('サトゥルナリア')).date,'2026-12-17');
+});
+test('planetary stations alternate and include retrograde period references',()=>{
+ const rows=specialDaysForYear(2026,'Asia/Tokyo').filter(e=>e.kind==='惑星の留・逆行');
+ assert.equal(rows.filter(e=>e.planet==='mercury'&&e.retro).length,3);
+ assert.equal(rows.filter(e=>e.planet==='mercury'&&!e.retro).length,3);
+ for(const planet of new Set(rows.map(e=>e.planet))){
+  const stations=rows.filter(e=>e.planet===planet);
+  for(let i=1;i<stations.length;i++)assert.notEqual(stations[i].retro,stations[i-1].retro);
+ }
+ assert.ok(rows.every(e=>e.description.includes('逆行期間の目安')));
 });

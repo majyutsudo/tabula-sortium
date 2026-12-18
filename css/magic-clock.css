@@ -287,3 +287,5 @@
 .mc-special-detail strong,.mc-special-detail p,.mc-special-row span{overflow-wrap:anywhere}
 .mc-special-detail p{white-space:pre-wrap}.mc-private-notes{opacity:.86}
 .mc-private-detail-edit{grid-column:2;justify-self:start}
+
+.mc-special-mark[data-category="deity"]{transform:none;background:#80c6c7;clip-path:polygon(50% 0,100% 100%,0 100%);border:0}
