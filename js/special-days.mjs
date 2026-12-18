@@ -1,6 +1,6 @@
 // Special days: solar terms and Japanese seasonal civil dates (Gregorian calendar).
 import {sunLongitude,lunarEvents} from './lunar-phase.mjs?v=7';
-import {culturalSpecialDays} from './cultural-special-days.mjs?v=2';
+import {culturalSpecialDays} from './cultural-special-days.mjs?v=3';
 import {sabbatDays} from './sabbat-days.mjs?v=2';
 const DAY=86400000, mod=x=>((x%360)+360)%360;
 const TERMS=['春分','清明','穀雨','立夏','小満','芒種','夏至','小暑','大暑','立秋','処暑','白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至','小寒','大寒','立春','雨水','啓蟄'];

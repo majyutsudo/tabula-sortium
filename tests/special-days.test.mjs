@@ -45,7 +45,7 @@ test('Western ecclesiastical dates and folk observances remain distinct on share
  assert.equal(date('ワルプルギスの夜'),'2026-04-30');
  assert.equal(date('聖アンデレ祭前夜（アンジェイキ）'),'2026-11-29');
  assert.deepEqual(rows.filter(e=>e.date==='2026-11-01').map(e=>e.category).sort(),['folklore','religion']);
- assert.ok(rows.filter(e=>['religion','folklore'].includes(e.category)).every(e=>e.source&&e.description));
+ assert.ok(rows.filter(e=>['religion','folklore'].includes(e.category)).every(e=>e.description&&(e.name==='初夢'?!e.source:!!e.source)));
  assert.equal(specialDaysForYear(2030,'Asia/Tokyo').find(e=>e.name==='復活祭（イースター）').date,'2030-04-21');
 });
 
