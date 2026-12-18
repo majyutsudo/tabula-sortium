@@ -194,3 +194,10 @@
 .mc-degree-ref-line>span{color:#c9d7b9;font-size:15px}
 .mc-degree-ref-line>div{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:15px;color:#dcc9a4}
 .mc-degree-ref-line>div>span{white-space:nowrap}
+
+.mc-triplicity-controls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:8px 0 12px}
+.mc-triplicity-controls label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mc-triplicity-controls select{background:#26372d;color:#e5d4ae;border:1px solid #88734b;padding:6px;font:inherit;min-height:36px}
+.mc-sect-status{flex-basis:100%;text-align:center;font-size:15px;color:#d4c39e;margin:0}
+.mc-sect-location{font-size:14px!important;padding:3px 8px!important}
+.mc-body-dignities [data-dignity=triplicity]{color:#c8d8b9}
