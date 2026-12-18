@@ -256,3 +256,12 @@
 .mc-sabbat-next button{font-size:14px}
 .mc-special-legend button{padding-inline:6px}
 @media(max-width:380px){.mc-sabbat-point strong{font-size:10px}.mc-sabbat-point span,.mc-sabbat-point small{font-size:10px}.mc-sabbat-chart .mc-sabbat-point{padding:2px}.mc-sabbat-next{gap:4px}}
+
+.mc-special-mark[data-category="esbat"]{transform:none;border-radius:50%;border:1px solid #d7a17a;background:transparent}
+.mc-esbat{margin:0 0 14px;border-bottom:1px solid #76634255;padding-bottom:9px}
+.mc-esbat>summary{cursor:pointer;color:#e4c995;font-size:15px}
+.mc-esbat-next{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0;color:#d4c39e;font-size:14px}
+.mc-esbat-next button{font-size:14px}
+.mc-esbat-phases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;color:#e4c995}
+.mc-esbat-phases div{border-top:1px solid #76634255;padding:5px 0}
+.mc-esbat-phases dt{font-size:15px}.mc-esbat-phases dd{margin:2px 0 0;font-size:14px;color:#d4c39e}

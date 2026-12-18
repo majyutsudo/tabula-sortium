@@ -1319,3 +1319,20 @@ test('wheel of the year switches sabbat date conventions and navigates the calen
  await page.locator('.mc-date').dispatchEvent('change');
  await expect(page.locator('.mc-sabbat-next')).toContainText('インボルク');
 });
+
+test('esbats share the witchcraft category and can use full-moon or new-moon display',async({page})=>{
+ await page.locator('.magic-clock-face').click();
+ await page.locator('[data-tab="calendar"]').click();
+ await page.locator('.mc-date').fill('2026-01-03');
+ await page.locator('.mc-date').dispatchEvent('change');
+ await expect(page.locator('.mc-special-selected')).toContainText('満月のエスバト');
+ await expect(page.locator('.mc-month-grid button[data-date="2026-01-03"] .mc-special-mark[data-category="esbat"]')).toBeVisible();
+ await page.locator('.mc-esbat>summary').click();
+ await page.locator('.mc-esbat-mode').selectOption('new');
+ await expect(page.locator('.mc-special-selected')).not.toContainText('満月のエスバト');
+ await expect(page.locator('.mc-esbat-next')).toContainText('新月のエスバト');
+ await page.locator('.mc-esbat-next button').click();
+ await expect(page.locator('.mc-special-selected')).toContainText('新月のエスバト');
+ await page.locator('[data-special-category="sabbat"]').click();
+ await expect(page.locator('.mc-special-selected')).not.toContainText('新月のエスバト');
+});

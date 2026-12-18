@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {solarSpecialEvents,specialDaysForYear} from '../js/special-days.mjs';
-import {sunLongitude} from '../js/lunar-phase.mjs';
+import {sunLongitude,lunarEvents} from '../js/lunar-phase.mjs';
 test('2026 solar terms agree with NAOJ dates and approximate times within 25 minutes',()=>{
  const refs=[[285,'01-05T17:23'],[300,'01-20T10:45'],[315,'02-04T05:02'],[330,'02-19T00:52'],[345,'03-05T22:59'],[0,'03-20T23:46'],[15,'04-05T03:40'],[30,'04-20T10:39'],[45,'05-05T20:49'],[60,'05-21T09:37'],[75,'06-06T00:48'],[90,'06-21T17:25'],[105,'07-07T10:57'],[120,'07-23T04:13'],[135,'08-07T20:43'],[150,'08-23T11:19'],[165,'09-07T23:41'],[180,'09-23T09:05'],[195,'10-08T15:29'],[210,'10-23T18:38'],[225,'11-07T18:52'],[240,'11-22T16:23'],[255,'12-07T11:53'],[270,'12-22T05:50']];
  const rows=specialDaysForYear(2026,'Asia/Tokyo').filter(e=>e.kind==='二十四節気');
@@ -54,11 +54,23 @@ test('eight modern sabbats use customary dates or solar crossings without changi
  const solar=specialDaysForYear(2026,'Asia/Tokyo','solar');
  const wheel=rows=>rows.filter(e=>e.category==='sabbat');
  assert.equal(wheel(customary).length,8);assert.equal(wheel(solar).length,8);
- assert.equal(customary.length,72);assert.equal(solar.length,72);
+ assert.equal(customary.filter(e=>e.category!=='esbat').length,72);assert.equal(solar.filter(e=>e.category!=='esbat').length,72);
  assert.deepEqual(wheel(customary).map(e=>e.date),['2026-02-01','2026-03-20','2026-05-01','2026-06-21','2026-08-01','2026-09-23','2026-10-31','2026-12-22']);
  assert.deepEqual(wheel(solar).map(e=>e.date),['2026-02-04','2026-03-20','2026-05-05','2026-06-21','2026-08-07','2026-09-23','2026-11-07','2026-12-22']);
  for(const e of wheel(solar)){
   assert.ok(Number.isFinite(e.time));assert.ok(Math.abs(((sunLongitude(e.time)-e.angle+540)%360)-180)<1e-6);
  }
  assert.deepEqual(customary.filter(e=>e.category!=='sabbat'),solar.filter(e=>e.category!=='sabbat'));
+});
+
+test('esbats reuse every local-year new and full moon without duplicating other phase records',()=>{
+ const events=lunarEvents(Date.UTC(2025,11,30),Date.UTC(2027,0,3)).filter(e=>[0,180].includes(e.angle));
+ const date=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
+ const expected=events.filter(e=>date(e.time).startsWith('2026-'));
+ const rows=specialDaysForYear(2026,'Asia/Tokyo').filter(e=>e.category==='esbat');
+ assert.equal(rows.length,25);
+ assert.deepEqual(rows.map(e=>[e.date,e.time,e.angle]),expected.map(e=>[date(e.time),e.time,e.angle]));
+ assert.equal(rows.filter(e=>e.angle===180).length,13);
+ assert.equal(rows.filter(e=>e.angle===0).length,12);
+ assert.ok(rows.every(e=>e.kind==='月の祭儀'));
 });

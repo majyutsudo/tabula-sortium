@@ -1,5 +1,5 @@
 // Special days: solar terms and Japanese seasonal civil dates (Gregorian calendar).
-import {sunLongitude} from './lunar-phase.mjs?v=7';
+import {sunLongitude,lunarEvents} from './lunar-phase.mjs?v=7';
 import {culturalSpecialDays} from './cultural-special-days.mjs?v=1';
 import {sabbatDays} from './sabbat-days.mjs?v=2';
 const DAY=86400000, mod=x=>((x%360)+360)%360;
@@ -26,6 +26,16 @@ export function solarSpecialEvents(start,end){
  }
  return out.sort((a,b)=>a.time-b.time);
 }
+// Ritual candidate dates, not a universal schedule; use the same phase instants as the lunar calendar.
+export function esbatDaysForYear(year,zone){
+ if(!Number.isInteger(year)||year<1900||year>2100)return [];
+ const start=Date.UTC(year,0,1)-2*DAY,end=Date.UTC(year+1,0,1)+2*DAY;
+ return lunarEvents(start,end).filter(e=>e.angle===0||e.angle===180).map(e=>({
+  category:'esbat',kind:'月の祭儀',angle:e.angle,time:e.time,date:dateKey(e.time,zone),
+  name:e.angle===180?'満月のエスバト':'新月のエスバト',
+  description:e.angle===180?'満月に合わせて行う月の祭儀の候補日。月の女神を讃える儀礼や魔術に結びつける伝統がある。':'新月に合わせて行う月の祭儀の候補日。静思や新たな周期の始まりを主題とする伝統がある。'
+ })).filter(e=>e.date.startsWith(String(year)+'-'));
+}
 // Solar events follow the device zone; traditional Japanese civil dates follow Japan's calendar.
 export function specialDaysForYear(year,zone,sabbatMode='customary'){
  if(!Number.isInteger(year)||year<1900||year>2100)return [];
@@ -45,5 +55,5 @@ export function specialDaysForYear(year,zone,sabbatMode='customary'){
  }
  add('夏越の祓',year+'-06-30','年中行事','六月の大祓（一般的な日付）');
  add('年越の祓',year+'-12-31','年中行事','十二月の大祓（一般的な日付）');
- return [...result,...culturalSpecialDays(year),...sabbatDays(year,solar,zone,sabbatMode)].filter(e=>e.date.startsWith(String(year)+'-')).sort((a,b)=>a.date.localeCompare(b.date)||(a.time??0)-(b.time??0)||a.name.localeCompare(b.name,'ja'));
+ return [...result,...culturalSpecialDays(year),...sabbatDays(year,solar,zone,sabbatMode),...esbatDaysForYear(year,zone)].filter(e=>e.date.startsWith(String(year)+'-')).sort((a,b)=>a.date.localeCompare(b.date)||(a.time??0)-(b.time??0)||a.name.localeCompare(b.name,'ja'));
 }
