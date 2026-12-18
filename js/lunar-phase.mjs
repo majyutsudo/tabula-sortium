@@ -1,13 +1,20 @@
 // Low-order geocentric ecliptic longitude approximation, degrees.
 const day=86400000, rad=Math.PI/180, mod=x=>((x%360)+360)%360, sin=x=>Math.sin(x*rad);
-export function elongation(ms){
+function longitudes(ms){
  const d=ms/day-10956;
  const M=mod(356.0470+0.9856002585*d), S=mod(282.9404+0.0000470935*d+M);
  const sun=S+1.915*sin(M)+0.020*sin(2*M);
  const L=mod(218.316+13.176396*d-13.176396*1.5),
  A=mod(134.963+13.064993*(d-1.5)), D=mod(297.850+12.190749*(d-1.5)), F=mod(93.272+13.229350*(d-1.5));
  const moon=L+6.289*sin(A)+1.274*sin(2*D-A)+0.658*sin(2*D)+0.214*sin(2*A)-0.186*sin(M)-0.114*sin(2*F)+0.059*sin(2*D-2*A)+0.057*sin(2*D-M-A)+0.053*sin(2*D+A);
- return mod(moon-sun);
+ return {moon:mod(moon),sun:mod(sun)};
+}
+export function moonLongitude(ms){return longitudes(ms).moon;}
+export function elongation(ms){const {moon,sun}=longitudes(ms);return mod(moon-sun);}
+// Tropical zodiac: 0 degrees at the vernal equinox, twelve equal 30-degree sectors.
+export function zodiacPosition(longitude){
+ const lon=mod(longitude),index=Math.floor(lon/30);
+ return {index,degree:lon-index*30,longitude:lon};
 }
 // Principal geocentric phase crossings, UTC milliseconds; interval [start,end).
 // Sample in six-hour steps, then bisect the unwrapped longitude crossing.
@@ -34,7 +41,7 @@ export function lunarPhase(ms){
  // Locate the most recent wrap from 360 to zero.
  for(let t=ms-day;t>=ms-32*day;t-=day){if(elongation(t)>elongation(t+day)){lo=t;hi=t+day;break;}}
  for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(elongation(mid)>180)lo=mid;else hi=mid;}
- return {angle,age:(ms-hi)/day,illumination:(1-Math.cos(angle*rad))/2,waxing:angle<180};
+ return {angle,zodiac:zodiacPosition(moonLongitude(ms)),age:(ms-hi)/day,illumination:(1-Math.cos(angle*rad))/2,waxing:angle<180};
 }
 // Shadow is the complement of the illuminated lune. The terminator is
 // a projected ellipse: its horizontal semiaxis is R * |cos(elongation)|.
