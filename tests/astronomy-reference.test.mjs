@@ -231,3 +231,36 @@ test('computed motion agrees with nearby longitude and aspect changes; retrograd
  assert.doesNotMatch(svg,/data-motion-for="sun"/);
  assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
 });
+
+import {planetDignities,DIGNITY_REFERENCE} from '../js/celestial-sphere.mjs';
+test('traditional seven-planet dignity table matches all twelve signs',()=>{
+ // Independent sign-wise fixtures: domicile, exaltation, detriment, fall; null means none.
+ const table=[
+ ['mars','sun','venus','saturn'],['venus','moon','mars',null],
+ ['mercury',null,'jupiter',null],['moon','jupiter','saturn','mars'],
+ ['sun',null,'saturn',null],['mercury','mercury','jupiter','venus'],
+ ['venus','saturn','mars','sun'],['mars',null,'venus','moon'],
+ ['jupiter',null,'mercury',null],['saturn','mars','moon','jupiter'],
+ ['saturn',null,'sun',null],['jupiter','venus','mercury','mercury']
+ ];
+ const keys=['domicile','exaltation','detriment','fall'];
+ for(let sign=0;sign<12;sign++)for(const [planet] of SPHERE_BODIES){
+  assert.deepEqual(planetDignities(planet,sign),keys.filter((_,i)=>table[sign][i]===planet));
+ }
+ assert.deepEqual(planetDignities('mercury',5),['domicile','exaltation']);
+ assert.deepEqual(planetDignities('mercury',11),['detriment','fall']);
+ assert.deepEqual(planetDignities('sun',1),[]);
+ assert.equal(Object.keys(DIGNITY_REFERENCE).length,7);
+ assert.throws(()=>planetDignities('sun',12),RangeError);
+});
+test('dignity conditions follow actual zodiac index and chart draws only relevant halos',()=>{
+ const s=sphereState(Date.parse('2026-12-18T11:00:00Z'));
+ for(const [name] of SPHERE_BODIES)assert.deepEqual(s[name].dignities,planetDignities(name,s[name].zodiac.index));
+ const svg=renderCelestialSphere(s,Array(12).fill('<path d="M0 0"/>'),Array(7).fill('<path d="M0 0"/>'));
+ for(const [name] of SPHERE_BODIES){
+  const halo=svg.match(new RegExp('<circle data-dignity-for="'+name+'"[^>]*>'));
+  assert.equal(Boolean(halo),s[name].dignities.length>0);
+  if(halo)assert.equal(halo[0].includes('stroke-dasharray'),s[name].dignities.some(x=>x==='detriment'||x==='fall'));
+ }
+ assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
+});
