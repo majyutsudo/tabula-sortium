@@ -1299,3 +1299,23 @@ test('calendar shows distinct cultural categories on shared dates and filters th
  await page.locator('[data-special-category="folklore"]').click();
  await expect(detail).toContainText('サウィン');
 });
+
+test('wheel of the year switches sabbat date conventions and navigates the calendar',async({page})=>{
+ await page.locator('.magic-clock-face').click();
+ await page.locator('[data-tab="calendar"]').click();
+ await page.locator('.mc-date').fill('2026-05-01');
+ await page.locator('.mc-date').dispatchEvent('change');
+ await expect(page.locator('.mc-special-selected')).toContainText('ベルテイン');
+ await page.locator('.mc-sabbat-wheel>summary').click();
+ await expect(page.locator('.mc-sabbat-point')).toHaveCount(8);
+ await expect(page.locator('.mc-sabbat-point[data-special-date="2026-05-01"]')).toBeVisible();
+ await page.locator('.mc-sabbat-mode').selectOption('solar');
+ await expect(page.locator('.mc-sabbat-point[data-special-date="2026-05-05"]')).toBeVisible();
+ await page.locator('.mc-sabbat-point[data-special-date="2026-05-05"]').click();
+ await expect(page.locator('.mc-date')).toHaveValue('2026-05-05');
+ await expect(page.locator('.mc-special-selected')).toContainText('ベルテイン');
+ await expect(page.locator('.mc-sabbat-next')).toContainText('本日');
+ await page.locator('.mc-date').fill('2026-12-31');
+ await page.locator('.mc-date').dispatchEvent('change');
+ await expect(page.locator('.mc-sabbat-next')).toContainText('インボルク');
+});

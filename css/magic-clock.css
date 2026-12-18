@@ -239,3 +239,20 @@
 .mc-special-event-source{grid-column:2;color:#d4c39e;font-size:14px}
 .mc-special-event-source summary{cursor:pointer}
 .mc-special-event-source a{color:inherit;text-decoration:underline;overflow-wrap:anywhere}
+
+/* Rota Anni: independent, compact wheel with keyboard-accessible date controls. */
+.mc-special-mark[data-category="sabbat"]{transform:none;border:0;background:#d7a17a;clip-path:polygon(50% 0,61% 36%,96% 25%,73% 50%,96% 75%,61% 64%,50% 100%,39% 64%,4% 75%,27% 50%,4% 25%,39% 36%)}
+.mc-sabbat-wheel{margin:0 0 14px;border-bottom:1px solid #76634255;padding-bottom:9px}
+.mc-sabbat-wheel>summary{cursor:pointer;color:#e4c995;font-size:15px}
+.mc-sabbat-controls{display:flex;justify-content:center;align-items:center;margin:12px 0 0}
+.mc-sabbat-controls label{display:flex;align-items:center;gap:6px;font-size:14px}
+.mc-sabbat-chart{position:relative;width:min(100%,440px);aspect-ratio:1;margin:10px auto 2px}
+.mc-sabbat-svg{display:block;width:100%;height:100%;overflow:visible}
+.mc-sabbat-chart .mc-sabbat-point{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;flex-direction:column;gap:1px;min-width:0;max-width:30%;padding:3px 4px;border:1px solid transparent;background:#15251e;text-align:center;line-height:1.15;white-space:nowrap;color:#e4c995}
+.mc-sabbat-point strong{font:clamp(10px,2.5vw,14px) Georgia,serif;letter-spacing:.02em;color:#e7c994}
+.mc-sabbat-point span{font-size:clamp(10px,2.5vw,13px);color:#d4c39e}.mc-sabbat-point small{font-size:12px;color:#d7a17a}
+.mc-sabbat-chart .mc-sabbat-point[aria-current="date"],.mc-sabbat-chart .mc-sabbat-point:hover,.mc-sabbat-chart .mc-sabbat-point:focus-visible{border-color:#a58b5c;background:#26372d}
+.mc-sabbat-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;margin:8px 0;font-size:14px;color:#d4c39e}
+.mc-sabbat-next button{font-size:14px}
+.mc-special-legend button{padding-inline:6px}
+@media(max-width:380px){.mc-sabbat-point strong{font-size:10px}.mc-sabbat-point span,.mc-sabbat-point small{font-size:10px}.mc-sabbat-chart .mc-sabbat-point{padding:2px}.mc-sabbat-next{gap:4px}}

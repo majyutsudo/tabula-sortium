@@ -1,6 +1,7 @@
 // Special days: solar terms and Japanese seasonal civil dates (Gregorian calendar).
 import {sunLongitude} from './lunar-phase.mjs?v=7';
 import {culturalSpecialDays} from './cultural-special-days.mjs?v=1';
+import {sabbatDays} from './sabbat-days.mjs?v=1';
 const DAY=86400000, mod=x=>((x%360)+360)%360;
 const TERMS=['春分','清明','穀雨','立夏','小満','芒種','夏至','小暑','大暑','立秋','処暑','白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至','小寒','大寒','立春','雨水','啓蟄'];
 const SOLAR=TERMS.map((name,i)=>({name,angle:i*15,category:i%6===0?'astronomy':'calendar',kind:'二十四節気'}));
@@ -26,7 +27,7 @@ export function solarSpecialEvents(start,end){
  return out.sort((a,b)=>a.time-b.time);
 }
 // Solar events follow the device zone; traditional Japanese civil dates follow Japan's calendar.
-export function specialDaysForYear(year,zone){
+export function specialDaysForYear(year,zone,sabbatMode='customary'){
  if(!Number.isInteger(year)||year<1900||year>2100)return [];
  const start=Date.UTC(year,0,1)-2*DAY,end=Date.UTC(year+1,0,1)+2*DAY;
  const solar=solarSpecialEvents(start,end);
@@ -44,5 +45,5 @@ export function specialDaysForYear(year,zone){
  }
  add('夏越の祓',year+'-06-30','年中行事','六月の大祓（一般的な日付）');
  add('年越の祓',year+'-12-31','年中行事','十二月の大祓（一般的な日付）');
- return [...result,...culturalSpecialDays(year)].filter(e=>e.date.startsWith(String(year)+'-')).sort((a,b)=>a.date.localeCompare(b.date)||(a.time??0)-(b.time??0)||a.name.localeCompare(b.name,'ja'));
+ return [...result,...culturalSpecialDays(year),...sabbatDays(year,solar,zone,sabbatMode)].filter(e=>e.date.startsWith(String(year)+'-')).sort((a,b)=>a.date.localeCompare(b.date)||(a.time??0)-(b.time??0)||a.name.localeCompare(b.name,'ja'));
 }

@@ -48,3 +48,17 @@ test('Western ecclesiastical dates and folk observances remain distinct on share
  assert.ok(rows.filter(e=>['religion','folklore'].includes(e.category)).every(e=>e.source&&e.description));
  assert.equal(specialDaysForYear(2030,'Asia/Tokyo').find(e=>e.name==='復活祭（イースター）').date,'2030-04-21');
 });
+
+test('eight modern sabbats use customary dates or solar crossings without changing other observances',()=>{
+ const customary=specialDaysForYear(2026,'Asia/Tokyo');
+ const solar=specialDaysForYear(2026,'Asia/Tokyo','solar');
+ const wheel=rows=>rows.filter(e=>e.category==='sabbat');
+ assert.equal(wheel(customary).length,8);assert.equal(wheel(solar).length,8);
+ assert.equal(customary.length,72);assert.equal(solar.length,72);
+ assert.deepEqual(wheel(customary).map(e=>e.date),['2026-02-01','2026-03-20','2026-05-01','2026-06-21','2026-08-01','2026-09-23','2026-10-31','2026-12-22']);
+ assert.deepEqual(wheel(solar).map(e=>e.date),['2026-02-04','2026-03-20','2026-05-05','2026-06-21','2026-08-07','2026-09-23','2026-11-07','2026-12-22']);
+ for(const e of wheel(solar)){
+  assert.ok(Number.isFinite(e.time));assert.ok(Math.abs(((sunLongitude(e.time)-e.angle+540)%360)-180)<1e-6);
+ }
+ assert.deepEqual(customary.filter(e=>e.category!=='sabbat'),solar.filter(e=>e.category!=='sabbat'));
+});
