@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {elongation,lunarPhase} from '../js/lunar-phase.mjs';
+import {elongation,lunarPhase,lunarEvents} from '../js/lunar-phase.mjs';
 import {planetaryClock} from '../js/planetary-clock.mjs';
 // NAOJ 2026 almanac, JST:
 // https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html
@@ -32,5 +32,28 @@ test('Tokyo solar events within three minutes of NAOJ seasonal references',()=>{
  for(const [actual,expected] of [[c.sunrise,rise],[c.sunset,set]])assert.ok(Math.abs(actual-Date.parse(date+'T'+expected+':00+09:00'))<=180000,date);
  assert.equal(c.hours.length,24);
  for(let i=1;i<24;i++)assert.ok(Math.abs(c.hours[i].start-c.hours[i-1].end)<1);
+ }
+});
+
+test('principal events enumerated in order and within NAOJ tolerance',()=>{
+ const start=Date.parse('2026-12-01T00:00:00+09:00'),end=Date.parse('2027-01-01T00:00:00+09:00');
+ const result=lunarEvents(start,end);
+ assert.deepEqual(result.map(e=>e.angle),phases.map(p=>p[1]));
+ for(let i=0;i<result.length;i++){
+  assert.ok(Math.abs(result[i].time-Date.parse(phases[i][0]))<15*60000);
+  assert.ok(Math.abs(diff(elongation(result[i].time),result[i].angle))<1e-5);
+ }
+ const split=Date.parse('2026-12-18T00:00:00+09:00');
+ const next=lunarEvents(split,end);
+ assert.deepEqual(next.map(e=>e.angle),[180,270]);
+ assert.deepEqual(lunarEvents(start,split).map(e=>e.angle),[270,0,90]);
+});
+test('year range includes each crossing exactly once in sequence',()=>{
+ const start=Date.UTC(2026,0,1),end=Date.UTC(2027,0,1);
+ const result=lunarEvents(start,end);
+ assert.ok(result.length>=48&&result.length<=51);
+ for(let i=1;i<result.length;i++){
+  assert.equal(result[i].angle,(result[i-1].angle+90)%360);
+  assert.ok(result[i].time>result[i-1].time);
  }
 });
