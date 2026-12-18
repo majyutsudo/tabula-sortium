@@ -1,5 +1,5 @@
 import {lunarPhase,moonSVG,lunarEvents,lunarIngresses,mansionIngresses} from './lunar-phase.mjs?v=7';
-import {sphereState,renderCelestialSphere,SPHERE_BODIES} from './celestial-sphere.mjs?v=2';
+import {sphereState,renderCelestialSphere,SPHERE_BODIES} from './celestial-sphere.mjs?v=3';
 import {MANSIONS} from './lunar-mansions.mjs?v=1';
 import {planetaryClock,ORDER} from './planetary-clock.mjs';
 const names=['土星','木星','火星','太陽','金星','水星','月'];
