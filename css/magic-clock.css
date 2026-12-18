@@ -124,3 +124,21 @@
  .mc-month-grid .mc-cell-events .mc-phase-label{font-size:13px}
  .mc-lunar-card{gap:8px}.mc-lunar-card .mc-moon-disc{width:62px;height:62px}
 }
+
+/* Each tab has its own heading and a short path to its primary information. */
+.mc-heading{padding:5px 0 12px}
+.mc-heading h2{margin:4px 0 2px}
+.mc-clock-controls{margin:0 0 10px;flex-wrap:wrap}
+.mc-clock-now[aria-pressed=true]{background:#665637;color:#ffe0a0;border-color:#d9b875}
+.mc-live .mc-now{padding:9px 0}
+.mc-live .mc-dominant{flex-direction:row;justify-content:center;gap:8px}
+.mc-live .mc-dominant b{width:42px;height:42px}
+.mc-live .mc-dominant b .mc-planet-symbol{width:38px;height:38px}
+.mc-live .mc-countdown{margin:2px 0}
+.mc-live .mc-progress{margin:6px auto}
+.mc-next{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.mc-hour-jump{font-size:14px!important;padding:3px 8px!important}
+.mc-live .mc-solar{margin-top:8px}
+.mc-live .mc-hours h3{margin:8px 0 2px}
+.mc-calendar-hours{display:block;margin:0 auto 12px}
+.mc-date-caption{margin:8px 0 0;text-align:center}
