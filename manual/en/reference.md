@@ -209,7 +209,7 @@ Open the small dot button at the lower-right corner of the table to reveal place
 - Guides and snapping: independently toggle placement guides and whether moved cards snap into positions. Hiding the guides does not change the spread itself.
 - Compact: move the remaining cards into empty positions according to the specified order.
 - Refill: fill empty positions from the stock in the specified order. This is useful for methods such as Monte Carlo, where gaps are filled after removing cards.
-- Save stock position: for supported registered spreads, save the relocated stock as the spread's initial position.
+- Hand placement: when enabled, a card placed by dragging glides briefly according to the direction and speed of release, and may lightly bump other cards. This simulates the feel of placing cards on a physical table. It may not apply when snapping or similar placement constraints are in use.
 
 ### Creating, moving and dividing piles
 
