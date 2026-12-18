@@ -1,24 +1,49 @@
 # TABULA SORTIUM — Official User Manual v1.0
 
-TABULA SORTIUM is a virtual divination table. Deal cards, cast dice and draw lots from a vessel. Practice established methods, devise instruments and methods of your own, and record the results. The magical clock, calendar and celestial sphere also let you examine celestial conditions at the time of a reading or magical working.
-
 ## 1. What is TABULA?
+
+TABULA SORTIUM is a virtual divination table. Deal cards, cast dice and draw lots from a vessel. Practice established methods, devise instruments and methods of your own, and record the results. The magical clock, calendar and celestial sphere also let you examine celestial conditions at the time of a reading or magical working.
 
 TABULA is a table on which you handle divinatory instruments yourself, rather than a system that provides answers on your behalf. Even with the same tarot deck, practitioners and methods differ in how they shuffle, how many cards they draw, where they lay them and the order in which they reveal them. TABULA is designed to make these choices as flexible as possible.
 
-Create instruments, devise methods, practice, record and reproduce them. Use cards and dice together, or arrange chosen instruments to explore symbolic relationships without generating a reading.
-
 ## 2. Getting started
 
-Choose an instrument at the top of the table or in section II of the left menu. The tabletop controls, settings, encyclopedia and handbook change with the active instrument.
+### Selecting, exchanging and adding instruments
+
+Click the instrument name at the top of the table to open its menu. Section II of the left menu also lets you choose an instrument and configure its settings.
+
+- Select an instrument: when the table is empty, choose an instrument to place on it.
+- Exchange an instrument: replace the currently active instrument with a different one. Other instruments remain on the table. Its current cards, dice results or drawn lots may be lost in an exchange; save any readings you wish to retain first.
+- Add another instrument: open the add-another-instrument submenu in the top instrument menu, then select another deck, dice or lots. This places an additional instrument without putting the existing ones away.
+- Select an instrument already on the table: choose its name in the tabletop inventory to activate it. Interacting with an instrument on the table can also switch the active instrument.
+- Put away an instrument: press the × beside the instrument name in the inventory and confirm. Its current reading results are removed; this does not delete saved readings or unregister the instrument itself.
+
+An ordinary table can hold several card decks along with dice and lots. Selecting existing dice or lots by name in the table inventory switches the active instrument to them. Available options depend on the table configuration. The tabletop buttons, settings, encyclopedia and handbook change with the active instrument.
+
+### Top menu
+
+The toolbar provides shortcuts for the view, instrument and spread selection, inspection and records. Its layout and available items depend on screen width and the active instrument.
+
+- Viewing distance: on a computer, the four differently sized icons select 100%, 130%, 160% or 200%. On mobile, pinch to zoom and use the full-view button to return to the entire table.
+- Instrument size: use − and + to change the size of cards, dice or lots. The standard-size button restores the current default size. This changes the instruments themselves rather than zooming the whole table.
+- Labels: cycle through tabletop instrument names, position numbers and other labels. See chapter 8 for the settings.
+- Instrument menu: press the current instrument name to select, exchange, add or put away instruments.
+- Spread: select a card spread. The information control beside it opens the spread description. For dice and lots this area changes to suit the active instrument.
+- Sound effects: the speaker icon toggles sound effects on or off.
+- Magnifier: toggles inspection mode. Select supported instruments to see enlarged images and descriptions.
+- Handbook: opens the methods and reference material for the active instrument.
+- Undo: reverses a supported preceding tabletop operation.
+- New reading: ends the active instrument's current reading and prepares the next one. Save important results first.
 
 ### Your first reading
 
-- Cards: choose a deck and spread, mix and cut as needed, deal the cards and open them.
-- Dice: choose a set, hold the dice, mix and cast them.
-- Lots: choose a lot set, mix the vessel, draw and open the papers.
+- Cards: choose a deck and spread, mix and cut as needed, deal the cards and open them. Click the stock to draw one card, or drag a card to a desired position.
+- Dice: choose a set, hold, mix and cast. Use settings to configure the set and the results control to examine its outcomes.
+- Lots: choose a lot set, mix the vessel, draw the specified count and open the papers.
 
-Save any results you wish to keep as a reading. Starting a new reading ends the current one and prepares another with the selected settings. Save the existing results first if you wish to retain them.
+Use the basic operation buttons and their related controls below the table. For cards, the wash, shuffle, cut, deal and open controls each have corresponding settings for such choices as direction, rounds, shuffle method, divisions, dealing animation, face orientation and opening method.
+
+Save a reading with the record control below the table. Save existing results before starting a new reading if you wish to keep them. Use the records list to revisit and compare saved readings.
 
 ## 3. Cards
 
@@ -112,7 +137,7 @@ Open reveals face-down cards. Depending on the spread and settings, they can be 
 
 TABULA dice are three-dimensional solids that are cast, roll and come to rest on the table. Read not only their numerical or symbolic faces, but also their positions and spatial relationships.
 
-Hold the dice to prepare a cast, keep the mixing control pressed to continue mixing, and cast them. Adjust throwing strength with the slider. Only dice whose use option is enabled are included in the cast.
+Hold the dice to prepare a cast, keep the mixing control pressed to continue mixing, and cast them. Adjust throwing strength with the slider. Only dice whose use option is enabled in the settings screen are included in the cast.
 
 ### Shapes and sets
 
@@ -159,13 +184,53 @@ The vessel's appearance can be customized with its form, shrine or hall name and
 
 ## 8. Table controls
 
-### Moving, rotating and zooming
+### Moving cards and the stock
 
-Drag cards and lots to move them. Long-press or Shift-click on a computer to select them. Ordinary dragging does not show selection controls. Activate rotation mode to change a card's angle by dragging; deactivate it to return to ordinary movement.
+Move cards and lots by dragging them. Click or tap a card to turn it over. Click the stock to draw one card or drag from the stock to place a card where desired. To move the stock itself, drag its ✥ handle.
 
-Instrument size, label display and table zoom are separate settings. On mobile, pinch to zoom the table and drag an empty area to pan. Use the magnifier to examine details and compare several instruments where supported.
+To select a card or lot, long-press or Shift-click on a computer. Ordinary dragging does not show the selection controls. The −90°, −15°, 0°, +15° and +90° controls change its angle. Enter rotation mode to rotate freely by dragging, then end rotation mode to return to ordinary movement. Press an empty area to clear your selection.
+
+### Labels and zoom
+
+Each press of the top label button cycles through the selected display modes. In the label settings under section I, choose which modes are included in that cycle. For cards, choose card name, number and position name, position name alone, number only or hidden. Dice and lots have corresponding names and display modes. Where supported, choose whether card labels appear above, centered on or below the card, and whether the text or the card appears in front.
+
+Instrument size and table zoom are independent. On a computer choose one of four viewing distances; on mobile pinch to zoom. Drag an empty part of the enlarged table to pan. Zooming does not alter the actual positions of instruments on the table.
+
+### Magnifier and close-up
+
+Turn on inspection mode with the magnifier at the top, then select a face-up card or another supported instrument to view its enlarged image and information. Where multiple selection is supported, switch between single and multiple selection, select the desired instruments or select all, and compare them. Press the magnifier again to return to normal tabletop operation.
 
 When a floating reveal finishes, pinch the revealed instrument itself to zoom and drag with one finger to move it. Tap to return to the table without changing the table's overall zoom or position.
+
+### Placement settings in the lower-right corner
+
+Open the small dot button at the lower-right corner of the table to reveal placement, arrangement and operation tools. The commands to place a specified card and create a pile are here too.
+
+- Guides and snapping: independently toggle placement guides and whether moved cards snap into positions. Hiding the guides does not change the spread itself.
+- Compact: move the remaining cards into empty positions according to the specified order.
+- Refill: fill empty positions from the stock in the specified order. This is useful for methods such as Monte Carlo, where gaps are filled after removing cards.
+- Save stock position: for supported registered spreads, save the relocated stock as the spread's initial position.
+
+### Creating, moving and dividing piles
+
+Choose the add-pile command in the placement settings and click or tap a desired location on the table. An empty pile is created. Drag cards onto it to stack them.
+
+- Drag the pile's ✥ handle to move the entire pile. Drop it on another pile to combine their contents.
+- Click or tap its top card to turn it over, or drag it away to remove it from the pile. Drag the fan handle in any direction to spread the cards and click the handle to close them. Dragging a card from within an expanded pile takes that card and all those above it, forming a new pile or transferring them to another one.
+- Press the pile's ✥ handle to choose its role, such as a pile, tableau, foundation, waste or discard. Rotation is available when it is selected.
+- Remove an empty pile you created with its × control. Reusable positions belonging to the spread may remain.
+
+This supports methods involving several stacks, as well as playing-card methods in which cards are removed and gaps refilled.
+
+### Utility controls below the table
+
+- Return positions: restore cards and supported piles to their spread or dealt positions.
+- Undo the deal: restore the stock order and upright/reversed orientation from before dealing.
+- Collect cards: collect the cards back into the deck in dealing order to continue with the same deck.
+- Turn all down / open all: turn down or reveal the cards on the surface together.
+- Show results: consult a list of results for the active instrument.
+
+Undo, return positions, undo the deal, collect cards, start a new reading and put away an instrument are distinct operations. Availability varies with the instrument, its arrangement and the table configuration.
 
 ### Multiple instruments on one table
 
@@ -197,7 +262,7 @@ Use supported instrument editors to create decks, dice sets or lot sets and edit
 
 ### Creating a spread
 
-Arrange cards using Free Spread and choose the handbook command to create a spread from the current table. You can also start with an existing spread.
+Arrange cards on the table and choose the handbook command to create a spread from the current table. This is available not only in Free Spread; you can also use the arrangement of cards dealt in an existing spread.
 
 Edit position labels, coordinates and dealing order. Supported dealing workflows allow stages such as mixing and cutting to be specified in addition to card placement. The original table is restored when saving or canceling. Spread creation takes place in single-deck mode.
 
@@ -219,7 +284,7 @@ Save named altar configurations containing cloth color and candle arrangements. 
 
 ### Effects and viewing
 
-Choose reveal effects and sound settings. Preview supported effects with the corresponding control. Photography and viewing mode switches to a presentation of the table itself, useful for recording practice, introducing a method or presenting a created arrangement.
+Choose reveal effects. Preview supported effects with the corresponding control. Photography and viewing mode switches to a presentation of the table itself, useful for recording practice, introducing a method or presenting a created arrangement.
 
 ## 12. Reading time and the celestial sphere
 
