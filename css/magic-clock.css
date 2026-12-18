@@ -148,8 +148,7 @@
 .mc-aspect-controls label{display:flex;align-items:center;gap:6px}
 .mc-aspect-controls select{background:#26372d;color:#e5d4ae;border:1px solid #88734b;padding:6px;font:inherit;min-height:36px}
 .mc-aspect-toggle[aria-pressed=true]{background:#665637;color:#ffe0a0;border-color:#d9b875}
-.mc-sphere > .mc-aspect-section,.mc-sphere > .mc-planet-section,.mc-sphere > .mc-sphere-mansion-panel{max-width:580px;margin:22px auto 0;border-top:1px solid #927b50;padding-top:18px}
-.mc-sphere-mansion-panel > .mc-mansion-card{border-top:0;padding:0 4px 4px}
+.mc-sphere > .mc-aspect-section,.mc-sphere > .mc-planet-section{max-width:580px;margin:22px auto 0;border-top:1px solid #927b50;padding-top:18px}
 .mc-aspect-section h3{font:19px Georgia,serif;text-align:center;color:#e4c995;letter-spacing:.06em;margin:0 0 8px}
 .mc-aspect-section h3 span{display:block;font:15px/1.5 system-ui,sans-serif;letter-spacing:0;color:#d4c39e}
 .mc-aspect-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:center;padding:8px 2px;border-bottom:1px solid #76634255}
