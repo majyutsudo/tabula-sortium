@@ -80,7 +80,7 @@
 /* Legibility: body text 16px, reference notes 14–15px, generous leading.
    Only the calendar's tiny grid labels need a compact exception. */
 [data-magic-clock]{font-size:14px}
-.sidebar-magic-clock .magic-clock-face{font-size:14px}
+.sidebar-magic-clock .magic-clock-face{font-size:13px}
 .scene .mc-hour>span:last-child{font-size:14px}
 .mc-dialog{font-size:16px;line-height:1.6}
 .mc-dialog small{font-size:14px}
