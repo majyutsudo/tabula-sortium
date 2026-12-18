@@ -16,6 +16,25 @@ export function zodiacPosition(longitude){
  const lon=mod(longitude),index=Math.floor(lon/30);
  return {index,degree:lon-index*30,longitude:lon};
 }
+// Entries into tropical signs, first integer UTC millisecond of each crossing.
+// Interval [start,end); the six-hour steps are shorter than any sign transit.
+export function lunarIngresses(start,end){
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return [];
+ const events=[],step=day/4,first=Math.ceil(start),last=Math.ceil(end)-1;
+ if(last<first)return events;
+ let lo=first-1,from=zodiacPosition(moonLongitude(lo)).index;
+ while(lo<last){
+  const hi=Math.min(last,lo+step),to=zodiacPosition(moonLongitude(hi)).index;
+  if(from!==to){
+   const index=(from+1)%12;
+   let left=lo,right=hi;
+   while(right-left>1){const mid=Math.floor((left+right)/2);if(zodiacPosition(moonLongitude(mid)).index===from)left=mid;else right=mid;}
+   events.push({index,time:right});
+  }
+  lo=hi;from=to;
+ }
+ return events;
+}
 // Principal geocentric phase crossings, UTC milliseconds; interval [start,end).
 // Sample in six-hour steps, then bisect the unwrapped longitude crossing.
 export function lunarEvents(start,end){
