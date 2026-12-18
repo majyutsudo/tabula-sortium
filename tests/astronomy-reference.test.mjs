@@ -255,12 +255,39 @@ test('traditional seven-planet dignity table matches all twelve signs',()=>{
 });
 test('dignity conditions follow actual zodiac index and chart draws only relevant halos',()=>{
  const s=sphereState(Date.parse('2026-12-18T11:00:00Z'));
- for(const [name] of SPHERE_BODIES)assert.deepEqual(s[name].dignities,planetDignities(name,s[name].zodiac.index));
+ for(const [name] of SPHERE_BODIES)assert.deepEqual(s[name].dignities,planetDignities(name,s[name].zodiac.index,s[name].zodiac.degree));
  const svg=renderCelestialSphere(s,Array(12).fill('<path d="M0 0"/>'),Array(7).fill('<path d="M0 0"/>'));
  for(const [name] of SPHERE_BODIES){
   const halo=svg.match(new RegExp('<circle data-dignity-for="'+name+'"[^>]*>'));
-  assert.equal(Boolean(halo),s[name].dignities.length>0);
+  assert.equal(Boolean(halo),s[name].dignities.some(x=>['domicile','exaltation','detriment','fall'].includes(x)));
   if(halo)assert.equal(halo[0].includes('stroke-dasharray'),s[name].dignities.some(x=>x==='detriment'||x==='fall'));
  }
  assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
+});
+
+import {EGYPTIAN_TERMS,CHALDEAN_FACES,degreeRulers} from '../js/celestial-sphere.mjs';
+test('Egyptian terms cover every sign without gaps; exact boundaries start next term',()=>{
+ const endDegrees=[[6,12,20,25,30],[8,14,22,27,30],[6,12,17,24,30],[7,13,19,26,30],[6,11,18,24,30],[7,17,21,28,30],[6,14,21,28,30],[7,11,19,24,30],[12,17,21,26,30],[7,14,22,26,30],[7,13,20,25,30],[12,16,19,28,30]];
+ const expectedRulers=['jupiter venus mercury mars saturn','venus mercury jupiter saturn mars','mercury jupiter venus mars saturn','mars venus mercury jupiter saturn','jupiter venus saturn mercury mars','mercury venus jupiter mars saturn','saturn mercury jupiter venus mars','mars venus mercury jupiter saturn','jupiter venus mercury saturn mars','mercury jupiter venus saturn mars','mercury venus jupiter mars saturn','venus jupiter mercury mars saturn'];
+ for(let i=0;i<12;i++){
+  const rows=EGYPTIAN_TERMS[i];
+  assert.deepEqual(rows.map(r=>r.end),endDegrees[i]);
+  assert.equal(rows.map(r=>r.ruler).join(' '),expectedRulers[i]);
+  rows.forEach((r,j)=>{
+   assert.equal(r.start,j?rows[j-1].end:0);
+   assert.equal(degreeRulers(i,r.start).term,r);
+   assert.equal(degreeRulers(i,r.end-1e-7).term,r);
+  });
+ }
+ assert.throws(()=>degreeRulers(0,30),RangeError);
+});
+test('traditional faces follow Mars-first Chaldean sequence and both minor dignities can coexist',()=>{
+ const faces=['mars sun venus','mercury moon saturn','jupiter mars sun','venus mercury moon','saturn jupiter mars','sun venus mercury','moon saturn jupiter','mars sun venus','mercury moon saturn','jupiter mars sun','venus mercury moon','saturn jupiter mars'];
+ for(let i=0;i<12;i++){
+  assert.equal(CHALDEAN_FACES[i].map(x=>x.ruler).join(' '),faces[i]);
+  for(let j=0;j<3;j++){assert.equal(degreeRulers(i,j*10).face,CHALDEAN_FACES[i][j]);assert.equal(degreeRulers(i,(j+1)*10-1e-7).face,CHALDEAN_FACES[i][j]);}
+ }
+ assert.deepEqual(planetDignities('mercury',5,5),['domicile','exaltation','term']);
+ assert.deepEqual(planetDignities('venus',0,11),['detriment','term']);
+ assert.deepEqual(planetDignities('jupiter',9,8),['fall','term','face']);
 });
