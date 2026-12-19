@@ -1,4 +1,4 @@
-# TABULA SORTIUM — 公式説明書 v1.0
+# TABULA SORTIUM — 公式説明書 v1.1.1
 
 ## 1. TABULAとは
 
