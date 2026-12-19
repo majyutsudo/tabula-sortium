@@ -1,4 +1,4 @@
-# TABULA SORTIUM — Official User Manual v1.1.1
+# TABULA SORTIUM — Official User Manual v1.2
 
 ## 1. What is TABULA?
 

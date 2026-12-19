@@ -323,3 +323,18 @@
 .mc-mansion-current-detail{border:1px solid #76634277;margin:11px auto 7px;padding:6px 10px;max-width:480px}
 .mc-mansion-sources{border-top:1px solid #76634277;font-size:14px;line-height:1.6;margin-top:12px;padding-top:8px}
 .mc-mansion-list:has(.mc-mansion-entry[open]){columns:1}
+
+/* Visual hierarchy in the lunar calendar: retain the layout and distinguish state, transitions and sources. */
+.mc-lunar-date .mc-date-caption{color:#b6ac94}
+.mc-lunar-card>div>strong,.mc-mansion-card h3{color:#dbc18b}
+.mc-lunar-card>div>strong+div{color:#e7d7b2;font-weight:500}
+.mc-lunar-card>div>small{color:#c2b69a}
+.mc-lunar-card .mc-zodiac-line{color:#e7d7b2;font-weight:500}
+.mc-lunar-card .mc-phase-event,.mc-lunar-card .mc-ingress-event,.mc-mansion-card .mc-mansion-event{color:#b0c2b2;font-size:15px}
+.mc-lunar-card .mc-lunar-credit,.mc-mansion-card>small{color:#b0a48a;font-size:14px;line-height:1.55}
+.mc-mansion-card h3 span,.mc-mansion-card .mc-mansion-gloss,.mc-mansion-card .mc-mansion-name{color:#c2b69a}
+.mc-mansion-card .mc-mansion-name strong{color:#efd49a;font-size:25px;overflow-wrap:anywhere}
+.mc-mansion-card .mc-mansion-tradition{color:#e5cea1;font-weight:500}
+.mc-mansion-detail-body .mc-mansion-range,.mc-mansion-detail-body .mc-mansion-aliases{color:#b6ac94}
+.mc-mansion-detail-body .mc-mansion-chapter h4{color:#e8cd93}
+.mc-mansion-detail-body .mc-mansion-variant{color:#b6ac94}
