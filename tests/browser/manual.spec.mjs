@@ -15,6 +15,14 @@ for(const path of ['/manual/','/manual/en/']){
   expect(await page.evaluate(()=>Array.from(document.styleSheets).some(s=>s.href?.endsWith('/manual/manual.css')&&s.cssRules.length>0))).toBeTruthy();
   const md=await page.request.get(path+'reference.md');
   expect(md.ok()).toBeTruthy();
+  const markdown=page.locator('a[href="reference.md"]');
+  const filename=path.includes('/en/')?'TABULA-manual-en.md':'TABULA-manual-ja.md';
+  await expect(markdown).toHaveAttribute('download',filename);
+  const [download]=await Promise.all([page.waitForEvent('download'),markdown.click()]);
+  expect(download.suggestedFilename()).toBe(filename);
+  expect(await download.failure()).toBeNull();
+  await expect(page).toHaveURL(/#backups$/);
+  await expect(page.locator('a.launch')).toBeAttached();
  });
 }
 test('entrance links to manual',async({page})=>{await page.goto('/');const book=page.locator('a.book-secret[href="manual/index.html"]');await expect(book).toHaveCount(1);await book.locator('rect').first().click();await expect(page).toHaveURL(/\/manual\/(?:index\.html)?$/);});
