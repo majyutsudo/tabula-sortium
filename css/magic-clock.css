@@ -304,3 +304,22 @@
 .mc-calendar>.mc-calendar-date-controls{margin:12px 0 14px;gap:7px}
 .mc-calendar-date-controls .mc-calendar-hours{margin:0;display:inline-block;white-space:nowrap}
 @media(max-width:480px){.mc-calendar>.mc-calendar-date-controls{gap:5px}.mc-calendar-date-controls label{gap:5px}.mc-calendar>.mc-calendar-grid-note{font-size:14px}}
+
+/* Agrippa reference: keep the compact summaries and reveal each chapter independently. */
+.mc-mansion-entry>summary,.mc-mansion-current-detail>summary,.mc-mansion-sources>summary{cursor:pointer;color:#e4c995;line-height:1.5}
+.mc-mansion-summary-note{display:block;color:#dcc9a4;font-size:15px;margin:3px 0 0}
+.mc-mansion-list li .mc-mansion-detail-body,.mc-mansion-detail-body{text-align:left;font-size:15px;line-height:1.6;color:#d4c39e;padding:8px 5px 5px;overflow-wrap:anywhere}
+.mc-mansion-detail-body p{margin:4px 0 8px}
+.mc-mansion-range,.mc-mansion-aliases{font-size:14px;color:#d4c39e}
+.mc-mansion-chapter{border-top:1px solid #76634277;margin-top:9px;padding-top:8px}
+.mc-mansion-detail-body h4{font-size:16px;font-weight:500;color:#e4c995;margin:0 0 5px}
+.mc-mansion-detail-body h4 small{float:right;font-size:13px;color:#bca780}
+.mc-mansion-detail-body dl{margin:0}
+.mc-mansion-detail-body dl>div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;align-items:start;margin:4px 0}
+.mc-mansion-detail-body dt{color:#e4c995}
+.mc-mansion-detail-body dd{margin:0}
+.mc-mansion-variant{font-size:14px;border-top:1px solid #76634255;padding-top:6px}
+.mc-mansion-variant strong{font-weight:500;color:#e4c995}
+.mc-mansion-current-detail{border:1px solid #76634277;margin:11px auto 7px;padding:6px 10px;max-width:480px}
+.mc-mansion-sources{border-top:1px solid #76634277;font-size:14px;line-height:1.6;margin-top:12px;padding-top:8px}
+.mc-mansion-list:has(.mc-mansion-entry[open]){columns:1}

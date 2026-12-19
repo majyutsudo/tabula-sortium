@@ -108,7 +108,7 @@ test('lunar ingress list over one year is chronological and cyclic',()=>{
  assert.deepEqual([...lunarIngresses(start,split),...lunarIngresses(split,end)],events);
 });
 
-import {MANSIONS} from '../js/lunar-mansions.mjs';
+import {MANSIONS,MANSION_DETAILS} from '../js/lunar-mansions.mjs';
 test('28 equal mansion boundaries, names and positions',()=>{
  assert.equal(MANSIONS.length,28);assert.equal(new Set(MANSIONS.map(m=>m[0])).size,28);
  for(let i=0;i<28;i++){const boundary=i*360/28;assert.equal(mansionPosition(boundary).number,i+1);assert.equal(mansionPosition(boundary+1e-6).index,i);if(i)assert.equal(mansionPosition(boundary-1e-6).index,i-1);}
@@ -328,4 +328,15 @@ test('sect follows observation-site sunrise and sunset; unset or polar sites sta
    assert.equal(b.triplicityRank,triplicityRank(name,b.zodiac.index,sect,'dorotheus'));
   }
  }
+});
+
+test('Agrippa 1533 mansion references retain separate chapter 33 and 46 data',()=>{
+ assert.equal(MANSION_DETAILS.length,28);
+ for(let i=0;i<28;i++){const d=MANSION_DETAILS[i];assert.equal(d.name,MANSIONS[i][0]);for(const key of ['virtues','purpose','image','material','incense'])assert.ok(d[key],i+1+' '+key);}
+ assert.equal(MANSIONS[2][0],'Achoamazone');assert.equal(MANSIONS[22][0],'Sabadola');
+ assert.match(MANSION_DETAILS[11].virtues,/収穫と植栽の繁栄/);
+ assert.match(MANSION_DETAILS[13].virtues,/航海への助け、陸路の旅の妨げ/);
+ assert.match(MANSION_DETAILS[10].image,/投げ矢/);assert.match(MANSION_DETAILS[10].variant,/腕輪/);
+ assert.match(MANSION_DETAILS[14].image,/手紙を読む/);assert.match(MANSION_DETAILS[14].variant,/手紙を書く/);
+ assert.match(MANSION_DETAILS[23].virtues,/術や技法/);assert.match(MANSION_DETAILS[23].purpose,/家畜/);
 });

@@ -1406,3 +1406,25 @@ test('a private special day for today appears on the compact clock and opens the
  await expect(page.locator('.mc-date')).toHaveValue(today);
  await expect(page.locator('.mc-special-selected')).toContainText('時計表示テスト記念日');
 });
+
+test('lunar mansion reference separates Agrippa virtues and talisman imagery',async({page})=>{
+ await page.locator('.magic-clock-face').click();
+ await page.locator('[data-tab="calendar"]').click();
+ const current=page.locator('.mc-mansion-current-detail');
+ await expect(current).toBeVisible();
+ await expect(current.locator('[data-chapter="46"]')).not.toBeVisible();
+ await current.locator('summary').click();
+ await expect(current.locator('[data-chapter="33"]')).toBeVisible();
+ await expect(current.locator('[data-chapter="46"]')).toBeVisible();
+ await page.locator('.mc-mansion-reference>summary').click();
+ await expect(page.locator('.mc-mansion-entry')).toHaveCount(28);
+ const entry=page.locator('.mc-mansion-entry[data-mansion="11"]');
+ await entry.locator('summary').click();
+ await expect(entry.locator('.mc-mansion-range')).toContainText('獅子宮 8°34′17″');
+ await expect(entry.locator('[data-chapter="33"]')).toContainText('商取引');
+ await expect(entry.locator('[data-chapter="46"]')).toContainText('投げ矢');
+ await expect(entry.locator('.mc-mansion-variant')).toContainText('腕輪');
+ await page.locator('[data-tab="sphere"]').click();
+ await expect(page.locator('.mc-mansion-reference')).toBeHidden();
+ await expect(page.locator('.mc-sphere-mansion-caption')).toBeVisible();
+});
