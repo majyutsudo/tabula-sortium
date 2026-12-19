@@ -338,3 +338,10 @@
 .mc-mansion-detail-body .mc-mansion-range,.mc-mansion-detail-body .mc-mansion-aliases{color:#b6ac94}
 .mc-mansion-detail-body .mc-mansion-chapter h4{color:#e8cd93}
 .mc-mansion-detail-body .mc-mansion-variant{color:#b6ac94}
+
+/* Keep ordered-list numbers outside the disclosure control, including Safari. */
+.mc-mansion-list{list-style-position:outside;padding-inline-start:2em}
+.mc-mansion-entry>summary{display:block;position:relative;list-style:none;padding-inline-start:1.15em}
+.mc-mansion-entry>summary::-webkit-details-marker{display:none}
+.mc-mansion-entry>summary::before{content:"▸";position:absolute;inset-inline-start:0;top:0;color:#d8bd83}
+.mc-mansion-entry[open]>summary::before{content:"▾"}
