@@ -11,6 +11,37 @@ function sources(v){if(!Array.isArray(v)||v.length>100)throw Error('配布元情
 function validMetadata(v){try{if(v.identity!==undefined)identityModule().identity(v.identity);if(v.groups!==undefined)groups(v.groups);if(v.packSources!==undefined)sources(v.packSources);return true}catch(e){return false}}
 function validDeckPosition(p){return p&&typeof p==='object'&&!Array.isArray(p)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=100&&p.y>=0&&p.y<=100}
 function copyDeckPosition(p){return {x:p.x,y:p.y}}
+// Fixed cards are catalogue face IDs, not ephemeral physical instance IDs.
+function normalizeFixedCard(v){
+ if(!v||typeof v!=='object'||Array.isArray(v)||typeof v.id!=='string'||!v.id.trim()||v.id.length>200||typeof v.reversed!=='boolean'||typeof v.faceUp!=='boolean')throw Error('固定札の指定が不正です。');
+ return {id:v.id,reversed:v.reversed,faceUp:v.faceUp};
+}
+function validFixedSlot(slot){
+ if(slot.fixedCard===undefined)return true;
+ try{normalizeFixedCard(slot.fixedCard);return !slot.frameRole||slot.frameRole==='card'}catch(e){return false}
+}
+function validateFixedDeal(slots,deal){
+ for(const step of deal?.steps||[]){
+  if(step.type==='select-card'&&slots[step.target-1]?.fixedCard)throw Error('固定札とカード選択の配置先が重複しています。');
+ }
+}
+// Reserve distinct live stock members, even when several share a face ID.
+// No cards are moved, flipped or removed until the complete reservation succeeds.
+// occupied maps existing slot indices to their card (or a non-card marker).
+function reserveFixedCards(stock,slots,occupied=new Map()){
+ const bySlot=new Map(),reserved=new Set();
+ for(let i=0;i<slots.length;i++){
+  const fixed=slots[i].fixedCard;if(!fixed)continue;
+  if(occupied.has(i)){
+   if(occupied.get(i)?.id!==fixed.id)throw Error((i+1)+'番の固定札（'+fixed.id+'）と現在の配置が一致しません。');
+   continue;
+  }
+  const card=stock.find(c=>c.id===fixed.id&&!reserved.has(c));
+  if(!card)throw Error((i+1)+'番の固定札（'+fixed.id+'）が山札にありません。');
+  bySlot.set(i,card);reserved.add(card);
+ }
+ return {bySlot,reserved};
+}
 function validDeal(plan,count){try{return !!root.TabulaSpreadDeal?.normalize(plan,count)}catch(e){return false}}
 function validFigure(v){if(!v||typeof v!=='object'||Array.isArray(v)||!root.TabulaClothFigures)return false;const n=root.TabulaClothFigures.normalize(v.clothFigure,v.clothFigureSize);return n.clothFigure===v.clothFigure&&n.clothFigureSize===v.clothFigureSize}
 const framePolicyKeys=['initialVisible','pileSnap','keepEmptyFrames'];
@@ -32,8 +63,9 @@ function normalizeAltar(data){
 }
 function validAltar(v){try{normalizeAltar(v);return true}catch(e){return false}}
 function validSpread(v){
+  try{if(v?.slots)validateFixedDeal(v.slots,v.deal)}catch(e){return false}
   return !!(v&&typeof v.id==='string'&&validMetadata(v)&&Array.isArray(v.slots)&&(v.openMode===undefined||OPEN_MODES.includes(v.openMode))
-    &&(v.framePolicy===undefined||validFramePolicy(v.framePolicy))&&(v.figure===undefined||validFigure(v.figure))&&(v.altar===undefined||validAltar(v.altar))&&v.slots.length<=MAX_SPREAD_SLOTS&&(v.deckPosition===undefined||validDeckPosition(v.deckPosition))&&(v.deal===undefined||validDeal(v.deal,v.slots.length))&&v.slots.every(q=>validSlotGeometry(q)&&(!q.frameRole||['card','pile','tableau','foundation','waste','discard'].includes(q.frameRole))));
+    &&(v.framePolicy===undefined||validFramePolicy(v.framePolicy))&&(v.figure===undefined||validFigure(v.figure))&&(v.altar===undefined||validAltar(v.altar))&&v.slots.length<=MAX_SPREAD_SLOTS&&(v.deckPosition===undefined||validDeckPosition(v.deckPosition))&&(v.deal===undefined||validDeal(v.deal,v.slots.length))&&v.slots.every(q=>validSlotGeometry(q)&&validFixedSlot(q)&&(!q.frameRole||['card','pile','tableau','foundation','waste','discard'].includes(q.frameRole))));
 }
 function fromReading(reading,id,name){
  if(!reading||!Array.isArray(reading.placed))throw Error('占例の配置を読み取れません。');
@@ -68,12 +100,14 @@ function portableSpread(v){
    throw Error('位置'+(i+1)+'の座標・角度が不正です。');
   if(q.frameRole!==undefined&&!['card','pile','tableau','foundation','waste','discard'].includes(q.frameRole))
    throw Error('位置'+(i+1)+'の種類が不正です。');
+  if(!validFixedSlot(q))throw Error('位置'+(i+1)+'の固定札が不正です。');
   const label=typeof q.name==='string'?q.name.trim():'位置'+(i+1);
   if(!label||label.length>200)throw Error('位置名が不正です。');
   if(q.detail!==undefined&&(typeof q.detail!=='string'||q.detail.length>3000))throw Error('位置の説明が長すぎます。');
   return {x:q.x,y:q.y,angle:q.angle,name:label,
    ...(typeof q.detail==='string'?{detail:q.detail}:{}),
-   ...(q.frameRole&&q.frameRole!=='card'?{frameRole:q.frameRole}:{})};
+   ...(q.frameRole&&q.frameRole!=='card'?{frameRole:q.frameRole}:{}),
+   ...(q.fixedCard===undefined?{}:{fixedCard:normalizeFixedCard(q.fixedCard)})};
  });
  const meta={};
  if(v.openMode!==undefined){if(!OPEN_MODES.includes(v.openMode))throw Error('オープン方式が不正です。');meta.openMode=v.openMode}
@@ -88,6 +122,7 @@ function portableSpread(v){
  if(v.identity!==undefined)meta.identity=identityModule().identity(v.identity);
  if(v.packSources!==undefined&&v.packSources.length)meta.packSources=sources(v.packSources);
  if(v.deal!==undefined)meta.deal=root.TabulaSpreadDeal.normalize(v.deal,slots.length);
+ validateFixedDeal(slots,meta.deal);
  if(v.cardSize!==undefined&&(!Number.isFinite(v.cardSize)||v.cardSize<.8||v.cardSize>2.3))
   throw Error('カードサイズが不正です。');
  if(v.deckPosition!==undefined&&!validDeckPosition(v.deckPosition))throw Error('山札の位置が不正です。');
@@ -197,5 +232,5 @@ function read(storage,key){
 function write(storage,key,items){
   storage.setItem(key,JSON.stringify(items));
 }
-root.TabulaSpreadStore=Object.freeze({MAX_SPREAD_SLOTS,MAX_LIBRARY,OPEN_MODES,normalizeAltar,resolveOpenMode,normalizeFramePolicy,validSpread,fromReading,read,write,portableSpread,exportPortable,importPortable,exportPack,importBundle,prepareLibrary,groups,packInfo,sameContent,validLibrary,PACK_LIBRARY_KEY,MAX_PACKS,packKey,normalizePack,normalizePackLibrary,readPacks,stagePacks,newPack});
+root.TabulaSpreadStore=Object.freeze({MAX_SPREAD_SLOTS,MAX_LIBRARY,OPEN_MODES,normalizeFixedCard,reserveFixedCards,normalizeAltar,resolveOpenMode,normalizeFramePolicy,validSpread,fromReading,read,write,portableSpread,exportPortable,importPortable,exportPack,importBundle,prepareLibrary,groups,packInfo,sameContent,validLibrary,PACK_LIBRARY_KEY,MAX_PACKS,packKey,normalizePack,normalizePackLibrary,readPacks,stagePacks,newPack});
 })(globalThis);

@@ -290,7 +290,7 @@ function editStoredSpreadDeal(spread){
   }
   if(cutEnabled.checked)procedure.push({type:'cut',count:Number(cutCount.value),repetitions:Number(cutRepeat.value)});
   if(procedure.length)candidate={version:1,steps:[...procedure,{type:'deal-remaining',order:'slot-order',excludeOccupied:true}]};
-  try{if(candidate)candidate=TabulaSpreadDeal.normalize(candidate,spread.slots.length)}catch(e){alert(e.message);return}
+  try{if(candidate){candidate=TabulaSpreadDeal.normalize(candidate,spread.slots.length);TabulaSpreadStore.portableSpread({...spread,deal:candidate})}}catch(e){alert(e.message);return}
   const previous=spread.deal;
   if(candidate)spread.deal=candidate;else delete spread.deal;
   try{storeSpreadLibrary()}catch(e){if(previous)spread.deal=previous;else delete spread.deal;alert('保存できませんでした。');return}
@@ -307,7 +307,7 @@ function archiveEntry(v,mode,original=v){
  const thumb=document.createElement('div');thumb.className='archive-thumb';thumb.innerHTML=spreadThumb(original.slots);
  const info=document.createElement('div');info.className='archive-info';
  const name=document.createElement('strong');name.textContent=original.name;
- const count=document.createElement('small');count.textContent=original.slots.length+'枚'+(original.identity?.creator.name?' · '+original.identity.creator.name:'');info.append(name,count);
+ const count=document.createElement('small');count.textContent=original.slots.length+'枚'+(original.slots.some(slot=>slot.fixedCard)?' · 固定札 '+original.slots.filter(slot=>slot.fixedCard).length+'枚':'')+(original.identity?.creator.name?' · '+original.identity.creator.name:'');info.append(name,count);
  const actions=document.createElement('div');actions.className='archive-actions';
  const action=(label,fn)=>archiveButton(actions,label,fn);
  if(!v){
@@ -565,6 +565,7 @@ function spreadCapture(){
  const ordered=numbered.sort((a,b)=>a.slot-b.slot);
  const chosen=new Set(ordered.map(v=>v.slot)).size===ordered.length?ordered.map(v=>v.index):[];
  spreadWorkbench={previousCardSize,original:JSON.parse(JSON.stringify(state.placed)),originalIndices:state.placed.map((_,i)=>i),chosen,names,roles,details,title:'新しいスプレッド',savedSession,circle:{active:false,radiusPx:null,rotation:0,facing:($('spreadCircleFacing')?.value||'radial')}};
+ spreadWorkbench.fixedCards={};
  spreadWorkbench.figureDraft=TabulaClothFigures.normalize(settings.clothFigure,settings.clothFigureSize);$('spreadIncludeFigure').checked=false;$('spreadIncludeAltar').checked=false;
  $('spreadSave').textContent='スプレッドを登録';
  document.body.classList.add('spread-workbench-active');$('spreadWorkbench').hidden=false;
@@ -583,11 +584,12 @@ function openStoredSpreadWorkbench(source){
  state.tablePiles=[];
  const slots=JSON.parse(JSON.stringify(source.slots));
  const sourceCards=selectedCards().length?selectedCards():workingCards();
- state.placed=slots.map((slot,i)=>({id:sourceCards[i%sourceCards.length].id,reversed:false,faceUp:false,slot:null,x:Number(slot.x)||0,y:Number(slot.y)||0,angle:Number(slot.angle)||0,manualMoved:false,dragOrder:i}));
+ state.placed=slots.map((slot,i)=>({id:workingCard(slot.fixedCard?.id)?.id||sourceCards[i%sourceCards.length].id,reversed:slot.fixedCard?.reversed===true,faceUp:!!workingCard(slot.fixedCard?.id)&&slot.fixedCard?.faceUp===true,slot:null,x:Number(slot.x)||0,y:Number(slot.y)||0,angle:Number(slot.angle)||0,manualMoved:false,dragOrder:i}));
  state.selected=null;
  const original=JSON.parse(JSON.stringify(state.placed));
  spreadWorkbench={previousCardSize,original,originalIndices:state.placed.map((_,i)=>i),chosen:slots.map((_,i)=>i),names:Object.fromEntries(slots.map((v,i)=>[i,v.name||'位置'+(i+1)])),roles:Object.fromEntries(slots.map((v,i)=>[i,v.frameRole||'card'])),title:source.name,editingId:source.id,savedSession,details:slots.map(v=>v.detail||''),circle:{active:false,radiusPx:null,rotation:0,facing:($('spreadCircleFacing')?.value||'radial')}};
  document.body.classList.add('spread-workbench-active');$('spreadWorkbench').hidden=false;
+ spreadWorkbench.fixedCards=Object.fromEntries(slots.flatMap((slot,i)=>slot.fixedCard?[[i,{...slot.fixedCard}]]:[]));
  spreadWorkbench.figureDraft=source.figure||TabulaClothFigures.normalize(settings.clothFigure,settings.clothFigureSize);$('spreadIncludeFigure').checked=!!source.figure;spreadWorkbench.altarDraft=source.altar?normalizeAltar(source.altar):null;$('spreadIncludeAltar').checked=!!source.altar;
  $('spreadSave').textContent='変更を保存';spreadSnap=true;
  $('spreadSnapToggle').textContent='グリッド吸着：ON';$('zone').classList.add('spread-grid');
@@ -601,7 +603,7 @@ function spreadRemovePosition(index){
  state.placed.splice(index,1);
  w.chosen=w.chosen.filter(i=>i!==index).map(i=>i>index?i-1:i);
  const shift=entries=>Object.fromEntries(Object.entries(entries||{}).filter(([key])=>Number(key)!==index).map(([key,value])=>[Number(key)>index?Number(key)-1:Number(key),value]));
- w.names=shift(w.names);w.roles=shift(w.roles);
+ w.names=shift(w.names);w.roles=shift(w.roles);w.fixedCards=shift(w.fixedCards);
  if(Array.isArray(w.details))w.details.splice(index,1);
  if(Array.isArray(w.originalIndices))w.originalIndices.splice(index,1);
  state.selected=null;
@@ -640,7 +642,39 @@ function applyWorkbenchCircle(opts={}){const w=spreadWorkbench;if(!w)return;cons
  const offsetX=Number(w.circle.offsetX)||0,offsetY=Number(w.circle.offsetY)||0;
  if(offsetX||offsetY)TabulaSpreadGeometry.translatePositions(chosen.map(i=>arr[i]),offsetX,offsetY);
  updateSpreadCircleUi();render()}
-function refreshWorkbench(){const w=spreadWorkbench;if(!w)return;$('spreadWorkbenchHint').textContent=(w.chosen.length===state.placed.length?'番号付け完了。名前や配置を調整して登録できます。':`${w.chosen.length+1}番にするカードをタップ（${w.chosen.length}/${state.placed.length}）`)+'　／ 選択カード：矢印1px・Shift＋矢印10px';updateSpreadCircleUi();const fields=$('spreadWorkbenchFields');fields.replaceChildren();const title=document.createElement('label');title.textContent='名前';const ti=document.createElement('input');ti.value=w.title;ti.placeholder='スプレッド名';ti.oninput=()=>w.title=ti.value;title.append(ti);fields.append(title);const sizeLabel=document.createElement('label');sizeLabel.textContent='カードサイズ';const sizeInput=document.createElement('input');sizeInput.type='range';sizeInput.id='spreadCardSize';sizeInput.min='.8';sizeInput.max='2.3';sizeInput.step='.05';sizeInput.value=zoom;sizeInput.setAttribute('aria-label','スプレッドに保存するカードサイズ');sizeInput.oninput=()=>{setCardSize(Number(sizeInput.value));render();applyTableCamera()};sizeLabel.append(sizeInput);fields.append(sizeLabel);const appendPosition=(index,number)=>{
+function workbenchFixedCard(index){
+ const card=state.placed[index];
+ return {id:card.id,reversed:card.reversed===true,faceUp:card.faceUp===true};
+}
+function renderWorkbenchFixedControls(w,index,number,row,role){
+ const label=document.createElement('label');label.className='choice';label.style.gridColumn='1 / -1';
+ const enabled=document.createElement('input');enabled.type='checkbox';enabled.checked=!!w.fixedCards[index];enabled.disabled=role.value!=='card';
+ enabled.setAttribute('aria-label',(number+1)+'番のカードを固定');
+ label.append(enabled,document.createTextNode('固定札'));row.append(label);
+ enabled.onchange=()=>{if(enabled.checked)w.fixedCards[index]=workbenchFixedCard(index);else delete w.fixedCards[index];refreshWorkbench();render()};
+ const fixed=w.fixedCards[index];if(!fixed)return;
+ const details=document.createElement('div');details.style.cssText='grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+ const card=document.createElement('select');card.setAttribute('aria-label',(number+1)+'番の固定札');
+ const candidates=workingCards();
+ if(!candidates.some(c=>c.id===fixed.id))card.add(new Option(fixed.id+'（現在のデッキにありません）',fixed.id));
+ candidates.forEach(c=>card.add(new Option(displayCard(c).name,c.id)));card.value=fixed.id;
+ const orientation=document.createElement('select');orientation.setAttribute('aria-label',(number+1)+'番の固定札の正逆');orientation.add(new Option('正位置','up'));orientation.add(new Option('逆位置','rev'));orientation.value=fixed.reversed?'rev':'up';
+ const facing=document.createElement('select');facing.setAttribute('aria-label',(number+1)+'番の固定札の表裏');facing.add(new Option('表向き','face'));facing.add(new Option('裏向き','back'));facing.value=fixed.faceUp?'face':'back';
+ const change=()=>{const value={id:card.value,reversed:orientation.value==='rev',faceUp:facing.value==='face'};w.fixedCards[index]=value;if(workingCard(value.id))Object.assign(state.placed[index],value);render()};
+ card.onchange=orientation.onchange=facing.onchange=change;
+ details.append(card,orientation,facing);row.append(details);
+}
+function refreshWorkbench(){const w=spreadWorkbench;if(!w)return;$('spreadWorkbenchHint').textContent=(w.chosen.length===state.placed.length?'番号付け完了。名前や配置を調整して登録できます。':`${w.chosen.length+1}番にするカードをタップ（${w.chosen.length}/${state.placed.length}）`)+'　／ 選択カード：矢印1px・Shift＋矢印10px';updateSpreadCircleUi();const fields=$('spreadWorkbenchFields');fields.replaceChildren();const title=document.createElement('label');title.textContent='名前';const ti=document.createElement('input');ti.value=w.title;ti.placeholder='スプレッド名';ti.oninput=()=>w.title=ti.value;title.append(ti);fields.append(title);const sizeLabel=document.createElement('label');sizeLabel.textContent='カードサイズ';const sizeInput=document.createElement('input');sizeInput.type='range';sizeInput.id='spreadCardSize';sizeInput.min='.8';sizeInput.max='2.3';sizeInput.step='.05';sizeInput.value=zoom;sizeInput.setAttribute('aria-label','スプレッドに保存するカードサイズ');sizeInput.oninput=()=>{setCardSize(Number(sizeInput.value));render();applyTableCamera()};sizeLabel.append(sizeInput);fields.append(sizeLabel);
+ if(!w.editingId){
+  const all=document.createElement('button');all.type='button';all.id='spreadFixAllCards';all.textContent='配置したカードをすべて固定';
+  all.onclick=()=>{state.placed.forEach((_,i)=>{if((w.roles[i]||'card')==='card')w.fixedCards[i]=workbenchFixedCard(i)});refreshWorkbench();render()};
+  fields.append(all);
+ }
+ if(Object.keys(w.fixedCards).length){
+  const clear=document.createElement('button');clear.type='button';clear.id='spreadClearFixedCards';clear.textContent='固定札をすべて解除';
+  clear.onclick=()=>{w.fixedCards={};refreshWorkbench();render()};fields.append(clear);
+ }
+ const appendPosition=(index,number)=>{
  const row=document.createElement('div');row.className='spread-workbench-position-row';
  const label=document.createElement('label');label.textContent=number===null?'未採番':(number+1)+'番';
  if(number!==null){
@@ -651,17 +685,18 @@ function refreshWorkbench(){const w=spreadWorkbench;if(!w)return;$('spreadWorkbe
   note.textContent='カード '+(index+1);label.append(note);
  }
  row.append(label);
+ let role;
  if(number!==null){
-  const role=document.createElement('select');role.setAttribute('aria-label',(number+1)+'番の配置枠の種類');
+  role=document.createElement('select');role.setAttribute('aria-label',(number+1)+'番の配置枠の種類');
   [['card','単札の位置'],['pile','空の束（積み重ね可能）'],['tableau','場札の束'],['foundation','組札の束'],['waste','捨て札の束']].forEach(([value,text])=>{const opt=document.createElement('option');opt.value=value;opt.textContent=text;role.append(opt)});
-  role.value=w.roles?.[index]||'card';role.onchange=()=>{w.roles[index]=role.value};row.append(role);
+  role.value=w.roles?.[index]||'card';role.onchange=()=>{w.roles[index]=role.value;if(role.value!=='card')delete w.fixedCards[index];refreshWorkbench();render()};row.append(role);
  }
  const remove=document.createElement('button');remove.type='button';remove.className='spread-position-remove';
  remove.textContent='削除';remove.setAttribute('aria-label',(number===null?'未採番カード '+(index+1):(number+1)+'番の位置')+'を削除');
  remove.title='この位置を削除（ほかのカードは動かしません）';
  remove.disabled=state.placed.length<=1;
  remove.onclick=()=>spreadRemovePosition(index);
- row.append(remove);fields.append(row);
+ row.append(remove);if(role)renderWorkbenchFixedControls(w,index,number,row,role);fields.append(row);
 };
 w.chosen.forEach((index,i)=>appendPosition(index,i));
 state.placed.forEach((_,index)=>{if(!w.chosen.includes(index))appendPosition(index,null)});}
@@ -696,7 +731,7 @@ $('spreadRestoreLayout').onclick=()=>{if(spreadWorkbench){
 }};
 $('spreadCancel').onclick=()=>spreadEnd(true);
 $('spreadIncludeAltar').onchange=()=>{if(spreadWorkbench)spreadWorkbench.altarDraft=null;};
-$('spreadSave').onclick=()=>{const w=spreadWorkbench;if(!w)return;if(w.chosen.length!==state.placed.length){alert('すべてのカードを番号順にタップしてください。');return}const name=w.title.trim();if(!name){alert('スプレッド名を入力してください。');return}if(name.length>100){alert('スプレッド名は100文字以内にしてください。');return}let altar;try{if($('spreadIncludeAltar').checked)altar=w.altarDraft||captureAltar();}catch(e){alert(e.message);return}const slots=w.chosen.map((index,i)=>{const p=state.placed[index];return{x:p.x,y:p.y,angle:((Number(p.angle)||0)%360+360)%360,name:(w.names[index]||'位置'+(i+1)).trim(),frameRole:w.roles?.[index]||'card',detail:w.details?.[index]||''}});if(w.editingId){const idx=spreadLibrary.findIndex(v=>v.id===w.editingId);if(idx<0){alert('編集対象が見つかりません。');return}const original=spreadLibrary[idx];if(original.deal){try{TabulaSpreadDeal.normalize(original.deal,slots.length)}catch(e){alert('ディール設定の配置先が現在の枠数と一致しません。'+e.message);return}}spreadLibrary[idx]={...original,name,slots,cardSize:zoom};if($('spreadIncludeFigure').checked)spreadLibrary[idx].figure={...w.figureDraft};else delete spreadLibrary[idx].figure;if(altar)spreadLibrary[idx].altar=altar;else delete spreadLibrary[idx].altar;if(settings.spread===w.editingId)delete settings.spreadFigureOverride;try{storeSpreadLibrary()}catch(e){spreadLibrary[idx]=original;alert('変更を保存できませんでした：'+e.message);return}spreadEnd(true);if(settings.spread===w.editingId)applySpreadCardSize(w.editingId);sync();render();saveLocal();setStatus('スプレッド「'+name+'」の変更を保存しました。');return;}if(spreadLibrary.length>=TabulaSpreadStore.MAX_LIBRARY){alert('登録上限に達しています。');return}const id=newLocalSpreadId();spreadLibrary.push({id,name,slots,cardSize:zoom,...($('spreadIncludeFigure').checked?{figure:{...w.figureDraft}}:{}),...(altar?{altar}:{}),...(validStoredDeckPosition(settings.deckPosition)?{deckPosition:{...settings.deckPosition}}:{})});try{storeSpreadLibrary()}catch(e){spreadLibrary.pop();alert('保存できませんでした：'+e.message);return}spreadEnd(true);setStatus('スプレッド「'+name+'」を登録しました。')};
+$('spreadSave').onclick=()=>{const w=spreadWorkbench;if(!w)return;if(w.chosen.length!==state.placed.length){alert('すべてのカードを番号順にタップしてください。');return}const name=w.title.trim();if(!name){alert('スプレッド名を入力してください。');return}if(name.length>100){alert('スプレッド名は100文字以内にしてください。');return}let altar;try{if($('spreadIncludeAltar').checked)altar=w.altarDraft||captureAltar();}catch(e){alert(e.message);return}const slots=w.chosen.map((index,i)=>{const p=state.placed[index];return{x:p.x,y:p.y,angle:((Number(p.angle)||0)%360+360)%360,name:(w.names[index]||'位置'+(i+1)).trim(),frameRole:w.roles?.[index]||'card',detail:w.details?.[index]||'',...(w.fixedCards[index]?{fixedCard:{...w.fixedCards[index]}}:{})}});if(w.editingId){const idx=spreadLibrary.findIndex(v=>v.id===w.editingId);if(idx<0){alert('編集対象が見つかりません。');return}const original=spreadLibrary[idx];if(original.deal){try{TabulaSpreadDeal.normalize(original.deal,slots.length)}catch(e){alert('ディール設定の配置先が現在の枠数と一致しません。'+e.message);return}}spreadLibrary[idx]={...original,name,slots,cardSize:zoom};if($('spreadIncludeFigure').checked)spreadLibrary[idx].figure={...w.figureDraft};else delete spreadLibrary[idx].figure;if(altar)spreadLibrary[idx].altar=altar;else delete spreadLibrary[idx].altar;if(settings.spread===w.editingId)delete settings.spreadFigureOverride;try{storeSpreadLibrary()}catch(e){spreadLibrary[idx]=original;alert('変更を保存できませんでした：'+e.message);return}spreadEnd(true);if(settings.spread===w.editingId)applySpreadCardSize(w.editingId);sync();render();saveLocal();setStatus('スプレッド「'+name+'」の変更を保存しました。');return;}if(spreadLibrary.length>=TabulaSpreadStore.MAX_LIBRARY){alert('登録上限に達しています。');return}const id=newLocalSpreadId();spreadLibrary.push({id,name,slots,cardSize:zoom,...($('spreadIncludeFigure').checked?{figure:{...w.figureDraft}}:{}),...(altar?{altar}:{}),...(validStoredDeckPosition(settings.deckPosition)?{deckPosition:{...settings.deckPosition}}:{})});try{storeSpreadLibrary()}catch(e){spreadLibrary.pop();alert('保存できませんでした：'+e.message);return}spreadEnd(true);setStatus('スプレッド「'+name+'」を登録しました。')};
 function editCurrentSpread(){const v=spreadLibrary.find(v=>v.id===settings.spread);if(!v){alert('登録済みスプレッドを選んでください。');return}openStoredSpreadWorkbench(v)}
 const {presets,colors}=TabulaCatalog;const STORAGE_SCHEMA_VERSION=TabulaStorage.schemaVersion;const KEY='tabula_sortium_v01';/* One authoritative starting configuration for a new workspace and both reset paths.
    Mutable preference maps are recreated for every use, never shared by reference. */
@@ -2812,14 +2847,24 @@ function render(){
  }
  return plan;
 }
-function applyDealRemoval(){
+function activeFixedReservations(){
+ const slots=spreadWorkbench?[]:presets[settings.spread]||[];
+ if(!slots.some(slot=>slot.fixedCard))return null;
+ const occupied=new Map(state.placed.filter(c=>Number.isInteger(c.slot)).map(c=>[c.slot,c]));
+ for(const pile of state.tablePiles||[])if(pile.cards.length&&Number.isInteger(pile.slot))occupied.set(pile.slot,{});
+ return TabulaSpreadStore.reserveFixedCards(state.deck,slots,occupied);
+}
+function applyDealRemoval(fixed=null,needsUnreserved=false){
  const ordinal=state.placed.filter(c=>!c.significator).length+1;
  let plan;try{plan=parseDealSchedule(settings.dealSkipSchedule)}catch(e){setStatus(e.message);return false}
  const count=(ordinal===1?Math.max(0,Math.trunc(Number(settings.dealSkipFirst)||0)):0)+(plan.get(ordinal)||0);
+ // On a fixed spread, a normal draw or omission must never consume a reserved card.
+ const eligible=fixed?state.deck.filter(c=>!fixed.reserved.has(c)):null;
+ if(eligible&&eligible.length<count+(needsUnreserved?1:0)){setStatus('固定札を確保すると配札・除外用のカードが不足します。');return false}
  if(!Array.isArray(state.removed))state.removed=[];
  if(!state.placed.some(c=>!c.significator)&&!Array.isArray(state.dealCheckpoint))state.dealCheckpoint=state.deck.map(c=>({...c}));
  if(state.deck.length<=count){setStatus(`第${ordinal}枚の配札前に山札が不足しています（除外${count}枚、残り${state.deck.length}枚）。`);return false}
- if(count){state.removed.push(...state.deck.splice(0,count));setStatus(`第${ordinal}枚の配札前に${count}枚を取り除きました（累計${state.removed.length}枚）。`)}
+ if(count){if(eligible){const removed=eligible.slice(0,count);for(const card of removed)state.deck.splice(state.deck.indexOf(card),1);state.removed.push(...removed)}else state.removed.push(...state.deck.splice(0,count));setStatus(`第${ordinal}枚の配札前に${count}枚を取り除きました（累計${state.removed.length}枚）。`)}
  return true;
 }
 function animateCardFromDeck(index,sourceRect){
@@ -3074,12 +3119,18 @@ function drawAt(slot=null,x=null,y=null,animateArrival=true){if(document.getElem
  const dealFaceUp=typeof presetFacing==='boolean'?presetFacing:settings.dealFaceUp===true;if(settings.spread==='fourSeasons'&&slot!==null&&slot>=6){setStatus('フォー・シーズンズの自動配札先は①〜⑥のみです。');return}if(settings.spread!=='free'&&slot===null&&x===null&&y===null){slot=nextDealSlot();if(slot<0){setStatus('基本の配札は完了しました。山札をドラッグして補助カードを追加できます。');return}}if(slot!==null&&hasOccupiedSpreadSlot(slot)){setStatus('その位置にはすでにカードがあります。');return}const refillPile=slot!==null?anchoredPileAtSlot(slot):null;const physical=[...state.deck,...state.placed,...(state.removed||[]),...(state.tablePiles||[]).flatMap(p=>p.cards)];
  const seen=new Set(),duplicate=physical.find(c=>{const key=c.instanceId||c.id;if(seen.has(key))return true;seen.add(key);return false});
  if(duplicate){setStatus('カードが重複しています（'+duplicate.id+'）。バックアップを確認してください。');return}
- if(!applyDealRemoval())return;
+ let fixed;try{fixed=activeFixedReservations()}catch(e){setStatus(e.message);return}
+ const assignment=slot!==null?slots[slot]?.fixedCard:null;
+ if(assignment&&refillPile){setStatus('固定札の位置には束を配置できません。');return}
+ if(!applyDealRemoval(fixed,!!fixed&&!assignment))return;
+ const chosen=fixed?(assignment?fixed.bySlot.get(slot):state.deck.find(c=>!fixed.reserved.has(c))):state.deck[0];
+ if(!chosen){setStatus('配札できるカードがありません。');return}
  if(refillPile){
   // Refill the original registered location without creating a second card
   // location. Keep its ID, role and fan properties intact.
   const opening=TabulaTablePiles.roleOf(refillPile)==='waste'||dealFaceUp;
   const sourceRect=activeStockElement().getBoundingClientRect();
+  if(fixed&&state.deck[0]!==chosen){state.deck.splice(state.deck.indexOf(chosen),1);state.deck.unshift(chosen)}
   TabulaTablePiles.drawFromDeck(state,refillPile.id,opening);
   play('deal');render();saveLocal();
   setStatus((slot+1)+'番の空いた束に1枚補充しました。');
@@ -3090,9 +3141,11 @@ function drawAt(slot=null,x=null,y=null,animateArrival=true){if(document.getElem
   }
   return Promise.resolve();
  }
- const sourceRect=activeStockElement().getBoundingClientRect();const next=state.deck.shift(),pos=slot!==null?slots[slot]:{x:x??50,y:y??50,angle:0};state.placed.push({...next,slot,x:pos.x,y:pos.y,angle:pos.angle,origin:{x:pos.x,y:pos.y,angle:pos.angle},faceUp:dealFaceUp,dragOrder:nextPlacedStackOrder()});play('deal');render();
+ const sourceRect=activeStockElement().getBoundingClientRect(),next=state.deck.splice(state.deck.indexOf(chosen),1)[0],pos=slot!==null?slots[slot]:{x:x??50,y:y??50,angle:0};
+ const faceUp=assignment?assignment.faceUp:dealFaceUp;
+ state.placed.push({...next,...(assignment?{reversed:assignment.reversed}:{}),slot,x:pos.x,y:pos.y,angle:pos.angle,origin:{x:pos.x,y:pos.y,angle:pos.angle},faceUp,dragOrder:nextPlacedStackOrder()});play('deal');render();
  const arrival=animateArrival?animateCardFromDeck(state.placed.length-1,sourceRect):Promise.resolve();
- setStatus(`配札しました（${state.placed.length}枚・${dealFaceUp?'表':'裏'}向き）。${dealFaceUp?'':'カードをクリックして開いてください。'}`);
+ setStatus(`配札しました（${state.placed.length}枚・${faceUp?'表':'裏'}向き）。${faceUp?'':'カードをクリックして開いてください。'}`);
  saveLocal();return arrival;
 }
 // Previous fixed setTimeout(i*340) starts could pile up after a slow render,
@@ -3166,7 +3219,8 @@ function chooseSpreadDealCard(step){
   function populate(){
    entries.replaceChildren();const q=search.value.trim().toLocaleLowerCase();
    const recommended=step.recommendations||[];
-   const available=state.deck.filter(card=>TabulaSpreadDeal.eligible(physicalCardDetail(card)?.c,step.allowed))
+   const reservations=activeFixedReservations();
+   const available=state.deck.filter(card=>!reservations?.reserved.has(card)&&TabulaSpreadDeal.eligible(physicalCardDetail(card)?.c,step.allowed))
     .map((card,index)=>({card,index,name:physicalCardName(card,{sourceLabel:true})}));
    available.sort((a,b)=>{const ar=recommended.indexOf(a.card.id),br=recommended.indexOf(b.card.id);return (ar<0?999:ar)-(br<0?999:br)||a.index-b.index});
    for(const {card,name} of available){
@@ -3224,8 +3278,9 @@ async function runSpreadDealPrerequisites(){
   else setStatus('このスプレッドには'+required+'枚必要です。現在の山札は'+state.deck.length+'枚です。デッキは変更していません。');
   return false;
  }
+ const reservations=activeFixedReservations();
  for(const step of plan.steps){
-  if(step.type==='select-card'&&!hasOccupiedSpreadSlot(step.target-1)&&!state.deck.some(c=>TabulaSpreadDeal.eligible(workingCard(c.id),step.allowed))){
+  if(step.type==='select-card'&&!hasOccupiedSpreadSlot(step.target-1)&&!state.deck.some(c=>!reservations?.reserved.has(c)&&TabulaSpreadDeal.eligible(workingCard(c.id),step.allowed))){
    setStatus('選択可能なカードが山札にありません。ディール設定またはデッキを確認してください。');return false;
   }
  }
@@ -3288,6 +3343,12 @@ async function dealAuto(){
  if(document.getElementById('physicalCutOverlay')){setStatus('カット中はディールできません。');return;}
  if(autoDealBusy){dealCancelRequested=true;setStatus('配札を中断しています。');return;}
  if(spreadDealPreparing)return;
+ const hasFixed=(presets[settings.spread]||[]).some(slot=>slot.fixedCard);
+ if(hasFixed&&!spreadWorkbench){
+  if(!state.deck.length&&!state.placed.length&&!(state.removed||[]).length&&!(state.tablePiles||[]).some(p=>p.cards.length)&&!dualSession)initialize();
+  try{activeFixedReservations()}catch(e){setStatus(e.message+' ディールを中止しました。');return}
+  if(state.deck.length<getDealOrder().filter(i=>!hasOccupiedSpreadSlot(i)).length){setStatus('固定札を含むスプレッドの配札に必要なカードが不足しています。');return}
+ }
  if(spreadDealPlan()&&(!state.placed.length||state.spreadDealProgress?.spread===settings.spread)){
   spreadDealPreparing=true;
   try{if(!await runSpreadDealPrerequisites())return}
@@ -3311,7 +3372,7 @@ async function dealAuto(){
   }finally{autoDealBusy=false;syncDealButton();if(dealCancelRequested)setStatus('配札を中断しました。')}
   return;
  }
- if(!dualSession&&!spreadDealPlan()&&dealWorkbenchController?.executeSelected())return;
+ if(!dualSession&&!hasFixed&&!spreadDealPlan()&&dealWorkbenchController?.executeSelected())return;
  if(!state.deck.length){
   // A truly empty, undealt workspace may be initialized by the deal action.
   // Never reset an existing completed or partially dealt reading.
