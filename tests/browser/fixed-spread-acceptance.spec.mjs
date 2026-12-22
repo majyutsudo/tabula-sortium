@@ -61,6 +61,26 @@ test('workbench captures existing faces, supports mixed positions, and preserves
  await expect(page.locator('#spreadWorkbench')).toBeVisible();
  await page.locator('#spreadWorkbenchFields input').first().fill('記録した祭壇');
  await page.locator('#spreadFixAllCards').click();
+ // The checkbox and its label must stay together, with the fixed settings
+ // grouped on one line on desktop and wrapped on narrow screens.
+ const controls=page.locator('.spread-fixed-controls').first();
+ const layout=()=>controls.evaluate(el=>{
+  const label=el.querySelector('.spread-fixed-toggle'),check=label.querySelector('input');
+  const text=document.createRange();text.selectNode(label.lastChild);
+  const rect=check.getBoundingClientRect(),caption=text.getBoundingClientRect();
+  const selects=[...el.querySelectorAll('select')].map(s=>s.getBoundingClientRect());
+  return {gap:caption.left-rect.right,checkboxWidth:rect.width,
+   rowCount:new Set(selects.map(s=>Math.round(s.top))).size,
+   inside:selects.every(s=>s.left>=el.getBoundingClientRect().left-1&&s.right<=el.getBoundingClientRect().right+1)};
+ });
+ await expect.poll(layout).toMatchObject({rowCount:1,inside:true});
+ const desktop=await layout();
+ expect(desktop.checkboxWidth).toBeLessThanOrEqual(20);
+ expect(desktop.gap).toBeGreaterThanOrEqual(0);expect(desktop.gap).toBeLessThanOrEqual(12);
+ await page.setViewportSize({width:390,height:844});
+ await expect.poll(layout).toMatchObject({rowCount:2,inside:true});
+ const mobile=await layout();expect(mobile.gap).toBeLessThanOrEqual(12);
+ await page.setViewportSize({width:1440,height:1100});
  await page.getByLabel('2番のカードを固定',{exact:true}).uncheck();
  await page.getByLabel('1番の固定札の正逆',{exact:true}).selectOption('rev');
  await page.getByLabel('1番の固定札の表裏',{exact:true}).selectOption('face');

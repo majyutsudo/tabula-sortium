@@ -1901,6 +1901,36 @@ body.dual-enabled .table-surface .deck.dual-second-deck{
  .spread-workbench-position-row .spread-position-remove{grid-column:2;grid-row:1 / span 2;}
 }
 
+/* Fixed spreads: a compact, left-aligned option and its dependent controls. */
+.spread-workbench-position-row .spread-fixed-controls{
+ grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;
+}
+.spread-workbench-position-row .spread-fixed-toggle{
+ flex:0 0 auto;align-self:flex-start;justify-content:flex-start;
+ min-height:34px;gap:7px;font-weight:600;cursor:pointer;white-space:nowrap;
+}
+.spread-workbench-fields .spread-fixed-toggle input[type="checkbox"]{
+ flex:0 0 auto;width:16px;height:16px;min-width:16px;margin:0;padding:0;
+ accent-color:#d0b570;cursor:pointer;
+}
+.spread-workbench-position-row .spread-fixed-toggle:has(input:disabled){
+ opacity:.45;cursor:default;
+}
+.spread-workbench-position-row .spread-fixed-details{
+ flex:1 1 auto;min-width:0;display:grid;gap:6px;
+ grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);
+}
+.spread-workbench-position-row .spread-fixed-details select{grid-column:auto;}
+@media(max-width:780px){
+ .spread-workbench-position-row .spread-fixed-controls{
+  flex-direction:column;align-items:stretch;gap:4px;
+ }
+ .spread-workbench-position-row .spread-fixed-details{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+ .spread-workbench-position-row .spread-fixed-details select:first-child{grid-column:1/-1;}
+}
+
 /* v0.553 — whole-spread translation, distinct from circle alignment. */
 .spread-workbench-actions .spread-translate-controls{
  grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;

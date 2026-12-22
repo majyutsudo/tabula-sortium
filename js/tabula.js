@@ -647,13 +647,14 @@ function workbenchFixedCard(index){
  return {id:card.id,reversed:card.reversed===true,faceUp:card.faceUp===true};
 }
 function renderWorkbenchFixedControls(w,index,number,row,role){
- const label=document.createElement('label');label.className='choice';label.style.gridColumn='1 / -1';
+ const controls=document.createElement('div');controls.className='spread-fixed-controls';row.append(controls);
+ const label=document.createElement('label');label.className='choice spread-fixed-toggle';
  const enabled=document.createElement('input');enabled.type='checkbox';enabled.checked=!!w.fixedCards[index];enabled.disabled=role.value!=='card';
  enabled.setAttribute('aria-label',(number+1)+'番のカードを固定');
- label.append(enabled,document.createTextNode('固定札'));row.append(label);
+ label.append(enabled,document.createTextNode('カードを固定'));controls.append(label);
  enabled.onchange=()=>{if(enabled.checked)w.fixedCards[index]=workbenchFixedCard(index);else delete w.fixedCards[index];refreshWorkbench();render()};
  const fixed=w.fixedCards[index];if(!fixed)return;
- const details=document.createElement('div');details.style.cssText='grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+ const details=document.createElement('div');details.className='spread-fixed-details';
  const card=document.createElement('select');card.setAttribute('aria-label',(number+1)+'番の固定札');
  const candidates=workingCards();
  if(!candidates.some(c=>c.id===fixed.id))card.add(new Option(fixed.id+'（現在のデッキにありません）',fixed.id));
@@ -662,7 +663,7 @@ function renderWorkbenchFixedControls(w,index,number,row,role){
  const facing=document.createElement('select');facing.setAttribute('aria-label',(number+1)+'番の固定札の表裏');facing.add(new Option('表向き','face'));facing.add(new Option('裏向き','back'));facing.value=fixed.faceUp?'face':'back';
  const change=()=>{const value={id:card.value,reversed:orientation.value==='rev',faceUp:facing.value==='face'};w.fixedCards[index]=value;if(workingCard(value.id))Object.assign(state.placed[index],value);render()};
  card.onchange=orientation.onchange=facing.onchange=change;
- details.append(card,orientation,facing);row.append(details);
+ details.append(card,orientation,facing);controls.append(details);
 }
 function refreshWorkbench(){const w=spreadWorkbench;if(!w)return;$('spreadWorkbenchHint').textContent=(w.chosen.length===state.placed.length?'番号付け完了。名前や配置を調整して登録できます。':`${w.chosen.length+1}番にするカードをタップ（${w.chosen.length}/${state.placed.length}）`)+'　／ 選択カード：矢印1px・Shift＋矢印10px';updateSpreadCircleUi();const fields=$('spreadWorkbenchFields');fields.replaceChildren();const title=document.createElement('label');title.textContent='名前';const ti=document.createElement('input');ti.value=w.title;ti.placeholder='スプレッド名';ti.oninput=()=>w.title=ti.value;title.append(ti);fields.append(title);const sizeLabel=document.createElement('label');sizeLabel.textContent='カードサイズ';const sizeInput=document.createElement('input');sizeInput.type='range';sizeInput.id='spreadCardSize';sizeInput.min='.8';sizeInput.max='2.3';sizeInput.step='.05';sizeInput.value=zoom;sizeInput.setAttribute('aria-label','スプレッドに保存するカードサイズ');sizeInput.oninput=()=>{setCardSize(Number(sizeInput.value));render();applyTableCamera()};sizeLabel.append(sizeInput);fields.append(sizeLabel);
  if(!w.editingId){
